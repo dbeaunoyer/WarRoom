@@ -41,3 +41,12 @@ test('la saison s’archive une fois ; records, rivalités et chandails suivent'
   R.chandails(S);
   assert.ok(!S.candidats.includes(p.i));
 });
+
+test('portrait : des phrases stables pour chaque joueur, sans valeur manquante', () => {
+  const S = partie(0);
+  for (const p of S.P) {
+    const a = R.portrait(S, p);
+    assert.equal(a, R.portrait(S, p));
+    assert.ok(a.length > 60 && !/undefined|NaN|null/.test(a), a);
+  }
+});

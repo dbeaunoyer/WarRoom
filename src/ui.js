@@ -78,10 +78,16 @@
 
   function start() {
     $('top').hidden = $('nav').hidden = true; colors(E.TEAMS[pickMe]); const t = E.TEAMS[pickMe];
-    app.innerHTML = `<div style="padding-top:28px"><h1>DG du Fleuve</h1><p>Huit équipes, 56 matchs, quatre places en séries. Choisis ton club. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p></div>
-    <div class="pickt" style="margin-top:16px">${E.TEAMS.map((t, i) => `<button style="background:${t.c1}" data-a="pick:${i}" aria-pressed="${i === pickMe}">${crest(t, 76)}<b>${esc(t.nick)}</b><span>${esc(t.city)}</span></button>`).join('')}</div>
-    <div class="co" style="margin:18px 0"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
-    <button class="btn" data-a="new" style="width:100%;font-size:18px;min-height:54px">Prendre l'équipe en main</button>`;
+    app.innerHTML = `<section class="affiche entree" style="--a:${t.c1};--b:${t.c1}" data-b1="${esc(t.ab)}">
+      <small>DG du Fleuve · Coupe du Fleuve</small>
+      <h1>Prends les commandes</h1>
+      <p>Huit clubs, 56 matchs, quatre places en séries. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p>
+      <div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
+      <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
+      <button class="btn" data-a="new">Prendre l'équipe en main</button>
+    </section>
+    <h2>Choisis ton club</h2>
+    <div class="pickt">${E.TEAMS.map((c, i) => `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>`;
   }
 
   const last5 = (b, k) => { const w = b.s[k] > b.s[1 - k]; return `<span class="${w ? 'V' : b.x ? 'P' : 'D'}">${w ? 'V' : b.x && !b.po ? 'DP' : 'D'} ${b.s[k]}-${b.s[1 - k]}</span>`; };
@@ -699,6 +705,7 @@
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
     open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `${dossier(p)}<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
+    <p class="portrait">${esc(Recits.portrait(S, p))}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}
     ${blocFerme(p)}

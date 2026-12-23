@@ -125,6 +125,41 @@ const Recits = (() => {
     return true;
   }
 
-  return { coach, assurer, apres, regler, rivalites, archiver, chandails, honorer, chezNous };
+  /* Portrait en phrases : tiré des attributs, des priorités de contrat et de l'humeur du moment.
+     Le choix des tournures est stable pour un même joueur. */
+  function portrait(S, p) {
+    const Neg = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js');
+    const g = p.p === 'G', N = g ? Eng.GK : Eng.SK;
+    const choisir = (liste, sel) => liste[(p.i * 31 + p.l.length * 7 + sel) % liste.length];
+    const tri = N.map((n, j) => [n.toLowerCase(), p.a[j]]).sort((a, b) => b[1] - a[1]);
+    const phrases = [`${choisir(['Ses atouts', 'Ses forces', 'Ce qui le distingue'], 0)} : ${tri[0][0]} et ${tri[1][0]}. ${choisir(['Il reste du travail à faire', 'Son point à améliorer', 'On le voit moins à l’aise sur ce plan'], 1)} : ${tri.at(-1)[0]}.`];
+    if (!g) {
+      const dis = p.a[11], combat = p.a[12];
+      phrases.push(combat >= 14 ? choisir(['Il ne recule devant personne et finit ses mises en échec.', 'Il joue chaque présence comme si c’était la dernière.'], 2)
+        : combat <= 8 ? choisir(['Il évite le jeu robuste et mise sur son talent.', 'Les soirs rudes, on le remarque moins.'], 2)
+          : choisir(['Il fait son travail sans éclat inutile.', 'Son effort est constant d’un match à l’autre.'], 2));
+      if (dis <= 8) phrases.push(choisir(['Son tempérament lui coûte des punitions.', 'Il lui arrive de perdre son calme.'], 3));
+      else if (dis >= 15) phrases.push(choisir(['Il garde la tête froide et va rarement au cachot.', 'Rarement puni, il joue avec sang-froid.'], 3));
+    }
+    phrases.push(p.age <= 22 ? choisir(['Dans le vestiaire, il observe et apprend.', 'Jeune, il cherche encore sa place dans le groupe.'], 4)
+      : p.age >= 32 ? choisir(['Les plus jeunes vont le voir pour des conseils.', 'Son expérience pèse dans le vestiaire.'], 4)
+        : choisir(['Ses coéquipiers l’apprécient.', 'Il est à l’aise avec tout le monde.', 'Discret, il préfère parler sur la glace.'], 4));
+    const t = Neg.traits(S, p), prio = [];
+    if (t.argent >= 70) prio.push('le salaire pèse lourd pour lui');
+    else if (t.argent <= 40) prio.push('l’argent n’est pas ce qui le fait courir');
+    if (t.role >= 68) prio.push('il tient à un rôle de premier plan');
+    else if (t.role <= 38) prio.push('il accepte un rôle de soutien');
+    if (p.t === S.me && t.rester >= 70) prio.push('il se plaît ici');
+    else if (p.t === S.me && t.rester <= 35) prio.push('il se voit mal prolonger ici');
+    if (prio.length) phrases.push(`À la table des négociations, ${prio.join(', ').replace(/, ([^,]*)$/, ' et $1')}.`);
+    if (p.t === S.me) {
+      if (S.capitaine === p.i) phrases.push('C’est ton capitaine.');
+      if (p.demande) phrases.push('Il a demandé à être échangé.');
+      else if (V.moral(p) < 45) phrases.push('Ces temps-ci, il est visiblement malheureux.');
+      else if (V.moral(p) >= 85) phrases.push('Ces temps-ci, il rayonne.');
+    }
+    return phrases.join(' ');
+  }
+  return { portrait, coach, assurer, apres, regler, rivalites, archiver, chandails, honorer, chezNous };
 })();
 if (typeof module !== 'undefined') module.exports = Recits;

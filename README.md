@@ -13,6 +13,7 @@ Aucune dépendance à installer.
 
 ## Le jeu
 
+- Un descriptif en phrases sur la fiche de chaque joueur : forces, point faible, tempérament et priorités au contrat
 - 8 équipes avec écussons, saison de 56 matchs, séries 4 de 7 à quatre équipes
 - Trios, unités spéciales, tactiques et gardiens, avec tuiles de joueurs à glisser-déposer
 - Matchs simulés ou suivis en direct sur une patinoire
