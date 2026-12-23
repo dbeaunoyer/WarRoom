@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.14.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.15.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.15.0', ['Conversations plus humaines : chacun a sa façon de parler, cite ses vrais chiffres, doute de toi et se souvient d’une promesse brisée']],
     ['2.14.0', ['Un joueur veut partir : texte-le pour le retenir, cherche un échange ou ignore-le', 'Les promesses faites par texto sont vérifiées']],
     ['2.13.0', ['Bureau en quatre volets : Aujourd’hui, Hier soir, La ligue, Mon club', 'En-tête d’équipe compact sur le téléphone', 'Sauvegarde en ligne et ligue à deux : maintenant dans Réglages', 'Un avis rouge annonce les mises à jour importantes ; toucher pour recharger']],
     ['2.12.0', ['Réglages (dans Plus) : icône sur le téléphone, niveau d’histoires et de blessures : faible, réaliste ou élevé']],
@@ -333,12 +334,16 @@
   const quand = m => m.yr !== S.yr ? 'Saison passée' : m.d === S.d ? 'Aujourd’hui' : m.d === S.d - 1 ? 'Hier' : day(m.d);
   const pastille = m => m.eq != null ? `<span class="av" style="--c:${T(m.eq).c1}">${esc(T(m.eq).ab)}</span>` : `<span class="av">${m.dos === 'medical' ? '✚' : esc(m.de.split(' ').filter(x => /^\p{Lu}/u.test(x)).slice(-2).map(x => x[0]).join(''))}</span>`;
   const gestesDepart = p => `<div class="tons"><button class="btn" data-a="texto:${p.i}">${Vestiaire.texto(S, p)?.fini ? 'Relire la conversation' : 'Le convaincre de rester'}</button>${p.demande ? `<button class="btn alt" data-a="chercher:${p.i}">Chercher un échange</button><button class="btn alt" data-a="ignorer:${p.i}" ${p.ignore === S.yr ? 'disabled' : ''}>${p.ignore === S.yr ? 'Ignoré' : 'Ignorer'}</button>` : ''}</div>`;
-  function textos(i) {
+  // « … » avant sa réponse : il est en train d'écrire
+  function textos(i, ecrit) {
     const p = P(i), t = Vestiaire.texto(S, p), choix = Vestiaire.repliques(S, p);
-    fenetre(full(p), `<div class="textos">${t.fil.map(([q, m]) => `<p class="${q}">${esc(m)}</p>`).join('')}</div>
+    fenetre(full(p), `<div class="textos">${t.fil.map(([q, m]) => `<p class="${q}">${esc(m)}</p>`).join('')}</div><div class="apres">
       ${choix.length ? `<div class="tons">${choix.map(([k, m]) => `<button class="btn alt" data-a="texter:${i}:${k}">${esc(m)}</button>`).join('')}</div>`
-        : `<p class="mut">${t.reste ? 'Il reste. Tiens ta parole : le jeu la vérifie.' : 'Il veut toujours partir.'}</p>${p.demande ? `<p><button class="btn" data-a="chercher:${i}">Chercher un échange</button></p>` : ''}`}`);
-    dlg.querySelector('.textos').lastElementChild?.scrollIntoView({ block: 'nearest' });
+        : `<p class="mut">${t.sursis ? 'Il reste pour le moment. Surveille-le.' : t.reste ? 'Il reste. Tiens ta parole : le jeu la vérifie.' : 'Il veut toujours partir.'}</p>${p.demande ? `<p><button class="btn" data-a="chercher:${i}">Chercher un échange</button></p>` : ''}`}</div>`);
+    const fil = dlg.querySelector('.textos'), dernier = fil.lastElementChild, suite = dlg.querySelector('.apres'), voir = () => suite.scrollIntoView({ block: 'nearest' });
+    if (!ecrit) return voir();
+    const texte = dernier.textContent; dernier.textContent = '…'; suite.hidden = true; dernier.scrollIntoView({ block: 'nearest' });
+    setTimeout(() => { dernier.textContent = texte; suite.hidden = false; voir(); }, Math.min(2200, 500 + texte.length * 12));
   }
   function lecture(m) {
     if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
@@ -1631,7 +1636,7 @@
     presse: n => { const s = Vestiaire.repondre(S, +n); save(); draw(); if (s) toast(s); },
     vf: v => { vfiltre = v; draw(); },
     texto: i => { const r = Vestiaire.ecrire(S, +i); if (!r.ok) return toast(r.raison); save(); textos(+i); },
-    texter: (i, k) => { if (!Vestiaire.texter(S, +i, k)) return; save(); draw(); textos(+i); },
+    texter: (i, k) => { if (!Vestiaire.texter(S, +i, k)) return; save(); draw(); textos(+i, true); },
     chercher: i => { const l = Trade.chercher(S, +i); save(); if (dlg.open) dlg.close(); draw(); if (!l.length) return toast(Trade.ouvert(S) ? 'Aucun club ne mord pour l’instant. Réessaie dans quelques jours.' : 'Le marché des échanges est fermé pour le moment.'); toast(`${l.length} club${l.length > 1 ? 's' : ''} répond${l.length > 1 ? 'ent' : ''}.`); act.offres(); },
     ignorer: i => { const r = Vestiaire.ignorer(S, +i); if (!r) return; save(); draw(); toast(r.fuite ? 'Ça sort dans les médias.' : 'Il encaisse. Son moral baisse.'); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },

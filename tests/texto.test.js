@@ -14,8 +14,9 @@ test('répondre à la vraie raison retient le joueur et crée une promesse à te
   V.texter(S, p.i, 'ecoute');
   const cause = p.texto.cause;
   V.texter(S, p.i, cause);
+  V.texter(S, p.i, 'preuve');
   assert.equal(p.demande, false);
-  assert.ok(p.moral >= 62);
+  assert.ok(p.moral >= 56);
   if (cause !== 'confiance') assert.ok(S.promesses.some(x => x.i === p.i));
   assert.deepEqual(V.repliques(S, p), []);
 });
@@ -24,6 +25,7 @@ test('une réponse à côté laisse la demande ouverte, et on peut chercher pren
   const { S, p } = ligue();
   V.ecrire(S, p.i); V.texter(S, p.i, 'ferme');
   V.texter(S, p.i, p.texto.cause === 'role' ? 'contrat' : 'role');
+  V.texter(S, p.i, 'recul');
   assert.equal(p.demande, true);
   p.k.cl = null;
   const offres = T.chercher(S, p.i);
@@ -36,4 +38,13 @@ test('ignorer un joueur coûte du moral, une seule fois par saison', () => {
   assert.ok(V.ignorer(S, p.i));
   assert.equal(p.moral, 17);
   assert.equal(V.ignorer(S, p.i), null);
+});
+
+test('il cite ses vrais chiffres et se souvient d’une promesse brisée', () => {
+  const { S, p } = ligue();
+  p.trahi = S.yr;
+  V.ecrire(S, p.i); V.texter(S, p.i, 'ecoute'); V.texter(S, p.i, p.texto.cause);
+  assert.match(p.texto.fil.at(-1)[1], /déjà promis/);
+  V.texter(S, p.i, 'parole');
+  assert.equal(p.demande, true);
 });

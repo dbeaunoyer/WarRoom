@@ -93,12 +93,6 @@ const Vestiaire = (() => {
     if (p.k?.an <= 1 && !p.k.prol) return 'contrat';
     return 'confiance';
   }
-  const AVEUX = {
-    role: 'Honnêtement ? Je me vois dans les deux premiers trios, et ce n’est pas là que tu me mets.',
-    gagner: 'Je veux gagner. Là, on perd, et je ne vois pas où on s’en va.',
-    contrat: 'Mon contrat achève et personne ne m’en parle. J’en conclus quoi ?',
-    confiance: 'J’ai l’impression de ne plus compter pour vous autres.',
-  };
   const OUVERTURES = {
     ecoute: { dit: 'Qu’est-ce qui se passe ? Je t’écoute.', pts: { competiteur: 2, sensible: 4, veteran: 3, jeune: 3, egal: 3 } },
     besoin: { dit: 'On a besoin de toi ici. Je ne veux pas te perdre.', pts: { competiteur: 1, sensible: 3, veteran: 1, jeune: 3, egal: 2 } },
@@ -111,13 +105,46 @@ const Vestiaire = (() => {
     confiance: 'Tu fais partie du noyau. Je vais m’occuper de toi.',
     franc: 'Je ne te promettrai rien que je ne peux pas tenir.',
   };
+  // Chacun parle à sa façon : les mêmes faits, pas le même ton
+  const VOIX = {
+    competiteur: { debut: 'Je vais pas tourner autour du pot. Ça marche plus pour moi ici.', fin: 'Moi, je joue pas pour participer.' },
+    sensible: { debut: 'Salut… J’ai hésité avant de t’écrire. Je suis pas bien ici depuis un bout.', fin: 'Ça me trotte dans la tête jusque chez nous.' },
+    veteran: { debut: 'On se connaît assez pour se parler franchement. Je pense que je suis rendu ailleurs.', fin: 'Il m’en reste pas cent, des saisons.' },
+    jeune: { debut: 'Allô. Je sais pas trop comment dire ça, mais je suis pas heureux ici.', fin: 'Je veux juste avoir ma chance.' },
+    egal: { debut: 'T’as deux minutes ? Faut que je sois honnête : je suis plus heureux ici.', fin: 'C’est rien contre toi.' },
+  };
+  const argent = k => `${(k / 1000).toLocaleString('fr-CA', { maximumFractionDigits: 3 })} M$`;
+  const trio = (S, p) => { const L = S.teams[S.me].L, u = p.p === 'D' ? L.D : L.F, n = u.findIndex(x => x.includes(p.i)); return n < 0 ? null : `${n + 1}${n ? 'e' : p.p === 'D' ? 're' : 'er'} ${p.p === 'D' ? 'paire' : 'trio'}`; };
+  // Celui qui occupe la place qu'il voudrait
+  const rival = (S, p) => [...grandRole(S)].map(i => S.P[i]).filter(x => x.i !== p.i && (x.p === 'D') === (p.p === 'D') && Eng.ovr(x) <= Eng.ovr(p)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
+  const fiche = S => { const l = Eng.table(S), k = l.findIndex(x => x.t === S.me), x = l[k]; return { texte: `${x.w}-${x.l}-${x.o}`, rang: k + 1, cave: k >= S.teams.length * .75 }; };
+  function aveu(S, p, cause) {
+    const t = trio(S, p), pj = p.s?.[0] || 0, stats = p.p !== 'G' && pj ? `${Eng.pts(p.s)} point${Eng.pts(p.s) > 1 ? 's' : ''} en ${pj} match${pj > 1 ? 's' : ''}` : '', f = fiche(S);
+    if (cause === 'role') { const r = rival(S, p); return `${t ? `Tu me fais jouer sur le ${t}.` : 'Je suis même pas en uniforme.'}${r ? ` ${r.l} joue avant moi, pis je pense pas qu’il le mérite plus.` : ' Je vaux plus que ça.'}`; }
+    if (cause === 'gagner') return f.texte === '0-0-0' ? 'Je regarde l’équipe sur papier et je vois pas comment on gagne avec ça.' : `On est ${f.texte}, ${f.rang === 1 ? '1ers' : f.rang + 'es'} au classement. Je vois pas où on s’en va.`;
+    if (cause === 'contrat') return `Je suis à ${argent(p.k.sal)}, mon contrat finit cette année, pis personne m’en a glissé un mot.${stats ? ` J’ai ${stats}, me semble que ça vaut une conversation.` : ''}`;
+    return stats ? `J’ai ${stats}, pis j’ai l’impression que ça change rien. Personne me dit où je m’en vais.` : 'J’ai l’impression d’être un numéro. Personne me dit où je m’en vais.';
+  }
+  function doute(S, p, choix) {
+    if (p.trahi !== undefined) return 'Tu m’avais déjà promis quelque chose. Ça n’a pas été tenu. Pourquoi je te croirais cette fois-ci ?';
+    if (choix === 'franc') return 'J’apprécie que tu me contes pas d’histoires. Mais concrètement, qu’est-ce qui change pour moi ?';
+    if (choix === 'role') { const r = rival(S, p); return r ? `Pis ${r.l}, tu vas lui dire quoi ? Je veux pas d’une place qui dure deux matchs.` : 'Pour combien de temps ? Au premier mauvais match, je retombe en bas ?'; }
+    if (choix === 'gagner') return fiche(S).cave ? `On est ${fiche(S).rang}es. Tu vas virer ça de bord en 20 matchs, toi ?` : 'Renforcer comment ? Des belles paroles, j’en ai entendu.';
+    if (choix === 'contrat') return 'Une prolongation au rabais, ça réglera rien. T’es sérieux sur le montant aussi ?';
+    return 'Ça veut dire quoi, faire partie du noyau ? Sur la glace, je veux dire.';
+  }
+  const SUITES = {
+    preuve: 'Voici mon plan, avec des dates. Tu pourras me le remettre sous le nez.',
+    parole: 'Tu as ma parole. Regarde-moi aller.',
+    recul: 'Tu as raison de douter. Je ne te promets rien, mais je voulais que tu l’entendes de moi.',
+  };
   const texto = (S, p) => p.texto && p.texto.yr === S.yr ? p.texto : null;
   function ecrire(S, i) {
     const p = S.P[i];
     if (p.t !== S.me || !p.demande) return { ok: false, raison: 'Il n’a pas demandé à partir.' };
     if (texto(S, p)) return { ok: true, t: p.texto };
     if (!peutRencontrer(S, p)) return { ok: false, raison: 'Vous venez de vous parler. Laisse-lui quelques jours.' };
-    p.texto = { yr: S.yr, tour: 0, pts: 0, fil: [['lui', 'Je ne suis plus heureux ici. Je voulais te le dire en face.']] };
+    p.texto = { yr: S.yr, tour: 0, pts: 0, fil: [['lui', VOIX[caractere(p)].debut]] };
     return { ok: true, t: p.texto };
   }
   // Les choix offerts au tour en cours
@@ -125,7 +152,8 @@ const Vestiaire = (() => {
     const t = texto(S, p);
     if (!t || t.fini) return [];
     if (t.tour === 0) return Object.entries(OUVERTURES).map(([k, x]) => [k, x.dit]);
-    return Object.entries(REPONSES).filter(([k]) => k !== 'role' || p.p !== 'G');
+    if (t.tour === 1) return Object.entries(REPONSES).filter(([k]) => k !== 'role' || p.p !== 'G');
+    return Object.entries(SUITES);
   }
   function texter(S, i, choix) {
     const p = S.P[i], t = texto(S, p);
@@ -133,24 +161,36 @@ const Vestiaire = (() => {
     const c = caractere(p);
     if (t.tour === 0) {
       t.pts += OUVERTURES[choix].pts[c]; t.tour = 1; t.cause = raison(S, p);
-      t.fil.push(['moi', OUVERTURES[choix].dit], ['lui', (choix === 'ferme' ? 'Si tu le prends comme ça… ' : '') + AVEUX[t.cause]]);
+      const recul = choix === 'ferme' ? { sensible: 'Wow. OK. J’aurais pas dû t’écrire… ', competiteur: 'Sors-moi pas mon contrat, je le connais. ', veteran: 'Je l’ai toujours honoré, mes contrats. ', jeune: 'Euh… OK. ', egal: 'Si tu le prends de même. ' }[c] : choix === 'besoin' ? 'C’est le fun à entendre. Sauf que ça paraît pas. ' : 'Correct. ';
+      t.fil.push(['moi', OUVERTURES[choix].dit], ['lui', `${recul}${aveu(S, p, t.cause)} ${VOIX[c].fin}`]);
       return t;
     }
-    // Répondre à la vraie raison porte ; à côté, ça sonne creux
-    const juste = choix === t.cause, franc = choix === 'franc';
-    t.pts += juste ? 8 : franc ? { competiteur: 2, sensible: -2, veteran: 6, jeune: -1, egal: 3 }[c] : 0;
-    t.fil.push(['moi', REPONSES[choix]]);
-    t.fini = true; t.reste = t.pts >= 8; p.vuDG = S.d;
-    if (!franc && choix !== 'confiance') {
-      const type = choix === 'role' ? undefined : choix;
-      S.promesses = S.promesses.filter(x => x.i !== i);
-      S.promesses.push({ i, type, reste: { role: 8, gagner: 20, contrat: 15 }[choix], tenus: 0 });
+    if (t.tour === 1) {
+      // Répondre à la vraie raison porte ; à côté, ça sonne creux
+      t.choix = choix; t.juste = choix === t.cause; t.tour = 2;
+      t.pts += t.juste ? 8 : choix === 'franc' ? { competiteur: 2, sensible: -2, veteran: 6, jeune: -1, egal: 3 }[c] : 0;
+      t.fil.push(['moi', REPONSES[choix]], ['lui', (t.juste || choix === 'franc' ? '' : 'C’est pas de ça que je te parlais. ') + doute(S, p, choix)]);
+      return t;
     }
-    if (t.reste) { p.demande = false; p.moral = borne(Math.max(62, moral(p) + 14)); }
-    else p.moral = borne(moral(p) + (franc ? 1 : 3));
-    t.fil.push(['lui', t.reste
-      ? (juste ? 'OK. Si tu tiens parole, je reste, et je vais tout donner.' : 'Au moins, tu es franc. Je vais finir ce que j’ai commencé ici.')
-      : (juste || franc ? 'J’ai besoin de plus que ça. Ma demande tient toujours.' : 'Ce n’est pas de ça que je te parlais. Ma demande tient toujours.')]);
+    // Le dernier mot : un plan convainc les têtes froides, la parole donnée touche les autres
+    const froid = c === 'competiteur' || c === 'veteran' || c === 'egal';
+    t.pts += choix === 'preuve' ? (froid ? 4 : 1) : choix === 'parole' ? (froid ? 1 : 4) : c === 'veteran' ? 3 : -3;
+    if (p.trahi !== undefined) t.pts -= choix === 'parole' ? 10 : 6;
+    if (t.choix === 'gagner' && fiche(S).cave) t.pts -= 3;
+    t.fil.push(['moi', SUITES[choix]]);
+    t.fini = true; t.reste = t.pts >= 8; t.sursis = t.reste && t.pts < 11; p.vuDG = S.d;
+    const promesse = choix !== 'recul' && t.choix !== 'franc' && t.choix !== 'confiance';
+    if (promesse) {
+      const type = t.choix === 'role' ? undefined : t.choix;
+      S.promesses = S.promesses.filter(x => x.i !== i);
+      S.promesses.push({ i, type, reste: { role: 8, gagner: 20, contrat: 15 }[t.choix], tenus: 0 });
+    }
+    if (t.reste) { p.demande = false; p.moral = borne(t.sursis ? Math.max(56, moral(p) + 8) : Math.max(64, moral(p) + 16)); }
+    else p.moral = borne(moral(p) + (t.juste ? 3 : 0));
+    const fin = !t.reste ? { competiteur: 'Non. J’ai pris ma décision. Trouve-moi une place ailleurs.', sensible: 'Je suis désolé. Je pense que j’ai besoin de changer d’air.', veteran: 'Je te remercie d’avoir pris le temps. Mais ma demande tient.', jeune: 'Je sais pas… Non. J’aime mieux partir.', egal: 'On s’est parlé, c’est correct. Mais je veux toujours partir.' }[c]
+      : t.sursis ? { competiteur: 'OK. Je te donne une chance. Une.', sensible: 'Je vais essayer. Mais laisse-moi pas tomber, OK ?', veteran: 'Je retire ma demande pour le moment. On se reparle dans un mois.', jeune: 'OK… je vais attendre un peu voir.', egal: 'Correct, on va voir comment ça vire.' }[c]
+      : { competiteur: 'Ça, c’est parler. Compte sur moi, je vais te le remettre sur la glace.', sensible: 'Merci. Vraiment. J’avais besoin de sentir que quelqu’un tenait à moi.', veteran: 'Ça me va. Je reste, pis je vais m’occuper des jeunes.', jeune: 'Vraiment ? OK ! Tu le regretteras pas.', egal: 'Parfait. On passe à autre chose.' }[c];
+    t.fil.push(['lui', fin]);
     return t;
   }
   function ignorer(S, i) {
@@ -207,6 +247,7 @@ const Vestiaire = (() => {
         const signe = x.type === 'contrat' && (p.k?.prol || p.k?.an > 1);
         if (x.reste > 0 && !signe) return true;
         const tenue = x.type === 'contrat' ? signe : x.type === 'gagner' ? x.tenus >= 10 : x.tenus >= 6;
+        if (!tenue) p.trahi = S.yr;
         if (!tenue && x.type !== undefined) p.demande = true;
         p.moral = borne(moral(p) + (tenue ? 8 : -25));
         Presse.note(S, tenue ? `Promesse tenue envers ${nom(p)}.` : `${nom(p)} : la promesse ${x.type === 'gagner' ? 'd’une équipe gagnante' : x.type === 'contrat' ? 'de prolongation' : 'de temps de glace'} n’a pas été tenue.`);
