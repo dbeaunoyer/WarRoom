@@ -61,7 +61,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.5.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.6.0'; // majeure.mineure.correctif, comme dans package.json
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;
@@ -112,14 +112,14 @@
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
   // Sur cellulaire, ces quatre sections passent sous « Plus »
   const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv'];
-  const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? ` (${nonLus()})` : ''}</button>`).join('')}</div>`);
+  const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? ` (${nonLusClub()})` : ''}</button>`).join('')}</div>`);
   function draw(top) {
     if (enPorte()) return porte();
     if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
-    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}</button>`;
+    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
     const corps = { mail, bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
@@ -240,7 +240,7 @@
     return `<section class="affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
     <div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
-    <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>`;
+    <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:ev">Prochain événement</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>`;
   }
   function dateLimite() {
     const n = Trade.limite(S) - S.r;
@@ -313,7 +313,7 @@
       <h2>Classement</h2>${tabClass(TB.filter(x => T(x.t).div === T(S.me).div), 1, 3)}</section>
       <section><h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>
-      <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span></li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
+      <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
       ${S.art?.length ? `<h2>À la une</h2>${carte(S.art[0])}` : ''}<h2>En bref</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul></section></div>
       <p class="mut" style="margin-top:24px"><span id="st">${stat}</span></p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button>`;
   }
@@ -1026,6 +1026,8 @@
 
   /* ---------- Nouvelles ---------- */
   const nonLus = () => (S.art || []).filter(a => !a.lu).length;
+  // La pastille ne compte que la presse qui parle de ton club
+  const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
   const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(a.d)}</small></button>`;
   function nouv() {
     const a = S.art || [];
@@ -1316,10 +1318,12 @@
   function sim(n) {
     if (n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
     armeFin = 0;
-    const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0; let c = 0; const my0 = E.myGame(S); let res;
-    let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
+    const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0, connus = new Set(S.majeurs || []); let c = 0;
+    // Blessure sérieuse, suspension ou autre nouvelle grave touchant ton club
+    const grave = () => (S.majeurs || []).some(e => !e.discret && !connus.has(e)); const my0 = E.myGame(S); let res;
+    let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false));
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
-    if (o && n === '7') toast('Simulation arrêtée : nouvelle offre d’échange.');
+    if ((n === '7' || n === 'ev') && (o || grave())) toast(o ? 'Simulation arrêtée : nouvelle offre d’échange.' : 'Simulation arrêtée : il se passe quelque chose dans ton club.');
     annoncer(avant, o);
   }
   // Une première saison jouée sans toi, puis tu prends le bureau à la soirée du repêchage
