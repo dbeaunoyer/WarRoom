@@ -61,7 +61,16 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.6.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.7.0'; // majeure.mineure.correctif, comme dans package.json
+  // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
+  const NOUVEAUTES = [
+    ['2.7.0', ['Journal des nouveautés, au bas du Bureau et à l’écran de connexion']],
+    ['2.6.0', ['Bouton « Prochain événement », et la semaine simulée s’arrête s’il se passe quelque chose de sérieux', 'La pastille des nouvelles ne compte que ton club', 'Liste des blessés à long terme directement au Bureau', 'Échange de choix au repêchage : plus de refus pour un effectif trop gros']],
+    ['2.5.0', ['Installation sur l’écran d’accueil et jeu hors ligne', 'Avertissement quand deux appareils n’ont pas la même partie', 'Soirée des trophées, un lauréat à la fois', 'Barre du bas allégée avec un menu « Plus »', 'Rappels d’urgence quand il manque des joueurs', 'Frères dans la ligue et nationalités plus proches de la réalité']],
+    ['2.4.1', ['Plus de prolongations', 'Gros salaires et progression des vedettes mieux dosés']],
+    ['2.4.0', ['22 trophées de fin de saison', 'Sauvegarde plus légère', 'Statistiques, blessures, suspensions et échanges entre DG plus réalistes']],
+    ['2.3', ['Ligue à 32 clubs, associations et divisions', 'Dépistage par pays et par ville', 'Connexion Google et sauvegarde en ligne', 'Le bouton retour du téléphone fonctionne dans le jeu']],
+  ];
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;
@@ -81,7 +90,7 @@
     compte = c; draw(true);
   }
   const LOGO_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
-  const pied = () => `<p class="mut" style="text-align:center">War Room ${VERSION}</p>`;
+  const pied = () => `<p class="pied"><button data-a="nouveautes">War Room ${VERSION} · Nouveautés</button></p>`;
   // Sans réseau, on ne bloque pas une partie déjà sur l'appareil derrière la connexion
   const enPorte = () => Nuage.actif() && !compte && !sansCompte && !(navigator.onLine === false && S);
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
@@ -1335,6 +1344,7 @@
   }
   const ask = (q, yes, a) => fenetre(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   const act = {
+    nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), vuefin: v => { vueFin = v; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },

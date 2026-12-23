@@ -25,3 +25,8 @@ test('tous les scripts du jeu se lisent sans erreur de syntaxe', () => {
   const { execFileSync } = require('node:child_process'), dossier = __dirname + '/../src/';
   for (const f of fs.readdirSync(dossier).filter(n => n.endsWith('.js'))) execFileSync(process.execPath, ['--check', dossier + f], { stdio: 'pipe' });
 });
+
+test('le journal des nouveautés commence par la version publiée', () => {
+  const v = require('../package.json').version;
+  assert.ok(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`const NOUVEAUTES = [\n    ['${v}', [`));
+});
