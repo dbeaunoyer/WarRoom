@@ -227,6 +227,6 @@ const Trade = (() => {
     if (rumeur && R() < .65) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 ? proposer(S) : null;
   }
-  return { jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, LIMITE };
+  return { remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, LIMITE };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

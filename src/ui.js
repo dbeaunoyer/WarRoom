@@ -214,7 +214,7 @@
     const liste = t => E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a));
     const choix = (k, n, a, v, vide) => `<label for="prop-${k}">${n}<select id="prop-${k}" data-prop="${k}">${vide ? `<option value="">${vide}</option>` : ''}${a.map(([x, y]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${y}</option>`).join('')}</select></label>`;
     const joueurs = t => liste(t).map(p => [p.i, `${full(p)} (${p.p}) ${E.ovr(p)}`]);
-    return `<h2 style="margin-top:14px">Proposer un échange</h2><div class="offre">${choix('t', 'Équipe', equipes.map(t => [t.id, `${esc(t.city)} ${esc(t.nick)}`]), prop.t)}${choix('j', 'Tu veux (joueur)', joueurs(prop.t), prop.j, 'Aucun joueur')}${choix('cl', 'Tu veux (choix)', picks(prop.t), prop.cl, 'Aucun choix')}${choix('i', 'Tu offres (joueur)', joueurs(S.me), prop.i, 'Aucun joueur')}${choix('cm', 'Tu offres (choix)', picks(S.me), prop.cm, 'Aucun choix')}${choix('rm', 'Salaire que tu retiens', [0, 25, 50].map(n => [n, n + ' %']), prop.rm)}${choix('rl', 'Salaire que l’autre équipe retient', [0, 25, 50].map(n => [n, n + ' %']), prop.rl)}${choix('b', 'Troisième équipe qui retient (payée d’un choix)', [[-1, 'Aucune'], ...S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => [t.id, esc(t.city)])], prop.b)}${prop.b >= 0 ? choix('bp', 'Salaire retenu par la troisième équipe', [25, 50].map(n => [n, n + ' %']), prop.bp) : ''}
+    return `<div class="row" style="margin-top:14px"><button class="btn" data-a="trois">Négocier un échange à trois équipes</button></div><h2 style="margin-top:14px">Proposer un échange</h2><div class="offre">${choix('t', 'Équipe', equipes.map(t => [t.id, `${esc(t.city)} ${esc(t.nick)}`]), prop.t)}${choix('j', 'Tu veux (joueur)', joueurs(prop.t), prop.j, 'Aucun joueur')}${choix('cl', 'Tu veux (choix)', picks(prop.t), prop.cl, 'Aucun choix')}${choix('i', 'Tu offres (joueur)', joueurs(S.me), prop.i, 'Aucun joueur')}${choix('cm', 'Tu offres (choix)', picks(S.me), prop.cm, 'Aucun choix')}${choix('rm', 'Salaire que tu retiens', [0, 25, 50].map(n => [n, n + ' %']), prop.rm)}${choix('rl', 'Salaire que l’autre équipe retient', [0, 25, 50].map(n => [n, n + ' %']), prop.rl)}${choix('b', 'Troisième équipe qui retient (payée d’un choix)', [[-1, 'Aucune'], ...S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => [t.id, esc(t.city)])], prop.b)}${prop.b >= 0 ? choix('bp', 'Salaire retenu par la troisième équipe', [25, 50].map(n => [n, n + ' %']), prop.bp) : ''}
     <div class="deux">${lot(prop.i, prop.cm, 'out')}${lot(prop.j, prop.cl, 'in')}</div>${prop.i !== null && prop.j !== null ? comparer(prop.i, prop.j) : ''}
     <div class="row" style="margin-top:10px"><button class="btn" data-a="soumettre" ${(prop.i === null && prop.cm === null) || (prop.j === null && prop.cl === null) ? 'disabled' : ''}>Envoyer l’offre</button></div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}</div>`;
   }
@@ -227,6 +227,46 @@
   function viser(j) {
     if (dlg.open) dlg.close();
     prop = { t: P(j).t, j, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true);
+  }
+
+  /* ---------- Échange à trois ---------- */
+  function trois() {
+    const d = Trois.dossier(S), eq = Trois.equipes(S, d), garde = dlg.open && dlg.dataset.tri ? dlg.scrollTop : 0;
+    const opt = (v, l, sel) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${l}</option>`;
+    const ville = t => esc(T(t).city);
+    const actif = a => a.k === 'j' ? `${lk(P(a.id))} <span class="mut">${P(a.id).p} · cote ${E.ovr(P(a.id))} · ${M$(Contrats.coup(P(a.id)))}${P(a.id).k.cl ? ` · ${P(a.id).k.cl}` : ''}</span>` : esc(Repechage.nomChoix(S, Repechage.parId(S, a.id)));
+    const envoie = t => {
+      const l = d.actifs.map((a, n) => [a, n]).filter(([a]) => a.de === t);
+      const ajout = `<select data-tri="ajout:${t}" aria-label="Ajouter un actif de ${ville(t)}"><option value="">Ajouter un joueur ou un choix…</option><optgroup label="Joueurs">${E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a)).filter(p => !d.actifs.some(a => a.k === 'j' && a.id === p.i)).map(p => `<option value="j:${p.i}">${full(p)} (${p.p}) ${E.ovr(p)}</option>`).join('')}</optgroup><optgroup label="Choix">${Repechage.choixDe(S, t).filter(c => !d.actifs.some(a => a.k === 'c' && a.id === c.id)).map(c => `<option value="c:${c.id}">${esc(Repechage.nomChoix(S, c))}</option>`).join('')}</optgroup></select>`;
+      return bloc(`${t === S.me ? 'Tu envoies' : `${ville(t)} envoie`}`, '', `${l.map(([a, n]) => `<div class="actif"><p>${actif(a)}</p><div class="regl"><label>Vers<select data-tri="vers:${n}">${eq.filter(x => x !== a.de).map(x => opt(x, ville(x), a.vers)).join('')}</select></label>${a.k === 'j' ? `<label>Salaire retenu<select data-tri="pct:${n}">${[0, 25, 50].map(x => opt(x, x + ' %', a.pct)).join('')}</select></label>${a.pct ? `<label>Retenu par<select data-tri="par:${n}">${eq.filter(x => x !== a.vers).map(x => opt(x, ville(x), a.par)).join('')}</select></label>` : ''}` : ''}<button class="btn alt" data-a="trois:oter:${n}" aria-label="Retirer">Retirer</button></div></div>`).join('')}<div class="pad">${ajout}</div>`);
+    };
+    const jauges = d.t.map(t => { const b = Trois.bilan(S, d, t); return `<div class="interet"><div><span>${ville(t)} <span class="mut">${esc(Trois.dg(t))}</span></span><b class="${b.accepte && d.actifs.length ? 'v' : ''}">${d.actifs.length ? b.interet : 0} %</b></div><i><u style="width:${d.actifs.length ? b.interet : 0}%"></u></i></div>`; }).join('');
+    const clauses = Trois.clauses(S, d).map(a => `<p>${lk(P(a.id))} refuse d’aller à ${ville(a.vers)}. <button class="btn alt" data-a="trois:lever:${a.id}-${a.vers}">Lui demander de lever sa clause</button></p>`).join('');
+    const non = Trois.obstacle(S, d);
+    const impact = `<div class="scroll"><table><tr><th>Équipe</th><th>Reçoit (valeur)</th><th>Cède</th><th>Espace avant</th><th>Espace après</th></tr>${eq.map(t => { const b = Trois.bilan(S, d, t), c = Trois.plafond(S, d, t); return `<tr class="${t === S.me ? 'me' : ''}"><td>${ville(t)}</td><td>${b.recu.toFixed(1).replace('.', ',')}</td><td>${b.cede.toFixed(1).replace('.', ',')}</td><td>${M$(c.avant)}</td><td><b class="${c.apres < 0 ? 'neg' : ''}">${M$(c.apres)}</b></td></tr>`; }).join('')}</table></div>`;
+    open('Échange à trois équipes', `<div class="regl">${d.t.map((t, k) => `<label>Équipe ${k + 2}<select data-tri="eq:${k}">${S.teams.filter(x => x.id !== S.me && x.id !== d.t[1 - k]).map(x => opt(x.id, `${esc(x.city)} ${esc(x.nick)}`, t)).join('')}</select></label>`).join('')}</div>
+    <div class="table-nego"><div>${eq.map(envoie).join('')}${bloc('Effet sur les trois équipes', '', impact)}</div>
+    <div>${bloc('Intérêt des directeurs généraux', `patience ${d.patience} sur ${Trois.PATIENCE}`, `<div class="pad">${jauges}${clauses}</div>`)}
+    ${bloc('Conversation', '', `<div class="fil">${d.msgs.slice(-7).map(([t, m]) => `<p><b>${t === S.me ? 'Toi' : esc(Trois.dg(t))}</b><br>${esc(m)}</p>`).join('') || '<p class="mut">Monte l’échange, puis soumets-le aux deux autres équipes.</p>'}${d.demande ? `<p><button class="btn alt" data-a="trois:ajout:0">Ajouter ce qu’il demande</button></p>` : ''}</div>`)}</div></div>
+    ${d.actifs.length && non ? `<p role="status"><b>${esc(non)}</b></p>` : ''}
+    <div class="actions"><button class="btn" data-a="trois:soumettre:0" ${non || d.rompu !== null ? 'disabled' : ''}>Soumettre aux deux équipes</button><button class="btn alt" data-a="trois:vider:0">Tout retirer</button></div>`);
+    dlg.classList.add('large'); dlg.dataset.tri = '1'; dlg.scrollTop = garde;
+  }
+  function gesteTrois(quoi, x) {
+    const d = Trois.dossier(S);
+    if (quoi === 'oter') Trois.retirer(S, +x);
+    else if (quoi === 'vider') { d.actifs = []; d.demande = null; }
+    else if (quoi === 'ajout' && d.demande) Trois.ajouter(S, d.demande.k, d.demande.id, S.me, d.demande.vers);
+    else if (quoi === 'lever') { const [i, t] = x.split('-').map(Number), r = Trois.lever(S, i, t); toast(r.ok ? 'Il accepte de lever sa clause.' : r.raison); }
+    else if (quoi === 'soumettre') { const r = Trois.proposer(S); if (r.reponse === 'oui') { undo = []; toast('Les trois équipes s’entendent. La transaction est conclue.'); save(); dlg.close(); return draw(); } if (r.reponse === 'impossible') toast(r.raison); }
+    save(); trois();
+  }
+  function reglerTrois(cle, v) {
+    const [champ, n] = cle.split(':');
+    if (champ === 'eq') Trois.choisir(S, +n, +v);
+    else if (champ === 'ajout') { const [k, id] = v.split(':'); if (k) Trois.ajouter(S, k, +id, +n); }
+    else Trois.regler(S, +n, champ, +v);
+    save(); trois();
   }
 
   function voirOffre(id) {
@@ -566,7 +606,7 @@
   }
 
   /* ---------- Fenêtres ---------- */
-  function open(title, body) { dlg.classList.remove('large'); delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  function open(title, body) { dlg.classList.remove('large'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   function player(i) {
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
@@ -711,7 +751,7 @@
     liveend: () => { const avant = S.nArt || 0, o = Trade.jouer(S, M).offre; M = null; live.close(); save(); tab = 'bureau'; draw(true); annoncer(avant, o); },
     oui: id => { const r = Trade.accepter(S, +id); if (dlg.open) dlg.close(); if (!r) return toast('Cette offre n’est plus valide.'); undo = []; save(); draw(); toast(r.arrive ? `Échange conclu : ${r.arrive.l} se joint à ton équipe.` : 'Échange conclu.'); },
     non: id => { Trade.refuser(S, +id); if (dlg.open) dlg.close(); save(); draw(); toast('Offre refusée.'); },
-    soumettre, viser: j => viser(+j), negocier: i => negocier(+i), signer: i => signer(+i), rompre: i => { Negociation.rompre(S, +i); save(); negocier(+i); },
+    soumettre, trois: (q, x) => q ? gesteTrois(q, x) : trois(), viser: j => viser(+j), negocier: i => negocier(+i), signer: i => signer(+i), rompre: i => { Negociation.rompre(S, +i); save(); negocier(+i); },
     qualifier: i => geste(Contrats.qualifier(S, +i), 'Offre qualificative acceptée.'), racheter: i => { const x = Contrats.racheter(S, +i); if (x.ok) News.note(S, x.reclame !== undefined ? `${full(P(+i))} réclamé au ballottage par ${T(x.reclame).city}.` : `Contrat de ${full(P(+i))} racheté.`); geste(x, x.ok && x.reclame !== undefined ? `${T(x.reclame).city} le réclame au ballottage : aucun frais.` : 'Contrat racheté.'); },
     laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
@@ -732,7 +772,7 @@
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); act[f](...a); });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) S = JSON.parse(x); } catch { }
   bootTs = S?.ts || 0; draw(); link();
 }
