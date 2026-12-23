@@ -61,11 +61,12 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.34.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.35.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.35.0', ['Ligue à deux : la date limite se joue avec la même horloge, une heure à la fois quand les deux DG sont prêts']],
     ['2.34.0', ['Parle à tes joueurs : échange, clause, place dans l’équipe ; ils peuvent aussi t’écrire', 'La date limite paraît au calendrier, avec le compte à rebours sur le Bureau']],
-    ['2.33.0', ['Journée de la date limite : de 8 h à 15 h, heure par heure, avec les joueurs recherchés et le fil en direct (partie solo)']],
+    ['2.33.0', ['Journée de la date limite : de 8 h à 15 h, heure par heure, avec les joueurs recherchés et le fil en direct']],
     ['2.32.0', ['Courrier : des messages plus variés (blessures, entraîneur, offres, joueurs, agents, dépisteurs)']],
     ['2.31.0', ['Point de presse : les réponses ont toutes la même largeur', 'Les DG adverses ont un nom, un style et une mémoire : cadeaux, arnaques, insultes et blessures comptent']],
     ['2.30.1', ['Sommaire du match : les abréviations ne se chevauchent plus']],
@@ -248,6 +249,7 @@
   /* Le bandeau du Bureau : qui est prêt, et ce qui retient la suite */
   const ETAPES = {
     semaine: ['', 'Prêt pour la semaine', 'La semaine est jouée.'],
+    limite: ['Date limite : vous partagez la même horloge.', 'Prêt pour l’heure suivante', 'Une heure a passé.'],
     loterie: ['La saison est terminée. La saison morte commence.', 'Prêt pour la loterie', 'La loterie est tirée.'],
     repechage: ['', '', ''],
     marche: ['Le repêchage est terminé.', 'Prêt pour le marché', 'Le marché des agents libres est ouvert.'],
@@ -1794,14 +1796,14 @@
       },
     };
     return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>Date limite des échanges</small><div class="dlh"><b>${d.h} h 00</b><span>${15 - d.h} heure${15 - d.h > 1 ? 's' : ''} restante${15 - d.h > 1 ? 's' : ''}<br>Plafond libre : ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[9, 10, 11, 12, 13, 14, 15].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
-    <button class="btn large-plein" data-a="dlh">${d.h < 14 ? `Avancer à ${d.h + 1} h` : 'Fermer le marché (15 h)'}</button>
+    ${lg ? '' : `<button class="btn large-plein" data-a="dlh">${d.h < 14 ? `Avancer à ${d.h + 1} h` : 'Fermer le marché (15 h)'}</button>`}
     <div class="sub dlo">${[['direct', `En direct${ofr.length ? ` (${ofr.length})` : ''}`], ['marche', 'Marché'], ['besoins', 'Besoins'], ['club', 'Mon club']].map(([k, n]) => `<button data-a="dlv:${k}" aria-pressed="${vueDL.o === k}">${n}</button>`).join('')}</div>${vues[vueDL.o]()}`;
   }
   // Après 15 h, le résumé de la journée reste au Bureau jusqu'au prochain match
   function bilanLimite() {
     const d = S.dl;
     if (!d?.fini || d.yr !== S.yr || S.ph !== 'season' || S.r !== Trade.limite(S) - 1) return '';
-    const n = d.fil.filter(f => / obtient /.test(f.texte)).length, gros = d.recherches.filter(r => r.vers !== undefined).map(r => P(r.i)).sort((a, b) => E.ovr(b) - E.ovr(a))[0], moi = (S.journal?.length || 0) - d.faits;
+    const n = d.fil.filter(f => / obtient /.test(f.texte)).length, gros = d.recherches.filter(r => r.vers !== undefined).map(r => P(r.i)).sort((a, b) => E.ovr(b) - E.ovr(a))[0], moi = (S.journal?.length || 0) - (d.faits?.[S.me] ?? S.journal?.length ?? 0);
     return `<div class="micro"><div class="titre-bloc">Bilan de la date limite</div><p>${n} transaction${n > 1 ? 's' : ''} autour de la ligue. ${gros ? `Le gros coup : ${esc(gros.f)} ${esc(gros.l)} passe à ${esc(T(gros.t).city)}.` : 'Les gros noms sont restés chez eux.'} ${moi ? `Toi : ${moi} échange${moi > 1 ? 's' : ''}.` : 'Toi : aucun échange.'}</p></div>`;
   }
   function sim(n, force) {
@@ -1891,7 +1893,7 @@
     lgcode: () => fenetre('Rejoindre une ligue', '<label for="lg-code">Code de la ligue<input type="text" id="lg-code" maxlength="10" placeholder="WR-XXXXX" autocapitalize="characters"></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgchercher">Chercher</button></div>'),
     lgchercher: () => { chercherLigue().catch(rate2); }, lgjoindre: () => { toast('Inscription…'); joindreLigue().catch(rate2); },
     lgfinir: () => { terminerInscription(lg.code).catch(rate2); }, lgsortir: () => sortir(),
-    lgpret: force => { if (!force && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
+    lgpret: force => { if (!force && Ligue.etape(S) !== 'limite' && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
     deconnecter: () => Nuage.deconnecter(),

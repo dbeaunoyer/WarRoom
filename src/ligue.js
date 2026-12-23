@@ -34,7 +34,7 @@ const Ligue = (() => {
   // Autour de la date limite, personne n'avance sans les autres
   const grandMoment = S => S.ph === 'season' && S.r >= Trad.limite(S) - 5 && S.r < Trad.limite(S);
   /* Où en est la ligue : la semaine à jouer, ou l'étape de la saison morte. */
-  const etape = S => S.ph === 'done' ? 'loterie' : S.ph === 'intersaison' ? 'depart' : S.ph === 'repechage' ? (Dr.termine(S) ? 'marche' : 'repechage') : 'semaine';
+  const etape = S => Trad.jourLimite(S) ? 'limite' : S.ph === 'done' ? 'loterie' : S.ph === 'intersaison' ? 'depart' : S.ph === 'repechage' ? (Dr.termine(S) ? 'marche' : 'repechage') : 'semaine';
   const auMicro = S => S.ph === 'repechage' && !Dr.termine(S) ? S.rep.tours[S.rep.n].t : null;
   const humains = S => S.ligue.humains;
   // Ce qui empêche chaque DG de commencer la saison
@@ -100,12 +100,15 @@ const Ligue = (() => {
       if (joues.length) prevenir(S, joues.length > 1 ? 'Résultats de vos matchs' : 'Résultat de votre match', joues.map(m => `${pointage(S, m)}.`));
     }
     if (e === 'semaine' || e === 'depart') annoncer(S);
+    // La semaine s'arrête au matin de la date limite : l'horloge commune démarre à 8 h
+    if (e === 'semaine' && Trad.jourLimite(S)) { Trad.ouvrirLimite(S); prevenir(S, 'C’est la date limite des échanges', ['L’horloge est commune : chaque heure avance quand vous êtes prêts tous les deux.', 'Le marché ferme à 15 h.']); }
     return S;
   }
   function jouer(S, e) {
-    if (e === 'semaine') {
+    if (e === 'limite') { if (Trad.enCours(S)) Trad.avancerLimite(S); else Trad.ouvrirLimite(S); }
+    else if (e === 'semaine') {
       const d0 = S.d, ph = S.ph;
-      for (let n = 0; n < 7 && S.ph === ph && S.d < d0 + 7 && S.ph !== 'done'; n++) Trad.jouer(S);
+      for (let n = 0; n < 7 && S.ph === ph && S.d < d0 + 7 && S.ph !== 'done' && !Trad.jourLimite(S); n++) Trad.jouer(S);
     } else if (e === 'loterie') { Dr.ouvrir(S, true); tourner(S); }
     else if (e === 'marche') fermer(S);
     else if (e === 'depart' && humains(S).every(t => !obstacles(S, t).length) && Cont.commencer(S)) {

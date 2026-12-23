@@ -138,3 +138,24 @@ test('entre DG, une offre à plusieurs éléments déplace tout le lot', () => {
   assert.ok(mes.every(id => D.parId(S, id).t === 5) && ses.every(id => D.parId(S, id).t === 0));
   assert.strictEqual(E.chez(S, 5, () => S.offres.length), 0);
 });
+
+test('date limite à deux : la semaine s’arrête à 8 h, puis une heure à la fois quand les deux sont prêts', () => {
+  const T = require('../src/trade.js'), D = require('../src/draft.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), V = require('../src/room.js');
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); V.assurer(S);
+  L.creer(S, [5]);
+  for (let n = 0; n < 60 && L.etape(S) !== 'limite'; n++) L.avancer(S);
+  assert.strictEqual(L.etape(S), 'limite');
+  assert.strictEqual(S.dl.h, 8);
+  assert.ok(!L.peutAvancer(S, { 0: 1 }, 1e13).ok && L.peutAvancer(S, { 0: 1, 5: 1 }, 1e13).ok);
+  const r = S.r, moi = S.me;
+  for (let h = 9; h <= 15; h++) {
+    L.avancer(S);
+    assert.strictEqual(S.dl.h, h);
+    assert.strictEqual(S.me, moi);
+    assert.ok(S.r === r);
+  }
+  assert.ok(S.dl.fini && !T.ouvert(S) && L.etape(S) === 'semaine');
+  assert.ok(S.dl.fil.every(f => !/t’appelle/.test(f.texte)) && S.dl.rumeurs.every(f => !/Ton nom/.test(f.texte)));
+  L.avancer(S);
+  assert.ok(S.r > r);
+});

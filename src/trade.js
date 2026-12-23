@@ -121,6 +121,7 @@ const Trade = (() => {
   function accepter(S, id) {
     const o = offres(S).find(o => o.id === id);
     if (!o || !valide(S, o)) return null;
+    if (o.humain && enCours(S)) noterFil(S, `${S.teams[S.me].city} et ${S.teams[o.de].city} concluent un échange.`);
     if (o.lot) {
       const r = conclure(S, table(o), true);
       if (r.reponse !== 'oui') return null;
@@ -459,14 +460,14 @@ const Trade = (() => {
   function rumeur(S) {
     const dl = S.dl, m = marcheurs(S), vus = new Set(dl.rumeurs.map(x => x.texte));
     for (let essai = 0; essai < 8; essai++) {
-      const r = pick(dl.recherches.filter(x => x.vers === undefined)), a = pick(m.acheteurs), v = pick(m.vendeurs);
-      const mien = pick(Eng.roster(S, S.me).filter(p => p.k?.an && Eng.ovr(p) >= 72 && !p.inj));
+      const r = pick(dl.recherches.filter(x => x.vers === undefined)), a = pick(m.acheteurs.filter(t => !Eng.humain(S, t))), v = pick(m.vendeurs.filter(t => !Eng.humain(S, t)));
+      const mien = pick(Eng.humains(S).flatMap(t => Eng.roster(S, t)).filter(p => p.k?.an && Eng.ovr(p) >= 72 && !p.inj));
       const genres = [
         a !== undefined && (() => `${S.teams[a].city} serait prêt à payer cher pour ${besoin(S, a).quoi}.`),
         r && (() => `Le DG de ${S.teams[r.de].city} veut un gros retour pour ${S.P[r.i].l}.`),
         r && r.clubs.length && (() => `${S.teams[pick(r.clubs)].city} serait dans la course pour ${S.P[r.i].l}.`),
         v !== undefined && (() => `${S.teams[v].city} écoute les offres sur presque tout le monde.`),
-        mien && a !== undefined && (() => { if (!dl.convoites.some(x => x.i === mien.i) && dl.convoites.length < 4) dl.convoites.push({ i: mien.i, t: a }); return `Ton nom circule : ${S.teams[a].city} regarde ${mien.l}.`; }),
+        mien && a !== undefined && (() => { if (!dl.convoites.some(x => x.i === mien.i) && dl.convoites.length < 4) dl.convoites.push({ i: mien.i, t: a }); return S.ligue ? `Le nom de ${mien.l} circule : ${S.teams[a].city} s’y intéresse.` : `Ton nom circule : ${S.teams[a].city} regarde ${mien.l}.`; }),
       ].filter(Boolean);
       const texte = pick(genres)?.();
       if (texte && !vus.has(texte)) { dl.rumeurs.unshift({ h: dl.h, texte }); return texte; }
@@ -478,7 +479,7 @@ const Trade = (() => {
     C.assurer(S); D.assurer(S);
     const dispo = clubsIA(S).filter(t => t !== S.me).flatMap(t => blocDe(S, t).map(i => S.P[i])).filter(p => !p.inj).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 10);
     const rangs = Eng.table(S).map(x => x.t);
-    S.dl = { yr: S.yr, h: 8, fini: false, fil: [], rumeurs: [], convoites: [], faits: S.journal?.length || 0, recherches: dispo.map((p, n) => ({ i: p.i, de: p.t,
+    S.dl = { yr: S.yr, h: 8, fini: false, fil: [], rumeurs: [], convoites: [], faits: Object.fromEntries(Eng.humains(S).map(t => [t, Eng.chez(S, t, () => S.journal?.length || 0)])), recherches: dispo.map((p, n) => ({ i: p.i, de: p.t,
       clubs: rangs.slice(0, 16).filter(t => t !== p.t && !Eng.humain(S, t)).sort(() => R() - .5).slice(0, Math.max(1, 4 - Math.floor(n / 2))) })) };
     noterFil(S, 'Les téléphones ouvrent. Fermeture à 15 h.');
     rumeur(S); rumeur(S); rumeur(S);
@@ -499,9 +500,10 @@ const Trade = (() => {
   }
   function avancerLimite(S) {
     if (!enCours(S)) return null;
-    const dl = S.dl, tard = dl.h >= 12;
+    const dl = S.dl, tard = dl.h >= 12, chacun = f => Eng.humains(S).forEach(t => Eng.chez(S, t, f));
     dl.h++;
-    S.offres = offres(S).filter(o => !(o.h <= dl.h) && valide(S, o));
+    chacun(() => { S.offres = offres(S).filter(o => !(o.h <= dl.h) && valide(S, o)); });
+    // Ce qui touche toute la ligue se joue une seule fois
     for (const r of dl.recherches) {
       if (r.vers !== undefined) continue;
       if (S.P[r.i].t !== r.de) { r.vers = S.P[r.i].t; continue; }
@@ -511,12 +513,15 @@ const Trade = (() => {
     for (let n = 0; n < (tard ? 2 : 1); n++) { const x = entreClubs(S); if (x) noterFil(S, `${S.teams[x.b].city} obtient ${nom(x.pa)} de ${S.teams[x.a].city}.`); }
     if (dl.h < 15) {
       rumeur(S); if (tard) rumeur(S);
-      const avant = new Set(offres(S).map(o => o.id));
-      if (R() < (tard ? .75 : .45)) proposer(S);
-      appels(S, 3);
-      for (const o of offres(S)) if (!avant.has(o.id)) { o.appel = true; o.h = dl.h + 1; noterFil(S, `${S.teams[o.de].city} t’appelle avec une offre.`); }
+      // Les appels : chaque DG a les siens
+      chacun(() => {
+        const avant = new Set(offres(S).map(o => o.id));
+        if (R() < (tard ? .75 : .45)) proposer(S);
+        appels(S, 3);
+        for (const o of offres(S)) if (!avant.has(o.id)) { o.appel = true; o.h = dl.h + 1; if (!S.ligue) noterFil(S, `${S.teams[o.de].city} t’appelle avec une offre.`); }
+      });
     } else {
-      dl.fini = true; S.offres = [];
+      dl.fini = true; chacun(() => { S.offres = []; });
       noterFil(S, 'La date limite est passée. Le marché est fermé.');
     }
     return dl;
