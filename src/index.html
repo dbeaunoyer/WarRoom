@@ -383,33 +383,53 @@ input.retenue+small{display:block;margin-top:2px}
 .habiletes details{border-bottom:1px solid var(--ln)}.habiletes summary{display:flex;justify-content:space-between;align-items:center;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
 .habiletes summary span::before{content:'▸ ';color:var(--mut)}.habiletes details[open] summary span::before{content:'▾ '}
 .habiletes .fourchette{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 52px;gap:8px;align-items:center;padding:3px 0;font-size:14px}.habiletes .fourchette b{text-align:right}
+.styles{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.styles span{background:var(--soft);border:1px solid var(--ln);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+#filet{position:fixed;left:12px;right:12px;bottom:84px;max-width:420px;margin-inline:auto;z-index:40;background:var(--bg);color:var(--ink);border:2px solid #c62f35;border-radius:8px;padding:14px;display:grid;gap:6px;box-shadow:0 8px 30px #000a}
+#filet[hidden]{display:none}#filet small{color:var(--mut);overflow-wrap:anywhere}#filet div{display:flex;gap:8px}
+#filet button{min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ln);background:none;color:var(--ink);cursor:pointer}#filet #filet-go{background:#c62f35;border-color:#c62f35;color:#fff;font-weight:600}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
 <div id="toast" role="status"></div>
 <button id="maj" type="button" data-a="majeure" hidden>Nouvelle version · toucher pour recharger</button>
-<script src="engine.js?v=2.22.0"></script>
-<script src="trophees.js?v=2.22.0"></script>
-<script src="coachs.js?v=2.22.0"></script>
-<script src="contracts.js?v=2.22.0"></script>
-<script src="depistage.js?v=2.22.0"></script>
-<script src="draft.js?v=2.22.0"></script>
-<script src="farm.js?v=2.22.0"></script>
-<script src="gestion.js?v=2.22.0"></script>
-<script src="news.js?v=2.22.0"></script>
-<script src="room.js?v=2.22.0"></script>
-<script src="backstage.js?v=2.22.0"></script>
-<script src="ambiance.js?v=2.22.0"></script>
-<script src="recits.js?v=2.22.0"></script>
-<script src="trade.js?v=2.22.0"></script>
-<script src="negotiation.js?v=2.22.0"></script>
-<script src="draftroom.js?v=2.22.0"></script>
-<script src="threeway.js?v=2.22.0"></script>
-<script src="courrier.js?v=2.22.0"></script>
-<script src="carriere.js?v=2.22.0"></script>
-<script src="chronique.js?v=2.22.0"></script>
-<script src="ligue.js?v=2.22.0"></script>
-<script src="nuage.js?v=2.22.0"></script>
-<script src="ui.js?v=2.22.0"></script>
+<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><div><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button></div></div>
+<script>
+// Chargé avant le jeu, pour attraper aussi ses erreurs de démarrage. Les pannes de réseau sont ignorées.
+(() => {
+  const boite = document.getElementById('filet');
+  const montrer = (e, fichier) => {
+    const m = String(e?.message || e || '');
+    if (!m || /fetch|network|réseau|load failed|abort|ResizeObserver|Script error/i.test(m) || (fichier && !fichier.startsWith(location.origin))) return;
+    boite.querySelector('small').textContent = m.slice(0, 160); boite.hidden = false;
+  };
+  addEventListener('error', e => montrer(e.error || e.message, e.filename));
+  addEventListener('unhandledrejection', e => { if (e.reason instanceof TypeError || e.reason instanceof ReferenceError || e.reason instanceof RangeError) montrer(e.reason); });
+  document.getElementById('filet-go').onclick = () => location.reload();
+  document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
+})();
+</script>
+<script src="engine.js?v=2.23.0"></script>
+<script src="trophees.js?v=2.23.0"></script>
+<script src="coachs.js?v=2.23.0"></script>
+<script src="contracts.js?v=2.23.0"></script>
+<script src="depistage.js?v=2.23.0"></script>
+<script src="draft.js?v=2.23.0"></script>
+<script src="farm.js?v=2.23.0"></script>
+<script src="gestion.js?v=2.23.0"></script>
+<script src="news.js?v=2.23.0"></script>
+<script src="room.js?v=2.23.0"></script>
+<script src="backstage.js?v=2.23.0"></script>
+<script src="ambiance.js?v=2.23.0"></script>
+<script src="recits.js?v=2.23.0"></script>
+<script src="trade.js?v=2.23.0"></script>
+<script src="negotiation.js?v=2.23.0"></script>
+<script src="draftroom.js?v=2.23.0"></script>
+<script src="threeway.js?v=2.23.0"></script>
+<script src="courrier.js?v=2.23.0"></script>
+<script src="carriere.js?v=2.23.0"></script>
+<script src="chronique.js?v=2.23.0"></script>
+<script src="ligue.js?v=2.23.0"></script>
+<script src="nuage.js?v=2.23.0"></script>
+<script src="ui.js?v=2.23.0"></script>
 </body>
 </html>

@@ -175,6 +175,11 @@ const E = (() => {
   }
   // Cote sur 99 d'une habileté détaillée (70 de base pour celles qui n'ont pas d'attribut parent)
   const hab = (p, k) => { const x = PARENT[p.p === 'G' ? 'gardien' : 'patineur'].find(x => x[0] === k); return Math.round(clamp((x[2] === null ? 70 : 36 + p.a[x[2]] * 3.1) + ecarts(p)[k], 25, 99)); };
+  // Le style écrit sur la fiche : ses deux habiletés qui ressortent le plus
+  const STYLES = { vit: 'Patineur rapide', acc: 'Patineur explosif', agi: 'Patineur agile', equ: 'Solide sur ses patins', end: 'Moteur infatigable', ppr: 'Tireur d’élite', ppu: 'Tir du poignet lourd', fpr: 'Frappé précis', fpu: 'Boulet de canon', pas: 'Passeur', vis: 'Vision de jeu', con: 'Mains de velours', fei: 'Dangereux en échappée', coo: 'Bon dans la circulation', pos: 'Toujours bien placé', bat: 'Voleur de rondelles', blo: 'Bloqueur de tirs', mej: 'Maître des mises au jeu', for: 'Force physique', ech: 'Frappeur', dur: 'Homme de fer', sfr: 'Sang-froid en fin de match', com: 'Ne recule devant personne', dis: 'Discipliné',
+    ref: 'Réflexes éclair', lat: 'Vif d’un poteau à l’autre', ang: 'Ferme les angles', pla: 'Calme et bien placé', mit: 'Mitaine rapide', bou: 'Jambières solides', reb: 'Ne donne pas de retours', rel: 'Bon relanceur', cst: 'Constant' };
+  const style = p => PARENT[p.p === 'G' ? 'gardien' : 'patineur'].map(([k]) => [k, hab(p, k) - (36 + p.a.reduce((t, x) => t + x, 0) / p.a.length * 3.1)])
+    .filter(([, e]) => e >= 4).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => STYLES[k]);
   // Écart au parent, en points d'attribut : ce que le match ajoute ou retire
   const dh = (p, k) => ecarts(p)[k] / 3.1;
   const fragile = p => 1 - ecarts(p).dur * .012 - (p.p === 'G' ? 0 : dh(p, 'equ') * .04);
@@ -232,7 +237,9 @@ const E = (() => {
     const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(["Joueur d'énergie", 'Spécialiste défensif', 'Attaquant complet', "Joueur d'énergie"]) : k === 'F' && talent > 13 ? pick(['Franc-tireur', 'Fabricant de jeu', 'Attaquant de puissance', 'Attaquant complet']) : pick(Object.keys(ROLES[k]));
     const a = ROLES[k][role].map(o => clamp(Math.round(talent + o + N(0, 1.35)), 1, 20));
     if (k !== 'G') { a[10] = pos === 'C' ? clamp(Math.round(N(13, 2.2)), 7, 20) : k === 'F' ? ri(3, 9) : ri(1, 4); a[11] = clamp(Math.round(N(12, 3) + ROLES[k][role][11]), 2, 20); a[12] = clamp(Math.round(N(8, 3.2) + ROLES[k][role][12]), 1, 20); }
-    let n; do n = k === 'G' ? pick([1, 29, 30, 31, 33, 35, 37, 40]) : ri(2, 98); while (nums.has(n)); nums.add(n);
+    // Les gardiens ont leurs numéros habituels ; s'ils sont tous pris, n'importe quel numéro libre
+    const libres = k === 'G' ? [1, 29, 30, 31, 33, 35, 37, 40].filter(x => !nums.has(x)) : [];
+    let n = libres.length ? pick(libres) : ri(2, 98); for (let essais = 0; nums.has(n) && essais < 200; essais++) n = ri(2, 98); nums.add(n);
     return nommer({ i: id, t, n, p: pos, r: role, age: clamp(Math.round(N(26.5, 4)), 18, 38), h: R() < .62 ? 'G' : 'D', a, c: 100, fo: +N(0, 1).toFixed(2), inj: 0, s: k === 'G' ? gStat() : sStat(), q: k === 'G' ? gStat() : sStat() }, used);
   }
 
@@ -864,6 +871,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { HAB, hab, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

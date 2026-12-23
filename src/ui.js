@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.22.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.23.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.23.0', ['Fiche joueur : son style (« Tireur d’élite », « Patineur explosif »)', 'En cas d’erreur, un message et un bouton recharger', 'Corrige un gel rare à la création d’un gardien']],
     ['2.22.0', ['Habiletés détaillées sur 99 : patin, tir, mains, défense, physique et tête', 'Elles comptent dans les matchs, et se voient au dépistage et au repêchage (en fourchettes)', 'Nouvelle icône marine et orange']],
     ['2.21.0', ['Blessures : choix médical (opération, réadaptation, spécialiste, jouer blessé, retour précipité), chacun avec son risque']],
     ['2.20.0', ['Équipe → Blessures : tous les blessés et la liste à long terme au même endroit']],
@@ -1417,7 +1418,7 @@
     ${blocContrat(p)}
     ${blocFerme(p)}
     ${progression(p)}${carriere(p)}${blocMoral(p)}
-    ${blessures(p)}<h2>Habiletés</h2>${habiletes(p)}${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
+    ${blessures(p)}<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
   }
   // Bandeau de tête de la fiche : les chiffres d'un coup d'œil
   // Production cumulée de la saison, match après match, tirée des sommaires
