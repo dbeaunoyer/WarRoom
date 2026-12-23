@@ -81,7 +81,7 @@ const Ferme = (() => {
     if (C.coup(p) - C.enfoui(S, p) > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
     p.t = t;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
-    while (p.p !== 'G' && pris.has(p.n)) p.n = ri(2, 98);
+    while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
     return { ok: true };
   }
 

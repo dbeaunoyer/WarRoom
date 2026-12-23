@@ -26,13 +26,14 @@ const Trade = (() => {
   const DG = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   // La date limite tombe aux cinq septièmes du calendrier
   const limite = S => Math.round(S.sched.length * 5 / 7);
-  const ouvert = S => S.ph === 'season' && S.r < limite(S);
+  // On échange aussi à la saison morte ; le marché ferme à la date limite et pendant les séries
+  const ouvert = S => S.ph === 'intersaison' || (S.ph === 'season' && S.r < limite(S));
   const offres = S => (S.offres ||= []);
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   const viable = (S, t, sort, entre) => {
     const r = Eng.roster(S, t).filter(p => p !== sort).concat(entre || []), n = c => r.filter(p => Eng.cat(p) === c).length;
-    return (!sort || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || r.length <= C.limiteEffectif(S));
+    return (!sort || (S.ph === 'intersaison' && t === S.me) || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || r.length <= C.limiteEffectif(S));
   };
   const echangeable = (S, p) => p.ech === undefined || S.d - p.ech >= REPOS;
   const J = (S, i) => i === null || i === undefined ? null : S.P[i];
@@ -108,7 +109,7 @@ const Trade = (() => {
   function changer(S, p, t) {
     const pris = new Set(Eng.roster(S, t).map(x => x.n));
     p.t = t; p.ech = S.d;
-    while (p.p !== 'G' && pris.has(p.n)) p.n = 2 + Math.floor(R() * 97);
+    while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
 
   function accepter(S, id) {
@@ -150,6 +151,7 @@ const Trade = (() => {
     if ((!mien && !cm) || (!leur && !cl)) return 'Chaque côté doit offrir un joueur ou un choix.';
     if ((mien && mien.t !== S.me) || (leur && leur.t !== de) || (cm && cm.t !== S.me) || (cl && cl.t !== de) || de === S.me) return 'Choisis ce que tu cèdes et ce que tu veux d’une autre équipe.';
     if (mien && leur && (mien.p === 'G') !== (leur.p === 'G')) return 'Un gardien s’échange seulement contre un gardien ou des choix.';
+    if ((mien && mien.k && !mien.k.an) || (leur && leur.k && !leur.k.an)) return 'Un joueur sans contrat ne peut pas être échangé.';
     if ((mien && !echangeable(S, mien)) || (leur && !echangeable(S, leur))) return 'Un des joueurs vient d’être échangé. Il faut attendre.';
     if (!viable(S, S.me, mien, leur)) return 'Ton effectif ne le permet pas (trop ou pas assez de joueurs).';
     if (!viable(S, de, leur, mien)) return 'Cette équipe n’aurait pas l’effectif pour ça.';

@@ -105,7 +105,7 @@ const Negociation = (() => {
     dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''} »`);
     return { ok: true, accepte: false, contre };
   }
-  const resume = (p, o) => `« ${ans(o.an)} à ${M(o.sal)}${o.sb ? `, ${o.sb} % en bonis à la signature` : ''}${o.cl ? `, clause de ${NOMS_CLAUSES[o.cl]}` : ''}${o.role ? `, ${o.role === 2 ? 'premier trio' : 'un rôle important'} promis` : ''}. »`;
+  const resume = (p, o) => `« ${ans(o.an)} à ${M(o.sal)}${o.sb ? `, ${o.sb} % en bonis à la signature` : ''}${o.cl ? `, clause de ${NOMS_CLAUSES[o.cl]}` : ''}${o.role ? `, ${o.role === 2 ? (p.p === 'D' ? 'première paire' : 'premier trio') : 'un rôle important'} promis` : ''}. »`;
 
   function rompre(S, i) {
     const p = S.P[i], d = dossier(S, i);

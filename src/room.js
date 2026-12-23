@@ -135,7 +135,7 @@ const Vestiaire = (() => {
         S.confiance = borne(S.confiance + ((gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4)) * MARCHES[S.me].f);
         const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
         const serie = recents.length === 3 && recents.every(x => x === recents[0]);
-        if (!S.conf && R() < (serie ? .45 : .1) * MARCHES[S.me].f) {
+        if (!S.conf && R() < (serie ? .45 : .1) * MARCHES[S.me].f * [.35, .7, 1.1][S.dose ?? 1]) {
           const genre = serie ? (recents[0] ? 'victoire' : 'defaite') : 'tout';
           const choix = QUESTIONS.map((q, n) => [q, n]).filter(([q]) => q.si === genre);
           S.conf = { n: pick(choix)[1], d: S.d };

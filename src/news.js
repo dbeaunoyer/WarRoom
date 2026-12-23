@@ -116,6 +116,7 @@ const News = (() => {
       else { const i = S.po.flat().findIndex(s => s.g.includes(b)); match(S, b, ['p', i, S.po.flat()[i].g.indexOf(b)]); }
     }
     Entr.apres(S, out);
+    (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).apres(S);
     (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).verifier(S);
     if (ph === 'season') for (const p of Cont.magasiner(S)) note(S, `${S.teams[p.t].city} met sous contrat l’agent libre ${p.f} ${p.l}.`);
     if (S.ph === 'season' && R() < .4) entreMatchs(S);

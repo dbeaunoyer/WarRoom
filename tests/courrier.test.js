@@ -21,14 +21,14 @@ test('la boîte reçoit les messages une seule fois', () => {
 
 test('répondre à une entrevue change les partisans, et une demande expire', () => {
   const S = partie();
-  S.fans = 50; M.relever(S); S.d += 9; M.relever(S);
+  S.fans = 50; M.relever(S); S.d += 15; M.relever(S);
   const m = S.mail.find(m => m.entrevue != null);
   assert.ok(m);
   assert.ok(M.repondre(S, m.id, 0));
   assert.strictEqual(m.etat, 'repondu');
   assert.notStrictEqual(S.fans, 50);
   assert.strictEqual(M.repondre(S, m.id, 1), null);
-  S.d += 9; M.relever(S);
+  S.d += 15; M.relever(S);
   const autre = S.mail.find(x => x.entrevue != null && x.etat === 'recu');
   S.d += 6; M.relever(S);
   assert.strictEqual(autre.etat, 'expire');

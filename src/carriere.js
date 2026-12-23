@@ -40,7 +40,9 @@ const Carriere = (() => {
     assurer(S);
     if (recu > donne * 1.18) { const g = S.dgs[o.de]; g.rancune = Math.min(.18, g.rancune + .07); Presse.note(S, `Le DG de ${ville(S, o.de)} a l’impression de s’être fait avoir. Il s’en souviendra.`); }
     const q = id => id == null ? null : D.parId(S, id), lib = id => q(id) ? D.nomChoix(S, q(id)).toLowerCase() : null;
-    S.journal.push({ yr: S.yr, de: o.de, donne: o.veut ?? null, recu: o.donne ?? null, cm: lib(o.cm), cl: lib(o.cl) });
+    S.journal.push({ yr: S.yr, de: o.de, donne: o.veut ?? null, recu: o.donne ?? null, cm: lib(o.cm), cl: lib(o.cl), cmId: o.cm ?? null, clId: o.cl ?? null });
+    const an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, fil = (i, texte) => { if (i != null) (S.P[i].fil ||= []).push([an, texte]); };
+    fil(o.veut, `Échangé à ${ville(S, o.de)}`); fil(o.donne, `Acquis par ${ville(S, S.me)} dans un échange avec ${ville(S, o.de)}`);
   }
   const DESCRIPTION = t => STYLES[t];
 
@@ -105,6 +107,7 @@ const Carriere = (() => {
     if (C.espace(S, t) >= sal - C.coup(p) && R() < .6) { signer(S, p, t, sal, 4); Presse.note(S, `${ville(S, t)} égale ton offre hostile pour ${nom(p)}.`); return { ok: true, egale: true }; }
     pris.forEach(c => c.t = t);
     signer(S, p, S.me, sal, 4);
+    (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Passe à ${ville(S, S.me)} par une offre hostile`]);
     Presse.note(S, `Ton offre hostile passe : ${nom(p)} quitte ${ville(S, t)}.`);
     return { ok: true, egale: false };
   }

@@ -156,6 +156,10 @@ const Repechage = (() => {
   function selection(S, p) {
     const t = S.rep.tours[S.rep.n];
     p.droits = t.t;
+    // Pour l'arbre des échanges et la fiche : quel choix est devenu quel joueur
+    p.rep = { an: 2026 + S.yr, rang: S.rep.n + 1, t: t.t };
+    const choix = S.choix.find(c => c.an === S.yr && c.ronde === t.ronde && c.orig === t.orig);
+    if (choix) (S.arbre ||= {})[choix.id] = p.i;
     S.rep.faits.push({ n: ++S.rep.n, ronde: t.ronde, t: t.t, i: p.i });
   }
   // Les autres équipes choisissent parmi les trois meilleurs, sans toujours prendre le premier
@@ -193,7 +197,7 @@ const Repechage = (() => {
     if (p.pot >= 86) k.bonis = 500;
     p.t = t; p.k = k; delete p.droits;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
-    while (p.p !== 'G' && pris.has(p.n)) p.n = ri(2, 98);
+    while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
     return { ok: true };
   }
   /* À l'entre-saison : les espoirs grandissent, les droits trop vieux tombent, les autres équipes signent les leurs. */

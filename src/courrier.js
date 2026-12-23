@@ -72,7 +72,7 @@ const Courrier = (() => {
       if (p) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `Un nom à surveiller : ${p.l}`, corps: [pick([`J’ai vu ${nom(p)} deux soirs de suite. Il joue plus vite que les autres.`, `${nom(p)} ne fait pas de bruit, mais il est toujours à la bonne place.`, `Le banc au complet regardait ${nom(p)} hier. Je le mettrais sur ta liste.`]), 'C’est mon impression, pas une garantie.'] });
     }
 
-    if (S.ph === 'season' && S.d - c.entrevue >= 9) {
+    if (S.ph === 'season' && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
       c.entrevue = S.d;
       const n = (c.tour = (c.tour ?? -1) + 1) % ENTREVUES.length, [j, media] = pick(JOURNALISTES);
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: ENTREVUES[n][0], corps: ['Aurais-tu cinq minutes pour moi ?', ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S))] });

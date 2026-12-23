@@ -51,7 +51,7 @@ const Gestion = (() => {
     if (de >= 0 && de !== S.me) S.teams[de].L = Eng.autoLines(S, de);
     if (t !== S.me) S.teams[t].L = Eng.autoLines(S, t);
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
-    while (p.p !== 'G' && pris.has(p.n)) p.n = 2 + Math.floor(R() * 97);
+    while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
   // Un club place un joueur marginal au ballottage
   function placerAutre(S) {

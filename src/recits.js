@@ -41,7 +41,7 @@ const Recits = (() => {
       if (S.d - S.evt.d > 8) Eng.roster(S, S.me).forEach(p => p.moral = borne(V.moral(p) - 3));
       S.evt = null;
     }
-    if (S.evt || S.ph !== 'season' || S.r < 6 || (S.dernEvt !== undefined && S.d - S.dernEvt < 25 && S.d >= S.dernEvt)) return;
+    if (S.evt || S.ph !== 'season' || S.r < 6 || (S.dernEvt !== undefined && S.d - S.dernEvt < [45, 30, 20][S.dose ?? 1] && S.d >= S.dernEvt)) return;
     const f = S.res.map(r => r.find(b => b.h === S.me || b.a === S.me)).filter(Boolean).slice(-4).map(b => b.s[b.h === S.me ? 0 : 1] > b.s[b.h === S.me ? 1 : 0]);
     const creux = f.filter(x => !x).length >= 3, moral = V.equipe(S);
     if (R() > (creux ? .3 : moral < 55 ? .25 : .03)) return;
@@ -100,10 +100,12 @@ const Recits = (() => {
     assurer(S);
     if (S.archive === S.yr) return;
     S.archive = S.yr;
+    for (const [titre, i] of S.aw || []) (S.P[i].fil ||= []).push([annee(S), titre]);
+    if (S.champ != null) for (const p of Eng.roster(S, S.champ)) (p.fil ||= []).push([annee(S), 'Champion de la Coupe du Continent']);
     S.riv = Object.fromEntries(rivalites(S).map(x => [x.t, x]));
     for (const p of S.P) {
       if (p.t < 0 || !(p.s[0] || p.q[0])) continue;
-      (p.car ||= []).push({ an: annee(S), t: p.t, s: [...p.s], q: [...p.q] });
+      (p.car ||= []).push({ an: annee(S), t: p.t, s: [...p.s], q: [...p.q], sal: p.k?.sal });
       if (p.p === 'G') { record(S, 'saisonVict', p.s[1], p); record(S, 'saisonBl', p.s[6], p); }
       else { record(S, 'saisonPts', Eng.pts(p.s), p); record(S, 'saisonButs', p.s[1], p); }
     }
@@ -133,7 +135,8 @@ const Recits = (() => {
     const Neg = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js');
     const g = p.p === 'G', N = g ? Eng.GK : Eng.SK;
     const choisir = (liste, sel) => liste[(p.i * 31 + p.l.length * 7 + sel) % liste.length];
-    const tri = N.map((n, j) => [n.toLowerCase(), p.a[j]]).sort((a, b) => b[1] - a[1]);
+    // Seuls les centres font des mises au jeu
+    const tri = N.map((n, j) => [n.toLowerCase(), p.a[j]]).filter(([n]) => p.p === 'C' || n !== 'mises au jeu').sort((a, b) => b[1] - a[1]);
     const phrases = [`${choisir(['Ses atouts', 'Ses forces', 'Ce qui le distingue'], 0)} : ${tri[0][0]} et ${tri[1][0]}. ${choisir(['Il reste du travail à faire', 'Son point à améliorer', 'On le voit moins à l’aise sur ce plan'], 1)} : ${tri.at(-1)[0]}.`];
     if (!g) {
       const dis = p.a[11], combat = p.a[12];

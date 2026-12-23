@@ -50,7 +50,7 @@
   /* ---------- Écrans ---------- */
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
   function draw(top) {
-    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
@@ -87,6 +87,7 @@
     let geste = '';
     if (m.offre != null) geste = o ? offre(o) : '<p class="mut">Cette offre n’est plus sur la table.</p>';
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
+    else if (m.choix) geste = m.etat === 'recu' ? `<div class="tons">${m.choix.map((c, n) => `<button class="btn alt" data-a="histoire:${m.id}:${n}">${esc(c)}</button>`).join('')}</div>` : `<p class="rep">Tu as répondu : « ${esc(m.reponse)} » ${esc(m.suite)}</p>`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
     return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
   }
@@ -101,7 +102,7 @@
     let jour = null;
     return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'menu' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Dossiers">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b><button data-a="mtoutlu" aria-label="Tout marquer comme lu">${ico('lu')}</button></div>
     ${mdos === 'recu' ? `<div class="ol ol-onglets">${[['p', 'Prioritaire'], ['a', 'Autres']].map(([v, n]) => { const c = tous.filter(x => !x.lu && prioritaire(x) === (v === 'p')).length; return `<button data-a="mfil:${v}" aria-pressed="${mfil === v}">${n}${c ? ` <em>${c}</em>` : ''}</button>`; }).join('')}</div>` : ''}
-    <button class="ol ol-ecrire" data-a="voir:ech">${ico('plume')}<span>Proposer un échange</span></button><div class="outils-haut"><button class="btn" data-a="voir:ech">Proposer un échange</button><button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
+    ${Trade.ouvert(S) ? `<button class="ol ol-ecrire" data-a="voir:ech">${ico('plume')}<span>Proposer un échange</span></button>` : ''}<div class="outils-haut">${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Proposer un échange</button>' : ''}<button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
     <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
     <div class="liste">${l.length ? l.map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)} <i>· ${esc(x.role)}</i></span><time class="ol">${x.yr !== S.yr ? '' : x.d === S.d ? 'Auj.' : day(x.d, { day: 'numeric', month: 'short' })}</time><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') : '<p class="mut">Aucun message dans ce dossier.</p>'}</div>
     <article>${lecture(m)}</article></div>`;
@@ -359,20 +360,35 @@
 
   /* ---------- Histoire ---------- */
   const LIBELLES = { saisonPts: 'Points en une saison', saisonButs: 'Buts en une saison', saisonVict: 'Victoires d’un gardien', saisonBl: 'Blanchissages en une saison', matchPts: 'Points en un match', matchButs: 'Buts en un match', seriePts: 'Matchs d’affilée avec un point' };
+  function arbreEchanges() {
+    const l = Chronique.arbre(S);
+    if (!l.length) return '<h2>Arbre des échanges</h2><p class="mut">Tes échanges apparaîtront ici, avec ce que chaque joueur et chaque choix est devenu.</p>';
+    const un = e => {
+      const p = e.i != null ? P(e.i) : null;
+      return `<li>${e.choix ? `${esc(e.choix)}${p ? ' → ' : ' <span class="mut">(pas encore repêché)</span>'}` : ''}${p ? `${lk(p)} <span class="mut">${p.t === -2 ? 'retraité' : p.t >= 0 ? `${esc(T(p.t).ab)} · ${E.ovr(p)}` : ''}${e.suite != null ? ` · réexpédié à ${esc(T(e.suite).city)}` : ''}</span>` : ''}</li>`;
+    };
+    return `<h2>Arbre des échanges</h2><div class="arbre">${l.map(x => `<article ${bande(x.de)}><header>${x.an} · avec ${esc(T(x.de).city)}</header><div><section><small>Reçu</small><ul>${x.recu.map(un).join('')}</ul></section><section><small>Cédé</small><ul>${x.cede.map(un).join('')}</ul></section></div></article>`).join('')}</div>`;
+  }
   function histoire() {
     Recits.assurer(S);
     const rec = Object.entries(LIBELLES).filter(([k]) => S.records[k]);
     const candidats = S.candidats.map(i => { const p = P(i), c = Recits.chezNous(S, p); return `<li><span class="g">${lk(p)} <span class="mut">n° ${p.n} · ${c.saisons} saisons, ${c.total} ${p.p === 'G' ? 'victoires' : 'points'} chez toi</span></span><span class="row"><button class="btn" data-a="chandail:${i}:1">Retirer le n° ${p.n}</button><button class="btn alt" data-a="chandail:${i}:0">Non</button></span></li>`; }).join('');
     return `${candidats ? `<h2>Cérémonie à décider</h2><ul class="ls">${candidats}</ul>` : ''}
     <h2>Chandails retirés</h2>${S.chandails.length ? `<div class="chandails">${S.chandails.map(x => `<div><b>${x.n}</b><strong>${esc(x.qui)}</strong><span>${x.saisons} saisons · ${x.total} ${x.g ? 'victoires' : 'points'}</span></div>`).join('')}</div>` : '<p class="mut">Aucun pour l’instant. Un retraité qui a marqué le club (3 saisons productives ou 6 saisons) pourra être honoré.</p>'}
+    <h2>Meneurs de tous les temps : ${esc(me().nick)}</h2><div class="meneurs-club">${Chronique.meneurs(S).filter(x => x.l.length).map(x => `<div><h3>${x.titre}</h3><ol>${x.l.map(y => { const p = P(y.i); return `<li class="${p.t === S.me ? 'actif' : ''}">${lk(p)}<b>${y[x.k]}</b></li>`; }).join('')}</ol></div>`).join('')}</div><p class="mut">En surbrillance : encore dans ton club.</p>
+    ${arbreEchanges()}
     <h2>Records de la ligue</h2>${rec.length ? `<ul class="ls">${rec.map(([k, n]) => { const r = S.records[k]; return `<li><span class="g">${n}<br><span class="mut">${lk(P(r.i), esc(r.qui))} (${esc(T(r.t >= 0 ? r.t : S.me).ab)}) · ${esc(r.detail)}</span></span><b class="gros">${r.v}</b></li>`; }).join('')}</ul>` : '<p class="mut">Les records s’écrivent au fil des matchs.</p>'}
     <h2>Rivalités</h2><ul class="ls">${Recits.rivalites(S).map(x => `<li ${bande(x.t)}><span class="g">${esc(T(x.t).city)}${x.series ? `<br><span class="mut">${x.series} série${x.series > 1 ? 's' : ''}, ${x.gagnees} gagnée${x.gagnees > 1 ? 's' : ''}</span>` : ''}</span><b>${x.v} V - ${x.d} D</b></li>`).join('')}</ul>`;
   }
   function carriere(p) {
-    const l = p.car || [];
-    if (!l.length) return '';
-    const g = p.p === 'G';
-    return `<h2>Carrière</h2><div class="scroll"><table><tr><th>Saison</th><th>Éq.</th><th>PJ</th>${g ? '<th>V</th><th>BL</th><th>%ARR</th>' : '<th>B</th><th>A</th><th>PTS</th>'}</tr>${l.map(x => `<tr><td>${x.an}</td><td>${esc(T(x.t).ab)}</td><td>${x.s[0]}</td>${g ? `<td>${x.s[1]}</td><td>${x.s[6]}</td><td>${x.s[4] ? pct(E.sv(x.s)) : '-'}</td>` : `<td>${x.s[1]}</td><td>${x.s[2]}</td><td><b>${E.pts(x.s)}</b></td>`}</tr>`).join('')}</table></div>`;
+    const l = p.car || [], g = p.p === 'G';
+    const fil = [...(p.rep ? [[String(p.rep.an), `Repêché au ${nieme(p.rep.rang)} rang par ${T(p.rep.t).city}`]] : []), ...(p.fil || [])];
+    const parcours = fil.length ? `<h2>Son parcours</h2><ul class="parcours">${fil.slice().reverse().map(([an, x]) => `<li><time>${esc(an)}</time><span>${esc(x)}</span></li>`).join('')}</ul>` : '';
+    if (!l.length) return parcours;
+    const tot = i => l.reduce((n, x) => n + x.s[i], 0);
+    const ligne = x => g ? `<td>${x[1]}</td><td>${x[6]}</td><td>${x[4] ? pct(E.sv(x)) : '-'}</td>` : `<td>${x[1]}</td><td>${x[2]}</td><td><b>${x[1] + x[2]}</b></td><td>${x[4]}</td>`;
+    const total = Array.from({ length: l[0].s.length }, (_, i) => tot(i));
+    return `<h2>Carrière</h2><div class="scroll"><table class="car"><tr><th>Saison</th><th>Éq.</th><th>PJ</th>${g ? '<th>V</th><th>BL</th><th>%ARR</th>' : '<th>B</th><th>A</th><th>PTS</th><th>PUN</th>'}<th>Salaire</th></tr>${l.map(x => `<tr><td>${x.an}</td><td>${esc(T(x.t).ab)}</td><td>${x.s[0]}</td>${ligne(x.s)}<td>${x.sal ? M$(x.sal) : '-'}</td></tr>`).join('')}<tr class="me"><td>Carrière</td><td></td><td>${total[0]}</td>${ligne(total)}<td></td></tr></table></div>${parcours}`;
   }
 
   /* ---------- Échanges ---------- */
@@ -398,7 +414,7 @@
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
-    return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
+    return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
   }
   // Ma proposition : équipe, joueur visé, joueur offert
   let prop = { b: -1, bp: 25, t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' };
@@ -549,7 +565,7 @@
     $('ng-struct').innerHTML = `<table><tr><th>Saison</th><th>Salaire</th><th>Boni</th><th>Total</th><th>Âge</th><th>Clause</th></tr>${saisons.map(n => `<tr><td>${saison(n)}</td><td>${dec((o.sal - sb) / 1000)}</td><td>${dec(sb / 1000)}</td><td><b>${dec(o.sal / 1000)}</b></td><td>${p.age + n}</td><td>${o.cl || '—'}</td></tr>`).join('')}</table>`;
     $('ng-cap').innerHTML = `<table><tr><th>Saison</th><th>Engagé</th><th>Reste avec l’offre</th></tr>${(premier ? [1, 2, 3] : [0, 1, 2]).map(n => { const e = Negociation.engage(S, n), r = Contrats.plafond(S.yr + n) - e - (saisons.includes(n) ? o.sal : 0); return `<tr><td>${saison(n)}</td><td>${M$(e)}</td><td class="${r < 0 ? 'neg' : ''}">${M$(r)}</td></tr>`; }).join('')}</table>`;
     const a = Negociation.avis(S, i);
-    $('ng-avis').innerHTML = `<p>Je viserais ${ans(a.an)} à environ <b>${M$(a.cible)}</b>${a.role ? `, avec ${a.role === 2 ? 'le premier trio' : 'un rôle important'} promis` : ''}. Avec l’offre affichée, les chances sont <b>${a.chance}</b>.</p>`;
+    $('ng-avis').innerHTML = `<p>Je viserais ${ans(a.an)} à environ <b>${M$(a.cible)}</b>${a.role ? `, avec ${a.role === 2 ? (p.p === 'D' ? 'la première paire' : 'le premier trio') : 'un rôle important'} promis` : ''}. Avec l’offre affichée, les chances sont <b>${a.chance}</b>.</p>`;
   }
   function negocier(i) {
     const p = P(i), d = Negociation.dossier(S, i), o = d.off, v = Negociation.voulu(S, p, d), g = Negociation.agent(p), t = Negociation.traits(S, p), ferme_ = Negociation.bloque(S, p, d), signe = !negociable(p);
@@ -562,11 +578,11 @@
     <div class="table-nego"><div>
     ${bloc('Offres sur la table', '', `<div class="scroll"><table class="termes"><tr><th>Terme</th><th>Ton offre</th><th>Demande</th><th>Écart</th></tr>
       ${ligne('Durée', champ('an', 'Durée', o.an, Array.from({ length: Contrats.dureeMax(S, p) }, (_, n) => [n + 1, ans(n + 1)])), ans(v.an), 'an')}
-      ${ligne('Cap annuel (M$)', `<input data-neg="sal" aria-label="Salaire annuel en millions" type="number" inputmode="decimal" step="0.025" min="${Contrats.minimum(S.yr) / 1000}" max="${Contrats.maximum(S.yr) / 1000}" value="${o.sal / 1000}">`, dec(v.sal / 1000), 'sal')}
-      ${ligne('Bonis à la signature', champ('sb', 'Bonis à la signature', o.sb, [0, 10, 25, 40, 50].map(x => [x, x + ' %'])), v.sb + ' %', 'sb')}
-      ${Contrats.autonome(p) ? ligne('Clause', champ('cl', 'Clause', o.cl, Negociation.CLAUSES.map(x => [x, x || 'Aucune'])), v.cl || 'aucune', 'cl') : ''}
-      ${p.p !== 'G' ? ligne('Rôle promis', champ('role', 'Rôle promis', o.role, [[0, 'Aucun'], [1, 'Important'], [2, '1er trio']]), ['aucun', 'important', '1er trio'][v.role], 'role') : ''}
-      ${Contrats.bonisPermis(p, o.an) ? `<tr><td>Bonis de performance</td><td>${champ('bonis', 'Bonis de performance', o.bonis, [0, 500, 1000, 2000].map(x => [x, x ? M$(x) : 'Aucun']))}</td><td></td><td></td></tr>` : ''}</table></div>`)}
+      ${ligne('Cap annuel (M$)', `<span class="pas"><button type="button" data-a="negsal:${i}:-100" aria-label="Baisser de 100 000 $">−</button><input data-neg="sal" aria-label="Salaire annuel en millions" type="number" inputmode="decimal" step="0.025" min="${Contrats.minimum(S.yr) / 1000}" max="${Contrats.maximum(S.yr) / 1000}" value="${o.sal / 1000}"><button type="button" data-a="negsal:${i}:100" aria-label="Monter de 100 000 $">+</button></span>`, dec(v.sal / 1000), 'sal')}
+      ${ligne('Bonis à la signature', champ('sb', 'Bonis à la signature', o.sb, [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60].map(x => [x, x + ' %'])), v.sb + ' %', 'sb')}
+      ${Contrats.autonome(p) ? ligne('Clause', champ('cl', 'Clause', o.cl, Negociation.CLAUSES.map(x => [x, x || 'Aucune'])), v.cl || 'aucune', 'cl') : '<tr><td>Clause</td><td><span class="mut">Non permise</span></td><td></td><td></td></tr><tr class="note"><td colspan="4" class="mut">Les clauses sont réservées aux joueurs autonomes sans restriction (27 ans ou 7 saisons).</td></tr>'}
+      ${p.p !== 'G' ? ligne('Rôle promis', champ('role', 'Rôle promis', o.role, [[0, 'Aucun'], [1, 'Important'], [2, p.p === 'D' ? '1re paire' : '1er trio']]), ['aucun', 'important', p.p === 'D' ? '1re paire' : '1er trio'][v.role], 'role') : ''}
+      ${Contrats.bonisPermis(p, o.an) ? `<tr><td>Bonis de performance</td><td>${champ('bonis', 'Bonis de performance', o.bonis, [0, 500, 1000, 2000].map(x => [x, x ? M$(x) : 'Aucun']))}</td><td></td><td></td></tr>` : ''}</table></div><div class="pad"><button class="btn alt" data-a="negcopier:${i}">Accepter toutes ses demandes</button><p class="mut">Remplit ton offre avec ce qu’il demande. Il te reste à l’envoyer.</p></div>`)}
     ${bloc('Structure de l’offre', '<b id="ng-total"></b>', '<div class="scroll" id="ng-struct"></div>')}
     ${comp.length ? bloc('Comparables', 'en M$', `<div class="scroll"><table><tr><th>Joueur</th><th>Âge</th><th>Cote</th><th>PTS/PJ</th><th>Ans</th><th>Cap</th><th>% plafond</th></tr>${comp.map(x => rangee(x)).join('')}${rangee(p, true)}</table></div>`) : ''}
     </div><div>
@@ -718,11 +734,25 @@
     const commandes = `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}<button class="btn alt" data-a="toutrep">Simuler le reste</button></div>`;
     const maListe = `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th><th>Centrale</th></tr>${liste.slice(0, 8).map(p => { const x = Salle.profil(p); return `<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td><td>${nieme(rangs.get(p.i))}</td></tr>`; }).join('')}</table></div>`;
     let dossier = '';
+    const etroit = telephone();
     if (vise) {
       const x = Salle.profil(vise), rap = Repechage.rapport(S, vise);
       dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${Salle.fourchettes(S, vise).map(f => `<div class="fourchette"><span>${f.nom}</span><div><i style="left:${(f.bas - 1) / 20 * 100}%;width:${(f.haut - f.bas + 1) / 20 * 100}%"></i></div><b>${f.bas === f.haut ? f.bas : `${f.bas} à ${f.haut}`}</b></div>`).join('')}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
     }
-    const faits = tableChoix(r.faits.slice(-8).reverse());
+    const faits = tableChoix(r.faits.slice(-(etroit ? 4 : 8)).reverse());
+    // Sur téléphone : une carte par espoir, le dossier s'ouvre sous celui qu'on touche
+    const cartes = () => {
+      const l = liste.slice(0, 10);
+      if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
+      return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${x.saison} · ${nieme(rangs.get(p.i))} à la centrale</small></button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
+    };
+    if (etroit) return `${tete}<div class="salle-tel">${bloc(moi ? 'C’est ton tour' : 'Choix précédents', '', moi ? '<p class="pad mut">Touche un espoir pour voir son dossier.</p>' : faits)}
+      ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
+      ${bloc('Ta liste', 'encore disponibles', cartes())}
+      ${monte?.donne ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p>${esc(T(t.t).city)} céderait ce choix contre ton ${esc(noms(monte.donne))}.</p><button class="btn alt" data-a="salle:monter">Monter au ${nieme(r.n + 1)} rang</button></div>`) : ''}
+      <div class="acts"><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>
+      <details class="plus"><summary>Dépisteurs, rumeurs et loterie</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>
+      ${commandes}</div>`;
     return `${tete}${commandes}<div class="table-nego"><div>
     ${moi ? bloc('Ta liste', 'touche un nom pour voir son dossier', maListe) + dossier : bloc('Choix précédents', '', faits) + bloc('Ta liste', 'encore disponibles', maListe) + dossier}
     </div><div>
@@ -735,8 +765,10 @@
     ${bloc('Loterie', '', `<div class="pad">${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</div>`)}
     </div></div>`;
   }
+  const telephone = () => matchMedia('(max-width:600px)').matches;
   function tableChoix(faits) {
     if (!faits.length) return '<div class="pad">Aucun choix pour le moment.</div>';
+    if (telephone()) return `<ul class="choix-tel">${faits.map(f => { const p = P(f.i); return `<li class="${f.t === S.me ? 'me' : ''}"><i>${f.n}</i><em>${esc(T(f.t).ab)}</em>${lk(p)}<span>${p.p}</span></li>`; }).join('')}</ul>`;
     return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td></tr>`; }).join('')}</table></div>`;
   }
   // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
@@ -783,7 +815,7 @@
   function gesteSalle(quoi, k) {
     if (quoi === 'pause') salle.pause = !salle.pause;
     else if (quoi === 'vite') salle.vite = 1 - salle.vite;
-    else if (quoi === 'voir') salle.vu = +k;
+    else if (quoi === 'voir') salle.vu = telephone() && salle.vu === +k ? null : +k;
     else if (quoi === 'montour') Repechage.avancer(S);
     else if (quoi === 'oui') { if (Salle.accepter(S, +k)) toast('Échange de choix conclu.'); }
     else if (quoi === 'non') Salle.refuser(S, +k);
@@ -878,6 +910,7 @@
   function nouv() {
     const a = S.art || [];
     return `<h2>Nouvelles</h2>${a.length ? a.map(carte).join('') : '<p>La presse attend ton premier match.</p>'}
+    <h2>Dosage des histoires</h2><p class="mut">Entrevues, crises de vestiaire et questions des journalistes.</p><div class="puces">${Chronique.DOSES.map((n, k) => `<button data-a="dose:${k}" aria-pressed="${Chronique.dose(S) === k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">Fenêtres de nouvel article : ${S.nopop ? 'désactivées' : 'activées'}</button>${nonLus() ? '<button class="btn alt" data-a="toutlu">Tout marquer comme lu</button>' : ''}</div>`;
   }
   let file = [];
@@ -1191,6 +1224,10 @@
     poste: t => { if (!Carriere.accepter(S, +t)) return; undo = []; tab = 'bureau'; Vestiaire.assurer(S); Coulisses.assurer(S); save(); draw(true); },
     hostile: (i, e) => { const r = Carriere.repondre(S, +i, e === '1'); if (!r.ok) return toast(r.raison); save(); draw(); },
     'offre-hostile': i => { const r = Carriere.offrir(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.egale ? 'Son club égale l’offre. Il reste là-bas.' : 'Ils n’égalent pas : le joueur est à toi.'); },
+    histoire: (id, n) => { if (Chronique.repondre(S, +id, +n) === null) return; save(); draw(); },
+    dose: n => { S.dose = +n; save(); draw(); },
+    negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr), o.sal + +d)); save(); negocier(+i); },
+    negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
     'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
