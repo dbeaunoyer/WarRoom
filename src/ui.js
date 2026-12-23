@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.15.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.15.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.15.1', ['Réglages : les notes de mise à jour sont affichées']],
     ['2.15.0', ['Conversations plus humaines : chacun a sa façon de parler, cite ses vrais chiffres, doute de toi et se souvient d’une promesse brisée']],
     ['2.14.0', ['Un joueur veut partir : texte-le pour le retenir, cherche un échange ou ignore-le', 'Les promesses faites par texto sont vérifiées']],
     ['2.13.0', ['Bureau en quatre volets : Aujourd’hui, Hier soir, La ligue, Mon club', 'En-tête d’équipe compact sur le téléphone', 'Sauvegarde en ligne et ligue à deux : maintenant dans Réglages', 'Un avis rouge annonce les mises à jour importantes ; toucher pour recharger']],
@@ -1252,6 +1253,7 @@
     <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>
     ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}
     ${Nuage.actif() ? '<h2>En ligne</h2>' : ''}${blocCompte()}${blocLigue()}
+    <h2>Notes de mise à jour</h2>${NOUVEAUTES.slice(0, 3).map(([v, l], i) => `<details class="notes" ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}<p><button class="btn alt" data-a="nouveautes">Toutes les versions</button></p>
     <h2>Ta partie</h2><p class="mut"><span id="st">${stat}</span></p><p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>${pied()}`;
   }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
