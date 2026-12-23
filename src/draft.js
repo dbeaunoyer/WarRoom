@@ -19,7 +19,7 @@ const Repechage = (() => {
     S.suivis ||= [];
     if (S.classe || !(S.ph === 'season' || S.ph === 'done') || (S.anRep ?? 0) >= S.yr) return;
     S.classe = [];
-    for (let i = 0; i < TAILLE; i++) S.classe.push(espoir(S, i < 3 ? 10 + R() * 2 : i < 10 ? 8.5 + R() * 2 : 5 + R() * 3.5).i);
+    for (let i = 0; i < TAILLE; i++) S.classe.push(espoir(S, i < 3 ? 8.8 + R() * 1.8 : i < 10 ? 7.5 + R() * 1.8 : 4.5 + R() * 3).i);
   }
   /* Une journée de dépistage : chaque dépisteur apprend sur les espoirs de sa région, les joueurs suivis avancent plus vite. */
   function depister(S) {
@@ -106,7 +106,7 @@ const Repechage = (() => {
     const p = Eng.newPlayer(S.P.length, -3, pick(POSITIONS), talent, used, new Set());
     p.age = 18; p.sais = 0; p.k = { sal: 0, an: 0, type: 'ELC', cl: null, ret: [] };
     // Le potentiel est la cote qu'il peut atteindre
-    p.pot = Math.min(97, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 24 + (talent - 8) * 1.5)));
+    p.pot = Math.min(95, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 23 + (talent - 8) * 1.5)));
     p.region = ri(0, REGIONS.length - 1); p.vu = 0;
     // Le nom suit la région d'origine
     Eng.nommer(p, used, [['qc'], ['ca'], ['us'], ['se', 'fi', 'ru', 'cz', 'ch', 'de', 'sk']][p.region]);

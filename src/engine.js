@@ -124,11 +124,11 @@ const E = (() => {
     // L'équipe du joueur part dans le milieu du peloton : ni cadeau, ni punition
     const mid = str.findIndex(x => Math.abs(x) < .1); [str[me], str[mid]] = [str[mid], str[me]];
     const teams = TEAMS.map((t, i) => {
-      const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o + N(0, .55), used, nums));
-      [14.4, 12.8, 11.2, 10].forEach(x => add('C', x));
-      [14.1, 12.6, 11.1, 9.9, 9].forEach(x => add('AG', x)); [14, 12.6, 11, 9.8].forEach(x => add('AD', x));
-      [14.2, 13.3, 12.3, 11.5, 10.7, 10.1, 9.3].forEach(x => add('D', x));
-      add('G', 14.1); add('G', 11.2);
+      const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o * .8 + N(0, .45), used, nums));
+      [12.9, 11.7, 10.6, 9.6].forEach(x => add('C', x));
+      [12.7, 11.5, 10.5, 9.5, 8.7].forEach(x => add('AG', x)); [12.6, 11.5, 10.4, 9.4].forEach(x => add('AD', x));
+      [12.7, 12, 11.3, 10.6, 10, 9.4, 8.8].forEach(x => add('D', x));
+      add('G', 12.9); add('G', 10.5);
       return { ...t, id: i };
     });
     if (city) teams[me].city = city; if (nick) teams[me].nick = nick;

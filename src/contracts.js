@@ -18,7 +18,7 @@ const Contrats = (() => {
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
   function marche(S, p) {
     const age = p.age <= 24 ? .85 : p.age <= 31 ? 1 : p.age <= 34 ? .8 : .55;
-    return arrondi(borne((minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 62), 2.05)) * age * (plafond(S.yr) / 104000), minimum(S.yr), maximum(S.yr)));
+    return arrondi(borne((minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 60), 2.05)) * age * (plafond(S.yr) / 104000), minimum(S.yr), maximum(S.yr)));
   }
   const dureeElc = age => age <= 21 ? 3 : age <= 23 ? 2 : 1;
   // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
