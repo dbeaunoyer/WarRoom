@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.10.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.10.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.10.1', ['Corrigé : le bouton « Voir les trios »']],
     ['2.10.0', ['Ligue à deux : page face-à-face, annonce et résultats des matchs entre vous', 'Corrigé : les boutons « Voir » de la liste À faire', 'La notification ne couvre plus les boutons']],
     ['2.9.0', ['Ligue à deux : loterie, repêchage à tour de rôle, agents libres et saison suivante']],
     ['2.8.0', ['Ligue à deux : créer ou rejoindre avec un code, « Prêt » pour avancer, échanges et messages entre DG (saison et séries)']],
@@ -456,7 +457,7 @@
         // Qui prend la place de qui ce soir
         const soir = E.gameLines(S, S.me), prevu = [...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G], joue = [...soir.F.flat(), ...soir.D.flat(), ...soir.G];
         const releves = out.map(p => { const x = P(joue[prevu.indexOf(p.i)]); return x && x.i !== p.i ? `${qui([p])} remplacé par ${qui([x])}${x.t === -4 ? ' (rappel d’urgence)' : ''}` : `${qui([p])} : personne pour le remplacer`; });
-        add(`${out.length} absent${out.length > 1 ? 's' : ''} dans tes trios`, `${releves.join(', ')}. Tu peux changer ça dans les trios.`, 'sub:equipe:trios', 'Voir les trios', 1);
+        add(`${out.length} absent${out.length > 1 ? 's' : ''} dans tes trios`, `${releves.join(', ')}. Tu peux changer ça dans les trios.`, 'voir:trios', 'Voir les trios', 1);
       }
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
     }
