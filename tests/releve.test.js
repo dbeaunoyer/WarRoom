@@ -36,3 +36,8 @@ test('chaque blessure de match s’ajoute à l’historique du joueur', () => {
   for (let j = 0; j < 40 && !p; j++) { E.finishDay(S); p = S.P.find(x => x.hb); }
   assert.ok(p && p.hb[0].iw && p.hb[0].j > 0);
 });
+
+test('une retenue tapée en argent donne exactement ce montant', () => {
+  const C = require('../src/contracts.js'), p = { k: { sal: 6725, an: 2, ret: [{ t: 1, pct: 1100 / 6725 * 100 }] } };
+  assert.equal(C.coup(p), 6725 - 1100);
+});

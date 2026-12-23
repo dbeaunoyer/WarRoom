@@ -39,7 +39,7 @@ const Trois = (() => {
     const d = dossier(S), a = d.actifs[n];
     if (!a) return;
     if (champ === 'vers' && equipes(S, d).includes(v) && v !== a.de) { a.vers = v; if (a.par === v) a.par = a.de; }
-    if (champ === 'pct' && a.k === 'j' && [0, 25, 50].includes(v)) a.pct = v;
+    if (champ === 'pct' && a.k === 'j' && v >= 0 && v <= 50) a.pct = v;
     if (champ === 'par' && equipes(S, d).includes(v) && v !== a.vers) a.par = v;
     d.demande = null;
   }
@@ -128,7 +128,7 @@ const Trois = (() => {
     if (non) return { reponse: 'impossible', raison: non };
     const refus = d.t.map(t => bilan(S, d, t)).filter(b => !b.accepte);
     const dire = (t, texte) => d.msgs.push([t, texte]);
-    d.msgs.push([S.me, `Voici ma proposition : ${d.actifs.map(a => `${nom(S, a)} à ${S.teams[a.vers].city}${a.pct ? ` (${a.pct} % retenu par ${S.teams[a.par].city})` : ''}`).join(' ; ')}.`]);
+    d.msgs.push([S.me, `Voici ma proposition : ${d.actifs.map(a => `${nom(S, a)} à ${S.teams[a.vers].city}${a.pct ? ` (${String(Math.round(a.pct * 10) / 10).replace('.', ',')} % retenu par ${S.teams[a.par].city})` : ''}`).join(' ; ')}.`]);
     if (!refus.length) { executer(S, d); S.trois = { ...vide(d.t), msgs: d.msgs }; return { reponse: 'oui' }; }
     d.patience--;
     d.demande = null;
@@ -143,7 +143,7 @@ const Trois = (() => {
   }
   function executer(S, d) {
     const moi = S.teams[S.me], sortis = [], entres = [], resume = equipes(S, d).map(t => `${S.teams[t].city} obtient ${d.actifs.filter(a => a.vers === t).map(a => nom(S, a)).join(', ') || 'de l’espace pour l’avenir'}.`);
-    const retenues = d.actifs.filter(a => a.pct).map(a => `${S.teams[a.par].city} retient ${a.pct} % du salaire de ${nom(S, a)}.`);
+    const retenues = d.actifs.filter(a => a.pct).map(a => `${S.teams[a.par].city} retient ${String(Math.round(a.pct * 10) / 10).replace('.', ',')} % du salaire de ${nom(S, a)}.`);
     for (const a of d.actifs) {
       const x = objet(S, a);
       if (a.k === 'c') { x.t = a.vers; continue; }
