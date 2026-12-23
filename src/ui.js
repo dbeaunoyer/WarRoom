@@ -184,7 +184,7 @@
     const gk = p => `${lk(p)} <span class="mut">${p.s[0] && p.s[4] ? `${p.s[1]}-${p.s[2]}-${p.s[3]} · ${pct(E.sv(p.s))}` : `cote ${E.ovr(p)}`}</span>`;
     const etat = p => p.grippe ? `${lk(p)} <span class="mut">grippe</span>` : p.conge ? `${lk(p)} <span class="mut">naissance, absent</span>` : '';
     const g = a ? E.today(S).find(x => x.h === S.me || x.a === S.me) : null, conditions = a ? [[S.me, 'Chez toi'], [a.adv, 'En face']].map(([t, n]) => { const l = E.roster(S, t).map(etat).filter(Boolean); if (S.gap === 1 && g.a === t) l.unshift('2e match en deux soirs, sur la route'); return l.length ? ligne(n, l.join(', ')) : ''; }).join('') : '';
-    const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
+    const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${g ? ligne('Arbitre', `${E.arbitre(S, g.h)[0]} <span class="mut">${E.arbitre(S, g.h)[2]}</span>`) : ''}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
     const gradins = vus.length ? `<h2>Dans les gradins</h2><ul class="ls">${vus.map(x => `<li><span class="g">${tm(T(x.t))} <b>Recruteur de ${esc(T(x.t).city)}</b><br><span class="mut">${esc(x.raison)}</span></span>${lk(P(x.joueur))}</li>`).join('')}</ul><p class="mut">Une bonne soirée de ton joueur peut mener à une offre.</p>` : '';
     return `<div class="cols"><section>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</section><section><h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul></section></div>`;
   }
@@ -304,13 +304,13 @@
     return `<div class="effets">${c('Tes tirs', e.tirs, 1)}${c('Qualité de tes chances', e.chances, 1)}${c('Tirs contre', e.contreTirs, -1)}${c('Chances contre', e.contreChances, -1)}${c('Tes punitions', e.punitions, -1)}</div>`;
   }
   function tact() {
-    const t = me().T, usage = E.USE[t.use];
+    const t = me().T, usage = E.USE[t.use]; t.conf ||= 'libre';
     return `<h2>Ce que ton plan change</h2><p class="mut">À forces égales, comparé à un plan neutre, avec les joueurs de tes trios actuels.</p>${effetsPlan()}
     ${planche('fore', t)}${planche('style', t)}
     <h2>Mentalité et jeu physique</h2><div class="crans">${crans('ment', 'Mentalité', MENT, 1, 'Plus offensive : plus de tirs pour toi, mais de meilleures chances contre toi.')}${crans('phys', 'Jeu physique', PHYS, 1, 'Plus robuste : plus de mises en échec, l’adversaire tire un peu moins, mais tu prends plus de punitions.')}</div>
     <h2>${E.TAC.use.n}</h2>${choix('use', t)}<div class="usage">${usage.map((w, i) => `<div><small>${i + 1}${i ? 'e' : 'er'} trio</small><b>${Math.round(w * 100)} %</b><i style="height:${Math.round(w * 160)}px"></i></div>`).join('')}</div>
     ${planche('pp', t)}${planche('pk', t)}
-    <h2>${E.TAC.g.n}</h2>${choix('g', t)}<div class="crans">${crans('pull', 'Retirer le gardien', PULL, 0, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.')}</div>`;
+    <h2>${E.TAC.conf.n}</h2>${choix('conf', t)}<h2>${E.TAC.g.n}</h2>${choix('g', t)}<div class="crans">${crans('pull', 'Retirer le gardien', PULL, 0, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.')}</div>`;
   }
 
   function cal() {

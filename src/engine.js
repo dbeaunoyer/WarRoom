@@ -180,6 +180,7 @@ const E = (() => {
     use: { n: 'Temps de glace', o: { top: ['Deux gros trios', '35 / 31 / 20 / 14 %. Tes vedettes jouent plus et se fatiguent plus.'], eq: ['Normal', '30 / 27 / 24 / 19 %.'], roll: ['Quatre trios', '26 / 25 / 25 / 24 %. Tout le monde reste frais.'] } },
     pp: { n: 'Avantage numérique', o: { '131': ['1-3-1', 'Tir sur réception des côtés et homme dans l\'enclave.'], ovl: ['Surcharge', 'Trois joueurs du même côté. Demande passe et vision.'], umb: ['Parapluie', 'Tirs de la pointe avec circulation devant. Demande un défenseur qui tire.'] } },
     pk: { n: 'Désavantage numérique', o: { box: ['Boîte', 'Protège l\'enclave et bloque les tirs.'], dia: ['Losange', 'Couvre mieux la pointe et les côtés.'], agr: ['Pression', 'Chasse le porteur. Moins de tirs contre, mais de meilleure qualité.'] } },
+    conf: { n: 'Confrontations à domicile', o: { def: ['Trio défensif contre leur vedette', 'Comme le club local change en dernier, tes meilleurs défensifs suivent leur premier trio.'], force: ['Force contre force', 'Ton premier trio affronte le leur. Plus d’action des deux côtés.'], libre: ['Rotation normale', 'Les trios sortent à leur tour, sans chercher le duel.'] } },
     g: { n: 'Gardiens', o: { one: ['Toujours le numéro 1', 'Il joue tout, même fatigué.'], b2b: ['Repos aux matchs consécutifs', "Le numéro 2 joue le lendemain d'un match."], alt: ['Deux matchs sur trois', 'Le numéro 2 prend un départ sur trois.'] } }
   };
   const USE = { top: [.35, .31, .2, .14], eq: [.3, .27, .24, .19], roll: [.26, .25, .25, .24] };
@@ -204,14 +205,17 @@ const E = (() => {
   }
   function autoTactics(S, t) {
     const best = k => Object.keys(TAC[k].o).map(v => [tacFit(S, t, k, v) + N(0, .25), v]).sort((a, b) => b[0] - a[0])[0][1];
-    return { fore: best('fore'), style: best('style'), ment: pick([2, 3, 3, 3, 4]), phys: pick([2, 3, 3, 4]), use: pick(['top', 'eq', 'eq', 'roll']), pp: best('pp'), pk: best('pk'), g: pick(['b2b', 'b2b', 'alt']), pull: pick([1, 2, 2, 3]) };
+    return { fore: best('fore'), style: best('style'), ment: pick([2, 3, 3, 3, 4]), phys: pick([2, 3, 3, 4]), use: pick(['top', 'eq', 'eq', 'roll']), conf: pick(['def', 'def', 'force', 'libre']), pp: best('pp'), pk: best('pk'), g: pick(['b2b', 'b2b', 'alt']), pull: pick([1, 2, 2, 3]) };
   }
 
   /* ---------- Match ---------- */
   const STEP = 20;
+  // Les arbitres ont leur style : le même pour un match donné
+  const ARBITRES = [['Marc Joannette', 1.3, 'sévère, il siffle tout'], ['Kelly Sutherland', 1, 'dans la moyenne'], ['Wes McCauley', .8, 'il laisse jouer'], ['Jean Hébert', 1.15, 'pointilleux sur les bâtons'], ['Chris Rooney', .9, 'tolérant sur la robustesse'], ['Francis Charron', 1, 'dans la moyenne']];
+  const arbitre = (S, h) => ARBITRES[(S.yr * 3 + S.d * 5 + h) % ARBITRES.length];
   class Match {
     constructor(S, h, a, playoff) {
-      this.S = S; this.po = playoff; this.t = 0; this.per = 1; this.over = false; this.x = ''; this.log = []; this.shots = [];
+      this.S = S; this.arb = arbitre(S, h); this.po = playoff; this.t = 0; this.per = 1; this.over = false; this.x = ''; this.log = []; this.shots = [];
       this.sd = [h, a].map((t, k) => {
         const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
         let g = L.G[0];
@@ -232,11 +236,16 @@ const E = (() => {
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
     ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
+    // L'unité la plus fiable défensivement
+    defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
     ice(s, n, foe) {
       const L = s.L, ok = i => !s.pen.some(p => p.i === i) && !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]; let u;
       if (n > foe && n >= 4) { u = L.PP[R() < .6 ? 0 : 1]; s.ln = -1; }
       else if (n < foe) { u = L.PK[R() < .55 ? 0 : 1]; s.ln = -2; }
-      else { const w = USE[s.T.use], l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.39, .34, .27][x]); s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], L.D[d % 2][0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
+      else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.39, .34, .27][x]);
+        const eux = this.sd[1].ln;
+        if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.conf === 'def') { l = this.defensif(s, L.F, [0, 1, 2]); d = this.defensif(s, L.D, [0, 1, 2]); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
+        s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], L.D[d % 2][0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
       u = u.filter(ok).slice(0, n + (s.pulled ? 1 : 0)); const want = n + (s.pulled ? 1 : 0);
       if (u.length < want) for (const i of [...L.F.flat(), ...L.D.flat()]) { if (u.length >= want) break; if (ok(i) && !u.includes(i)) u.push(i); }
       return u;
@@ -256,7 +265,7 @@ const E = (() => {
         const o = this.sd[1 - s.k], df = o.sc - s.sc, auto = this.per === 3 && df > 0 && df <= 2 && s.T.pull > 0 && left <= s.T.pull * 60 + (df === 2 ? 40 : 0), was = s.pulled;
         s.pulled = this.per === 3 && df > 0 ? (s.man ?? auto) : false; if (s.pulled && !was) this.pushLog('info', s.k, `Le gardien des ${S.teams[s.t].nick} se rend au banc pour un sixième patineur.`);
       }
-      const n = this.sd.map(s => this.strength(s)), u = this.sd.map((s, k) => this.ice(s, n[k], n[1 - k])), rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
+      const n = this.sd.map(s => this.strength(s)), ub = this.ice(this.sd[1], n[1], n[0]), u = [this.ice(this.sd[0], n[0], n[1]), ub], rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
       this.sd.forEach((s, k) => { u[k].forEach(i => s.b[i][14] += STEP); if (!s.pulled) s.b[s.g][7] += STEP; });
       const stop = this.t % 60 === 0; if (stop) this.faceoff(u);
       const order = R() < .5 ? [0, 1] : [1, 0];
@@ -277,6 +286,8 @@ const E = (() => {
       const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T; let r = .318 * Math.exp(.062 * (rt[k].o - rt[1 - k].d)) * s.home, q = 1;
       if (this.t % 60 === 0) r *= this.fw === k ? 1.08 : .92;
       const f = s.fx, g = o.fx;
+      // Le trio défensif étouffe la vedette ; le duel de premiers trios ouvre le jeu
+      if (n[k] === n[1 - k] && this.sd[1].ln === 0 && V.conf === 'force' && this.sd[0].ln === 0) r *= 1.06;
       if (n[k] === n[1 - k]) {
         if (T.fore === 'agr') r *= 1.05 + .08 * f.fore; if (V.fore === 'agr') q *= 1.06 - .06 * g.fore;
         if (T.fore === 'trap') r *= .92; if (V.fore === 'trap') { r *= .925 - .075 * g.fore; }
@@ -356,7 +367,7 @@ const E = (() => {
         const o = this.sd[1 - k], ph = 1 + (s.T.phys - 3) * .22;
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); }
         if (this.per > 3 && R() > .45) return;
-        if (s.pen.length < 2 && R() < .0178 * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+        if (s.pen.length < 2 && R() < .0178 * this.arb[1] * (this.po ? .82 : 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, double = !banc && R() < .06;
           const w = banc ? 'trop de joueurs sur la glace' : double ? pick(['bâton élevé', 'rudesse', 'cinglage']) : pick(['avoir fait trébucher', 'avoir accroché', 'avoir retenu', 'bâton élevé', 'obstruction', 'cinglage', 'rudesse', 'double échec', 'coup de coude', 'coup de genou', 'mise en échec contre la bande', 'plongeon', 'retard de jeu', 'conduite antisportive']), min = double ? 4 : 2;
           s.pen.push({ i, left: min * 60 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, i, w, min]); if (!banc) s.b[i][4] += min; if (this.strength(o) > this.strength(s)) o.pp[1]++;
@@ -403,11 +414,24 @@ const E = (() => {
       const k = ri(0, 1), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], [7, `Temps mort des ${T[this.sd[k].t].nick}.`], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
       this.pushLog('arret', null, mot);
     }
+    // Le banc adverse change son plan selon le pointage
+    ajuster() {
+      if (this.per > 2) return;
+      this.sd.forEach(s => {
+        if (s.t === this.S.me) return;
+        const ecart = s.sc - this.sd[1 - s.k].sc, plan = this.S.teams[s.t].T;
+        const neuf = ecart <= -2 ? { ...plan, fore: 'agr', ment: Math.min(5, plan.ment + 1) } : ecart >= 2 ? { ...plan, fore: 'trap', ment: Math.max(1, plan.ment - 1) } : plan;
+        if (neuf.fore === s.T.fore && neuf.ment === s.T.ment) return;
+        s.T = neuf; this.refit(s);
+        this.pushLog('info', s.k, neuf === plan ? `Les ${this.S.teams[s.t].nick} reviennent à leur plan habituel.` : ecart < 0 ? `Le banc de ${this.S.teams[s.t].city} s’ajuste : échec avant agressif et plus de risques.` : `Le banc de ${this.S.teams[s.t].city} se replie dans une trappe pour protéger son avance.`);
+      });
+    }
     endPeriod() {
       const [a, b] = this.sd, T = this.S.teams;
       if (this.per >= 3 && a.sc !== b.sc) return this.finish('');
       if (this.per >= 4 && !this.po) return this.shootout();
       this.pushLog('per', null, this.per < 3 ? `Fin de la ${this.per === 1 ? '1re' : '2e'} période : ${T[a.t].ab} ${a.sc}, ${T[b.t].ab} ${b.sc}.` : 'Égalité. On va en prolongation' + (this.po ? '.' : ' à 3 contre 3.'));
+      this.ajuster();
       this.per++; this.t = 0; this.sd.forEach(s => { s.sog[this.per - 1] = 0; if (this.per === 4 && !this.po) s.pen = []; });
     }
     shootout() {
@@ -538,6 +562,6 @@ const E = (() => {
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

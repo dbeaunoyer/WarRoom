@@ -88,3 +88,16 @@ test('records et jalons annoncés pendant le match', () => {
   for (let k = 0; k < 30 && S.ph === 'season'; k++) E.finishDay(S);
   assert.ok(S.records.seriePts.v >= 5);
 });
+
+test('le club local envoie son trio défensif contre le premier trio adverse, et le banc adverse s’ajuste', () => {
+  const S = E.newLeague(0);
+  const g = E.today(S).find(x => x.h === S.me || x.a === S.me), m = E.mk(S, g), loc = m.sd[0];
+  loc.T = { ...loc.T, conf: 'def' };
+  const cible = m.defensif(loc, loc.L.F, [0, 1, 2]);
+  let duels = 0, suivis = 0;
+  for (let n = 0; n < 3000; n++) { m.ice(m.sd[1], 5, 5); if (m.sd[1].ln !== 0) continue; m.ice(loc, 5, 5); duels++; if (loc.ln === cible) suivis++; }
+  assert.ok(suivis / duels > .65);
+  const adv = m.sd.find(s => s.t !== S.me); adv.sc = 0; m.sd.find(s => s !== adv).sc = 3; m.per = 1; m.ajuster();
+  assert.strictEqual(adv.T.fore, 'agr');
+  assert.ok(E.arbitre(S, g.h)[1] > 0);
+});
