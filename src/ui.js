@@ -571,6 +571,7 @@
     return `${tete}${commandes}<div class="table-nego"><div>
     ${moi ? bloc('Ta liste', 'touche un nom pour voir son dossier', maListe) + dossier : bloc('Choix précédents', '', faits) + bloc('Ta liste', 'encore disponibles', maListe) + dossier}
     </div><div>
+    ${fin ? '' : '<div class="acts"><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>'}
     ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
     ${monte?.donne ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p>${esc(T(t.t).city)} céderait ce choix contre ton ${esc(noms(monte.donne))}.</p><button class="btn alt" data-a="salle:monter">Monter au ${nieme(r.n + 1)} rang</button></div>`) : monte?.refuse ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p class="mut">${esc(T(t.t).city)} garde son choix.</p></div>`) : ''}
     ${bloc('Table des dépisteurs', '', `<div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}</div>`)}
@@ -599,6 +600,31 @@
     }
   }
   setInterval(battement, 300);
+  /* ---------- Proposer un échange en pleine salle de repêchage ---------- */
+  let pex = null;
+  const vide = () => ({ choix: [], joueurs: [] });
+  function fenetreEchange(msg = '') {
+    const t = T(pex.t), r = Salle.interet(S, pex.mien, pex.leur);
+    const lot = (cote, club) => `<div class="lot-rep">${Salle.choixOfferts(S, club).map(c => `<button data-a="pex:${cote}-choix:${c.id}" aria-pressed="${pex[cote].choix.includes(c.id)}">${esc(Salle.nom(S, c))}</button>`).join('')}</div><details ${pex[cote].joueurs.length ? 'open' : ''} data-d="${cote}"><summary>Ajouter des joueurs</summary><div class="lot-rep">${Salle.joueursOfferts(S, club).map(p => `<button data-a="pex:${cote}-joueurs:${p.i}" aria-pressed="${pex[cote].joueurs.includes(p.i)}">${esc(p.f[0])}. ${esc(p.l)} <small>${p.p} ${E.ovr(p)} · ${M$(Contrats.coup(p))}</small></button>`).join('')}</div></details>`;
+    const ouverts = [...dlg.querySelectorAll('details[open]')].map(d => d.dataset.d), haut = dlg.scrollTop;
+    open('Proposer un échange', `<div class="sub">${S.teams.filter(x => x.id !== S.me).map(x => `<button data-a="pex:club:${x.id}" aria-pressed="${x.id === pex.t}">${esc(x.ab)}</button>`).join('')}</div>
+      <h2>Tu cèdes</h2>${lot('mien', S.me)}<h2>${esc(t.city)} cède</h2>${lot('leur', pex.t)}
+      <div class="jg"><div><span>Intérêt de ${esc(t.city)}</span><b>${Math.min(100, Math.round(r * 100))} %</b></div><i><s style="width:${Math.min(100, Math.round(r * 100))}%"></s></i></div>
+      ${msg ? `<p role="status"><b>${esc(msg)}</b></p>` : ''}<div class="acts"><button class="btn" data-a="pex:soumettre:0">Soumettre l’offre</button></div>`);
+    ouverts.forEach(c => dlg.querySelector(`details[data-d="${c}"]`)?.setAttribute('open', '')); dlg.scrollTop = haut;
+  }
+  function gesteEchangeRep(quoi, k) {
+    if (quoi === 'ouvrir') { salle.pause = true; pex = { t: S.teams.find(x => x.id !== S.me).id, mien: vide(), leur: vide() }; draw(); return fenetreEchange(); }
+    if (quoi === 'club') { pex.t = +k; pex.leur = vide(); return fenetreEchange(); }
+    if (quoi === 'soumettre') {
+      const x = Salle.proposer(S, pex.t, pex.mien, pex.leur);
+      if (!x.ok) return fenetreEchange(x.raison);
+      News.note(S, `Échange conclu au repêchage avec ${T(pex.t).city}.`); dlg.close(); salle.dernier = Date.now(); save(); draw(); return toast('Échange conclu.');
+    }
+    const [cote, type] = quoi.split('-'), l = pex[cote][type], i = l.indexOf(+k);
+    if (i < 0) l.push(+k); else l.splice(i, 1);
+    fenetreEchange();
+  }
   function gesteSalle(quoi, k) {
     if (quoi === 'pause') salle.pause = !salle.pause;
     else if (quoi === 'vite') salle.vite = 1 - salle.vite;
@@ -873,7 +899,7 @@
     offre: id => voirOffre(+id), offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
-    salle: (q, k) => gesteSalle(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
+    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },

@@ -41,3 +41,14 @@ test('dossier stable, offres payées en choix et montée au classement', () => {
   }
   assert.ok(vuOffre > 0 && vuMontee > 0, `${vuOffre} ${vuMontee}`);
 });
+
+test('je peux proposer un échange au repêchage : refusé s’il est trop faible, conclu s’il est généreux', () => {
+  const S = ouverte(1), vers = S.teams.find(t => t.id !== S.me).id;
+  const leur = { choix: [S_.choixOfferts(S, vers).pop().id], joueurs: [] }, miens = S_.choixOfferts(S, S.me);
+  const faible = { choix: [miens.at(-1).id], joueurs: [] }, fort = { choix: miens.slice(0, 3).map(c => c.id), joueurs: [] };
+  assert.strictEqual(S_.proposer(S, vers, { choix: [], joueurs: [] }, leur).ok, false);
+  if (S_.interet(S, faible, leur) < 1) assert.strictEqual(S_.proposer(S, vers, faible, leur).ok, false);
+  assert.ok(S_.proposer(S, vers, fort, leur).ok);
+  assert.strictEqual(D.parId(S, leur.choix[0]).t, S.me);
+  assert.ok(fort.choix.every(id => D.parId(S, id).t === vers));
+});

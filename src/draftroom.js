@@ -119,6 +119,38 @@ const Salle = (() => {
     return true;
   }
 
+  /* ---------- Proposer un échange pendant le repêchage ---------- */
+  // Les joueurs sont ramenés au barème des choix (un choix de 1re ronde à venir vaut 13)
+  const M = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+  const coteJoueur = (S, p) => M().valeur(p, S) * 13 / 7;
+  const choixOfferts = (S, t) => libres(S, t).sort((a, b) => cote(S, b) - cote(S, a));
+  const joueursOfferts = (S, t) => Eng.roster(S, t).filter(p => p.k.an > 1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+  const total = (S, c) => c.choix.reduce((s, id) => s + cote(S, D.parId(S, id)), 0) + c.joueurs.reduce((s, i) => s + coteJoueur(S, S.P[i]), 0);
+  // Ce que l'autre DG exige : 10 % de plus que ce qu'il cède
+  const interet = (S, mien, leur) => total(S, leur) ? total(S, mien) / (total(S, leur) * 1.1) : 0;
+  function proposer(S, vers, mien, leur) {
+    const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+    const non = raison => ({ ok: false, raison });
+    if (D.termine(S)) return non('Le repêchage est terminé.');
+    if (vers === S.me || !(mien.choix.length + mien.joueurs.length) || !(leur.choix.length + leur.joueurs.length)) return non('Chaque côté doit offrir un joueur ou un choix.');
+    const aux = (c, t) => c.choix.every(id => libres(S, t).some(x => x.id === id)) && c.joueurs.every(i => S.P[i].t === t && S.P[i].k.an > 1);
+    if (!aux(mien, S.me) || !aux(leur, vers)) return non('Un des éléments n’est plus disponible.');
+    for (const [c, t] of [[mien, vers], [leur, S.me]]) for (const i of c.joueurs) if (M().refuseClause(S, S.P[i], t)) return non(`${S.P[i].f} ${S.P[i].l} refuse de lever sa clause.`);
+    const paie = c => c.joueurs.reduce((s, i) => s + C.coup(S.P[i]), 0);
+    for (const [t, recu, cede] of [[S.me, leur, mien], [vers, mien, leur]]) {
+      if (recu.joueurs.length && C.espace(S, t) + paie(cede) - paie(recu) < 0) return non(t === S.me ? 'Tu dépasserais le plafond.' : 'Ils dépasseraient le plafond.');
+      if (Eng.roster(S, t).length - cede.joueurs.length + recu.joueurs.length > C.MAX_EFFECTIF) return non(t === S.me ? 'Ton effectif serait trop gros.' : 'Leur effectif serait trop gros.');
+    }
+    const r = interet(S, mien, leur);
+    if (r < 1) return non(r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');
+    donner(S, mien.choix, vers); prendre(S, leur.choix);
+    for (const i of mien.joueurs) M().changer(S, S.P[i], vers);
+    for (const i of leur.joueurs) M().changer(S, S.P[i], S.me);
+    for (const t of [S.me, vers]) S.teams[t].L = Eng.autoLines(S, t);
+    if (S.rep.offres) S.rep.offres = null;
+    return { ok: true };
+  }
+
   /* ---------- Ambiance ---------- */
   // Chaque dépisteur défend son favori parmi les dix premiers de ta liste
   function table(S) {
@@ -145,6 +177,6 @@ const Salle = (() => {
     return l;
   }
 
-  return { profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
+  return { proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
 })();
 if (typeof module !== 'undefined') module.exports = Salle;
