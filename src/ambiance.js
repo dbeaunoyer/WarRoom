@@ -3,7 +3,7 @@
 const Ambiance = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
-  const ARENAS = [['Centre Harbourfront', 18800], ['Centre Saint-Laurent', 21100], ['Lakeshore Arena', 19700], ['Three Rivers Center', 18400], ['Mile High Center', 18000], ['Harbor Garden', 17900], ['Pacific Coliseum', 18900], ['Northlands Place', 18300]];
+
 
   // Hasard stable : la même soirée donne toujours le même portrait
   const des = graine => { let a = (graine >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -16,8 +16,8 @@ const Ambiance = (() => {
 
   const prochain = S => S.ph === 'season' || S.ph === 'playoffs' ? Eng.myGame(S) : null;
   function foule(S, g) {
-    const h = g.h, [arena, places] = ARENAS[h % ARENAS.length], R = soir(S, 5), jour = new Date(Date.UTC(2026, 9, 1) + S.d * 864e5).getUTCDay();
-    let plein = .55 + (h === S.me ? (S.fans ?? 50) / 260 : (9 - rang(S, h)) / 30) + (jour === 5 || jour === 6 ? .1 : 0) + (g.ser ? .3 : 0) + R() * .08;
+    const h = g.h, { arena, places } = S.teams[h], R = soir(S, 5), jour = new Date(Date.UTC(2026, 9, 1) + S.d * 864e5).getUTCDay();
+    let plein = .55 + (h === S.me ? (S.fans ?? 50) / 260 : (33 - rang(S, h)) / 130) + (jour === 5 || jour === 6 ? .1 : 0) + (g.ser ? .3 : 0) + R() * .08;
     plein = Math.min(1, plein);
     return { arena, places, gens: Math.round(places * plein / 10) * 10, ambiance: plein >= .98 ? 'salle comble' : plein >= .82 ? 'grosse foule' : plein >= .66 ? 'foule correcte' : 'gradins clairsemés' };
   }
@@ -50,9 +50,9 @@ const Ambiance = (() => {
     }
     const mecontent = meilleur(miens.filter(p => p.demande));
     if (mecontent) pistes.push({ t: parmi(R, autres), joueur: mecontent.i, chance: .6, raison: `Le désir de départ de ${nom(mecontent)} s’est su.` });
-    const acheteurs = [...autres].sort((a, b) => rang(S, a) - rang(S, b)).slice(0, 4);
+    const acheteurs = [...autres].sort((a, b) => rang(S, a) - rang(S, b)).slice(0, 12);
     const fin = meilleur(miens.filter(p => p.k?.an === 1 && !p.k.prol && p.age >= 25 && Eng.ovr(p) >= 68));
-    if (fin && rang(S, S.me) > 4 && S.r >= 15) pistes.push({ t: parmi(R, acheteurs), joueur: fin.i, chance: .5, raison: `${nom(fin)} est en fin de contrat et un club aspirant cherche du renfort pour les séries.` });
+    if (fin && rang(S, S.me) > 16 && S.r >= 15) pistes.push({ t: parmi(R, acheteurs), joueur: fin.i, chance: .5, raison: `${nom(fin)} est en fin de contrat et un club aspirant cherche du renfort pour les séries.` });
     const chercheur = parmi(R, autres), c = faiblesse(S, chercheur), cible = meilleur(miens.filter(p => Eng.cat(p) === c && p.age <= 30));
     if (cible) pistes.push({ t: chercheur, joueur: cible.i, chance: .3, raison: `Ils cherchent ${POSTE[c]} : ils ont coché ${nom(cible)}.` });
     const vus = new Set();

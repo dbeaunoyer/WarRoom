@@ -5,7 +5,7 @@ const K = require('../src/coachs.js');
 
 test('chaque club a son entraîneur et deux chouchous ; on peut congédier le sien', () => {
   const S = K.assurer(E.newLeague(0));
-  assert.strictEqual(new Set(S.bancs).size, 8);
+  assert.strictEqual(new Set(S.bancs).size, 32);
   assert.strictEqual(E.roster(S, S.me).filter(p => p.chouchou).length, 2);
   K.appliquer(S);
   assert.strictEqual(K.accord(S), 4);

@@ -11,8 +11,8 @@ const ouverte = i => { const S = D.assurer(C.assurer(E.newLeague(i % 8))); for (
 test('en direct, les choix se font un à un jusqu’au dernier', () => {
   const S = ouverte(0);
   assert.strictEqual(S.rep.n, 0);
-  for (let k = 0; k < 100 && !D.termine(S); k++) if (D.auTour(S)) assert.ok(D.repecher(S, D.disponibles(S)[0].i, true)); else assert.ok(D.pas(S));
-  assert.strictEqual(S.rep.faits.length, 56);
+  for (let k = 0; k < 300 && !D.termine(S); k++) if (D.auTour(S)) assert.ok(D.repecher(S, D.disponibles(S)[0].i, true)); else assert.ok(D.pas(S));
+  assert.strictEqual(S.rep.faits.length, 224);
   assert.ok(D.fermer(S));
 });
 

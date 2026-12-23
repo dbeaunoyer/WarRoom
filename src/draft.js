@@ -11,7 +11,7 @@ const Repechage = (() => {
 
   const REGIONS = ['Québec', 'Ontario et Ouest', 'États-Unis', 'Europe'];
   const DEPISTEURS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen'];
-  const MAX_SUIVIS = 5, TAILLE = RONDES * 8 + 12;
+  const MAX_SUIVIS = 5, TAILLE = RONDES * 32 + 20;
 
   /* La cuvée du prochain repêchage existe dès le début de la saison, pour pouvoir la dépister. */
   function preparer(S) {
@@ -124,26 +124,27 @@ const Repechage = (() => {
   // Ce que les dépisteurs en pensent : une lettre, pas le chiffre exact
   const cote = p => p.pot >= 86 ? 'A' : p.pot >= 80 ? 'B' : p.pot >= 74 ? 'C' : p.pot >= 68 ? 'D' : 'E';
 
-  /* Loterie : les équipes hors des séries, la dernière ayant les meilleures chances, pour les deux premiers rangs. */
+  /* Loterie de la LNH : les seize clubs exclus des séries, deux tirages, et un gagnant
+     ne peut pas monter de plus de dix rangs. */
+  const CHANCES = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
   function ordre(S) {
-    const rang = Eng.table(S).map(x => x.t), series = new Set(S.po ? S.po[0].flatMap(s => [s.a, s.b]) : rang.slice(0, 4));
-    const dehors = rang.filter(t => !series.has(t)).reverse(), chances = [45, 27, 18, 10];
-    const restants = dehors.map((t, i) => [t, chances[i] ?? 5]), tires = [];
+    const rang = Eng.table(S).map(x => x.t), series = new Set(S.po ? S.po[0].flatMap(s => [s.a, s.b]) : rang.slice(0, 16));
+    const dehors = rang.filter(t => !series.has(t)).reverse(), premiere = [...dehors];
     // Pas plus de deux victoires à la loterie en cinq ans
     const gagnees = t => (S.loteries || []).filter(x => x.t === t && S.yr - x.yr < 5 && x.yr !== S.yr).length;
-    while (tires.length < 2 && restants.length) {
-      const admis = restants.map((r, k) => [k, r[1]]).filter(([k]) => gagnees(restants[k][0]) < 2);
+    const gagnants = [];
+    for (let rg = 0; rg < 2 && rg < dehors.length; rg++) {
+      const admis = dehors.map((t, i) => [t, CHANCES[i] ?? .5]).filter(([t]) => !gagnants.includes(t) && gagnees(t) < 2);
       if (!admis.length) break;
-      let x = R() * admis.reduce((s, r) => s + r[1], 0), a = 0;
-      while ((x -= admis[a][1]) > 0) a++;
-      const i = admis[a][0];
-      tires.push(restants.splice(i, 1)[0][0]);
+      let x = R() * admis.reduce((s, a) => s + a[1], 0), k = 0;
+      while ((x -= admis[k][1]) > 0) k++;
+      const t = admis[k][0], de = premiere.indexOf(t), vers = Math.max(rg, de - 10);
+      gagnants.push(t); premiere.splice(de, 1); premiere.splice(vers, 0, t);
     }
-    // En séries : les éliminés au premier tour, puis le finaliste, puis le champion
-    const perdants = (S.po?.[0] || []).map(s => s.w[0] === 4 ? s.b : s.a).sort((a, b) => rang.indexOf(b) - rang.indexOf(a));
-    const finale = S.po?.[1]?.[0], fin = finale ? [finale.a === S.champ ? finale.b : finale.a, S.champ] : [];
-    const premiere = [...tires, ...restants.map(r => r[0]), ...perdants, ...fin];
-    return { premiere, autres: [...rang].reverse(), dehors };
+    // En séries : les éliminés de chaque ronde, du moins bon au meilleur, puis le champion
+    const sorties = (S.po || []).flatMap(r => r.map(s => s.w[0] === 4 ? s.b : s.w[1] === 4 ? s.a : null).filter(t => t !== null).sort((a, b) => rang.indexOf(b) - rang.indexOf(a)));
+    if (S.champ !== null && S.champ !== undefined) sorties.push(S.champ);
+    return { premiere: [...premiere, ...sorties], autres: [...rang].reverse(), dehors };
   }
 
   /* Ouvre le repêchage à la fin des séries. */

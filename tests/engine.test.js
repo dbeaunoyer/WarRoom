@@ -19,14 +19,15 @@ test('une saison complète mène à un champion', () => {
 
 test('les sommaires concordent avec les statistiques', () => {
   const S = playSeason();
-  const boxes = S.res.flat();
-  const skaters = S.P.filter(p => p.p !== 'G');
-  assert.strictEqual(sum(boxes, b => b.go.length), sum(skaters, p => p.s[1]));
-  assert.strictEqual(sum(boxes, b => sum(b.pn.filter(x => !x[4].startsWith('trop de joueurs')), x => x[5])), sum(skaters, p => p.s[4]));
+  // Le détail est gardé au complet pour les matchs de mon club
+  const boxes = S.res.flat().filter(b => b.h === S.me || b.a === S.me), cote = b => b.h === S.me ? 0 : 1;
+  const skaters = S.P.filter(p => p.p !== 'G' && p.t === S.me);
+  assert.strictEqual(sum(boxes, b => b.go.filter(x => x[0] === cote(b)).length), sum(skaters, p => p.s[1]));
+  assert.strictEqual(sum(boxes, b => sum(b.pn.filter(x => x[0] === cote(b) && !x[4].startsWith('trop de joueurs')), x => x[5])), sum(skaters, p => p.s[4]));
   // Le dernier total affiché pour un joueur est son total de la saison.
   const goals = {}, assists = {};
   for (const b of boxes) {
-    for (const g of [...b.go].sort((x, y) => x[1] - y[1] || x[2] - y[2])) {
+    for (const g of b.go.filter(x => x[0] === cote(b)).sort((x, y) => x[1] - y[1] || x[2] - y[2])) {
       goals[g[3]] = Math.max(goals[g[3]] || 0, g[7]);
       [g[4], g[5]].filter(i => i >= 0).forEach((i, n) => { assists[i] = Math.max(assists[i] || 0, g[8 + n]); });
     }
@@ -111,4 +112,22 @@ test('les voyages fatiguent, et les blessures cachées sont révélées après l
   const p = E.roster(S, S.me)[0]; p.cache = 'un poignet fracturé';
   while (S.ph !== 'done') E.finishDay(S);
   assert.ok(!S.P.some(x => x.cache));
+});
+
+test('32 clubs : 84 matchs, moitié à domicile, et seize qualifiés selon les divisions', () => {
+  const S = E.newLeague(0);
+  const pj = Array(32).fill(0), dom = Array(32).fill(0), paires = {};
+  for (const jour of S.sched) {
+    assert.strictEqual(new Set(jour.flat()).size, 32);
+    for (const [h, a] of jour) { pj[h]++; pj[a]++; dom[h]++; const k = Math.min(h, a) + '-' + Math.max(h, a); paires[k] = (paires[k] || 0) + 1; }
+  }
+  assert.ok(pj.every(n => n === 84) && dom.every(n => n === 42));
+  for (const [k, n] of Object.entries(paires)) { const [a, b] = k.split('-').map(i => S.teams[i]); assert.strictEqual(n, a.div === b.div ? 4 : a.conf === b.conf ? 3 : 2, k); }
+  for (let i = 0; i < 200 && S.ph === 'season'; i++) E.finishDay(S);
+  assert.deepStrictEqual(S.po[0].length, 8);
+  for (const c of [0, 1]) {
+    const q = E.qualifies(S, c);
+    assert.strictEqual(new Set(q.series.flat()).size, 8);
+    assert.ok(q.series.flat().every(t => S.teams[t].conf === c));
+  }
 });

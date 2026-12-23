@@ -5,7 +5,7 @@ const Courrier = (() => {
   const borne = x => Math.max(0, Math.min(100, x));
   const MAX = 80, DUREE_ENTREVUE = 5;
   // Un directeur général par club, dans l'ordre des équipes
-  const DGS = ['Gordon Blake', 'Sylvie Gagnon', 'Mike Brennan', 'Dan Kowalski', 'Marc Sullivan', 'Patrick Doyle', 'Erin Tanaka', 'Lars Petersen'];
+  const DGS = (typeof E !== 'undefined' ? E : require('./engine.js')).TEAMS.map(t => t.dg);
   const DEPISTEURS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen'];
   const MEDECIN = 'Dre Karine Phaneuf';
   const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');

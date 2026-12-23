@@ -3,7 +3,7 @@ const Vestiaire = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   // Intensité de chaque marché : elle grossit la pression médiatique et les réactions
-  const MARCHES = [['Intense', 1.4], ['Intense', 1.5], ['Intense', 1.3], ['Moyen', 1], ['Modeste', .9], ['Intense', 1.3], ['Moyen', 1.1], ['Moyen', 1.1]].map(([nom, f]) => ({ nom, f }));
+  const MARCHES = (typeof E !== 'undefined' ? E : require('./engine.js')).TEAMS.map(t => ({ f: t.mf, nom: t.mf >= 1.3 ? 'Intense' : t.mf >= 1 ? 'Moyen' : 'Modeste' }));
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   const borne = x => Math.max(0, Math.min(100, x));
   const moral = p => p.moral ?? 70;
@@ -11,10 +11,10 @@ const Vestiaire = (() => {
   const nom = p => `${p.f} ${p.l}`;
 
   function objectif(S) {
-    const rang = (S.pred || []).indexOf(S.me) + 1 || 5;
-    if (rang <= 2) return { rang: 2, texte: 'Finir parmi les deux premiers' };
-    if (rang <= 5) return { rang: 4, texte: 'Faire les séries (top 4)' };
-    return { rang: 6, texte: 'Ne pas finir dans les deux derniers' };
+    const rang = (S.pred || []).indexOf(S.me) + 1 || 18;
+    if (rang <= 8) return { rang: 8, texte: 'Finir parmi les huit premiers' };
+    if (rang <= 21) return { rang: 16, texte: 'Faire les séries' };
+    return { rang: 27, texte: 'Ne pas finir dans les cinq derniers' };
   }
   function assurer(S) {
     if (S.objAn !== S.yr) { S.objAn = S.yr; S.obj = objectif(S); S.confiance = Math.max(45, Math.min(75, S.confiance ?? 60)); S.bilanFait = false; S.chim = {}; S.promesses = []; S.conf = null; }
@@ -145,7 +145,7 @@ const Vestiaire = (() => {
     // Bilan du propriétaire à la fin de la saison régulière
     if (ph === 'season' && S.ph !== 'season' && !S.bilanFait) {
       S.bilanFait = true;
-      const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, atteint = rang <= S.obj.rang;
+      const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, atteint = S.obj.rang === 16 ? Eng.enSeries(S, S.me) : rang <= S.obj.rang;
       S.confiance = borne(S.confiance + (atteint ? 15 : -20));
       Presse.publier(S, { genre: 'Propriétaire', titre: atteint ? 'Mission accomplie, dit le propriétaire' : 'Le propriétaire est déçu', corps: [`Objectif de la saison : ${S.obj.texte.toLowerCase()}. L’équipe termine au ${rang === 1 ? '1er' : rang + 'e'} rang.`, atteint ? 'La direction a sa pleine confiance pour la suite.' : S.confiance < 25 ? 'En coulisses, on dit que le prochain faux pas sera le dernier.' : 'On s’attend à des correctifs cet été.'] });
     }

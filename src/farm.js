@@ -5,10 +5,10 @@ const Ferme = (() => {
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   const MAX = 36, HABILLES = { F: 12, D: 6, G: 2 };
-  const NOMS = ['Mississauga Talons', 'Laval Comets', 'Rockford Squalls', 'Wheeling Anvils', 'Loveland Trappers', 'Providence Anchors', 'Abbotsford Herons', 'Bakersfield Lodge'];
+
 
   const liste = (S, t) => S.P.filter(p => p.t === -4 && p.ferme === t);
-  const nomClub = (S, t) => NOMS[t % NOMS.length];
+  const nomClub = (S, t) => S.teams[t].ecole;
 
   /* Chaque équipe commence avec une dizaine de joueurs dans son club-école. */
   function assurer(S) {
@@ -27,6 +27,8 @@ const Ferme = (() => {
   /* La profondeur d'une organisation : une vingtaine de contrats de la LNH au club-école, quelques
      contrats propres à la Ligue américaine et des espoirs dans le junior. Complétée à chaque saison. */
   const CIBLE = 19, CIBLE_AHL = 9, CIBLE_JUNIOR = 8;
+  // Les autres clubs portent une profondeur plus petite, pour garder la sauvegarde légère
+  const AUTRES = [11, 4, 4];
   const POSTES = ['C', 'AG', 'AD', 'D', 'D', 'G', 'C', 'AG', 'AD', 'D'];
   function completer(S) {
     if (S.ph !== 'season' || S.org === S.yr) return false;
@@ -46,15 +48,16 @@ const Ferme = (() => {
     // Les autres clubs ne gardent pas tout le monde : les moins bons en trop sont libérés
     for (const t of S.teams) if (t.id !== S.me) {
       const l = liste(S, t.id).filter(p => p.k.type !== 'AHL').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
-      l.slice(CIBLE).forEach(p => p.t = -1);
+      l.slice(AUTRES[0] + 6).forEach(p => p.t = -1);
       for (let n = C.contrats(S, t.id) - (C.MAX_CONTRATS - 4); n > 0; n--) { const p = liste(S, t.id).filter(p => p.k.type !== 'AHL').sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0]; if (!p) break; p.t = -1; }
       C.completer(S, t.id);
     }
     for (const t of S.teams) {
       const l = liste(S, t.id), ahl = l.filter(p => p.k.type === 'AHL').length;
-      for (let n = l.length - ahl; n < CIBLE; n++) ajouter(t.id, n, false);
-      for (let n = ahl; n < CIBLE_AHL; n++) ajouter(t.id, n + 3, true);
-      D.juniors(S, t.id, CIBLE_JUNIOR);
+      const [nLnh, nAhl, nJr] = t.id === S.me ? [CIBLE, CIBLE_AHL, CIBLE_JUNIOR] : AUTRES;
+      for (let n = l.length - ahl; n < nLnh; n++) ajouter(t.id, n, false);
+      for (let n = ahl; n < nAhl; n++) ajouter(t.id, n + 3, true);
+      D.juniors(S, t.id, nJr);
     }
     // Ceux que personne n'a repris sortent du hockey
     for (const p of libres) p.t = -2;

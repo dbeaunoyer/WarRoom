@@ -10,11 +10,11 @@ const finir = S => { for (let i = 0; i < 200 && S.ph !== 'done'; i++) Trade.joue
 
 test('chaque équipe commence avec sept choix par année sur trois ans', () => {
   const S = partie(0);
-  assert.strictEqual(S.choix.length, 8 * 7 * 3);
+  assert.strictEqual(S.choix.length, 32 * 7 * 3);
   for (const t of S.teams) assert.strictEqual(D.choixDe(S, t.id).length, 21);
 });
 
-test('repêchage : 56 sélections, loterie réservée aux exclus des séries, choix échangés respectés', () => {
+test('repêchage : 224 sélections, loterie réservée aux exclus des séries, choix échangés respectés', () => {
   for (let n = 0; n < 8; n++) {
     const S = partie(n);
     finir(S);
@@ -23,15 +23,15 @@ test('repêchage : 56 sélections, loterie réservée aux exclus des séries, ch
     const series = new Set(S.po[0].flatMap(s => [s.a, s.b]));
     assert.ok(D.ouvrir(S));
     for (const t of S.rep.loterie) assert.ok(!series.has(t));
-    assert.strictEqual(S.rep.tours.length, 56);
-    assert.strictEqual(S.rep.tours[7].orig, S.champ, 'le champion choisit dernier en 1re ronde');
+    assert.strictEqual(S.rep.tours.length, 224);
+    assert.strictEqual(S.rep.tours[31].orig, S.champ, 'le champion choisit dernier en 1re ronde');
     if (cede) assert.strictEqual(S.rep.tours.find(t => t.ronde === 1 && t.orig === S.me).t, autre);
     while (!D.termine(S)) { assert.ok(D.auTour(S)); assert.ok(D.repecher(S, D.disponibles(S)[0].i)); }
-    assert.strictEqual(new Set(S.rep.faits.map(f => f.i)).size, 56);
+    assert.strictEqual(new Set(S.rep.faits.map(f => f.i)).size, 224);
     assert.ok(D.fermer(S));
     D.assurer(S);
     assert.ok(S.choix.every(c => c.an >= 2));
-    assert.strictEqual(S.choix.length, 8 * 7 * 3);
+    assert.strictEqual(S.choix.length, 32 * 7 * 3);
   }
 });
 
@@ -62,7 +62,7 @@ test('échanger un choix seul ou avec un joueur', () => {
 
 test('le dépistage resserre les évaluations au fil de la saison', () => {
   const S = partie(0);
-  assert.strictEqual(S.classe.length, 68);
+  assert.strictEqual(S.classe.length, 244);
   const cible = S.classe.map(i => S.P[i]).find(p => p.region === 3);
   assert.strictEqual(D.rapport(S, cible).connu, 0);
   assert.ok(D.suivre(S, cible.i).ok);

@@ -74,8 +74,10 @@ const Contrats = (() => {
   const sousContrat = p => p.t >= -1 || p.t === -4;
   function frais(S, t) {
     const l = (S.frais || []).filter(f => f.t === t).map(f => ({ lib: f.lib, montant: f.montant, an: f.an }));
-    for (const p of S.P) if (p.t === -4 && p.ferme === t && enfoui(S, p)) l.push({ lib: `Au club-école : ${p.f} ${p.l}`, montant: enfoui(S, p), an: p.k.an });
-    for (const p of S.P) if (p.k && sousContrat(p)) for (const x of p.k.ret) if (x.t === t) l.push({ lib: `Salaire retenu : ${p.f} ${p.l}`, montant: Math.round(p.k.sal * x.pct / 100), an: p.k.an });
+    for (const p of S.P) { // un seul passage : la liste des joueurs est longue
+      if (p.t === -4 && p.ferme === t) { const m = enfoui(S, p); if (m) l.push({ lib: `Au club-école : ${p.f} ${p.l}`, montant: m, an: p.k.an }); }
+      if (p.k && p.k.ret.length && sousContrat(p)) for (const x of p.k.ret) if (x.t === t) l.push({ lib: `Salaire retenu : ${p.f} ${p.l}`, montant: Math.round(p.k.sal * x.pct / 100), an: p.k.an });
+    }
     return l;
   }
   const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0);
@@ -181,7 +183,7 @@ const Contrats = (() => {
   }
 
   // Bassin d'agents libres moyens, regarni au début de chaque saison
-  const BASSIN = 26;
+  const BASSIN = 70;
   function garnirBassin(S) {
     if (S.bassin === S.yr) return false;
     S.bassin = S.yr;
@@ -204,7 +206,7 @@ const Contrats = (() => {
       if (t.id === S.me || R() > .08) continue;
       const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
       for (const [c, n] of Object.entries(voulu)) {
-        const ici = sains.filter(p => Eng.cat(p) === c), dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= espace(S, t.id)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+        const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (!dispo || club.length >= MAX_EFFECTIF || contrats(S, t.id) >= MAX_CONTRATS) continue;
         if (ici.length < n || Eng.ovr(dispo) > Math.min(...ici.map(Eng.ovr)) + 3) {
           const sal = marche(S, dispo); dispo.t = t.id; dispo.k = contrat(S, dispo, sal, 1, null); signes.push(dispo); break;
@@ -286,7 +288,7 @@ const Contrats = (() => {
         // D'abord un rappel du club-école
         const rappel = S.P.filter(p => p.t === -4 && p.ferme === t && p.k.type !== 'AHL' && Eng.cat(p) === c && p.k.an > 0 && coup(p) - enfoui(S, p) <= espace(S, t)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (rappel) { rappel.t = t; continue; }
-        const reserve = minimum(S.yr) * 6, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && marche(S, p) <= Math.max(minimum(S.yr), espace(S, t) - reserve)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+        const reserve = minimum(S.yr) * 6, seuil = Math.max(minimum(S.yr), espace(S, t) - reserve), dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && marche(S, p) <= seuil).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (dispo) { dispo.t = t; dispo.k = contrat(S, dispo, marche(S, dispo), Math.min(2, dureeVoulue(dispo)), null); }
         else { const p = ajouterRecrue(S, t, c === 'F' ? pick(['C', 'AG', 'AD']) : c); p.k = { sal: minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] }; }
       }

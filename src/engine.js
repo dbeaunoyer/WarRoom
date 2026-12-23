@@ -49,16 +49,44 @@ const E = (() => {
     return p;
   }
 
+  // La ligue : deux associations de deux divisions de huit clubs
+  const DIVISIONS = ['Atlantique', 'Métropolitaine', 'Centrale', 'Pacifique'], ASSOCIATIONS = ['Est', 'Ouest'];
+  const EMBLEMES = ['owl', 'tram', 'ship', 'wind', 'anvil', 'claw', 'gannet', 'beaver'];
+  // ville, surnom, abréviation, couleurs, latitude, longitude, fuseau, marché, aréna, places, club-école, directeur général
   const TEAMS = [
-    { city: 'Toronto', nick: 'Night Owls', ab: 'TOR', c1: '#0c4f57', c2: '#ffb14a', em: 'owl' },
-    { city: 'Montréal', nick: 'Métros', ab: 'MTL', c1: '#a3202b', c2: '#f7ead0', em: 'tram' },
-    { city: 'Chicago', nick: 'Gales', ab: 'CHI', c1: '#1b3f9c', c2: '#bfe3ff', em: 'wind' },
-    { city: 'Pittsburgh', nick: 'Forge', ab: 'PIT', c1: '#2b2b30', c2: '#ff7a33', em: 'anvil' },
-    { city: 'Denver', nick: 'Timberclaws', ab: 'DEN', c1: '#5a3417', c2: '#ffd27a', em: 'claw' },
-    { city: 'Boston', nick: 'Clippers', ab: 'BOS', c1: '#006f9e', c2: '#ffffff', em: 'ship' },
-    { city: 'Vancouver', nick: 'Tides', ab: 'VAN', c1: '#4a2a73', c2: '#ffe08a', em: 'gannet' },
-    { city: 'Edmonton', nick: 'Beavers', ab: 'EDM', c1: '#1f5b34', c2: '#f3d9ae', em: 'beaver' }
-  ];
+    ['Toronto', 'Night Owls', 'TOR', '#0c4f57', '#ffb14a', 43.65, -79.38, 0, 1.4, 'Centre Harbourfront', 18800, 'Mississauga Talons', 'Gordon Blake'],
+    ['Montréal', 'Métros', 'MTL', '#a3202b', '#f7ead0', 45.5, -73.57, 0, 1.5, 'Centre Saint-Laurent', 21100, 'Laval Comets', 'Sylvie Gagnon'],
+    ['Boston', 'Clippers', 'BOS', '#006f9e', '#ffffff', 42.36, -71.06, 0, 1.3, 'Harbor Garden', 17900, 'Providence Anchors', 'Patrick Doyle'],
+    ['Buffalo', 'Blizzards', 'BUF', '#14376b', '#ffcf5c', 42.89, -78.88, 0, 1.1, 'Niagara Center', 19000, 'Rochester Gulls', 'Frank Wojcik'],
+    ['Détroit', 'Ironclads', 'DET', '#8c1c24', '#e8e8e8', 42.33, -83.05, 0, 1.3, 'Motor City Arena', 19500, 'Grand Rapids Rivets', 'Rick Vander'],
+    ['Miami', 'Manatees', 'MIA', '#0b5c7a', '#ffb59e', 25.76, -80.19, 0, 0.8, 'Biscayne Center', 19200, 'Charlotte Herons', 'Elena Cruz'],
+    ['Ottawa', 'Rapids', 'OTT', '#7a1f2b', '#d9b26a', 45.42, -75.7, 0, 1.1, 'Centre des Rapides', 18600, 'Belleville Loggers', 'Luc Charette'],
+    ['Tampa Bay', 'Barracudas', 'TBB', '#1d2f6f', '#7fd4e8', 27.95, -82.46, 0, 0.9, 'Gulf Arena', 19100, 'Syracuse Reefs', 'Dana Ortiz'],
+    ['Pittsburgh', 'Forge', 'PIT', '#2b2b30', '#ff7a33', 40.44, -80.0, 0, 1.0, 'Three Rivers Center', 18400, 'Wheeling Anvils', 'Dan Kowalski'],
+    ['Caroline', 'Cyclones', 'CAR', '#b01e2e', '#c9ced6', 35.78, -78.64, 0, 0.9, 'Triangle Arena', 18700, 'Greensboro Gusts', 'Beth Harlan'],
+    ['Columbus', 'Pioneers', 'COL', '#12355b', '#e0a458', 39.96, -83.0, 0, 0.9, 'Pioneer Hall', 18100, 'Cleveland Wagons', 'Tom Reinhart'],
+    ['New Jersey', 'Sentinels', 'NJS', '#1f1f1f', '#d7263d', 40.73, -74.17, 0, 1.0, 'Meadow Center', 18200, 'Utica Watchmen', 'Sal Ferraro'],
+    ['Long Island', 'Breakers', 'LIB', '#00539b', '#f47a38', 40.72, -73.59, 0, 1.0, 'Shoreline Coliseum', 17200, 'Bridgeport Buoys', 'Kevin Walsh'],
+    ['New York', 'Monarchs', 'NYM', '#0f3b8c', '#e63946', 40.75, -73.99, 0, 1.4, 'Monarch Garden', 18000, 'Hartford Regents', 'Joan Kessler'],
+    ['Philadelphie', 'Founders', 'PHI', '#d35400', '#111111', 39.95, -75.17, 0, 1.2, 'Liberty Center', 19500, 'Allentown Bells', 'Pete Gallagher'],
+    ['Washington', 'Monuments', 'WAS', '#9b1b30', '#1b2a4a', 38.91, -77.04, 0, 1.1, 'Capital Arena', 18500, 'Hershey Columns', 'Andre Whitman'],
+    ['Chicago', 'Gales', 'CHI', '#1b3f9c', '#bfe3ff', 41.88, -87.63, -1, 1.3, 'Lakeshore Arena', 19700, 'Rockford Squalls', 'Mike Brennan'],
+    ['Denver', 'Timberclaws', 'DEN', '#5a3417', '#ffd27a', 39.74, -104.99, -2, 0.9, 'Mile High Center', 18000, 'Loveland Trappers', 'Lars Petersen'],
+    ['Dallas', 'Outlaws', 'DAL', '#006341', '#c0c6cc', 32.78, -96.8, -1, 1.0, 'Lone Star Center', 18500, 'Austin Drovers', 'Clay Morrow'],
+    ['Minnesota', 'Voyageurs', 'MIN', '#154734', '#eaaa00', 44.95, -93.09, -1, 1.2, 'Portage Center', 18300, 'Des Moines Paddlers', 'Ingrid Solberg'],
+    ['Nashville', 'Troubadours', 'NAS', '#f2a900', '#041e42', 36.16, -86.78, -1, 0.9, 'Broadway Arena', 17100, 'Milwaukee Minstrels', 'Wade Tucker'],
+    ['St. Louis', 'Arches', 'STL', '#002f87', '#fcb514', 38.63, -90.2, -1, 1.0, 'Gateway Center', 18000, 'Springfield Keystones', 'Neil Brandt'],
+    ['Utah', 'Summits', 'UTA', '#2e5c8a', '#e9f1f7', 40.76, -111.89, -2, 0.9, 'Wasatch Arena', 17000, 'Tucson Ridgebacks', 'Marcy Young'],
+    ['Winnipeg', 'Bisons', 'WPG', '#0a2240', '#8ec9e8', 49.9, -97.14, -1, 1.2, 'Prairie Centre', 15300, 'Manitoba Calves', 'Harv Friesen'],
+    ['Anaheim', 'Condors', 'ANA', '#3b3b3b', '#f4772e', 33.84, -117.91, -3, 0.8, 'Orange Center', 17100, 'San Diego Fledglings', 'Rosa Delgado'],
+    ['Calgary', 'Chinooks', 'CGY', '#c8102e', '#f1be48', 51.04, -114.07, -2, 1.2, 'Chinook Saddle', 19200, 'Red Deer Warmwinds', 'Cal Redford'],
+    ['Edmonton', 'Beavers', 'EDM', '#1f5b34', '#f3d9ae', 53.55, -113.49, -2, 1.1, 'Northlands Arena', 18300, 'Bakersfield Lodge', 'Erin Tanaka'],
+    ['Los Angeles', 'Comets', 'LAC', '#1a1a2e', '#b497e7', 34.05, -118.24, -3, 1.0, 'Skylight Center', 18200, 'Ontario Sparks', 'Marc Sullivan'],
+    ['San José', 'Orcas', 'SJO', '#006d75', '#ffffff', 37.34, -121.89, -3, 0.9, 'South Bay Tank', 17500, 'Stockton Fins', 'Priya Nair'],
+    ['Seattle', 'Evergreens', 'SEA', '#0b3d2e', '#9fd8cb', 47.61, -122.33, -3, 1.1, 'Emerald Arena', 17900, 'Coachella Cedars', 'Owen Takeda'],
+    ['Vancouver', 'Tides', 'VAN', '#4a2a73', '#ffe08a', 49.28, -123.12, -3, 1.1, 'Pacific Coliseum', 18900, 'Abbotsford Herons', 'Hal Nakamura'],
+    ['Vegas', 'Scorpions', 'VGS', '#3a2a14', '#d4b26a', 36.17, -115.14, -3, 1.0, 'Mirage Fortress', 17600, 'Henderson Stingers', 'Vince Romano']
+  ].map(([city, nick, ab, c1, c2, lat, lon, tz, mf, arena, places, ecole, dg], i) => ({ city, nick, ab, c1, c2, lat, lon, tz, mf, arena, places, ecole, dg, div: i >> 3, conf: i >> 4, em: EMBLEMES[i % 8] }));
 
   /* ---------- Joueurs ---------- */
   const WF = [.17, .16, .13, .11, .13, .04, .06, .05, .12, .03, 0, 0, 0], WD = [.08, .13, .08, .09, .13, .05, .09, .07, .2, .08, 0, 0, 0], WG = [.26, .26, .13, .11, .13, .11, 0];
@@ -121,9 +149,9 @@ const E = (() => {
   }
 
   function newLeague(me, city, nick) {
-    const used = new Set(), P = [], str = [-.55, -.35, -.2, -.05, .05, .2, .35, .55].sort(() => R() - .5);
+    const used = new Set(), P = [], str = TEAMS.map((t, i) => -.55 + i * 1.1 / (TEAMS.length - 1)).sort(() => R() - .5);
     // L'équipe du joueur part dans le milieu du peloton : ni cadeau, ni punition
-    const mid = str.findIndex(x => Math.abs(x) < .1); [str[me], str[mid]] = [str[mid], str[me]];
+    const mid = str.findIndex(x => Math.abs(x) < .05); [str[me], str[mid]] = [str[mid], str[me]];
     const teams = TEAMS.map((t, i) => {
       const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o * .8 + N(0, .45), used, nums));
       [12.9, 11.7, 10.6, 9.6].forEach(x => add('C', x));
@@ -212,8 +240,8 @@ const E = (() => {
   }
 
   /* ---------- Match ---------- */
-  // Les huit villes : latitude, longitude, fuseau par rapport à l'Est
-  const VILLES = { TOR: [43.65, -79.38, 0], MTL: [45.5, -73.57, 0], BOS: [42.36, -71.06, 0], PIT: [40.44, -80, 0], CHI: [41.88, -87.63, -1], DEN: [39.74, -104.99, -2], EDM: [53.55, -113.49, -2], VAN: [49.28, -123.12, -3] };
+  // Latitude, longitude, fuseau par rapport à l'Est
+  const VILLES = Object.fromEntries(TEAMS.map(t => [t.ab, [t.lat, t.lon, t.tz]]));
   // Le trajet de l'équipe `t` pour jouer chez `h`, depuis son dernier match
   function voyage(S, t, h) {
     const de = VILLES[S.teams[S.lieu?.[t] ?? t].ab], a = VILLES[S.teams[h].ab], rad = x => x * Math.PI / 180;
@@ -484,14 +512,37 @@ const E = (() => {
 
   /* ---------- Saison ---------- */
   const GAP = [2, 3, 1, 4, 3, 2, 5, 3];
+  // 84 matchs, comme dans la LNH : 4 contre chaque rival de division, 3 contre l'autre division
+  // de l'association, 2 contre chaque club de l'autre association. Seize matchs par journée.
   function schedule() {
-    const out = []; let ids = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - .5);
-    for (let c = 0; c < 12; c++) { let a = [...ids]; const rs = []; for (let r = 0; r < 7; r++) { rs.push([0, 1, 2, 3].map(i => { const x = a[i], y = a[7 - i]; return (r + i + c) % 2 ? [x, y] : [y, x]; })); a = [a[0], a[7], ...a.slice(1, 7)]; } if (c % 2) rs.sort(() => 0); out.push(...rs); }
-    // Équilibre domicile/visiteur par paire : 4 de chaque
-    const cnt = {}; out.forEach(r => r.forEach(g => { const k = Math.min(...g) + '-' + Math.max(...g), lo = Math.min(...g), n = cnt[k] = (cnt[k] || 0) + 1, hi = Math.max(...g); const flip = (n + lo + hi) % 2; g[0] = flip ? lo : hi; g[1] = flip ? hi : lo; }));
-    return out;
+    const melanger = a => { for (let i = a.length - 1; i > 0; i--) { const j = ri(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const div = [0, 1, 2, 3].map(d => melanger(TEAMS.map((t, i) => i).filter(i => TEAMS[i].div === d))), out = [];
+    for (let c = 0; c < 4; c++) { // la division : tournoi à la ronde, quatre fois
+      const tours = div.map(ids => { let a = [...ids]; const rs = []; for (let r = 0; r < 7; r++) { rs.push([0, 1, 2, 3].map(i => { const x = a[i], y = a[7 - i]; return (r + i + c) % 2 ? [x, y] : [y, x]; })); a = [a[0], a[7], ...a.slice(1, 7)]; } return rs; });
+      for (let r = 0; r < 7; r++) out.push(tours.flatMap(t => t[r]));
+    }
+    for (let c = 0; c < 3; c++) for (let s = 0; s < 8; s++) out.push([[div[0], div[1]], [div[2], div[3]]].flatMap(([A, B]) => A.map((x, i) => { const j = (i + s) % 8; return c === 0 || (c === 2 && (i + j) % 2 === 0) ? [x, B[j]] : [B[j], x]; })));
+    const est = [...div[0], ...div[1]], ouest = [...div[2], ...div[3]];
+    for (let c = 0; c < 2; c++) for (let s = 0; s < 16; s++) out.push(est.map((x, i) => c ? [ouest[(i + s) % 16], x] : [x, ouest[(i + s) % 16]]));
+    return melanger(out);
   }
+  /* Les qualifiés d'une association : les trois premiers de chaque division, puis deux repêchés.
+     Rend les quatre séries de première ronde, dans l'ordre du tableau. */
+  function qualifies(S, conf, T = table(S)) {
+    const rangs = T.filter(x => S.teams[x.t].conf === conf).map(x => x.t);
+    const divs = [conf * 2, conf * 2 + 1].map(d => rangs.filter(t => S.teams[t].div === d)).sort((a, b) => rangs.indexOf(a[0]) - rangs.indexOf(b[0]));
+    const tetes = divs.map(d => d.slice(0, 3)), repeches = rangs.filter(t => !tetes.flat().includes(t)).slice(0, 2);
+    return { tetes, repeches, series: [[tetes[0][0], repeches[1]], [tetes[0][1], tetes[0][2]], [tetes[1][0], repeches[0]], [tetes[1][1], tetes[1][2]]] };
+  }
+  const enSeries = (S, t, T) => { const q = qualifies(S, S.teams[t].conf, T); return q.tetes.flat().includes(t) || q.repeches.includes(t); };
+  const cache = new WeakMap();
   function table(S, upto) {
+    const n = S.res.slice(0, upto).length, c = cache.get(S.res);
+    if (c && c.n === n && c.fin === S.res[n - 1]) return c.T.slice();
+    const T = calculer(S, upto); cache.set(S.res, { n, fin: S.res[n - 1], T });
+    return T.slice();
+  }
+  function calculer(S, upto) {
     const T = S.teams.map(t => ({ t: t.id, gp: 0, w: 0, l: 0, o: 0, pts: 0, gf: 0, ga: 0, rw: 0, f: [], hr: [0, 0, 0], ar: [0, 0, 0] }));
     S.res.slice(0, upto).forEach(r => r.forEach(b => [0, 1].forEach(k => { const x = T[k ? b.a : b.h], win = b.s[k] > b.s[1 - k], q = win ? 0 : b.x ? 2 : 1; x.gp++; x.gf += b.s[k]; x.ga += b.s[1 - k]; (k ? x.ar : x.hr)[q]++; x.f.push('VDP'[q]); if (win) { x.w++; x.pts += 2; if (b.x !== 'TB') x.rw++; } else if (b.x) { x.o++; x.pts++; } else x.l++; })));
     return T.sort((a, b) => b.pts - a.pts || a.gp - b.gp || b.rw - a.rw || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
@@ -580,7 +631,7 @@ const E = (() => {
     const gs = today(S), out = gs.map(g => { const m = live && live.sd[0].t === g.h && live.sd[1].t === g.a ? live.run() : mk(S, g).run(); return commit(S, m, g.ser); });
     horsGlace(S);
     let gap = 2;
-    if (S.ph === 'season') { S.res[S.r] = out; gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
+    if (S.ph === 'season') { S.res[S.r] = out; alleger(S, S.r - 12); gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
     S.gap = gap; S.d += gap;
     imprevus(S, gap);
@@ -594,19 +645,27 @@ const E = (() => {
     S.teams.forEach(t => { if (t.id !== S.me && S.r % 4 === 0) t.L = autoLines(S, t.id); });
     return out;
   }
+  function alleger(S, r) {
+    for (const b of S.res[r] || []) if (b.h !== S.me && b.a !== S.me) { b.go = []; b.pn = []; b.st = []; b.stt = []; }
+  }
   const pts = s => s[1] + s[2], sv = s => s[4] ? 1 - s[5] / s[4] : 0, gaa = s => s[7] ? s[5] * 3600 / s[7] : 0;
   function endSeason(S) {
-    const T = table(S), q = T.slice(0, 4).map(x => x.t), sk = S.P.filter(p => p.p !== 'G'), G = S.P.filter(p => p.p === 'G' && p.s[0] >= 25), top = (a, f) => [...a].sort((x, y) => f(y) - f(x))[0];
+    const T = table(S), sk = S.P.filter(p => p.p !== 'G'), G = S.P.filter(p => p.p === 'G' && p.s[0] >= 25), top = (a, f) => [...a].sort((x, y) => f(y) - f(x))[0];
     S.aw = [['Meilleur pointeur', top(sk, p => pts(p.s) + p.s[1] / 100), p => `${pts(p.s)} points`], ['Meilleur buteur', top(sk, p => p.s[1]), p => `${p.s[1]} buts`], ['Meilleur défenseur', top(sk.filter(p => p.p === 'D'), p => pts(p.s) + p.s[3] * .4), p => `${pts(p.s)} points, ${p.s[3] > 0 ? '+' : ''}${p.s[3]}`], ['Meilleur gardien', top(G, p => sv(p.s)), p => `${sv(p.s).toFixed(3).replace('0.', ',')} d'efficacité`]].map(([n, p, f]) => [n, p.i, f(p)]);
-    S.ph = 'playoffs'; S.po = [[ser(q[0], q[3]), ser(q[1], q[2])]];
-    news(S, q.includes(S.me) ? `Les ${S.teams[S.me].nick} sont en séries! Ils terminent au ${T.findIndex(x => x.t === S.me) + 1}e rang.` : `Saison terminée au ${T.findIndex(x => x.t === S.me) + 1}e rang. Pas de séries cette année.`);
-    news(S, `${S.teams[q[0]].city} termine en tête du classement avec ${T[0].pts} points.`, q[0]);
+    const q = [0, 1].flatMap(c => qualifies(S, c, T).series);
+    S.ph = 'playoffs'; S.po = [q.map(([a, b]) => ser(a, b))];
+    news(S, q.flat().includes(S.me) ? `Les ${S.teams[S.me].nick} sont en séries! Ils terminent au ${T.findIndex(x => x.t === S.me) + 1}e rang.` : `Saison terminée au ${T.findIndex(x => x.t === S.me) + 1}e rang. Pas de séries cette année.`);
+    news(S, `${S.teams[T[0].t].city} termine en tête du classement avec ${T[0].pts} points.`, T[0].t);
   }
   const ser = (a, b) => ({ a, b, w: [0, 0], g: [] }), winner = s => s.w[0] === 4 ? s.a : s.b;
   function nextRound(S) {
     const last = S.po[S.po.length - 1];
     last.forEach(s => news(S, `${S.teams[winner(s)].city} élimine ${S.teams[winner(s) === s.a ? s.b : s.a].city} en ${s.g.length} matchs.`, winner(s)));
-    if (last.length === 2) { const rk = table(S).map(x => x.t), w = last.map(winner).sort((a, b) => rk.indexOf(a) - rk.indexOf(b)); S.po.push([ser(w[0], w[1])]); return; }
+    if (last.length > 1) {
+      const rk = table(S).map(x => x.t), w = last.map(winner), suite = [];
+      for (let i = 0; i < w.length; i += 2) { const [a, b] = [w[i], w[i + 1]].sort((x, y) => rk.indexOf(x) - rk.indexOf(y)); suite.push(ser(a, b)); }
+      S.po.push(suite); return;
+    }
     const c = winner(last[0]), T = table(S), my = T.findIndex(x => x.t === S.me), r = T[my];
     const mvp = S.P.filter(p => p.t === c).sort((x, y) => val(y) - val(x))[0]; function val(p) { return p.p === 'G' ? (sv(p.q) - .88) * 330 * Math.min(1, p.q[0] / 8) : pts(p.q) + p.q[1] * .4; }
     S.ph = 'done'; S.champ = c; S.aw.push(['Joueur par excellence des séries', mvp.i, mvp.p === 'G' ? `${sv(mvp.q).toFixed(3).replace('0.', ',')} d'efficacité` : `${pts(mvp.q)} points en ${mvp.q[0]} matchs`]);
@@ -620,6 +679,6 @@ const E = (() => {
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

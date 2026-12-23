@@ -17,12 +17,12 @@ const Carriere = (() => {
     prudent: ['Prudent', 'Il négocie au juste prix.'],
   };
   function assurer(S) {
-    if (!S.dgs) { const l = ['patient', 'impulsif', 'veterans', 'batisseur', 'prudent', 'patient', 'impulsif', 'veterans'].sort(() => R() - .5); S.dgs = S.teams.map((t, i) => ({ style: l[i], rancune: 0 })); }
+    if (!S.dgs) { const styles = Object.keys(STYLES), l = S.teams.map((t, i) => styles[i % styles.length]).sort(() => R() - .5); S.dgs = l.map(style => ({ style, rancune: 0 })); }
     S.journal ||= []; S.hostiles ||= [];
     return S;
   }
   // Un DG dans les deux derniers après 25 matchs joue son emploi
-  const siege = (S, t) => S.ph === 'season' && S.r >= 25 && t !== S.me && Eng.table(S).slice(-2).some(x => x.t === t);
+  const siege = (S, t) => S.ph === 'season' && S.r >= 25 && t !== S.me && Eng.table(S).slice(-6).some(x => x.t === t);
   // Ce que le DG ajoute (ou retire) au prix qu'il exige. mien = mon joueur offert, choix = mon choix offert
   function humeur(S, t, leur, mien, choix) {
     assurer(S);

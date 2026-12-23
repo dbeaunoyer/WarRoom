@@ -6,8 +6,7 @@ const Trois = (() => {
   const T = typeof Trade !== 'undefined' ? Trade : require('./trade.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const PATIENCE = 6, PAUSE = 10, REPOS = 30;
-  const DG = ['Martin Cloutier', 'Julie Fortier', 'Réjean Pilon', 'Nadia Belhumeur', 'Steve Arsenault', 'Lyne Garneau', 'Éric Vaillancourt', 'Carole Dufresne'];
-  const dg = t => DG[t % DG.length];
+  const dg = t => (typeof E !== 'undefined' ? E : require('./engine.js')).TEAMS[t].dg;
 
   const vide = t => ({ t, actifs: [], msgs: [], patience: PATIENCE, demande: null, rompu: null });
   function dossier(S) {
@@ -108,7 +107,7 @@ const Trois = (() => {
     const p = S.P[i];
     if (p.demandeClause === S.yr) return { ok: false, raison: 'Tu lui as déjà demandé cette saison.' };
     p.demandeClause = S.yr;
-    const rang = Eng.table(S).findIndex(x => x.t === vers), chance = (p.k.cl === 'NMC' ? .25 : .4) + (rang < 4 ? .3 : 0) + (p.age >= 33 ? .15 : 0);
+    const rang = Eng.table(S).findIndex(x => x.t === vers), chance = (p.k.cl === 'NMC' ? .25 : .4) + (rang < 16 ? .3 : 0) + (p.age >= 33 ? .15 : 0);
     if (Math.random() >= chance) return { ok: false, raison: `${p.l} refuse de lever sa clause.` };
     p.leve = S.yr;
     return { ok: true };
