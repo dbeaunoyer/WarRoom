@@ -27,7 +27,7 @@ const Trade = (() => {
   // La date limite tombe aux cinq septièmes du calendrier
   const limite = S => Math.round(S.sched.length * 5 / 7);
   // On échange aussi à la saison morte ; le marché ferme à la date limite et pendant les séries
-  const ouvert = S => S.ph === 'intersaison' || (S.ph === 'season' && S.r < limite(S));
+  const ouvert = S => S.ph === 'intersaison' || (S.ph === 'season' && S.r < limite(S) && !(S.dl?.yr === S.yr && S.dl.fini));
   const offres = S => (S.offres ||= []);
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
@@ -290,7 +290,9 @@ const Trade = (() => {
       base.prix = prix.id;
     }
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
-    const cible = meilleur(leurs), seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length));
+    const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length));
+    const course = enCours(S) ? leurs.reduce((n, p) => n + (S.dl.recherches.find(r => r.i === p.i && r.vers === undefined)?.clubs.length || 0), 0) : 0;
+    seuil += course * .025;
     const ratio = demande ? offert / (demande * seuil) : 0;
     return { ...base, seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
   }
@@ -435,6 +437,89 @@ const Trade = (() => {
     for (let k = 0; k < 3; k++) if (!proposer(S, i, undefined, true)) break;
     return offres(S).filter(o => o.veut === i);
   }
+  /* ---------- La journée de la date limite, de 8 h à 15 h ---------- */
+  const jourLimite = S => S.ph === 'season' && S.sched.length > 0 && S.r === limite(S) - 1 && !(S.dl?.yr === S.yr && S.dl.fini);
+  const enCours = S => jourLimite(S) && S.dl?.yr === S.yr;
+  const clubsIA = S => S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
+  const noterFil = (S, texte) => S.dl.fil.unshift({ h: S.dl.h, texte });
+  // Le point faible d'un club : la position la moins bien classée dans la ligue
+  const POSTE = { F: 'un attaquant', D: 'un défenseur', G: 'un gardien' };
+  function besoin(S, t) {
+    const force = (x, c) => { const l = Eng.roster(S, x).filter(p => Eng.cat(p) === c).map(Eng.ovr).sort((a, b) => b - a).slice(0, { F: 12, D: 6, G: 1 }[c]); return l.reduce((a, b) => a + b, 0) / (l.length || 1); };
+    const rangs = ['F', 'D', 'G'].map(c => ({ c, rang: 1 + S.teams.filter(x => force(x.id, c) > force(t, c)).length })).sort((a, b) => b.rang - a.rang);
+    return { ...rangs[0], quoi: POSTE[rangs[0].c] };
+  }
+  // Acheteurs : le haut du classement. Vendeurs : le bas
+  function marcheurs(S) {
+    const rangs = Eng.table(S).map(x => x.t).filter(t => t !== S.me);
+    return { acheteurs: rangs.slice(0, 6), vendeurs: rangs.slice(-6).reverse() };
+  }
+  // Ce qui se dit dans les coulisses, tiré de ce qui se passe vraiment
+  function rumeur(S) {
+    const dl = S.dl, m = marcheurs(S), vus = new Set(dl.rumeurs.map(x => x.texte));
+    for (let essai = 0; essai < 8; essai++) {
+      const r = pick(dl.recherches.filter(x => x.vers === undefined)), a = pick(m.acheteurs), v = pick(m.vendeurs);
+      const mien = pick(Eng.roster(S, S.me).filter(p => p.k?.an && Eng.ovr(p) >= 72 && !p.inj));
+      const genres = [
+        a !== undefined && (() => `${S.teams[a].city} serait prêt à payer cher pour ${besoin(S, a).quoi}.`),
+        r && (() => `Le DG de ${S.teams[r.de].city} veut un gros retour pour ${S.P[r.i].l}.`),
+        r && r.clubs.length && (() => `${S.teams[pick(r.clubs)].city} serait dans la course pour ${S.P[r.i].l}.`),
+        v !== undefined && (() => `${S.teams[v].city} écoute les offres sur presque tout le monde.`),
+        mien && a !== undefined && (() => { if (!dl.convoites.some(x => x.i === mien.i) && dl.convoites.length < 4) dl.convoites.push({ i: mien.i, t: a }); return `Ton nom circule : ${S.teams[a].city} regarde ${mien.l}.`; }),
+      ].filter(Boolean);
+      const texte = pick(genres)?.();
+      if (texte && !vus.has(texte)) { dl.rumeurs.unshift({ h: dl.h, texte }); return texte; }
+    }
+    return null;
+  }
+  function ouvrirLimite(S) {
+    if (!jourLimite(S) || S.dl?.yr === S.yr) return S.dl;
+    C.assurer(S); D.assurer(S);
+    const dispo = clubsIA(S).filter(t => t !== S.me).flatMap(t => blocDe(S, t).map(i => S.P[i])).filter(p => !p.inj).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 10);
+    const rangs = Eng.table(S).map(x => x.t);
+    S.dl = { yr: S.yr, h: 8, fini: false, fil: [], rumeurs: [], convoites: [], faits: S.journal?.length || 0, recherches: dispo.map((p, n) => ({ i: p.i, de: p.t,
+      clubs: rangs.slice(0, 16).filter(t => t !== p.t && !Eng.humain(S, t)).sort(() => R() - .5).slice(0, Math.max(1, 4 - Math.floor(n / 2))) })) };
+    noterFil(S, 'Les téléphones ouvrent. Fermeture à 15 h.');
+    rumeur(S); rumeur(S); rumeur(S);
+    return S.dl;
+  }
+  // Un joueur recherché part chez un des clubs dans la course, contre un choix
+  function partir(S, r) {
+    const p = S.P[r.i], vaut = valeur(p, S);
+    for (const t of [...r.clubs].sort(() => R() - .5)) {
+      const choix = D.choixDe(S, t).filter(c => D.valeur(S, c) <= vaut * 1.3).sort((a, b) => D.valeur(S, b) - D.valeur(S, a))[0];
+      if (!choix || C.espace(S, t) < C.coup(p) || refuseClause(S, p, t) || !viable(S, r.de, p, null)) continue;
+      changer(S, p, t); choix.t = r.de; r.vers = t;
+      for (const x of [t, r.de]) S.teams[x].L = Eng.autoLines(S, x);
+      noterFil(S, `${S.teams[t].city} obtient ${nom(p)} de ${S.teams[r.de].city}.`);
+      return true;
+    }
+    return false;
+  }
+  function avancerLimite(S) {
+    if (!enCours(S)) return null;
+    const dl = S.dl, tard = dl.h >= 12;
+    dl.h++;
+    S.offres = offres(S).filter(o => !(o.h <= dl.h) && valide(S, o));
+    for (const r of dl.recherches) {
+      if (r.vers !== undefined) continue;
+      if (S.P[r.i].t !== r.de) { r.vers = S.P[r.i].t; continue; }
+      if (R() < (dl.h >= 15 ? .5 : tard ? .28 : .12)) partir(S, r);
+      else if (r.clubs.length < 5 && R() < .25) { const t = pick(clubsIA(S).filter(t => t !== r.de && !r.clubs.includes(t))); if (t !== undefined) r.clubs.push(t); }
+    }
+    for (let n = 0; n < (tard ? 2 : 1); n++) { const x = entreClubs(S); if (x) noterFil(S, `${S.teams[x.b].city} obtient ${nom(x.pa)} de ${S.teams[x.a].city}.`); }
+    if (dl.h < 15) {
+      rumeur(S); if (tard) rumeur(S);
+      const avant = new Set(offres(S).map(o => o.id));
+      if (R() < (tard ? .75 : .45)) proposer(S);
+      appels(S, 3);
+      for (const o of offres(S)) if (!avant.has(o.id)) { o.appel = true; o.h = dl.h + 1; noterFil(S, `${S.teams[o.de].city} t’appelle avec une offre.`); }
+    } else {
+      dl.fini = true; S.offres = [];
+      noterFil(S, 'La date limite est passée. Le marché est fermé.');
+    }
+    return dl;
+  }
   /* Les autres DG bougent aussi : des échanges entre eux, plus nombreux à l'approche de la date limite. */
   function entreClubs(S) {
     if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3) * volume(S)) return null;
@@ -500,6 +585,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

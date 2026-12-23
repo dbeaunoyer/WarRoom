@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.32.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.33.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.33.0', ['Journée de la date limite : de 8 h à 15 h, heure par heure, avec les joueurs recherchés et le fil en direct (partie solo)']],
     ['2.32.0', ['Courrier : des messages plus variés (blessures, entraîneur, offres, joueurs, agents, dépisteurs)']],
     ['2.31.0', ['Point de presse : les réponses ont toutes la même largeur', 'Les DG adverses ont un nom, un style et une mémoire : cadeaux, arnaques, insultes et blessures comptent']],
     ['2.30.1', ['Sommaire du match : les abréviations ne se chevauchent plus']],
@@ -571,7 +572,8 @@
       <h2>Infirmerie et fatigue</h2><ul class="ls infirm9">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
     // Aujourd'hui : le match et ce qui attend une décision
-    return hero + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
+    if (Trade.enCours(S)) return journeeLimite();
+    return bilanLimite() + hero + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
   }
   // Les plus attendus à la fin : on garde la coupe pour le dernier
   const ORDRE = ['Lady Bing', 'Fondation', 'O’Roy', 'Marc Mercier', 'King Clancey', 'Masterson', 'Jim Grégoire', 'Jack Adamson', 'Jenkins', 'Selby', 'Vézeau', 'Morris', 'Caldwell', 'Maurice Ricard', 'Art Rose', 'Ted Lindsey', 'Harte', 'Président', 'Prince de Gaule', 'Clarence-Campeau', 'Conn Smith', 'Stanford'];
@@ -1737,8 +1739,52 @@
     fenetre(n === 'pret' ? 'Avant de dire « Prêt »' : 'Avant de simuler', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'Je suis prêt quand même' : 'Simuler quand même'}</button>`);
     return true;
   }
+  // La journée de la date limite remplace la simulation : on avance une heure à la fois
+  function versLimite() {
+    Trade.ouvrirLimite(S); tab = 'bureau'; sub.bureau = 'auj'; save(); draw(true); toast('C’est la date limite. Avance heure par heure.');
+  }
+  const vueDL = { o: 'direct', pos: '' };
+  const dll = l => `<ul class="dll">${l}</ul>`;
+  function journeeLimite() {
+    const d = S.dl, ofr = (S.offres || []).filter(o => Trade.valide(S, o));
+    const course = i => d.recherches.find(r => r.i === i && r.vers === undefined)?.clubs.length || 0;
+    const ligne = p => `<li><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${p.p} · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))}${p.k.an <= 1 ? ' · fin de contrat' : ''}${course(p.i) ? ` · <span class="neg">${course(p.i)} club${course(p.i) > 1 ? 's' : ''} dans la course</span>` : ''}</small></div><button class="btn alt" data-a="viser:${p.i}">Proposer</button></li>`;
+    const vues = {
+      direct: () => `${ofr.length ? `<h2>Sur ton bureau</h2>${dll(ofr.map(o => `<li class="off"><div><b>${esc(T(o.de).city)}</b> t’a fait une offre<small>${o.h ? `Expire à ${o.h} h.` : 'Elle attend ta réponse.'}</small></div><button class="btn alt" data-a="offres">Voir</button></li>`).join(''))}` : ''}
+        <h2>Rumeurs</h2>${dll(d.rumeurs.slice(0, 5).map(f => `<li><span class="dlt">${f.h} h</span><div>${esc(f.texte)}</div></li>`).join(''))}
+        <h2>Transactions</h2>${dll(d.fil.slice(0, 6).map(f => `<li><span class="dlt">${f.h} h</span><div>${esc(f.texte)}</div></li>`).join(''))}`,
+      marche: () => {
+        const tous = S.teams.filter(t => t.id !== S.me).flatMap(t => Trade.blocDe(S, t.id).map(P)), l = tous.filter(p => !vueDL.pos || (vueDL.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === vueDL.pos)).sort((a, b) => course(b.i) - course(a.i) || E.ovr(b) - E.ovr(a));
+        return `<h2>Bloc d’échange</h2><div class="pastilles">${[['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défense'], ['G', 'Gardiens']].map(([k, n]) => `<button data-a="dlpos:${k}" aria-pressed="${vueDL.pos === k}">${n}</button>`).join('')}</div>${dll(l.slice(0, 10).map(ligne).join('') || '<li class="mut">Personne à cette position.</li>')}`;
+      },
+      besoins: () => {
+        const moi = Trade.besoin(S, S.me), m = Trade.marcheurs(S), place = Contrats.espace(S, S.me);
+        const cible = S.teams.filter(t => t.id !== S.me).flatMap(t => Trade.blocDe(S, t.id).map(P)).filter(p => E.cat(p) === moi.c && Contrats.coup(p) <= place).sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+        const club = (t, texte) => `<li><div><button class="lk" data-a="team:${t}"><b>${esc(T(t).city)}</b></button> · ${texte}<small>${M$(Contrats.espace(S, t))} libres · ${Carriere.nomDG(t)}</small></div></li>`;
+        return `<h2>Conseil de ton adjoint</h2>${dll(`<li class="tip"><div>Ton point le plus faible : ${moi.c === 'G' ? 'les buts' : moi.c === 'D' ? 'la défense' : 'l’attaque'}, ${ords(moi.rang)} de la ligue.<small>${cible ? `Vise ${esc(cible.l)} (cote ${E.ovr(cible)}), qui entre sous ton plafond.` : 'Personne de disponible n’entre sous ton plafond à cette position.'}</small></div>${cible ? `<button class="btn alt" data-a="viser:${cible.i}">Proposer</button>` : ''}</li>`)}
+          <h2>Acheteurs</h2>${dll(m.acheteurs.map(t => club(t, `cherche ${Trade.besoin(S, t).quoi}`)).join(''))}
+          <h2>Vendeurs</h2>${dll(m.vendeurs.map(t => { const n = Trade.blocDe(S, t).length; return club(t, `${n} joueur${n > 1 ? 's' : ''} disponible${n > 1 ? 's' : ''}`); }).join(''))}`;
+      },
+      club: () => {
+        const c = d.convoites.filter(x => P(x.i).t === S.me), bloc = Trade.bloc(S).map(P);
+        return `<h2>Tes joueurs convoités</h2>${dll(c.map(x => `<li><b class="cote9">${E.ovr(P(x.i))}</b><div>${lk(P(x.i))}<small>${esc(T(x.t).city)} s’y intéresse</small></div><button class="btn alt" data-a="bloc:${x.i}">${bloc.includes(P(x.i)) ? 'Retirer' : 'Annoncer'}</button></li>`).join('') || '<li class="mut">Personne pour l’instant.</li>')}
+          <h2>Ton bloc</h2>${dll(bloc.map(p => `<li><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${Trade.interet(S, p).texte}</small></div></li>`).join('') || '<li class="mut">Vide.</li>')}<div class="row"><button class="btn alt" data-a="voir:dispo">Gérer mon bloc</button></div>`;
+      },
+    };
+    return `<section class="affiche dl9" style="--a:#7a1f24;--b:#161a21"><small>Date limite des échanges</small><div class="dlh"><b>${d.h} h 00</b><span>${15 - d.h} heure${15 - d.h > 1 ? 's' : ''} restante${15 - d.h > 1 ? 's' : ''}<br>Plafond libre : ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[9, 10, 11, 12, 13, 14, 15].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
+    <button class="btn large-plein" data-a="dlh">${d.h < 14 ? `Avancer à ${d.h + 1} h` : 'Fermer le marché (15 h)'}</button>
+    <div class="sub dlo">${[['direct', `En direct${ofr.length ? ` (${ofr.length})` : ''}`], ['marche', 'Marché'], ['besoins', 'Besoins'], ['club', 'Mon club']].map(([k, n]) => `<button data-a="dlv:${k}" aria-pressed="${vueDL.o === k}">${n}</button>`).join('')}</div>${vues[vueDL.o]()}`;
+  }
+  // Après 15 h, le résumé de la journée reste au Bureau jusqu'au prochain match
+  function bilanLimite() {
+    const d = S.dl;
+    if (!d?.fini || d.yr !== S.yr || S.ph !== 'season' || S.r !== Trade.limite(S) - 1) return '';
+    const n = d.fil.filter(f => / obtient /.test(f.texte)).length, gros = d.recherches.filter(r => r.vers !== undefined).map(r => P(r.i)).sort((a, b) => E.ovr(b) - E.ovr(a))[0], moi = (S.journal?.length || 0) - d.faits;
+    return `<div class="micro"><div class="titre-bloc">Bilan de la date limite</div><p>${n} transaction${n > 1 ? 's' : ''} autour de la ligue. ${gros ? `Le gros coup : ${esc(gros.f)} ${esc(gros.l)} passe à ${esc(T(gros.t).city)}.` : 'Les gros noms sont restés chez eux.'} ${moi ? `Toi : ${moi} échange${moi > 1 ? 's' : ''}.` : 'Toi : aucun échange.'}</p></div>`;
+  }
   function sim(n, force) {
     if (lg) return toast('En ligue, la semaine avance avec le bouton « Prêt ».');
+    if (Trade.jourLimite(S)) return versLimite();
     if (!force && !['1', 'jour', 'match'].includes(n) && avantSim(n)) return;
     if (!force && n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
     armeFin = 0;
@@ -1748,9 +1794,10 @@
     // Journée par journée jusqu'au prochain match : une blessure à l'entraînement arrête tout
     const pratiques = un => { const p = Vestiaire.plan(S); while (p.auj < S.d) { Vestiaire.vivre(S, p.auj); if (un || (n !== 'end' && grave())) return true; } return false; };
     if (n === 'jour' || n === 'match') { pratiques(n === 'jour'); save(); draw(true); if (grave()) toast('Blessure à l’entraînement : regarde ton alignement.'); return annoncer(avant); }
-    let o, halte = false; do { if (pratiques() && n !== '1') { halte = true; break; } ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false));
+    let o, halte = false; do { if (pratiques() && n !== '1') { halte = true; break; } ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while (!Trade.jourLimite(S) && (!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false));
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
     if ((n === '7' || n === 'ev') && (o || grave())) toast(o ? 'Simulation arrêtée : nouvelle offre d’échange.' : 'Simulation arrêtée : il se passe quelque chose dans ton club.');
+    if (Trade.jourLimite(S)) return versLimite();
     annoncer(avant, o);
   }
   // Une première saison jouée sans toi, puis tu prends le bureau à la soirée du repêchage
@@ -1837,6 +1884,8 @@
     autodep: () => { Depistage.assurer(S); S.dep.auto = !S.dep.auto; delete S.dep.vu; refusDep = new Set(); let n = 0; if (S.dep.auto) { const rangs = Repechage.rangs(S); n = Depistage.gerer(S, p => 1 / (1 + rangs.get(p.i) / 20), p => Repechage.connu(S, p)); } save(); draw(); toast(S.dep.auto ? `Ton adjoint s’en occupe.${n ? ` ${n} dépisteur${n > 1 ? 's' : ''} en route.` : ''}` : 'Tu reprends le dépistage.'); },
     bloc: i => { const r = Trade.annoncer(S, +i); if (!r.ok) return toast(r.raison); save(); const fiche = dlg.open; draw(); if (fiche) player(+i); toast(r.retire ? 'Retiré du bloc.' : `${P(+i).l} est annoncé disponible.`); },
     bloccote: k => { vueBloc.cote = k; draw(); }, blocchoix: id => { const r = Trade.annoncerChoix(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); }, viserchoix: (t, id) => { prop = { ...tableVide(+t), cl: [+id], cote: 'moi' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' }); },
+    dlh: () => { const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) toast('15 h : le marché est fermé. Tu peux reprendre la saison.'); },
+    dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
