@@ -2,7 +2,7 @@
 {
   const $ = i => document.getElementById(i), app = $('app'), dlg = $('dlg'), live = $('live');
   const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class', nouv: 'club' }, month = null, seen = null, undo = [], pickMe = 0, ldr = 'apercu';
+  let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class', nouv: 'club', dep: 'cuv' }, month = null, seen = null, undo = [], pickMe = 0, ldr = 'apercu';
   const P = i => S.P[i], T = i => S.teams[i], me = () => S.teams[S.me];
   const nm = p => esc(p.f[0] + '. ' + p.l), full = p => esc(p.f + ' ' + p.l), sg = n => (n > 0 ? '+' : '') + n, pct = x => x.toFixed(3).replace('0.', ',').replace('1.', '1,'), dec = (x, n = 2) => x.toFixed(n).replace('.', ',');
   const day = (d, o = { day: 'numeric', month: 'short' }) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { ...o, timeZone: 'UTC' });
@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.23.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.24.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.24.0', ['Dépistage refait : Cuvée, Mes suivis, Dépisteurs, une ligne par joueur', 'Ton adjoint peut proposer les trajets (✓ / ✗)']],
     ['2.23.0', ['Fiche joueur : son style (« Tireur d’élite », « Patineur explosif »)', 'En cas d’erreur, un message et un bouton recharger', 'Corrige un gel rare à la création d’un gardien']],
     ['2.22.0', ['Habiletés détaillées sur 99 : patin, tir, mains, défense, physique et tête', 'Elles comptent dans les matchs, et se voient au dépistage et au repêchage (en fourchettes)', 'Nouvelle icône marine et orange']],
     ['2.21.0', ['Blessures : choix médical (opération, réadaptation, spécialiste, jouer blessé, retour précipité), chacun avec son risque']],
@@ -1028,46 +1029,57 @@
   const RECRU = { region: -1, pos: '', tri: 'eux', n: 12 };
   const ZONES = [['QC', '#1f4f9c', 'Québec'], ['O-C', '#8a2d2d', 'Ontario et Ouest'], ['É-U', '#2c3e66', 'États-Unis'], ['EUR', '#1f5c46', 'Europe']];
   const POSTES = [['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défenseurs'], ['G', 'Gardiens']];
-  const puces = (cle, choix, actif) => `<div class="puces">${choix.map(([v, n]) => `<button data-a="rec:${cle}:${v}" aria-pressed="${String(actif) === String(v)}">${n}</button>`).join('')}</div>`;
   const taille = p => { const [pi, po] = Salle.profil(p).taille.split('-'); return `${pi} pi ${po} po`; };
   const jauge = k => `<div class="connu"><span>Connu à ${Math.round(k * 100)} %</span><i><b style="width:${Math.round(k * 100)}%"></b></i></div>`;
   const etoile = p => `<button class="suivre" aria-pressed="${S.suivis.includes(p.i)}" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? '★ Suivi' : '☆ Suivre'}</button>`;
-  function carteEspoir(p, rang) {
-    const r = Repechage.rapport(S, p), pr = Salle.profil(p), [ab, c] = ZONES[p.region];
-    return `<article class="espoir" style="--eqc:${c}"><button class="tete" data-a="player:${p.i}" data-ab="${ab}"><small>${p.pays ? E.PAYS[p.pays] : ZONES[p.region][2]}</small><strong>${full(p)}</strong><span>${PN[p.p]} · ${taille(p)} · ${pr.poids} lb</span></button>
-      <div class="proj"><small>Projection</small><b>${r.potentiel}</b><span>${r.niveau}</span></div>
-      <dl><div><dt>Centrale</dt><dd>${rang === 1 ? '1er' : rang + 'e'}</dd></div><div><dt>Club</dt><dd>${esc(pr.club)}</dd></div><div><dt>${p.p === 'G' ? 'Efficacité' : 'PJ-B-A-PTS'}</dt><dd>${p.p === 'G' ? pr.saison.split(',')[0] : pr.saison}</dd></div></dl>
-      <p>${r.forces.length ? r.forces.map(f => `<em>${f}</em>`).join('') : '<span class="mut">Pas assez vu pour cerner ses forces.</span>'}</p>
-      <footer>${jauge(r.connu)}${etoile(p)}</footer></article>`;
-  }
-  // Les suivis côte à côte : la comparaison se fait d'un coup d'œil
   function comparatif(l, rangs) {
     const r = l.map(p => Repechage.rapport(S, p)), ligne = (n, f) => `<tr><td>${n}</td>${l.map((p, i) => `<td>${f(p, r[i])}</td>`).join('')}</tr>`;
     return `<div class="scroll"><table class="comp"><tr><th></th>${l.map(p => `<th>${lk(p)}</th>`).join('')}</tr>${ligne('Position', p => p.p)}${ligne('Projection', (p, x) => `<b>${x.potentiel}</b>`)}${ligne('Échéance', (p, x) => x.niveau)}${ligne('Centrale', p => rangs.get(p.i))}${ligne('Grandeur', taille)}${ligne('Poids', p => `${Salle.profil(p).poids} lb`)}${l.every(p => (p.p === 'G') === (l[0].p === 'G')) ? familles(l[0]).map(([nom], n) => ligne(nom, p => { const f = Salle.fourchettes(S, p)[n]; return `${f.bas}–${f.haut}`; })).join('') : ''}${ligne('Forces', (p, x) => x.forces.join(', ') || '—')}${ligne('Connu', (p, x) => `${Math.round(x.connu * 100)} %`)}</table></div>`;
   }
+  // Le dépistage en trois volets : la cuvée, mes suivis, les dépisteurs
+  let refusDep = new Set();
+  const cuvee = () => S.classe.map(P).filter(p => p.droits === undefined);
+  function ligneCuvee(p, rang) {
+    const r = Repechage.rapport(S, p), pct = Math.round(r.connu * 100), suivi = S.suivis.includes(p.i);
+    return `<li><button class="corps" data-a="player:${p.i}"><b>${full(p)} <em>${p.p}</em></b><small>${r.potentiel}</small><i><u style="width:${pct}%"></u></i><small>Connu ${pct} % · ${rang === 1 ? '1er' : rang + 'e'} à la centrale</small></button><button class="etoile" data-a="suivre:${p.i}" aria-pressed="${suivi}" aria-label="${suivi ? 'Ne plus suivre' : 'Suivre'}">${suivi ? '★' : '☆'}</button></li>`;
+  }
+  function propositions() {
+    const rangs = Repechage.rangs(S);
+    return Depistage.proposer(S, p => 1 / (1 + rangs.get(p.i) / 20), p => Repechage.connu(S, p), refusDep);
+  }
   function dep() {
     if (!S.classe) return '<p>La prochaine cuvée sera connue au début de la saison.</p>';
-    const rangs = Repechage.rangs(S), dispo = S.classe.map(P).filter(p => p.droits === undefined), est = new Map(dispo.map(p => [p.i, Repechage.rapport(S, p).estime]));
-    const suivis = S.suivis.map(P), tris = { eux: (a, b) => est.get(b.i) - est.get(a.i), centrale: (a, b) => rangs.get(a.i) - rangs.get(b.i), connus: (a, b) => (b.vu || 0) - (a.vu || 0) };
-    const liste = dispo.filter(p => (RECRU.region < 0 || p.region === RECRU.region) && (!RECRU.pos || (RECRU.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === RECRU.pos))).sort(tris[RECRU.tri]);
-    const zones = [[-1, 'Partout'], ...ZONES.map((z, i) => [i, z[2]])];
-    const Dp = Depistage, L = Dp.LIEUX;
-    const combien = i => dispo.filter(p => p.lieu === i).length;
-    const choixVille = s => `<select data-dep="${s.id}" aria-label="Envoyer ${esc(s.nom)}"><option value="">Envoyer à…</option>${[...new Set(L.map(l => l.continent))].map(c => `<optgroup label="${c}">${L.map((l, i) => l.continent !== c || i === s.ville ? '' : `<option value="${i}">${l.pays} · ${l.ville} (${combien(i)}) · ${Dp.trajet(S, s, i).cout} k$</option>`).join('')}</optgroup>`).join('')}</select>`;
-    const scouts = S.scouts.map(s => {
-      const l = s.ville === null ? null : L[s.ville], la = Dp.present(S, s), siens = l ? dispo.filter(p => p.lieu === s.ville) : [], coup = siens.slice().sort(tris.eux)[0];
-      const vu = siens.length ? siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length : 0;
-      return `<section class="scout" style="--eqc:${l ? ZONES[l.region][1] : '#3b4656'}"><header data-ab="${l ? ZONES[l.region][0] : ''}"><small>Dépisteur · œil ${Math.round(s.oeil * 75)}/100 · ${s.salaire} k$${s.ancien !== undefined ? ' · ancien joueur' : ''}</small><strong>${esc(s.nom)}</strong><span>${!l ? 'Au bureau, à envoyer' : la ? `${l.ville}, ${l.pays} : ${siens.length} espoirs, connus à ${Math.round(vu * 100)} %` : `En route vers ${l.ville} : encore ${s.arrive - S.d} j`}</span></header>
-        <p class="mut">Connaît surtout : ${s.fort}</p>${choixVille(s)}<div class="puces">${l ? `<button data-a="tournee:${s.id}" aria-pressed="${s.tour}">Tournée du pays</button>` : ''}<button data-a="virer:${s.id}">Congédier</button></div>${coup && la ? `<p>Son coup de cœur : ${lk(coup)} <span class="mut">${coup.p}</span></p>` : ''}</section>`;
-    }).join('');
-    const libres = S.scouts.length < Dp.MAX ? `<details class="autres-scores"><summary>Embaucher un dépisteur (${S.scouts.length} sur ${Dp.MAX})</summary><ul class="ls">${[...S.libresDep].sort((a, b) => b.oeil - a.oeil).map(s => `<li><span class="g">${esc(s.nom)}<br><span class="mut">Œil ${Math.round(s.oeil * 75)}/100 · connaît ${s.fort} · ${s.salaire} k$ par saison</span></span><button class="btn alt" data-a="embdep:${s.id}">Embaucher</button></li>`).join('')}</ul></details>` : `<p class="mut">Tu as ${Dp.MAX} dépisteurs, le maximum.</p>`;
-    const budget = `<div class="bandeau" style="--n:3"><div><small>Budget de la saison</small><b>${Dp.BUDGET} k$</b></div><div><small>Dépensé</small><b>${S.dep.depense} k$</b></div><div><small>Il reste</small><b>${Dp.reste(S)} k$</b></div></div>`;
-    return `<h2>Tes dépisteurs</h2><p class="mut">Repêchage ${2026 + S.yr}. Sur place, les rapports avancent vite ; ailleurs dans le même pays, lentement. Un voyage prend de 1 à 7 jours et se paie sur le budget. Le chiffre entre parenthèses est le nombre d’espoirs dans la ville.</p>${budget}<div class="scouts">${scouts}</div>${libres}
-    <h2>Tes suivis <span class="mut">${suivis.length} sur ${Repechage.MAX_SUIVIS}</span></h2>${suivis.length ? comparatif(suivis, rangs) : '<p class="mut">Touche « Suivre » sur un espoir : il est évalué plus vite et apparaît ici, côte à côte avec les autres.</p>'}
-    <h2 id="cuvee">La cuvée <span class="mut">${liste.length} espoirs</span></h2>
-    <div class="filtres">${puces('pos', POSTES, RECRU.pos)}${puces('region', [[-1, 'Toutes les régions'], ...ZONES.map((z, i) => [i, z[2]])], RECRU.region)}<div class="tri"><span>Classer selon</span>${puces('tri', [['eux', 'Tes dépisteurs'], ['centrale', 'La centrale'], ['connus', 'Les mieux connus']], RECRU.tri)}</div></div>
-    <div class="espoirs">${liste.slice(0, RECRU.n).map(p => carteEspoir(p, rangs.get(p.i))).join('') || '<p class="mut">Aucun espoir avec ces filtres.</p>'}</div>
-    ${liste.length > RECRU.n ? `<div class="row"><button class="btn alt" data-a="rec:n:${RECRU.n + 12}">Voir 12 de plus</button></div>` : ''}${listes()}`;
+    const Dp = Depistage, L = Dp.LIEUX, rangs = Repechage.rangs(S), dispo = cuvee(), suivis = S.suivis.map(P), ici = sub.dep || 'cuv';
+    const onglets = `<div class="sub trois">${[['cuv', 'Cuvée'], ['suivis', `Mes suivis (${suivis.length})`], ['dep', 'Dépisteurs']].map(([k, n]) => `<button data-a="sub:dep:${k}" aria-pressed="${ici === k}">${n}</button>`).join('')}</div>`;
+    if (ici === 'suivis') return onglets + (suivis.length ? comparatif(suivis, rangs) : '<p class="mut">Touche ☆ à côté d’un espoir : il est évalué plus vite et apparaît ici, côte à côte avec les autres.</p>') + listes();
+    if (ici === 'dep') {
+      const rangee = s => {
+        const l = s.ville === null ? null : L[s.ville], la = Dp.present(S, s), siens = l ? dispo.filter(p => p.lieu === s.ville) : [];
+        const vu = siens.length ? Math.round(siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length * 100) : 0;
+        return `<li><div class="corps"><b>${esc(s.nom)} <em>œil ${Math.round(s.oeil * 75)}</em></b><small>${!l ? 'Au bureau' : la ? `${l.ville}, ${l.pays}${s.tour ? ' · en tournée' : ''}` : `En route vers ${l.ville}`}</small><small>${l ? `${siens.length} espoirs, connus à ${vu} %` : `Connaît surtout : ${s.fort}`}</small></div><button class="btn alt" data-a="scout:${s.id}">${l ? 'Déplacer' : 'Envoyer'}</button></li>`;
+      };
+      const prop = propositions(), embauche = S.scouts.length < Dp.MAX ? `<details class="autres-scores"><summary>Embaucher un dépisteur (${S.scouts.length} sur ${Dp.MAX})</summary><ul class="ls">${[...S.libresDep].sort((a, b) => b.oeil - a.oeil).map(s => `<li><span class="g">${esc(s.nom)}<br><span class="mut">Œil ${Math.round(s.oeil * 75)}/100 · connaît ${s.fort} · ${s.salaire} k$ par saison</span></span><button class="btn alt" data-a="embdep:${s.id}">Embaucher</button></li>`).join('')}</ul></details>` : '';
+      return `${onglets}<p>Budget : <b>${Dp.reste(S)} k$</b> restants sur ${Dp.BUDGET}</p><button class="btn large-plein" data-a="adjdep">Laisser mon adjoint s’en occuper</button><ul class="liste-dep">${S.scouts.map(rangee).join('') || '<li><span class="mut">Aucun dépisteur.</span></li>'}</ul>${refusDep.montre ? trajets(prop) : ''}${embauche}`;
+    }
+    const liste = dispo.filter(p => (RECRU.region < 0 || p.region === RECRU.region) && (!RECRU.pos || (RECRU.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === RECRU.pos)));
+    const est = new Map(liste.map(p => [p.i, Repechage.rapport(S, p).estime]));
+    liste.sort({ eux: (a, b) => est.get(b.i) - est.get(a.i), centrale: (a, b) => rangs.get(a.i) - rangs.get(b.i), connus: (a, b) => (b.vu || 0) - (a.vu || 0) }[RECRU.tri]);
+    const menu = (cle, nom, choix, v) => `<select data-rec="${cle}" aria-label="${nom}">${choix.map(([x, t]) => `<option value="${x}" ${String(x) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    return `${onglets}<div class="menus-dep">${menu('pos', 'Position', POSTES.map(([v, n]) => [v, v ? n : 'Toutes positions']), RECRU.pos)}${menu('region', 'Région', [[-1, 'Toutes régions'], ...ZONES.map((z, i) => [i, z[2]])], RECRU.region)}${menu('tri', 'Classement', [['eux', 'Tes dépisteurs'], ['centrale', 'La centrale'], ['connus', 'Les mieux connus']], RECRU.tri)}</div>
+    <ul class="liste-dep">${liste.slice(0, RECRU.n).map(p => ligneCuvee(p, rangs.get(p.i))).join('') || '<li><span class="mut">Aucun espoir avec ces filtres.</span></li>'}</ul>
+    ${liste.length > RECRU.n ? `<div class="row"><button class="btn alt" data-a="rec:n:${RECRU.n + 12}">Voir 12 de plus</button></div>` : ''}`;
+  }
+  // Les trajets de l'adjoint : chacun s'accepte ou se refuse, rien ne part avant « Envoyer »
+  function trajets(prop) {
+    if (!prop.length && !refusDep.size) return '<p class="mut">Ton adjoint ne voit pas de meilleur trajet pour le moment (ou le budget est épuisé).</p>';
+    const carte = x => `<li><div><b>${esc(x.nom.split(' ').pop())} → ${Depistage.LIEUX[x.ville].ville}</b><span>${x.jours} jour${x.jours > 1 ? 's' : ''} · ${x.cout} k$ · ${x.espoirs.length} espoirs${x.espoirs[0] ? `, dont ${esc(x.espoirs[0].l)}` : ''}</span></div><button class="oui" data-a="trajet:1:${x.id}" aria-pressed="true" aria-label="Accepter">✓</button><button class="non" data-a="trajet:0:${x.id}" aria-label="Refuser">✗</button></li>`;
+    return `<h2>Trajets proposés</h2><ul class="releve">${prop.map(carte).join('')}</ul><div class="row" style="margin-top:8px"><button class="btn" data-a="partir" ${prop.length ? '' : 'disabled'}>Envoyer (${prop.length})</button><button class="btn alt" data-a="adjnon">Annuler</button></div>`;
+  }
+  // Un dépisteur : où l'envoyer, la tournée, le congédier
+  function fenetreScout(id) {
+    const s = S.scouts.find(x => x.id === id); if (!s) return;
+    const Dp = Depistage, L = Dp.LIEUX, dispo = cuvee(), combien = i => dispo.filter(p => p.lieu === i).length;
+    fenetre(esc(s.nom), `<p class="mut">Œil ${Math.round(s.oeil * 75)}/100 · connaît surtout : ${s.fort} · ${s.salaire} k$ par saison. Entre parenthèses : le nombre d’espoirs dans la ville.</p><label class="envoi">Envoyer à<select data-dep="${s.id}"><option value="">Choisir une ville…</option>${[...new Set(L.map(l => l.continent))].map(c => `<optgroup label="${c}">${L.map((l, i) => l.continent !== c || i === s.ville ? '' : `<option value="${i}">${l.pays} · ${l.ville} (${combien(i)}) · ${Dp.trajet(S, s, i).cout} k$</option>`).join('')}</optgroup>`).join('')}</select></label><div class="row" style="margin-top:12px">${s.ville !== null ? `<button class="btn alt" data-a="tournee:${s.id}" aria-pressed="${s.tour}">${s.tour ? 'Arrêter la tournée' : 'Tournée du pays'}</button>` : ''}<button class="btn alt" data-a="virer:${s.id}">Congédier</button></div>`);
   }
   function listeCarte(titre, joueurs, action, note) {
     return `<section class="carte liste"><button class="titre" data-a="${action}"><span>${titre}</span><b aria-hidden="true">›</b></button><p><b>${joueurs.length}</b> joueur${joueurs.length > 1 ? 's' : ''} <span class="mut">${note}</span></p><ul>${joueurs.slice(0, 3).map(p => `<li>${p.t >= 0 || p.droits !== undefined ? crest(T(p.droits ?? p.t), 18) : '<span class="puce"></span>'}<span class="g">${lk(p, `${esc(p.l)}, ${esc(p.f)}`)}</span><span class="mut">${p.p}</span></li>`).join('') || '<li class="mut">Personne pour le moment.</li>'}</ul></section>`;
@@ -1700,9 +1712,12 @@
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
     deconnecter: () => Nuage.deconnecter(),
-    tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); },
-    virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur congédié.'); },
+    tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
+    virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast('Dépisteur congédié.'); },
     embdep: id => { const r = Depistage.embaucher(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur embauché. Envoie-le quelque part.'); },
+    scout: id => fenetreScout(+id), adjdep: () => { refusDep = new Set(); refusDep.montre = true; draw(); }, adjnon: () => { refusDep = new Set(); draw(); },
+    trajet: (oui, id) => { if (!+oui) refusDep.add(+id); draw(); },
+    partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
@@ -1751,7 +1766,7 @@
     tab = e.state.tab; Object.assign(sub, e.state.sub); if (S) draw(true); history.replaceState(vue(), '');
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const de = q === 'rm' ? prop.i : prop.j; prop[q] = ['rm', 'rl', 'bp'].includes(q) ? (de === null ? 0 : enPct(P(de), e.target.value)) : e.target.value === '' ? null : +e.target.value; if (q === 'i') prop.rm = 0; if (q === 'j') { prop.rl = 0; prop.bp = 25; } if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const de = q === 'rm' ? prop.i : prop.j; prop[q] = ['rm', 'rl', 'bp'].includes(q) ? (de === null ? 0 : enPct(P(de), e.target.value)) : e.target.value === '' ? null : +e.target.value; if (q === 'i') prop.rm = 0; if (q === 'j') { prop.rl = 0; prop.bp = 25; } if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
   // Une page restée ouverte garde l'ancien code : on le dit, et on recharge sans rien perdre
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);

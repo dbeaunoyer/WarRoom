@@ -387,6 +387,13 @@ input.retenue+small{display:block;margin-top:2px}
 #filet{position:fixed;left:12px;right:12px;bottom:84px;max-width:420px;margin-inline:auto;z-index:40;background:var(--bg);color:var(--ink);border:2px solid #c62f35;border-radius:8px;padding:14px;display:grid;gap:6px;box-shadow:0 8px 30px #000a}
 #filet[hidden]{display:none}#filet small{color:var(--mut);overflow-wrap:anywhere}#filet div{display:flex;gap:8px}
 #filet button{min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--ln);background:none;color:var(--ink);cursor:pointer}#filet #filet-go{background:#c62f35;border-color:#c62f35;color:#fff;font-weight:600}
+.sub.trois{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.menus-dep{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.menus-dep select,.envoi select{width:100%;min-height:44px;padding:0 8px;background:var(--soft);border:1px solid var(--ln);border-radius:4px;color:var(--ink)}.menus-dep select:last-child{grid-column:1/-1}.envoi{display:grid;gap:4px}
+.liste-dep{list-style:none;padding:0;margin:0 0 10px}.liste-dep li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ln);padding:6px 0}
+.liste-dep .corps{flex:1;min-width:0;display:block;text-align:left;background:none;border:0;padding:0;color:inherit}.liste-dep small{display:block;color:var(--mut);font-size:12px}.liste-dep em{font-style:normal;font-weight:400;color:var(--mut);font-size:12px}
+.liste-dep i{display:block;height:4px;background:var(--ln);margin:4px 0 2px}.liste-dep u{display:block;height:4px;background:#d4a44c}
+.liste-dep .etoile{flex:none;width:48px;height:48px;background:none;border:0;font-size:26px;color:var(--mut);cursor:pointer}.liste-dep .etoile[aria-pressed=true]{color:#d4a44c}
+.large-plein{width:100%;min-height:48px;margin-bottom:6px}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -408,28 +415,28 @@ input.retenue+small{display:block;margin-top:2px}
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.23.0"></script>
-<script src="trophees.js?v=2.23.0"></script>
-<script src="coachs.js?v=2.23.0"></script>
-<script src="contracts.js?v=2.23.0"></script>
-<script src="depistage.js?v=2.23.0"></script>
-<script src="draft.js?v=2.23.0"></script>
-<script src="farm.js?v=2.23.0"></script>
-<script src="gestion.js?v=2.23.0"></script>
-<script src="news.js?v=2.23.0"></script>
-<script src="room.js?v=2.23.0"></script>
-<script src="backstage.js?v=2.23.0"></script>
-<script src="ambiance.js?v=2.23.0"></script>
-<script src="recits.js?v=2.23.0"></script>
-<script src="trade.js?v=2.23.0"></script>
-<script src="negotiation.js?v=2.23.0"></script>
-<script src="draftroom.js?v=2.23.0"></script>
-<script src="threeway.js?v=2.23.0"></script>
-<script src="courrier.js?v=2.23.0"></script>
-<script src="carriere.js?v=2.23.0"></script>
-<script src="chronique.js?v=2.23.0"></script>
-<script src="ligue.js?v=2.23.0"></script>
-<script src="nuage.js?v=2.23.0"></script>
-<script src="ui.js?v=2.23.0"></script>
+<script src="engine.js?v=2.24.0"></script>
+<script src="trophees.js?v=2.24.0"></script>
+<script src="coachs.js?v=2.24.0"></script>
+<script src="contracts.js?v=2.24.0"></script>
+<script src="depistage.js?v=2.24.0"></script>
+<script src="draft.js?v=2.24.0"></script>
+<script src="farm.js?v=2.24.0"></script>
+<script src="gestion.js?v=2.24.0"></script>
+<script src="news.js?v=2.24.0"></script>
+<script src="room.js?v=2.24.0"></script>
+<script src="backstage.js?v=2.24.0"></script>
+<script src="ambiance.js?v=2.24.0"></script>
+<script src="recits.js?v=2.24.0"></script>
+<script src="trade.js?v=2.24.0"></script>
+<script src="negotiation.js?v=2.24.0"></script>
+<script src="draftroom.js?v=2.24.0"></script>
+<script src="threeway.js?v=2.24.0"></script>
+<script src="courrier.js?v=2.24.0"></script>
+<script src="carriere.js?v=2.24.0"></script>
+<script src="chronique.js?v=2.24.0"></script>
+<script src="ligue.js?v=2.24.0"></script>
+<script src="nuage.js?v=2.24.0"></script>
+<script src="ui.js?v=2.24.0"></script>
 </body>
 </html>

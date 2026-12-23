@@ -19,3 +19,11 @@ test('le style décrit ce qui ressort chez le joueur', () => {
   const S = E.newLeague(0), styles = S.P.map(E.style);
   assert.ok(styles.every(l => l.length <= 2) && styles.filter(l => l.length).length > S.P.length / 2);
 });
+
+test('l’adjoint propose des trajets dans le budget, sans rien déplacer', () => {
+  const Dp = require('../src/depistage.js'), D = require('../src/draft.js'), C = require('../src/contracts.js');
+  const S = C.assurer(E.newLeague(0)); D.assurer(S); Dp.assurer(S);
+  const avant = JSON.stringify(S.scouts), l = Dp.proposer(S, () => 1, () => 0);
+  assert.equal(JSON.stringify(S.scouts), avant);
+  assert.ok(l.length && new Set(l.map(x => x.ville)).size === l.length && l.reduce((t, x) => t + x.cout, 0) <= Dp.reste(S));
+});

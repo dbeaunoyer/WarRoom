@@ -74,6 +74,25 @@ const Depistage = (() => {
   // La tournée : il fait le tour des villes du pays où il se trouve
   function tournee(S, id) { const s = assurer(S).scouts.find(x => x.id === id); if (!s || s.ville === null) return non('Envoie-le d’abord dans une ville.'); s.tour = !s.tour; s.depuis = 0; return { ok: true }; }
 
+  // L'adjoint propose où envoyer les dépisteurs : là où il reste le plus à apprendre sur les bons espoirs, sans dépasser le budget.
+  // poids(p) dit ce que vaut un espoir, connu(p) ce qu'on en sait déjà. Rien ne bouge ici.
+  function proposer(S, poids, connu, refus = new Set()) {
+    assurer(S);
+    const dispo = (S.classe || []).map(i => S.P[i]).filter(p => p.droits === undefined && p.lieu !== undefined);
+    const valeur = LIEUX.map((l, i) => dispo.filter(p => p.lieu === i).reduce((t, p) => t + poids(p) * (1 - connu(p)), 0));
+    const pris = new Set(S.scouts.filter(s => s.ville !== null).map(s => s.ville)), l = [];
+    let budget = reste(S);
+    for (const s of S.scouts) {
+      if (refus.has(s.id)) continue;
+      const ici = s.ville === null ? 0 : valeur[s.ville];
+      const x = LIEUX.map((_, i) => ({ i, t: trajet(S, s, i) })).filter(({ i, t }) => !pris.has(i) && t.cout <= budget && valeur[i] > ici * 1.4)
+        .sort((a, b) => valeur[b.i] / (1 + b.t.jours * .12) - valeur[a.i] / (1 + a.t.jours * .12))[0];
+      if (!x || !valeur[x.i]) continue;
+      pris.add(x.i); budget -= x.t.cout;
+      l.push({ id: s.id, nom: s.nom, ville: x.i, jours: x.t.jours, cout: x.t.cout, espoirs: dispo.filter(p => p.lieu === x.i).sort((a, b) => poids(b) - poids(a)) });
+    }
+    return l;
+  }
   const present = (S, s) => s.ville !== null && S.d >= s.arrive;
   // Ce qu'un dépisteur apprend en une journée de matchs sur un espoir
   function apprend(s, lieu) {
@@ -90,6 +109,6 @@ const Depistage = (() => {
     return lieu => Math.min(3.2, gains[lieu]);
   }
 
-  return { MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, embaucher, congedier, tournee, present, journee };
+  return { MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, embaucher, congedier, tournee, present, journee };
 })();
 if (typeof module !== 'undefined') module.exports = Depistage;
