@@ -129,6 +129,10 @@ const Trade = (() => {
     // L'autre club est à un DG humain : ses trios restent les siens, on bouche seulement le trou
     if (Eng.humain(S, o.de)) Eng.chez(S, o.de, () => remplacer(S, arrive, part)); else eux.L = Eng.autoLines(S, o.de);
     S.offres = offres(S).filter(x => x !== o && valide(S, x));
+    if (S.ligue && Eng.humain(S, o.de)) {
+      const liste = (p, c) => [p && nom(p), c && D.nomChoix(S, c).replace('Choix', 'choix')].filter(Boolean);
+      (S.ligue.echanges ||= []).push({ yr: S.yr, d: S.d, recu: { [S.me]: liste(arrive, cl), [o.de]: liste(part, cm) } });
+    }
     const stats = p => p.p === 'G' ? `cote ${Eng.ovr(p)}` : `cote ${Eng.ovr(p)}, ${Eng.pts(p.s)} points en ${p.s[0]} matchs`;
     const lot = (p, c) => [p && `${nom(p)} (${stats(p)})`, c && `un ${D.nomChoix(S, c).replace('Choix', 'choix')}`].filter(Boolean).join(' et ');
     const juge = recuVaut > donneVaut * 1.06 ? `À première vue, ${moi.city} sort gagnant de la transaction.` : recuVaut < donneVaut * .94 ? `Plusieurs observateurs estiment que ${eux.city} a eu le meilleur sur ${moi.city}.` : 'Sur papier, les deux camps y trouvent leur compte.';

@@ -102,3 +102,28 @@ test('la saison morte à deux : loterie, repêchage à tour de rôle, marché, d
   L.avancer(S);
   assert.ok(S.r > 0);
 });
+
+test('les duels : annoncés, joués, notés et conservés d’une saison à l’autre', () => {
+  const S = L.creer(neuve(), [5]);
+  const premier = L.prochains(S)[0];
+  assert.ok(premier && [premier.h, premier.a].sort().join() === '0,5');
+  let annonces = 0, joues = 0;
+  for (let k = 0; S.ph === 'season' && k < 60; k++) {
+    // La date annoncée est bien celle du calendrier, et le match se joue cette semaine-là
+    const prevus = L.cetteSemaine(S).length, avant = L.saison(S).length;
+    L.avancer(S);
+    assert.strictEqual(L.saison(S).length - avant, prevus);
+    joues += prevus;
+    if (prevus) annonces++;
+  }
+  assert.ok(joues >= 2 && annonces >= 1);
+  assert.ok(S.mail.some(m => /votre match|vos matchs/.test(m.suj)));
+  const total = L.duels(S).length;
+  for (let k = 0; S.ph !== 'done' && k < 40; k++) L.avancer(S);
+  const fin = L.duels(S).length;
+  assert.ok(fin >= total);
+  L.avancer(S);
+  while (L.etape(S) === 'repechage') L.adjoint(S, L.auMicro(S));
+  L.avancer(S);
+  assert.strictEqual(L.duels(S).length, fin, 'les duels survivent à la nouvelle saison, sans doublon');
+});

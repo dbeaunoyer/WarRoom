@@ -53,9 +53,56 @@ const Ligue = (() => {
     return maintenant >= fin ? { ok: true, force: true } : { ok: false, attente: 'delai', fin };
   }
 
+  /* ---------- Les matchs entre DG ---------- */
+  // Le jour du calendrier d'une ronde, et sa date écrite
+  const jourDe = r => { let d = 0; for (let i = 0; i < r; i++) d += Eng.GAP[i % 8]; return d; };
+  const date = (yr, d) => new Date(Date.UTC(2025 + yr, 9, 2 + d)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const entreDg = (S, a, b) => a !== b && Eng.humain(S, a) && Eng.humain(S, b);
+  // Les matchs entre DG de la saison en cours, lus au calendrier et dans les séries
+  function saison(S) {
+    const l = [], garder = (b, x) => { if (entreDg(S, b.h, b.a)) l.push({ yr: S.yr, h: b.h, a: b.a, s: [...b.s], x: b.x || 0, ...x }); };
+    (S.res || []).forEach((jour, r) => (jour || []).forEach(b => garder(b, { r })));
+    (S.po || []).flat().forEach((ser, n) => ser.g.forEach((b, g) => garder(b, { po: true, n, g })));
+    return l;
+  }
+  // Tous les duels, des saisons passées à aujourd'hui
+  const duels = S => [...(S.ligue.duels || []), ...saison(S)];
+  // Ceux qui s'en viennent : au calendrier, ou la série en cours
+  function prochains(S) {
+    if (S.ph === 'season') return S.sched.slice(S.r).flatMap((jour, k) => jour.filter(g => entreDg(S, g[0], g[1])).map(g => ({ h: g[0], a: g[1], d: jourDe(S.r + k) })));
+    const serie = S.ph === 'playoffs' && S.po[S.po.length - 1].find(x => entreDg(S, x.a, x.b) && Math.max(...x.w) < 4);
+    return serie ? [{ serie: true, h: serie.a, a: serie.b, w: [...serie.w] }] : [];
+  }
+  // Ceux que la prochaine semaine jouera
+  const cetteSemaine = S => prochains(S).filter(m => m.serie || m.d < S.d + 7);
+  const nomClub = (S, t) => `${S.teams[t].city} ${S.teams[t].nick}`;
+  const pointage = (S, m) => `${nomClub(S, m.a)} ${m.s[1]}, ${nomClub(S, m.h)} ${m.s[0]}${m.x ? ' (prolongation)' : ''}`;
+  // Un mot de la ligue dans le courrier de chaque DG
+  function prevenir(S, suj, corps) {
+    for (const t of humains(S)) Eng.chez(S, t, () => {
+      Mail.assurer(S);
+      S.mail.unshift({ id: ++S.courrier.n, d: S.d, yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'dg', eq: humains(S).find(x => x !== t), de: 'Bureau de la ligue', role: 'Ligue à deux', suj, corps });
+    });
+  }
+  function annoncer(S) {
+    const v = cetteSemaine(S);
+    if (!v.length) return;
+    const lignes = v.map(m => m.serie ? `Série entre ${nomClub(S, m.h)} et ${nomClub(S, m.a)} : ${m.w[0]} à ${m.w[1]}.` : `${date(S.yr, m.d)} : ${nomClub(S, m.a)} à ${nomClub(S, m.h)}.`);
+    prevenir(S, v[0].serie ? 'Vous vous affrontez en séries' : 'Vos clubs s’affrontent cette semaine', [...lignes, 'Vérifiez vos trios avant de cliquer « Prêt ».']);
+  }
+
   /* Joue la suite : sept jours de calendrier, ou l'étape de la saison morte. */
   function avancer(S) {
-    const e = etape(S);
+    const e = etape(S), deja = e === 'semaine' ? saison(S).length : 0;
+    jouer(S, e);
+    if (e === 'semaine') {
+      const joues = saison(S).slice(deja);
+      if (joues.length) prevenir(S, joues.length > 1 ? 'Résultats de vos matchs' : 'Résultat de votre match', joues.map(m => `${pointage(S, m)}.`));
+    }
+    if (e === 'semaine' || e === 'depart') annoncer(S);
+    return S;
+  }
+  function jouer(S, e) {
     if (e === 'semaine') {
       const d0 = S.d, ph = S.ph;
       for (let n = 0; n < 7 && S.ph === ph && S.d < d0 + 7 && S.ph !== 'done'; n++) Trad.jouer(S);
@@ -65,7 +112,6 @@ const Ligue = (() => {
       S.pred = Eng.table(S).map(x => x.t);
       for (const t of humains(S)) Eng.chez(S, t, () => { S.bilan = null; });
     }
-    return S;
   }
 
   /* ---------- Repêchage à tour de rôle ---------- */
@@ -84,6 +130,8 @@ const Ligue = (() => {
   function fermer(S) {
     if (!Dr.fermer(S)) return false;
     const chacun = f => humains(S).forEach(t => Eng.chez(S, t, f));
+    // Les duels de la saison qui finit restent au dossier
+    (S.ligue.duels ||= []).push(...saison(S).map(({ yr, h, a, s, x, po }) => ({ yr, h, a, s, x, po })));
     // Ce qui touche toute la ligue se joue une seule fois ; la part de chaque DG, dans son bureau
     Arch.archiver(S); Banc.intersaison(S); Eng.replay(S);
     chacun(() => { S.suivis = []; S.news ||= []; S.majeurs = []; delete S.gala; });
@@ -129,6 +177,6 @@ const Ligue = (() => {
     });
   }
 
-  return { DELAIS, creer, etape, auMicro, obstacles, peutAvancer, grandMoment, avancer, tourner, choisir, adjoint, offrir, ecrire };
+  return { DELAIS, saison, duels, prochains, cetteSemaine, annoncer, date, creer, etape, auMicro, obstacles, peutAvancer, grandMoment, avancer, tourner, choisir, adjoint, offrir, ecrire };
 })();
 if (typeof module !== 'undefined') module.exports = Ligue;
