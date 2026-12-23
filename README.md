@@ -13,6 +13,7 @@ Aucune dépendance à installer.
 
 ## Le jeu
 
+- Expulsions et suspensions (gestes sur la glace, dopage, paris sportifs), et une fenêtre d’après-match pour les événements majeurs
 - Actions de DG : liste des blessés à long terme, ballottage (réclamations par priorité) et arbitrage salarial
 - Un descriptif en phrases sur la fiche de chaque joueur : forces, point faible, tempérament et priorités au contrat
 - 8 équipes avec écussons, saison de 56 matchs, séries 4 de 7 à quatre équipes

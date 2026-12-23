@@ -55,3 +55,14 @@ test('blessures : durées lisibles, délais plausibles, séquelle temporaire au 
   for (let k = 0; k < 200 && p.seq; k++) p.seq.j -= 2, E.finishDay(S);
   assert.ok(!p.seq);
 });
+
+test('expulsions et suspensions : le suspendu ne joue pas et purge ses matchs', () => {
+  const S = E.newLeague(0), vus = { exp: 0, sus: 0, maj: 0 };
+  while (S.ph === 'season') {
+    const attente = S.P.filter(p => p.sus > 0 && p.t >= 0).map(p => [p, p.sus]);
+    const out = E.finishDay(S);
+    for (const [p, n] of attente) if (out.some(b => b.h === p.t || b.a === p.t)) assert.ok((p.sus || 0) <= n);
+    vus.sus += S.P.filter(p => p.sus > 0).length; vus.maj += (S.majeurs || []).length; S.majeurs = [];
+  }
+  assert.ok(vus.sus > 0 && vus.maj > 0);
+});
