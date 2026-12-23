@@ -58,7 +58,7 @@
     if (!S) return start(); colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     $('top').innerHTML = `<div class="w">${crest(me(), 58)}<div><h1>${esc(me().nick)}</h1><p>${m.w}-${m.l}-${m.o}, ${m.pts} points, ${ords(k + 1)} rang. ${day(S.d, { day: 'numeric', month: 'long' })}</p></div></div>`;
-    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}</button>`).join('');
+    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
     $('sync').innerHTML = hold ? `<p>Une autre partie existe dans ta sauvegarde en ligne (${ords(E.table(hold).findIndex(x => x.t === hold.me) + 1)} rang avec ${esc(hold.teams[hold.me].nick)}). Laquelle gardes-tu?</p><div class="row"><button class="btn" data-a="hold:1">Charger l'autre</button><button class="btn alt" data-a="hold:0">Garder celle-ci</button></div>` : '';
     app.innerHTML = { bureau, equipe, tact, cal, ligue, nouv }[tab](TB); if (top) scrollTo(0, 0);
   }
@@ -88,7 +88,7 @@
     const inj = E.roster(S, S.me).filter(p => p.inj), k = S.ph === 'season' ? 's' : 'q', sk = E.roster(S, S.me).filter(p => p.p !== 'G' && p[k][0]).sort((a, b) => E.pts(b[k]) - E.pts(a[k]) || b[k][1] - a[k][1]).slice(0, 5), tired = [...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].map(P).filter(p => p.c < 72).sort((a, b) => a.c - b.c).slice(0, 3);
     const last = S.ph === 'season' && S.r ? S.res[S.r - 1] : [];
     const strip = last.length ? `<div class="strip">${last.map(b => `<button class="mini" data-a="box:s:${S.r - 1}:${b.h}" aria-label="${esc(T(b.a).city)} ${b.s[1]}, ${esc(T(b.h).city)} ${b.s[0]}">${[[b.a, b.s[1]], [b.h, b.s[0]]].map(([t, n]) => `<span>${tm(T(t))}<b>${n}</b></span>`).join('')}</button>`).join('')}</div>` : '';
-    return strip + hero + `<div class="cols"><section><h2>Derniers matchs</h2>${S.ph !== 'season' && q ? serie(q) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
+    return strip + hero + (nbOffres() ? `<button class="btn alt" data-a="offres" style="width:100%;margin-top:8px">${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange à regarder</button>` : '') + `<div class="cols"><section><h2>Derniers matchs</h2>${S.ph !== 'season' && q ? serie(q) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
       <h2>Classement</h2>${classement(TB, 1)}</section>
       <section><h2>Meilleurs pointeurs</h2>${sk.length ? `<table><tr><th>Joueur</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td></tr>`).join('')}</table>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${p.inj} j</span></li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
@@ -104,7 +104,7 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif']]) + { trios, spe, eff }[sub.equipe]();
+    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`]]) + { trios, spe, eff, ech }[sub.equipe]();
   }
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b>${esc(p.l)}</b><span>${s === '*' ? p.p : s} · ${E.ovr(p)}${note ? ' · ' + note : ''}</span><div class="bar" title="Condition"><i class="${p.c < 65 ? 'lo' : ''}" style="width:${Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
@@ -150,6 +150,20 @@
   const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';
   function ligue(TB) { return subs('ligue', [['class', 'Classement'], ['men', 'Meneurs'], ['eq', 'Équipes'], ['ser', 'Séries'], ['pal', 'Palmarès']]) + { class: () => classement(TB), men: meneurs, eq: equipes, ser: series, pal: palm }[sub.ligue](); }
 
+  /* ---------- Échanges ---------- */
+  const nbOffres = () => (S.offres || []).length;
+  const fiche = (i, sens) => { const p = P(i), s = p.s; return `<button class="jt ${sens}" data-a="player:${i}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${full(p)}</b><small>${p.p} · cote ${E.ovr(p)} · ${p.age} ans</small><small>${p.p === 'G' ? `${s[0]} PJ, ${s[4] ? pct(E.sv(s)) : '-'}` : `${s[0]} PJ, ${s[1]} B, ${s[2]} A`}${p.inj ? ` · blessé ${p.inj} j` : ''}</small></button>`; };
+  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b><div class="deux">${fiche(o.veut, 'out')}${fiche(o.donne, 'in')}</div><p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  function ech() {
+    const a = S.offres || [], fini = !Trade.ouvert(S);
+    return `<p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée.' : `Date limite : le ${Trade.LIMITE}e match (${Trade.LIMITE - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
+  }
+  function voirOffre(id) {
+    const o = (S.offres || []).find(o => o.id === id); if (!o) return;
+    file = file.filter(x => x !== 'offre:' + id);
+    open('Offre d’échange', offre(o) + `<button class="btn alt" data-a="${file[0] || 'close'}">${file.length ? 'Article suivant' : 'Décider plus tard'}</button>`);
+  }
+
   /* ---------- Nouvelles ---------- */
   const nonLus = () => (S.art || []).filter(a => !a.lu).length;
   const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(a.d)}</small></button>`;
@@ -161,16 +175,17 @@
   let file = [];
   function article(id) {
     const a = S.art.find(a => a.id === id); if (!a) return;
-    a.lu = true; file = file.filter(x => x !== id); save(); draw();
+    a.lu = true; file = file.filter(x => x !== 'art:' + id); save(); draw();
     open(esc(a.media), `<article class="texte"><span class="genre">${esc(a.genre)}</span><h2>${esc(a.titre)}</h2><p class="mut">Par ${esc(a.by)} · ${day(a.d, { day: 'numeric', month: 'long' })}</p>${a.corps.map(p => `<p>${esc(p)}</p>`).join('')}</article>
-    <div class="row">${a.ref ? `<button class="btn alt" data-a="box:${a.ref[0]}:${a.ref[1]}:${a.ref[2]}">Voir le sommaire</button>` : ''}<button class="btn" data-a="${file.length ? 'art:' + file[0] : 'close'}">${file.length ? 'Article suivant' : 'Fermer'}</button></div>`);
+    <div class="row">${a.ref ? `<button class="btn alt" data-a="box:${a.ref[0]}:${a.ref[1]}:${a.ref[2]}">Voir le sommaire</button>` : ''}<button class="btn" data-a="${file[0] || 'close'}">${file.length ? (file[0].startsWith('offre') ? 'Voir l’offre' : 'Article suivant') : 'Fermer'}</button></div>`);
   }
   // Après une simulation : le dernier compte rendu, puis la dernière nouvelle entre les matchs
-  function annoncer(depuis) {
+  function annoncer(depuis, o) {
     if (S.nopop) return;
     const neufs = (S.art || []).filter(a => a.id > depuis), m = neufs.find(a => a.ref), autre = neufs.find(a => !a.ref);
-    file = [m, autre].filter(Boolean).map(a => a.id);
-    if (file.length) article(file[0]);
+    file = [m, autre].filter(Boolean).map(a => 'art:' + a.id);
+    if (o) file.push('offre:' + o.id);
+    if (file.length) { const [f, id] = file[0].split(':'); (f === 'art' ? article : voirOffre)(+id); }
   }
 
   /* ---------- Fenêtres ---------- */
@@ -196,7 +211,7 @@
     open('Sommaire', `${board(b.a, b.h, [b.s[1], b.s[0]], 'Final' + (b.x === 'P' ? ' (Pr.)' : b.x === 'TB' ? ' (TB)' : ''))}
     <div class="sub">${[['but', 'Buts'], ['pun', 'Punitions']].map(([v, t]) => `<button data-a="bx:${v}" aria-pressed="${view === v}">${t}</button>`).join('')}</div>
     <div class="scroll">${table}</div>${list || `<p class="mut">${view === 'but' ? 'Aucun but.' : 'Aucune punition.'}</p>`}
-    <h2>Étoiles</h2><ol>${b.st.map(i => `<li>${lk(P(i))} <span class="mut">${T(P(i).t).ab}</span></li>`).join('')}</ol>
+    <h2>Étoiles</h2><ol>${b.st.map((i, n) => `<li>${lk(P(i))} <span class="mut">${T(b.stt?.[n] ?? P(i).t).ab}</span></li>`).join('')}</ol>
     <p class="mut">Gardiens : ${lk(P(b.g[1]))} (${T(b.a).ab}), ${lk(P(b.g[0]))} (${T(b.h).ab}).</p>`);
   }
   function picker(k, a, b) {
@@ -291,9 +306,10 @@
 
   function sim(n) {
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0; let c = 0; const my0 = E.myGame(S); let res;
-    do { res = News.jouer(S); c++; } while (S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
+    let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
-    annoncer(avant);
+    if (o && n === '7') toast('Simulation arrêtée : nouvelle offre d’échange.');
+    annoncer(avant, o);
   }
   const ask = (q, yes, a) => open(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   const act = {
@@ -305,9 +321,12 @@
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
     gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },
-    liveend: () => { const avant = S.nArt || 0; News.jouer(S, M); M = null; live.close(); save(); tab = 'bureau'; draw(true); annoncer(avant); },
+    liveend: () => { const avant = S.nArt || 0, o = Trade.jouer(S, M).offre; M = null; live.close(); save(); tab = 'bureau'; draw(true); annoncer(avant, o); },
+    oui: id => { const r = Trade.accepter(S, +id); if (dlg.open) dlg.close(); if (!r) return toast('Cette offre n’est plus valide.'); undo = []; save(); draw(); toast(`Échange conclu : ${r.arrive.l} se joint à ton équipe.`); },
+    non: id => { Trade.refuser(S, +id); if (dlg.open) dlg.close(); save(); draw(); toast('Offre refusée.'); },
+    offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
-    replay: () => { E.replay(S); S.art = []; S.vus = []; undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
+    replay: () => { E.replay(S); S.art = []; S.vus = []; S.offres = []; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); act[f](...a); });

@@ -17,6 +17,7 @@ Aucune dépendance à installer.
 - Trios, unités spéciales, tactiques et gardiens, avec tuiles de joueurs à glisser-déposer
 - Matchs simulés ou suivis en direct sur une patinoire
 - Section Nouvelles : compte rendu après chaque match, rumeurs et dossiers entre les matchs, avec fenêtres désactivables
+- Échanges : les autres équipes font des offres à accepter ou refuser, jusqu’au 40e match
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès
 - Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée
@@ -25,6 +26,7 @@ Aucune dépendance à installer.
 
 - `src/engine.js` : règles et simulation, sans accès à la page
 - `src/news.js` : rédaction des articles
+- `src/trade.js` : offres d’échange
 - `src/ui.js` : interface
 - `src/index.html` : page et styles
 - `tests/` : tests du moteur

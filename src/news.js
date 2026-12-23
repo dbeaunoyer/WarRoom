@@ -77,13 +77,13 @@ const News = (() => {
     const prudence = 'Aucune des deux organisations n’a voulu commenter.';
     const L2 = [];
     const froids = joueurs.filter(p => p.p !== 'G' && gp >= 6 && Eng.ovr(p) >= 80 && Eng.pts(p.s) / Math.max(1, p.s[0]) < .35);
-    if (froids.length) { const p = pick(froids), t = pick(autres); L2.push({ cle: 'froid' + p.i, genre: 'Rumeur', titre: `${p.l} sur le marché ? ${t.city} serait aux aguets`, corps: [`Avec ${pl(Eng.pts(p.s), 'point')} en ${pl(p.s[0], 'match')}, ${nom(p)} ne produit pas à la hauteur des attentes, et ça commence à jaser.`, `Selon nos informations, ${t.city} aurait pris des nouvelles. « À ce prix-là, c’est le genre de pari qu’on regarde », nous glisse une source. ${prudence}`] }); }
+    if (froids.length) { const p = pick(froids), t = pick(autres); L2.push({ cle: 'froid' + p.i, joueur: p.i, equipe: t.id, genre: 'Rumeur', titre: `${p.l} sur le marché ? ${t.city} serait aux aguets`, corps: [`Avec ${pl(Eng.pts(p.s), 'point')} en ${pl(p.s[0], 'match')}, ${nom(p)} ne produit pas à la hauteur des attentes, et ça commence à jaser.`, `Selon nos informations, ${t.city} aurait pris des nouvelles. « À ce prix-là, c’est le genre de pari qu’on regarde », nous glisse une source. ${prudence}`] }); }
     const chauds = joueurs.filter(p => p.p !== 'G' && p.s[0] >= 6 && Eng.pts(p.s) / p.s[0] >= 1);
     if (chauds.length) { const p = pick(chauds); L2.push({ cle: 'chaud' + p.i, genre: 'Dossier', titre: `${p.l}, l’homme de l’heure ${de(moi.city)}`, corps: [`${pl(Eng.pts(p.s), 'point')} en ${pl(p.s[0], 'match')} : à ${p.age} ans, ${nom(p)} joue le meilleur hockey de l’équipe.`, `Les dépisteurs adverses ont commencé à préparer un plan juste pour lui. « Il faut lui enlever du temps et de l’espace », résume un entraîneur rival.`] }); }
     if (/DDD$/.test(f.replace(/P/g, 'D'))) L2.push({ cle: 'crise' + Math.floor(gp / 8), genre: 'Rumeur', titre: `La soupe est chaude à ${moi.city}`, corps: [`Les revers s’accumulent et la patience des partisans s’use. Certains réclament déjà un grand ménage.`, `Dans les coulisses, on dit que la direction écoute les offres sur plus d’un vétéran. « Personne n’est intouchable en ce moment », avance une source près de l’équipe.`] });
     if (/VVV$/.test(f)) L2.push({ cle: 'elan' + Math.floor(gp / 8), genre: 'Dossier', titre: `${moi.city} s’enflamme et la ville embarque`, corps: [`Trois victoires de suite et plus : les billets s’envolent et les chandails sortent des placards.`, `« On sent quelque chose », confie un joueur. Reste à voir si l’élan survivra au prochain voyage.`] });
     const benches = joueurs.filter(p => !habilles.has(p.i) && !p.inj && Eng.ovr(p) >= 68);
-    if (benches.length && gp >= 4) { const p = pick(benches), t = pick(autres); L2.push({ cle: 'banc' + p.i, genre: 'Rumeur', titre: `${p.l} s’impatiente dans les gradins`, corps: [`Laissé de côté, ${nom(p)} aimerait jouer. Son entourage ne s’en cache plus.`, `${t.city} serait à la recherche de renfort à sa position et pourrait tendre la perche. ${prudence}`] }); }
+    if (benches.length && gp >= 4) { const p = pick(benches), t = pick(autres); L2.push({ cle: 'banc' + p.i, joueur: p.i, equipe: t.id, genre: 'Rumeur', titre: `${p.l} s’impatiente dans les gradins`, corps: [`Laissé de côté, ${nom(p)} aimerait jouer. Son entourage ne s’en cache plus.`, `${t.city} serait à la recherche de renfort à sa position et pourrait tendre la perche. ${prudence}`] }); }
     const [g1, g2] = L.G.map(P);
     if (g2.s[0] >= 3 && g1.s[0] >= 3 && Eng.sv(g2.s) > Eng.sv(g1.s) + .012) L2.push({ cle: 'filet' + Math.floor(gp / 10), genre: 'Débat', titre: `Controverse devant le filet : ${g2.l} ou ${g1.l} ?`, corps: [`Le numéro 2, ${nom(g2)}, présente de meilleurs chiffres que le partant. Les lignes ouvertes ont déjà tranché.`, `L’entraîneur refuse de mordre : « J’ai deux bons gardiens, c’est un beau problème. »`] });
     const uses = joueurs.filter(p => habilles.has(p.i) && !p.inj && p.c < 65);
@@ -114,6 +114,7 @@ const News = (() => {
     if (ph !== 'done' && S.ph === 'done') { const c = S.teams[S.champ]; publier(S, { genre: 'Séries', titre: `${c.city} soulève la Coupe du Fleuve`, corps: [`La saison est terminée : ${c.city} trône au sommet de la ligue.`, `La fête risque de durer une bonne partie de l’été.`] }); }
     return out;
   }
-  return { jouer, match, entreMatchs, sujets };
+  const note = (S, x) => { S.news.unshift([S.d, x, S.me]); S.news.length = Math.min(S.news.length, 40); };
+  return { jouer, match, entreMatchs, sujets, publier, note };
 })();
 if (typeof module !== 'undefined') module.exports = News;

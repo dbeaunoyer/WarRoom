@@ -283,7 +283,7 @@ const E = (() => {
       this.pushLog('per', null, `Fin du match${x === 'P' ? ' en prolongation' : x === 'TB' ? ' en tirs de barrage' : ''}. Étoiles : ${this.st.map(i => this.nm(i)).join(', ')}.`);
     }
     run() { while (!this.over) this.step(); return this; }
-    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, pn: this.pens, g: [a.g, b.g], st: this.st, pp: [a.pp, b.pp] }; }
+    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, pn: this.pens, g: [a.g, b.g], st: this.st, stt: this.st.map(i => this.p(i).t), pp: [a.pp, b.pp] }; }
   }
 
   /* ---------- Saison ---------- */
