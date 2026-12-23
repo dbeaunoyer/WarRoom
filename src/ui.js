@@ -2,7 +2,7 @@
 {
   const $ = i => document.getElementById(i), app = $('app'), dlg = $('dlg'), live = $('live');
   const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  let S = null, tab = 'bureau', sub = { bureau: 'apercu', equipe: 'trios', ligue: 'class' }, month = null, seen = null, undo = [], pickMe = 0, ldr = 'apercu';
+  let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class' }, month = null, seen = null, undo = [], pickMe = 0, ldr = 'apercu';
   const P = i => S.P[i], T = i => S.teams[i], me = () => S.teams[S.me];
   const nm = p => esc(p.f[0] + '. ' + p.l), full = p => esc(p.f + ' ' + p.l), sg = n => (n > 0 ? '+' : '') + n, pct = x => x.toFixed(3).replace('0.', ',').replace('1.', '1,'), dec = (x, n = 2) => x.toFixed(n).replace('.', ',');
   const day = (d, o = { day: 'numeric', month: 'short' }) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { ...o, timeZone: 'UTC' });
@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.12.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.13.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.13.0', ['Bureau en quatre volets : Aujourd’hui, Hier soir, La ligue, Mon club', 'En-tête d’équipe compact sur le téléphone']],
     ['2.12.0', ['Réglages (dans Plus) : icône sur le téléphone, niveau d’histoires et de blessures : faible, réaliste ou élevé']],
     ['2.11.0', ['Négociation : le joueur juge l’ensemble de l’offre', 'Coups salauds : riposte, match robuste et rancune au prochain duel', 'Entraîneurs-chefs plus conformes à la LNH', 'Plus de texte coupé ; « Jouer le match » visible dès l’ouverture', 'Banc : menus lisibles au téléphone, éteints après le match']],
     ['2.10.1', ['Corrigé : le bouton « Voir les trios »']],
@@ -304,11 +305,11 @@
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
     const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg }[tab](TB);
-    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps + (tab === 'bureau' ? blocInstall() + blocLigue() + blocCompte() + pied() : ''); if (top) scrollTo(0, 0);
+    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps + (tab === 'bureau' && (S.congedie || S.ph === 'repechage' || S.ph === 'intersaison' || sub.bureau === 'poste') ? blocLigue() + blocCompte() + pied() : ''); if (top) scrollTo(0, 0);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
-    if (tab === 'bureau' && S.ph !== 'repechage' && S.ph !== 'intersaison' && sub.bureau !== 'stats') return '';
+    if (tab === 'bureau' && S.ph !== 'repechage' && S.ph !== 'intersaison') return '';
     const k = TB.findIndex(x => x.t === S.me), m = TB[k], eff = E.roster(S, S.me), o = E.teamOvr(S, S.me);
     const [sur, titre, chiffres] = {
       bureau: S.ph === 'repechage' ? ['Soirée du repêchage', `Repêchage ${2026 + S.yr}`, []] : S.ph === 'intersaison' ? ['Le marché est ouvert', 'Entre-saison', []] : ['Ta saison', 'Statistiques', [['Buts pour', m.gf], ['Buts contre', m.ga], ['Rang', ords(k + 1)]]],
@@ -402,7 +403,8 @@
     if (S.ph === 'repechage') return repechage();
     if (S.congedie) return congedie();
     if (S.ph === 'intersaison') return intersaison();
-    return subs('bureau', [['apercu', 'Aperçu'], ['stats', 'Statistiques']]) + (sub.bureau === 'stats' ? stats() : apercu(TB));
+    const ici = sub.bureau === 'stats' ? 'poste' : sub.bureau;
+    return `<div class="sub onglets-bureau">${[['auj', 'Aujourd’hui'], ['hier', 'Hier soir'], ['ligue', 'La ligue'], ['poste', 'Mon club']].map(([i, n]) => `<button data-a="sub:bureau:${i}" aria-pressed="${ici === i}">${n}</button>`).join('')}</div>` + (sub.bureau === 'stats' ? stats() : apercu(TB));
   }
   // Les cinq derniers résultats d'une équipe, le plus récent à droite
   function forme(t) {
@@ -441,7 +443,7 @@
   }
   // Avant-match, dépisteurs présents et réactions des partisans
   function soiree() {
-    if (S.ph !== 'season' && S.ph !== 'playoffs') return '';
+    if (S.ph !== 'season' && S.ph !== 'playoffs') return { avant: '', reseaux: '' };
     const a = Ambiance.avantMatch(S), vus = Ambiance.gradins(S);
     const ligne = (n, v) => `<li><span class="mut">${n}</span><span>${v}</span></li>`;
     const gk = p => `${lk(p)} <span class="mut">${p.s[0] && p.s[4] ? `${p.s[1]}-${p.s[2]}-${p.s[3]} · ${pct(E.sv(p.s))}` : `cote ${E.ovr(p)}`}</span>`;
@@ -449,7 +451,7 @@
     const g = a ? E.today(S).find(x => x.h === S.me || x.a === S.me) : null, conditions = a ? [[S.me, 'Chez toi'], [a.adv, 'En face']].map(([t, n]) => { const l = E.roster(S, t).map(etat).filter(Boolean); const v = E.voyage(S, t, g.h); if (v.facteur < .995) l.unshift([S.gap === 1 ? '2e match en deux soirs' : '', v.km > 500 ? `${v.km.toLocaleString('fr-CA')} km de route` : '', v.fuseaux ? `${v.fuseaux} fuseau${v.fuseaux > 1 ? 'x' : ''} de décalage` : ''].filter(Boolean).join(', ')); return l.length ? ligne(n, l.join(', ')) : ''; }).join('') : '';
     const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${g ? ligne('Arbitre', `${E.arbitre(S, g.h)[0]} <span class="mut">${E.arbitre(S, g.h)[2]}</span>`) : ''}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
     const gradins = vus.length ? `<h2>Dans les gradins</h2><ul class="ls">${vus.map(x => `<li><span class="g">${tm(T(x.t))} <b>Recruteur de ${esc(T(x.t).city)}</b><br><span class="mut">${esc(x.raison)}</span></span>${lk(P(x.joueur))}</li>`).join('')}</ul><p class="mut">Une bonne soirée de ton joueur peut mener à une offre.</p>` : '';
-    return `<div class="cols"><section>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</section><section><h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul></section></div>`;
+    return { avant: `<details class="avant"><summary>Avant-match${vus.length ? ` · ${vus.length} recruteur${vus.length > 1 ? 's' : ''} dans les gradins` : ''}</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
   }
   function aFaire() {
     const l = [], add = (titre, detail, act, bouton, urgent) => l.push({ titre, detail, act, bouton, urgent });
@@ -491,15 +493,15 @@
     ].join('');
     const presse = q ? `<div class="micro"><div class="titre-bloc">Point de presse</div><p>« ${esc(q.texte)} »</p><div class="row">${q.choix.map((x, n) => `<button class="btn alt" data-a="presse:${n}">${esc(x)}</button>`).join('')}</div></div>` : '';
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
-    return hero + strip + `<div class="alertes">${alertes}</div>${aFaire()}${longTerme()}${dateLimite()}${crise()}${sirene()}${soiree()}${presse}
-      <div class="cols"><section><h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
-      <h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
-      <h2>Classement</h2>${tabClass(TB.filter(x => T(x.t).div === T(S.me).div), 1, 3)}</section>
-      <section><h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
+    const soir = soiree(), volet = x => `<div class="cols"><section>${x[0]}</section><section>${x[1]}</section></div>`;
+    if (sub.bureau === 'hier') return strip + sirene() + volet([`<h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}`, soir.reseaux]);
+    if (sub.bureau === 'ligue') return volet([`<h2>Classement</h2>${tabClass(TB.filter(x => T(x.t).div === T(S.me).div), 1, 3)}`, `${S.art?.length ? `<h2>À la une</h2>${carte(S.art[0])}` : ''}<h2>En bref</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul>`]);
+    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>
-      <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
-      ${S.art?.length ? `<h2>À la une</h2>${carte(S.art[0])}` : ''}<h2>En bref</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul></section></div>
-      <p class="mut" style="margin-top:24px"><span id="st">${stat}</span></p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button>`;
+      <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
+      <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]) + `<p class="mut" style="margin-top:24px"><span id="st">${stat}</span></p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button>`;
+    // Aujourd'hui : le match et ce qui attend une décision
+    return hero + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
   }
   // Les plus attendus à la fin : on garde la coupe pour le dernier
   const ORDRE = ['Lady Bing', 'Fondation', 'O’Roy', 'Marc Mercier', 'King Clancey', 'Masterson', 'Jim Grégoire', 'Jack Adamson', 'Jenkins', 'Selby', 'Vézeau', 'Morris', 'Caldwell', 'Maurice Ricard', 'Art Rose', 'Ted Lindsey', 'Harte', 'Président', 'Prince de Gaule', 'Clarence-Campeau', 'Conn Smith', 'Stanford'];

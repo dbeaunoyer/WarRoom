@@ -334,32 +334,47 @@ table.car{font-size:12px}table.car th,table.car td{padding:6px 3px;letter-spacin
 .compte{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--ln);border-top:2px solid var(--or);background:var(--soft);padding:12px 14px;margin:16px 0}.compte b{word-break:break-all}
 .porte{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:24px 16px}.porte small{color:var(--or);letter-spacing:.14em;text-transform:uppercase}.porte h1{font-size:3.4rem;line-height:1;margin:0;text-transform:uppercase}.porte p{max-width:30ch;margin:0}
 .google{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 20px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:4px;font:600 1rem/1 inherit;font-family:inherit;cursor:pointer}.google svg{width:20px;height:20px;flex:none}
+details.avant{margin-top:14px}details.avant summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+@media(max-width:600px){
+.onglets-bureau{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+#app .onglets-bureau button{padding-inline:2px;font-size:12px;letter-spacing:0;white-space:nowrap}
+#top .w{flex-wrap:nowrap;padding-block:6px}
+#top .w>div:not(.cap-top) p{display:none}
+#top h1{font-size:16px;line-height:1.15}
+#top .cap-top{width:auto;margin:0 0 0 auto;display:block;text-align:right;border:0;padding:0;flex:none}
+#top .cap-top p{font-size:12px;white-space:nowrap}
+/* À faire : une ligne par décision, le détail seulement quand ça presse */
+.afaire li{flex-direction:row;align-items:center;gap:8px;padding:6px 6px 6px 10px}
+.afaire li>div{flex:1;min-width:0}.afaire li b{font-size:14px}.afaire li span{display:none}.afaire li.urgent span{display:block;font-size:12px}
+#app .afaire li .btn{min-height:40px;padding-inline:10px;font-size:13px;max-width:42%}
+.afaire h2{margin-top:12px}
+}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
 <div id="toast" role="status"></div>
-<script src="engine.js?v=2.12.0"></script>
-<script src="trophees.js?v=2.12.0"></script>
-<script src="coachs.js?v=2.12.0"></script>
-<script src="contracts.js?v=2.12.0"></script>
-<script src="depistage.js?v=2.12.0"></script>
-<script src="draft.js?v=2.12.0"></script>
-<script src="farm.js?v=2.12.0"></script>
-<script src="gestion.js?v=2.12.0"></script>
-<script src="news.js?v=2.12.0"></script>
-<script src="room.js?v=2.12.0"></script>
-<script src="backstage.js?v=2.12.0"></script>
-<script src="ambiance.js?v=2.12.0"></script>
-<script src="recits.js?v=2.12.0"></script>
-<script src="trade.js?v=2.12.0"></script>
-<script src="negotiation.js?v=2.12.0"></script>
-<script src="draftroom.js?v=2.12.0"></script>
-<script src="threeway.js?v=2.12.0"></script>
-<script src="courrier.js?v=2.12.0"></script>
-<script src="carriere.js?v=2.12.0"></script>
-<script src="chronique.js?v=2.12.0"></script>
-<script src="ligue.js?v=2.12.0"></script>
-<script src="nuage.js?v=2.12.0"></script>
-<script src="ui.js?v=2.12.0"></script>
+<script src="engine.js?v=2.13.0"></script>
+<script src="trophees.js?v=2.13.0"></script>
+<script src="coachs.js?v=2.13.0"></script>
+<script src="contracts.js?v=2.13.0"></script>
+<script src="depistage.js?v=2.13.0"></script>
+<script src="draft.js?v=2.13.0"></script>
+<script src="farm.js?v=2.13.0"></script>
+<script src="gestion.js?v=2.13.0"></script>
+<script src="news.js?v=2.13.0"></script>
+<script src="room.js?v=2.13.0"></script>
+<script src="backstage.js?v=2.13.0"></script>
+<script src="ambiance.js?v=2.13.0"></script>
+<script src="recits.js?v=2.13.0"></script>
+<script src="trade.js?v=2.13.0"></script>
+<script src="negotiation.js?v=2.13.0"></script>
+<script src="draftroom.js?v=2.13.0"></script>
+<script src="threeway.js?v=2.13.0"></script>
+<script src="courrier.js?v=2.13.0"></script>
+<script src="carriere.js?v=2.13.0"></script>
+<script src="chronique.js?v=2.13.0"></script>
+<script src="ligue.js?v=2.13.0"></script>
+<script src="nuage.js?v=2.13.0"></script>
+<script src="ui.js?v=2.13.0"></script>
 </body>
 </html>
