@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.30.1"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.31.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -428,6 +428,8 @@ input.retenue+small{display:block;margin-top:2px}
 .pastilles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.pastilles button{min-height:36px;padding:0 12px;border:1px solid var(--ln);border-radius:18px;background:var(--soft);color:var(--ink);font-size:13px;cursor:pointer}.pastilles button[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
 .eqc9{position:relative;overflow:hidden;isolation:isolate;margin-bottom:8px;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(115deg,color-mix(in srgb,var(--a) 55%,var(--soft)),var(--soft) 75%)}.eqc9:after{content:attr(data-b1);position:absolute;right:-6px;top:-8px;font-size:76px;font-weight:800;line-height:1;opacity:.08;z-index:-1;pointer-events:none}.eqc9 h3{margin:0 0 4px}
 .ls.infirm9 li{flex-wrap:wrap;justify-content:space-between}.ls.infirm9 li>*{white-space:normal}.ls.infirm9 li>.btn,.ls.infirm9 li>span.mut{flex-basis:100%}
+.dg9{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px;font-size:13px}.dg9 span,.dg9 small{color:var(--mut)}
+.micro .row{flex-direction:column;align-items:stretch}.micro .row .btn{width:100%;height:auto;min-height:52px;white-space:normal}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -449,28 +451,28 @@ input.retenue+small{display:block;margin-top:2px}
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.30.1"></script>
-<script src="trophees.js?v=2.30.1"></script>
-<script src="coachs.js?v=2.30.1"></script>
-<script src="contracts.js?v=2.30.1"></script>
-<script src="depistage.js?v=2.30.1"></script>
-<script src="draft.js?v=2.30.1"></script>
-<script src="farm.js?v=2.30.1"></script>
-<script src="gestion.js?v=2.30.1"></script>
-<script src="news.js?v=2.30.1"></script>
-<script src="room.js?v=2.30.1"></script>
-<script src="backstage.js?v=2.30.1"></script>
-<script src="ambiance.js?v=2.30.1"></script>
-<script src="recits.js?v=2.30.1"></script>
-<script src="trade.js?v=2.30.1"></script>
-<script src="negotiation.js?v=2.30.1"></script>
-<script src="draftroom.js?v=2.30.1"></script>
-<script src="threeway.js?v=2.30.1"></script>
-<script src="courrier.js?v=2.30.1"></script>
-<script src="carriere.js?v=2.30.1"></script>
-<script src="chronique.js?v=2.30.1"></script>
-<script src="ligue.js?v=2.30.1"></script>
-<script src="nuage.js?v=2.30.1"></script>
-<script src="ui.js?v=2.30.1"></script>
+<script src="engine.js?v=2.31.0"></script>
+<script src="trophees.js?v=2.31.0"></script>
+<script src="coachs.js?v=2.31.0"></script>
+<script src="contracts.js?v=2.31.0"></script>
+<script src="depistage.js?v=2.31.0"></script>
+<script src="draft.js?v=2.31.0"></script>
+<script src="farm.js?v=2.31.0"></script>
+<script src="gestion.js?v=2.31.0"></script>
+<script src="news.js?v=2.31.0"></script>
+<script src="room.js?v=2.31.0"></script>
+<script src="backstage.js?v=2.31.0"></script>
+<script src="ambiance.js?v=2.31.0"></script>
+<script src="recits.js?v=2.31.0"></script>
+<script src="trade.js?v=2.31.0"></script>
+<script src="negotiation.js?v=2.31.0"></script>
+<script src="draftroom.js?v=2.31.0"></script>
+<script src="threeway.js?v=2.31.0"></script>
+<script src="courrier.js?v=2.31.0"></script>
+<script src="carriere.js?v=2.31.0"></script>
+<script src="chronique.js?v=2.31.0"></script>
+<script src="ligue.js?v=2.31.0"></script>
+<script src="nuage.js?v=2.31.0"></script>
+<script src="ui.js?v=2.31.0"></script>
 </body>
 </html>

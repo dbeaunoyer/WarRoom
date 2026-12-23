@@ -34,3 +34,23 @@ test('un propriétaire à bout congédie, et un autre club embauche', () => {
   assert.ok(K.accepter(S, S.congedie.clubs[0]));
   assert.ok(S.me !== ancien && !S.congedie && S.confiance > 50);
 });
+
+test('un cadeau rend le DG plus souple, une insulte le refroidit, le temps efface', () => {
+  const S = partie(), t = (S.me + 1) % 8;
+  S.dgs[t] = { style: 'veterans', rancune: 0 };
+  K.noter(S, { de: t, veut: null, donne: null }, 12, 10);
+  assert.ok(K.relation(S, t) > 0 && K.humeur(S, t, null, null, false) < 0);
+  assert.ok(K.insulte(S, t) && !K.insulte(S, t));
+  const avant = K.relation(S, t);
+  for (let n = 0; n < 50; n++) K.jour(S);
+  assert.ok(Math.abs(K.relation(S, t)) < Math.abs(avant) + .001);
+  assert.ok(S.dgs[t].faits.length === 2 && K.nomDG(t));
+});
+
+test('refiler un joueur qui se blesse peu après laisse une trace', () => {
+  const S = partie(), t = (S.me + 1) % 8, p = E.roster(S, t)[0];
+  S.dgs[t] = { style: 'prudent', rancune: 0 };
+  p.inj = 0; K.noter(S, { de: t, veut: p.i, donne: null }, 10, 10);
+  p.inj = 30; K.jour(S);
+  assert.ok(S.dgs[t].rancune > 0);
+});

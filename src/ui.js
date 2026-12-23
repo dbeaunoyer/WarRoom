@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.30.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.31.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.31.0', ['Point de presse : les réponses ont toutes la même largeur', 'Les DG adverses ont un nom, un style et une mémoire : cadeaux, arnaques, insultes et blessures comptent']],
     ['2.30.1', ['Sommaire du match : les abréviations ne se chevauchent plus']],
     ['2.30.0', ['Mon club : la liste des blessés n’est plus écrasée', 'Ligue → Équipes : chaque club sur un fond à ses couleurs', 'Bloc d’échange : tes choix au repêchage aussi, et ceux des autres équipes, une équipe à la fois']],
     ['2.29.0', ['Corrigé : la fenêtre d’une blessure à l’entraînement plantait', 'Consulte le bloc des autres équipes (et celui de ton ami en ligue) ; un joueur disponible coûte moins cher', 'Bloc d’échange : annonce des joueurs disponibles et reçois des offres selon l’intérêt réel']],
@@ -737,7 +738,7 @@
     const [n, f, v] = LD[ldr], q = ldr === 'po' ? 'q' : 's', a = S.P.filter(p => p.t >= 0 && p.p !== 'G' && f(p) !== -1).sort((x, y) => f(y) - f(x)).slice(0, 25);
     return chips + `<table class="meneurs"><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : ({ Passes: 'P', 'Mises en échec': 'MÉ', 'Tirs bloqués': 'TB', 'Mises au jeu': '% MJ' })[n] || n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}"><td>${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
   }
-  const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section class="eqc9" style="--a:${T(x.t).c1}" data-b1="${esc(T(x.t).ab)}"><button class="lk" data-a="team:${x.t}"><h3>${esc(T(x.t).city)} ${esc(T(x.t).nick)}</h3></button>${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
+  const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section class="eqc9" style="--a:${T(x.t).c1}" data-b1="${esc(T(x.t).ab)}"><button class="lk" data-a="team:${x.t}"><h3>${esc(T(x.t).city)} ${esc(T(x.t).nick)}</h3></button>${x.t === S.me || E.humain(S, x.t) ? '' : `<div class="dg9"><b>${Carriere.nomDG(x.t)}</b><span>${Carriere.DESCRIPTION(S.dgs[x.t].style)[0]} · relation ${Carriere.LIEN(Carriere.relation(S, x.t)).toLowerCase()}</span></div>`}${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
   const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';
   function ligue(TB) { return subs('ligue', [['class', 'Classement'], ['men', 'Meneurs'], ['eq', 'Équipes'], ['ser', 'Séries'], ['pal', 'Palmarès'], ['hist', 'Histoire']]) + { hist: histoire, class: () => classement(TB), men: meneurs, eq: equipes, ser: series, pal: palm }[sub.ligue](); }
 
@@ -841,6 +842,7 @@
     prop.miens = prop.miens.filter(i => P(i).t === S.me); prop.leurs = prop.leurs.filter(i => P(i).t === prop.t);
     prop.cm = prop.cm.filter(id => Repechage.parId(S, id)?.t === S.me); prop.cl = prop.cl.filter(id => Repechage.parId(S, id)?.t === prop.t);
     const dg = S.dgs[prop.t], fiche9 = Carriere.DESCRIPTION(dg.style);
+    const carte = E.humain(S, prop.t) ? '' : `<div class="dg9"><b>${Carriere.nomDG(prop.t)}</b><span>${fiche9[0]} · relation ${Carriere.LIEN(Carriere.relation(S, prop.t)).toLowerCase()}</span></div>`;
     const liste = (t, k, ids, choisis) => {
       const picks = Repechage.choixDe(S, t);
       const rangee = (cle, val, gros, nom, detail, pris) => `<li class="${pris ? 'pris' : ''}"><b class="cote9">${gros}</b><button class="corps" data-a="${val}"><span>${nom}</span><small>${detail}</small></button><button class="plus9" data-a="tbl:${cle}" aria-pressed="${pris}" aria-label="${pris ? 'Retirer' : 'Ajouter'}">${pris ? '✓' : '+'}</button></li>`;
@@ -852,7 +854,7 @@
     const complet = prop.miens.length + prop.cm.length && prop.leurs.length + prop.cl.length, x = complet ? Trade.evaluer(S, offreTable()) : null;
     const ajout = x && !entre() && !x.accepte && !x.raison ? Trade.manque(S, offreTable()) : null;
     const avis = entre() ? `<p class="${x?.raison ? 'neg' : 'mut'}">${x?.raison ? esc(x.raison) : 'Entre DG : jusqu’à trois par côté, sans retenue. C’est lui qui décide.'}</p>`
-      : !x ? `<p class="mut"><b>${fiche9[0]}.</b> ${fiche9[1]}</p>` : x.raison ? `<p class="neg">${esc(x.raison)}</p>`
+      : !x ? (E.humain(S, prop.t) ? '' : `<p class="mut"><b>${fiche9[0]}.</b> ${fiche9[1]}</p>`) : x.raison ? `<p class="neg">${esc(x.raison)}</p>`
         : `<div class="interet"><div><span>Intérêt de ${esc(T(prop.t).city)}</span><b class="${x.accepte ? 'v' : ''}">${x.interet} %</b></div><i><u style="width:${x.interet}%"></u></i></div><p class="mut">${x.accepte ? '« Ça me va. »' : ajout ? `« Ajoute ${ajout.cm !== undefined ? esc(Repechage.nomChoix(S, Repechage.parId(S, ajout.cm))).toLowerCase() : esc(full(P(ajout.joueur)))} et on a une entente. »` : x.ratio < .7 ? '« On est loin du compte. »' : '« Il en manque. »'}</p><p class="mut">Ton plafond après : <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> libres</p>${ajout ? '<button class="btn alt" data-a="tbl:exige:0">Ajouter ce qu’il demande</button>' : ''}`;
     const rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
     const a = prop.miens.length ? prop.miens.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null, c = prop.leurs.length ? prop.leurs.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null;
@@ -860,7 +862,7 @@
     const tiers = !entre() && prop.leurs.length === 1 ? `<details class="ret9" ${prop.b >= 0 ? 'open' : ''}><summary>Faire retenir par une troisième équipe (payée d’un choix)</summary><label>Équipe<select data-prop="b"><option value="-1">Aucune</option>${S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => `<option value="${t.id}" ${t.id === prop.b ? 'selected' : ''}>${esc(t.city)}</option>`).join('')}</select></label>${prop.b >= 0 ? retenue('Elle retient', 'data-prop="bp"', P(prop.leurs[0]), enPct(P(prop.leurs[0]), prop.bpm) || 25) : ''}</details>` : '';
     return `<div class="row" style="margin-top:14px"><button class="btn alt" data-a="trois">Négocier un échange à trois équipes</button></div><h2 style="margin-top:14px">Table d’échange</h2>
     <select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>
-    <div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Mes joueurs</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Leurs joueurs</button></div>
+    ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Mes joueurs</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Leurs joueurs</button></div>
     ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'vide'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}
     <button class="btn large-plein" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button></div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}</div>`;
   }
@@ -1566,7 +1568,7 @@
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
     return `<div class="bandeau" style="--n:${sous ? 5 : 3}">${c('Cote', E.ovr(p))}${c('Potentiel', Repechage.lettre(p))}${sous ? c('Cap', M$(Contrats.coup(p))) + c('Contrat', ans(p.k.an)) : ''}${c('Statut', p.inj ? `Blessé, ${E.duree(p.inj)}` : p.sus ? `Suspendu, ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'En santé', p.inj || p.sus ? 'D' : '')}</div>`;
   }
-  function team(t) { const x = T(t), o = x.T; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
+  function team(t) { const x = T(t), o = x.T, g = t === S.me || E.humain(S, t) ? null : S.dgs[t]; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `${g ? `<div class="dg9"><b>${Carriere.nomDG(t)}, DG</b><span>${Carriere.DESCRIPTION(g.style).join('. ')} Relation ${Carriere.LIEN(Carriere.relation(S, t)).toLowerCase()}.</span>${(g.faits || []).map(f => `<small>${2025 + f.yr}-${String(26 + f.yr).slice(-2)} : ${esc(f.t)}</small>`).join('')}</div>` : ''}<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
   let shownBox = null;
   function box(b, view = 'but') {
     shownBox = b;

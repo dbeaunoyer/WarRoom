@@ -79,7 +79,8 @@ const Trade = (() => {
     const cible = veut !== undefined ? miens.find(p => p.i === veut) : miens.length ? pick(miens) : null;
     if (!cible) return null;
     const vaut = valeur(cible, S), juste = x => x / vaut >= bande[0] && x / vaut <= bande[1];
-    const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).sort(() => R() - .5);
+    const envie = new Map(S.teams.map(t => [t.id, R() - DG().relation(S, t.id) * 3 - (DG().assurer(S).dgs[t.id].style === 'impulsif' ? .15 : 0)]));
+    const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && (DG().relation(S, t) > -.12 || R() < .2)).sort((a, b) => envie.get(a) - envie.get(b));
     for (const t of equipes) {
       if (refuseClause(S, cible, t) || (encore && offres(S).some(o => o.veut === veut && o.de === t))) continue;
       const libres = Eng.roster(S, t).filter(p => (p.p === 'G') === (cible.p === 'G') && !p.inj && !pris.has(p.i) && echangeable(S, p) && !refuseClause(S, p, S.me));
@@ -289,7 +290,7 @@ const Trade = (() => {
       base.prix = prix.id;
     }
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
-    const cible = meilleur(leurs), seuil = Math.max(.98, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length));
+    const cible = meilleur(leurs), seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length));
     const ratio = demande ? offert / (demande * seuil) : 0;
     return { ...base, seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
   }
@@ -306,9 +307,12 @@ const Trade = (() => {
   function conclure(S, T, entente) {
     const x = evaluer(S, T);
     if (x.raison) return { reponse: 'non', raison: x.raison };
-    if (!entente && !x.accepte) return { reponse: 'non', raison: x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
+    if (!entente && !x.accepte) {
+      const vexe = x.ratio < .6 && !Eng.humain(S, T.t) && DG().insulte(S, T.t);
+      return { reponse: 'non', raison: vexe ? `${DG().nomDG(T.t)} trouve ton offre insultante. Il s’en souviendra.` : x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
+    }
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
-    DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande);
+    DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande, T.miens);
     (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, meilleur(leurs) || null, meilleur(miens) || null, x.offert ? (x.demande - x.offert) / x.offert : 0);
     for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }
     for (const p of leurs) { retenir(S, p, T.tiers ? T.tiers.t : de, T.tiers ? T.tiers.pct : ret[p.i]); changer(S, p, S.me); }
@@ -477,6 +481,7 @@ const Trade = (() => {
     B.apres(S, matchs, ph);
     Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
+    DG().jour(S);
     const avantBloc = offres(S).length; appels(S);
     const duBloc = offres(S).length > avantBloc ? offres(S)[offres(S).length - 1] : null;
     // Un recruteur convaincu rapporte à son DG

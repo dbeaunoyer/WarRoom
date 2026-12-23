@@ -9,13 +9,16 @@ const Carriere = (() => {
   const nom = p => `${p.f} ${p.l}`, ville = (S, t) => S.teams[t].city;
 
   /* ---------- Les DG d'en face ---------- */
+  // Les clés ne changent pas : les parties en cours gardent leurs DG
   const STYLES = {
-    patient: ['Patient', 'Il ne signe que si c’est vraiment à son avantage.'],
-    impulsif: ['Impulsif', 'Certaines semaines, il dit oui trop vite.'],
-    veterans: ['Aime les vétérans', 'Il surpaie les joueurs d’expérience.'],
-    batisseur: ['Bâtisseur', 'Il paie cher les jeunes et les choix de repêchage.'],
-    prudent: ['Prudent', 'Il négocie au juste prix.'],
+    patient: ['Dur en affaires', 'Il veut toujours un petit extra.'],
+    impulsif: ['Parieur', 'Il appelle souvent et, certaines semaines, dit oui trop vite.'],
+    veterans: ['Aspirant', 'Il veut gagner maintenant et surpaie les joueurs d’expérience.'],
+    batisseur: ['Reconstructeur', 'Il paie cher les jeunes et les choix de repêchage.'],
+    prudent: ['Comptable', 'Il fuit les gros contrats.'],
   };
+  const DGS = ['Marc Levasseur', 'Doug Harmon', 'Sylvie Arsenault', 'Pete Kowalski', 'Lars Nyberg', 'Gilles Thériault', 'Ron Whitaker', 'Dana Sutherland', 'Éric Vaillancourt', 'Mike Brannigan', 'Jarmo Lehtinen', 'Claude Boisvert', 'Steve Ostrowski', 'Kevin Marsh', 'Patrice Lavigne', 'Tom Gallagher', 'Anders Holm', 'Julie Corriveau', 'Brad Ellison', 'Réjean Fortier', 'Scott Penwarden', 'Viktor Sedlak', 'Alain Desrosiers', 'Craig Dunham', 'Nancy Bélair', 'Jim Rourke', 'Mathias Keller', 'Yvon Marcotte', 'Greg Lindahl', 'Sam Petrakis', 'Luc Charbonneau', 'Wade Forsyth'];
+  const nomDG = t => DGS[t % DGS.length];
   function assurer(S) {
     if (!S.dgs) { const styles = Object.keys(STYLES), l = S.teams.map((t, i) => styles[i % styles.length]).sort(() => R() - .5); S.dgs = l.map(style => ({ style, rancune: 0 })); }
     S.journal ||= []; S.hostiles ||= [];
@@ -27,7 +30,8 @@ const Carriere = (() => {
   function humeur(S, t, leur, mien, choix) {
     assurer(S);
     const g = S.dgs[t];
-    let x = g.rancune;
+    let x = g.rancune - (g.bon || 0);
+    if (g.style === 'prudent' && mien?.k?.an && C.coup(mien) > C.marche(S, mien) * 1.1) x += .12;
     if (g.style === 'patient') x += .05;
     if (g.style === 'impulsif') x += Math.floor(S.r / 4) % 3 === 0 ? -.09 : .03;
     if (g.style === 'veterans' && mien) x += mien.age >= 30 ? -.12 : .03;
@@ -36,9 +40,41 @@ const Carriere = (() => {
     if (siege(S, t) && mien && mien.age >= 25 && mien.age <= 31 && leur && leur.age <= 24) x -= .12;
     return x;
   }
-  function noter(S, o, donne, recu) {
+  /* ---------- Leur mémoire ---------- */
+  const fait = (S, g, texte) => { (g.faits ||= []).unshift({ yr: S.yr, t: texte }); g.faits.length = Math.min(g.faits.length, 4); };
+  const relation = (S, t) => { const g = assurer(S).dgs[t]; return (g.bon || 0) - g.rancune; };
+  const LIEN = x => x >= .07 ? 'Excellente' : x >= .02 ? 'Bonne' : x > -.02 ? 'Neutre' : x > -.1 ? 'Froide' : 'Glaciale';
+  // Une offre loin du compte : il n'apprécie pas, une fois par jour au plus
+  function insulte(S, t) {
+    const g = assurer(S).dgs[t], jour = `${S.yr}-${S.d}`;
+    if (g.insulte === jour) return false;
+    g.insulte = jour; g.rancune = Math.min(.18, g.rancune + .04); fait(S, g, 'Tu lui as fait une offre insultante.');
+    return true;
+  }
+  // Chaque jour, le temps efface un peu ; un joueur que j'ai refilé qui se blesse laisse une trace
+  function jour(S) {
+    for (const [t, g] of assurer(S).dgs.entries()) {
+      g.rancune = g.rancune > .002 ? g.rancune * .995 : 0; if (g.bon) g.bon = g.bon > .002 ? g.bon * .995 : 0;
+      g.envoyes = (g.envoyes || []).filter(x => {
+        const p = S.P[x.i];
+        if (x.yr !== S.yr || S.d - x.d > 30 || p.t !== t) return false;
+        if (!(p.inj >= 14)) return true;
+        g.rancune = Math.min(.18, g.rancune + .05); fait(S, g, `${nom(p)} s’est blessé peu après l’échange.`);
+        Presse.note(S, `${nomDG(t)} (${ville(S, t)}) digère mal la blessure de ${nom(p)}, obtenu de toi.`);
+        return false;
+      });
+    }
+  }
+  // donne : ce que je cède ; recu : ce que j'obtiens. envoyes : mes joueurs qui partent chez lui
+  function noter(S, o, donne, recu, envoyes) {
     assurer(S);
-    if (recu > donne * 1.18) { const g = S.dgs[o.de]; g.rancune = Math.min(.18, g.rancune + .07); Presse.note(S, `Le DG de ${ville(S, o.de)} a l’impression de s’être fait avoir. Il s’en souviendra.`); }
+    const g = S.dgs[o.de];
+    if (!Eng.humain(S, o.de)) {
+      if (recu > donne * 1.18) { g.rancune = Math.min(.18, g.rancune + .07); g.bon = 0; fait(S, g, 'Il s’est fait avoir dans un échange avec toi.'); Presse.note(S, `Le DG de ${ville(S, o.de)} a l’impression de s’être fait avoir. Il s’en souviendra.`); }
+      else if (donne > recu * 1.05) { g.bon = Math.min(.1, (g.bon || 0) + Math.min(.08, (donne / recu - 1) * .5)); g.rancune = Math.max(0, g.rancune - .04); fait(S, g, 'Tu lui as fait un beau cadeau.'); Presse.note(S, `${nomDG(o.de)} (${ville(S, o.de)}) n’oubliera pas que tu as été généreux.`); }
+      else { g.bon = Math.max(0, Math.min(.1, (g.bon || 0) + (recu > donne ? -(recu / donne - 1) || 0 : .02))); fait(S, g, 'Échange équitable entre vous.'); }
+      (g.envoyes ||= []).push(...(envoyes || [o.veut]).filter(i => i != null && !S.P[i].inj).map(i => ({ i, d: S.d, yr: S.yr })));
+    }
     const q = id => id == null ? null : D.parId(S, id), lib = id => q(id) ? D.nomChoix(S, q(id)).toLowerCase() : null;
     S.journal.push({ yr: S.yr, de: o.de, donne: o.veut ?? null, recu: o.donne ?? null, cm: lib(o.cm), cl: lib(o.cl), cmId: o.cm ?? null, clId: o.cl ?? null });
     const an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, fil = (i, texte) => { if (i != null) (S.P[i].fil ||= []).push([an, texte]); };
@@ -123,7 +159,7 @@ const Carriere = (() => {
 
   function intersaison(S) {
     assurer(S);
-    S.dgs.forEach(g => g.rancune = Math.max(0, g.rancune - .02));
+    S.dgs.forEach(g => { g.rancune = Math.max(0, g.rancune - .02); g.bon = Math.max(0, (g.bon || 0) - .02); g.envoyes = []; });
     retrospective(S); courbes(S); viser(S);
   }
 
@@ -149,6 +185,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { STYLES, DESCRIPTION, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { STYLES, DESCRIPTION, DGS, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;
