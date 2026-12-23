@@ -3,7 +3,7 @@ const Recits = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
   const R = Math.random, parmi = a => a[Math.floor(R() * a.length)], borne = x => Math.max(0, Math.min(100, x));
-  const COACHS = ['Gaétan Roy', 'Pierre-Luc Simard', 'Manon Lavigne', 'Yvon Drouin', 'Serge Paradis', 'Annie Morency', 'Claude Bérubé', 'Dany Lafrance'];
+  const COACHS = ['Gaétan Roy', 'Pierre-Luc Simard', 'Mario Lavigne', 'Yvon Drouin', 'Serge Paradis', 'André Morency', 'Claude Bérubé', 'Dany Lafrance'];
   let banc = null;
   const coach = t => banc?.(t) || COACHS[t % COACHS.length];
   const brancher = f => { banc = f; };
