@@ -107,7 +107,23 @@ const Contrats = (() => {
   // Les bonis de performance sont réservés aux contrats d'un an des 35 ans et plus ou d'un retour de blessure grave
   const bonisPermis = (p, an) => an === 1 && (p.age >= 35 || !!p.grave || !!p.graveAn);
   const MAX_BONIS = 2000;
-  function offrir(S, i, sal, an, cl, bonis = 0, nego = null) {
+  // Contrat à deux volets : un salaire plus bas dans les mineures. Seuls les joueurs de soutien et les jeunes l'acceptent.
+  const SAL_2V = 80;
+  const accepte2v = (S, p) => marche(S, p) <= minimum(S.yr) * 1.6 || (p.age <= 23 && Eng.ovr(p) < 74);
+  // Les contrats déjà signés reçoivent leurs deux volets une seule fois : contrats d'entrée, joueurs de soutien et jeunes pas encore établis
+  function volets(S) {
+    if (S.volets) return false;
+    S.volets = 1;
+    for (const p of S.P) {
+      const k = p.k;
+      if (!k || !k.an || k.type === 'AHL' || !(p.t >= 0 || p.t === -4)) continue;
+      if (k.type === 'ELC' || (k.sal <= minimum(S.yr) * 1.6 && Eng.ovr(p) < 74) || (p.age <= 23 && Eng.ovr(p) < 74)) k.v2 = SAL_2V;
+    }
+    return true;
+  }
+  // Formation pleine : la signature reste possible, le joueur va au club-école
+  const pleine = S => Eng.roster(S, S.me).length >= limiteEffectif(S);
+  function offrir(S, i, sal, an, cl, bonis = 0, nego = null, v2 = false) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     const sien = prolongeable(S, p) || enSuspens(S, p);
     if (!sien && !libre(S, p)) return non('Ce joueur n’est pas disponible.');
@@ -116,12 +132,14 @@ const Contrats = (() => {
     if (sal > maximum(S.yr)) return non('Au-dessus du maximum de 20 % du plafond.');
     if (an < 1 || an > (sien ? 7 : 6)) return non(`Durée maximale : ${sien ? 7 : 6} ans.`);
     if (cl && !autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
+    if (v2 && !accepte2v(S, p)) return non('Il refuse un contrat à deux volets : à son niveau, il en veut un à un volet.');
+    const versEcole = !prolongeable(S, p) && libre(S, p) && pleine(S);
     if (!prolongeable(S, p)) {
-      const eff = Eng.roster(S, S.me).length;
-      if (libre(S, p) && eff >= limiteEffectif(S)) return non(`La formation active est limitée à ${MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
+      if (versEcole && !v2) return non(`Ta formation a ${MAX_EFFECTIF} joueurs. Pour aller au club-école, il faut un contrat à deux volets.`);
+      if (versEcole && S.P.filter(x => x.t === -4 && x.ferme === S.me).length >= 36) return non('Ton club-école est plein.');
       if (contrats(S, S.me) >= MAX_CONTRATS) return non(`Limite de ${MAX_CONTRATS} contrats par organisation atteinte.`);
       // Le joueur dont le contrat est fini compte déjà pour zéro dans la masse
-      if (sal > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
+      if ((versEcole ? Math.max(0, sal - minimum(S.yr) - 375) : sal) > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     }
     if (bonis && (!bonisPermis(p, an) || bonis < 0 || bonis > MAX_BONIS)) return non('Bonis réservés aux contrats d’un an (35 ans et plus, ou retour de blessure grave), jusqu’à 2 M$.');
     // Une négociation a déjà tranché sur le prix ; sinon, l'agent compare à sa demande
@@ -131,9 +149,10 @@ const Contrats = (() => {
     const k = contrat(S, p, sal, an, cl);
     if (nego?.sb) k.sb = arrondi(k.sal * nego.sb / 100);
     if (bonis) k.bonis = bonis;
+    if (v2) k.v2 = SAL_2V;
     if (prolongeable(S, p)) p.k.prol = k;
-    else { if (libre(S, p)) p.t = S.me; p.k = k; }
-    return { ok: true };
+    else { if (libre(S, p)) { p.t = versEcole ? -4 : S.me; if (versEcole) p.ferme = S.me; } p.k = k; }
+    return { ok: true, ecole: versEcole };
   }
   // Offre qualificative : garde les droits d'un joueur avec restriction pour un an
   const qualificative = (S, p) => { const s = p.ancien || minimum(S.yr); return arrondi(Math.max(minimum(S.yr), s * (s <= 1250 ? 1.1 : s < 1750 ? 1.05 : 1))); };
@@ -349,6 +368,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner };
+  return { volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;
