@@ -7,3 +7,9 @@ test('aucune fonction de l’interface ne remplace une fonction du navigateur', 
   const reserves = ['open', 'close', 'stop', 'focus', 'blur', 'print', 'find', 'scroll', 'scrollTo', 'scrollBy', 'alert', 'confirm', 'prompt', 'fetch', 'postMessage', 'atob', 'btoa', 'setTimeout', 'clearTimeout', 'setInterval', 'getSelection', 'matchMedia', 'moveTo', 'resizeTo'];
   assert.deepStrictEqual(noms.filter(n => reserves.includes(n)), []);
 });
+
+test('le numéro de version affiché est celui du paquet', () => {
+  const v = require('../package.json').version;
+  assert.ok(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`VERSION = '${v}'`));
+  assert.ok(fs.readFileSync(__dirname + '/../src/index.html', 'utf8').includes(`ui.js?v=${v}"`));
+});
