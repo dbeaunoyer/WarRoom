@@ -31,7 +31,7 @@ const Contrats = (() => {
     if (p.age >= 35) k.c35 = true;
     return k;
   }
-  const elc = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), Math.max(MAX_ELC, minimum(S.yr)))), an: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
+  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), Math.max(MAX_ELC, minimum(S.yr)))), an: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
 
   /* Donne un contrat à chaque joueur d'une partie qui n'en a pas encore. */
   function assurer(S) {
@@ -39,7 +39,7 @@ const Contrats = (() => {
     S.plafonne = true; S.frais ||= [];
     for (const p of S.P) {
       p.sais ??= Math.max(0, p.age - 20);
-      if (p.age <= 23 && Eng.ovr(p) < 80) p.k = { ...elc(S, p), an: ri(1, dureeElc(p.age)) };
+      if (p.age <= 23 && Eng.ovr(p) < 80) p.k = { ...entree(S, p), an: ri(1, dureeElc(p.age)) };
       else { const sal = borne(marche(S, p) * (.82 + R() * .3), minimum(S.yr), maximum(S.yr)); p.k = contrat(S, p, sal, ri(1, p.age < 30 ? 6 : 3), clause(p, sal)); }
     }
     // Chaque équipe commence sous le plafond, avec un peu de marge
@@ -124,23 +124,24 @@ const Contrats = (() => {
 
   /* ---------- Entre-saison ---------- */
   function progresser(p) {
-    const d = p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : -ri(0, 2);
+    // Un jeune avec du potentiel monte vite
+    const d = p.pot && p.age <= 24 && Eng.ovr(p) < p.pot ? (R() < .75 ? ri(1, 2) : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : -ri(0, 2);
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
   }
   function ajouterRecrue(S, t, pos) {
     const used = new Set(S.P.map(p => p.l + p.f[0])), nums = new Set(Eng.roster(S, t).map(p => p.n));
     const p = Eng.newPlayer(S.P.length, t, pos, 9 + R() * 4, used, nums);
-    p.age = ri(18, 21); p.sais = 0; S.P.push(p); p.k = elc(S, p);
+    p.age = ri(18, 21); p.sais = 0; S.P.push(p); p.k = entree(S, p);
     return p;
   }
 
   /* Ouvre l'entre-saison : un an de plus, retraites, fins de contrat. Appeler après E.replay. */
   function ouvrir(S) {
-    const bilan = { retraites: [], recrues: [], partis: [] };
+    const bilan = { retraites: [], partis: [] };
     // Les frais d'une saison écoulée disparaissent
     S.frais = S.frais.filter(f => --f.an > 0);
     for (const p of [...S.P]) {
-      if (p.t < -1) continue;
+      if (p.t < -1) continue; // les espoirs et les retraités
       p.age++; p.sais++; progresser(p);
       p.ancien = p.k.sal;
       if (p.k.an > 0) p.k.an--;
@@ -165,8 +166,6 @@ const Contrats = (() => {
         else { p.t = -1; bilan.partis.push(p.i); }
       }
     }
-    // Une recrue par équipe, faute de repêchage
-    for (const t of S.teams) { const p = ajouterRecrue(S, t.id, pick(['C', 'AG', 'AD', 'D', 'D', 'G'])); if (t.id === S.me) bilan.recrues.push(p.i); }
     S.ph = 'intersaison'; S.bilan = bilan; S.offres = [];
     return S;
   }
@@ -222,6 +221,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { plafond, minimum, maximum, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
+  return { plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

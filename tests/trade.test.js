@@ -7,7 +7,7 @@ const C = require('../src/contracts.js');
 function verifier(S) {
   for (const t of S.teams) {
     const r = E.roster(S, t.id), miens = new Set(r.map(p => p.i)), L = t.L;
-    assert.strictEqual(r.length, 25, 'effectif de 25');
+    assert.ok(r.length >= 22 && r.length <= 27, `effectif ${r.length}`);
     const habilles = [...L.F.flat(), ...L.D.flat()];
     assert.strictEqual(new Set(habilles).size, 18, 'aucun doublon');
     for (const i of [...habilles, ...L.G, ...L.PP.flat(), ...L.PK.flat()]) assert.ok(miens.has(i), 'joueur d’une autre équipe dans l’alignement');
@@ -22,11 +22,12 @@ test('accepter toutes les offres garde les alignements valides', () => {
     for (let i = 0; i < 200 && S.ph !== 'done'; i++) {
       Trade.jouer(S);
       for (const o of [...(S.offres || [])]) {
-        const { veut, donne, de } = o;
+        const { veut, donne, de, cl } = o;
         if (!Trade.accepter(S, o.id)) continue;
         echanges++;
         assert.strictEqual(S.P[veut].t, de);
-        assert.strictEqual(S.P[donne].t, S.me);
+        if (donne !== null) assert.strictEqual(S.P[donne].t, S.me);
+        if (cl !== null) assert.strictEqual(S.choix.find(c => c.id === cl).t, S.me);
         verifier(S);
       }
     }
@@ -40,7 +41,7 @@ test('les offres sont comparables, limitées à trois et cessent à la date limi
   for (let i = 0; i < 30; i++) Trade.proposer(S);
   assert.strictEqual(S.offres.length, 3);
   for (const o of S.offres) {
-    const rapport = Trade.valeur(S.P[o.donne], S) / Trade.valeur(S.P[o.veut], S);
+    const rapport = Trade.cote(S, o.donne, o.cl) / Trade.cote(S, o.veut, o.cm);
     assert.ok(rapport >= 0.82 && rapport <= 1.12);
   }
   Trade.refuser(S, S.offres[0].id);
@@ -67,7 +68,7 @@ test('mes propositions : acceptées à bon prix, refusées sinon, sans échange 
       } else {
         assert.strictEqual(leur.t, de);
         if (r.reponse === 'non') assert.strictEqual((S.offres || []).length, avant);
-        else assert.ok(Trade.valeur(S.P[r.offre.veut], S) >= Trade.valeur(leur, S) * 0.98);
+        else assert.ok(Trade.cote(S, r.offre.veut, r.offre.cm) >= Trade.cote(S, leur.i, null) * 0.98);
       }
     }
   }

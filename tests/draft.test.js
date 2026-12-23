@@ -1,0 +1,61 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const E = require('../src/engine.js');
+const C = require('../src/contracts.js');
+const D = require('../src/draft.js');
+const Trade = require('../src/trade.js');
+
+const partie = i => D.assurer(C.assurer(E.newLeague(i % 8)));
+const finir = S => { for (let i = 0; i < 200 && S.ph !== 'done'; i++) Trade.jouer(S); };
+
+test('chaque équipe commence avec sept choix par année sur trois ans', () => {
+  const S = partie(0);
+  assert.strictEqual(S.choix.length, 8 * 7 * 3);
+  for (const t of S.teams) assert.strictEqual(D.choixDe(S, t.id).length, 21);
+});
+
+test('repêchage : 56 sélections, loterie réservée aux exclus des séries, choix échangés respectés', () => {
+  for (let n = 0; n < 8; n++) {
+    const S = partie(n);
+    finir(S);
+    const cede = S.choix.find(c => c.an === 1 && c.ronde === 1 && c.t === S.me), autre = (S.me + 1) % 8;
+    if (cede) cede.t = autre;
+    const series = new Set(S.po[0].flatMap(s => [s.a, s.b]));
+    assert.ok(D.ouvrir(S));
+    for (const t of S.rep.loterie) assert.ok(!series.has(t));
+    assert.strictEqual(S.rep.tours.length, 56);
+    assert.strictEqual(S.rep.tours[7].orig, S.champ, 'le champion choisit dernier en 1re ronde');
+    if (cede) assert.strictEqual(S.rep.tours.find(t => t.ronde === 1 && t.orig === S.me).t, autre);
+    while (!D.termine(S)) { assert.ok(D.auTour(S)); assert.ok(D.repecher(S, D.disponibles(S)[0].i)); }
+    assert.strictEqual(new Set(S.rep.faits.map(f => f.i)).size, 56);
+    assert.ok(D.fermer(S));
+    D.assurer(S);
+    assert.ok(S.choix.every(c => c.an >= 2));
+    assert.strictEqual(S.choix.length, 8 * 7 * 3);
+  }
+});
+
+test('un espoir signé rejoint l’effectif avec un contrat d’entrée', () => {
+  const S = partie(0);
+  finir(S); D.ouvrir(S); D.finir(S);
+  const p = D.espoirs(S, S.me)[0];
+  assert.ok(p, 'au moins un espoir');
+  const n = E.roster(S, S.me).length;
+  assert.ok(D.signer(S, p.i).ok);
+  assert.strictEqual(E.roster(S, S.me).length, n + 1);
+  assert.strictEqual(p.k.type, 'ELC');
+  assert.strictEqual(p.k.an, 3);
+});
+
+test('échanger un choix seul ou avec un joueur', () => {
+  const S = partie(0);
+  const sien = D.choixDe(S, 1).find(c => c.ronde === 7), mien = D.choixDe(S, S.me).find(c => c.ronde === 1);
+  const r = Trade.soumettre(S, null, null, undefined, { mien: mien.id, leur: sien.id });
+  assert.strictEqual(r.reponse, 'oui');
+  assert.strictEqual(mien.t, 1);
+  assert.strictEqual(sien.t, S.me);
+  const vedette = E.roster(S, 2).filter(p => p.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+  const petit = D.choixDe(S, S.me).filter(c => c.ronde === 7)[0];
+  assert.strictEqual(Trade.soumettre(S, null, vedette.i, undefined, { mien: petit.id }).reponse, 'non');
+  assert.strictEqual(vedette.t, 2);
+});
