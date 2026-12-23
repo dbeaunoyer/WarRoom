@@ -341,6 +341,7 @@
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
     if (tab === 'bureau' && S.ph !== 'repechage' && S.ph !== 'intersaison') return '';
+    if (tab === 'bureau' && Contrats.enJuillet(S)) return ''; // la journée a sa propre horloge
     const k = TB.findIndex(x => x.t === S.me), m = TB[k], eff = E.roster(S, S.me), o = E.teamOvr(S, S.me);
     const [sur, titre, chiffres] = {
       bureau: S.ph === 'repechage' ? ['Soirée du repêchage', `Repêchage ${2026 + S.yr}`, []] : S.ph === 'intersaison' ? ['Le marché est ouvert', 'Entre-saison', []] : ['Ta saison', 'Statistiques', [['Buts pour', m.gf], ['Buts contre', m.ga], ['Rang', ords(k + 1)]]],
