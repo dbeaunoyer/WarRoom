@@ -23,10 +23,14 @@
   };
   const crest = (t, w = 30) => `<svg viewBox="0 0 64 68" width="${w}" aria-hidden="true"><path d="M5 5h54v32c0 14-12 24-27 29C17 61 5 51 5 37z" fill="${t.c1}" stroke="#fff" stroke-width="3"/><path d="M5 5h54v32c0 14-12 24-27 29C17 61 5 51 5 37z" fill="none" stroke="${t.c1}" stroke-width="1"/>${EM[t.em]([t.c1, t.c2])}</svg>`;
   const tm = (t, long) => `<span class="tm">${crest(t, 24)}${esc(long ? t.city : t.ab)}</span>`;
+  const board = (a, h, score, status) => {
+    const TB = E.table(S), side = t => { const x = TB.find(z => z.t === t); return `<div class="side">${crest(T(t), 58)}<b>${esc(T(t).ab)}</b><small>${x.w}-${x.l}-${x.o}</small></div>`; };
+    return `<div class="board" style="--away:${T(a).c1};--home:${T(h).c1}">${side(a)}${score ? `<span class="pts">${score[0]}</span>` : ''}<span class="etat">${status}</span>${score ? `<span class="pts">${score[1]}</span>` : ''}${side(h)}</div>`;
+  };
   const rink = (inner = '', c = '#c9d6dc', bare = false) => `<svg class="rink" viewBox="-103 -45.500 206 91" role="img" aria-label="Patinoire"><rect x="-101" y="-43.500" width="202" height="87" rx="27" fill="#fff" stroke="${c}" stroke-width="2.500"/><clipPath id="rk"><rect x="-100" y="-42.500" width="200" height="85" rx="26"/></clipPath><g clip-path="url(#rk)"><path d="M-26-43v86M26-43v86" stroke="#2456b8" stroke-width="2"/><path d="M0-43v86" stroke="#d0213a" stroke-width="2"/>${bare ? '' : `<path d="M-89-43v86M89-43v86" stroke="#d0213a" stroke-width=".7"/><g fill="none" stroke="#d0213a" stroke-width=".7"><circle cx="-69" cy="-22" r="15"/><circle cx="-69" cy="22" r="15"/><circle cx="69" cy="-22" r="15"/><circle cx="69" cy="22" r="15"/><circle r="15" stroke="#2456b8"/></g><path d="M-89-5a7 7 0 0 1 0 10zM89-5a7 7 0 0 0 0 10z" fill="#bfe0f5" stroke="#d0213a" stroke-width=".6"/><g fill="#d0213a"><circle cx="-69" cy="-22" r="1.300"/><circle cx="-69" cy="22" r="1.300"/><circle cx="69" cy="-22" r="1.300"/><circle cx="69" cy="22" r="1.300"/></g>`}</g>${inner}</svg>`;
 
   /* ---------- Sauvegarde : appareil + base privée de l'artefact ---------- */
-  const KEY = 'dg-fleuve.v1'; let db = null, cloudOK = false, dirty = false, hold = false, tmr, stat = '', writing = false;
+  const KEY = 'hockey-simule.dg.v1'; let db = null, cloudOK = false, dirty = false, hold = false, tmr, stat = '', writing = false;
   const pack = async s => { try { const b = await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let o = ''; new Uint8Array(b).forEach(c => o += String.fromCharCode(c)); return { gz: btoa(o) }; } catch { return { raw: s }; } };
   const unpack = async d => { if (d.raw) return JSON.parse(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
@@ -76,12 +80,15 @@
     if (S.ph === 'done') hero = champion();
     else {
       const f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), bb = S.ph === 'season' && S.gap === 1 && S.r > 0, sr = f.ser;
-      hero = `<div class="face" style="margin-top:14px">${rink('', undefined, true)}<div class="m">${[f.a, f.h].map((t, i) => `<div style="order:${i * 2}">${crest(T(t), 100)}<b>${esc(T(t).nick)}</b><small>${rec(t)}</small></div>`).join('')}<div class="c" style="order:1"><b>${sr ? (S.po.length === 1 ? 'Demi-finale' : 'Finale') : 'Match ' + (S.r + 1)}</b><small>${sr ? `${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : day(S.d, { weekday: 'long' })}${bb ? '<br>2e en 2 soirs' : ''}</small></div></div></div>
+      const tag = sr ? `${S.po.length === 1 ? 'Demi-finale' : 'Finale'}<br>${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : `Match ${S.r + 1}<br>${day(S.d, { weekday: 'long' })}`;
+      hero = `${board(f.a, f.h, null, tag + (bb ? '<br>2e en 2 soirs' : ''))}
       <div class="acts">${g ? `<button class="btn" data-a="play">Jouer le match</button><button class="btn alt" data-a="sim:1">Simuler</button>` : `<button class="btn" data-a="sim:1">Simuler la journée</button>`}<button class="btn alt" data-a="sim:7">1 semaine</button><button class="btn alt" data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div>`;
     }
     const done = mine().slice(-5).reverse(), q = mySer();
     const inj = E.roster(S, S.me).filter(p => p.inj), k = S.ph === 'season' ? 's' : 'q', sk = E.roster(S, S.me).filter(p => p.p !== 'G' && p[k][0]).sort((a, b) => E.pts(b[k]) - E.pts(a[k]) || b[k][1] - a[k][1]).slice(0, 5), tired = [...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].map(P).filter(p => p.c < 72).sort((a, b) => a.c - b.c).slice(0, 3);
-    return hero + `<div class="cols"><section><h2>Derniers matchs</h2>${S.ph !== 'season' && q ? serie(q) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g">${h ? 'contre' : 'à'} ${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
+    const last = S.ph === 'season' && S.r ? S.res[S.r - 1] : [];
+    const strip = last.length ? `<div class="strip">${last.map(b => `<button class="mini" data-a="box:s:${S.r - 1}:${b.h}" aria-label="${esc(T(b.a).city)} ${b.s[1]}, ${esc(T(b.h).city)} ${b.s[0]}">${[[b.a, b.s[1]], [b.h, b.s[0]]].map(([t, n]) => `<span>${tm(T(t))}<b>${n}</b></span>`).join('')}</button>`).join('')}</div>` : '';
+    return strip + hero + `<div class="cols"><section><h2>Derniers matchs</h2>${S.ph !== 'season' && q ? serie(q) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g">${h ? 'contre' : 'à'} ${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
       <h2>Classement</h2>${classement(TB, 1)}</section>
       <section><h2>Meilleurs pointeurs</h2>${sk.length ? `<table><tr><th>Joueur</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td></tr>`).join('')}</table>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${p.inj} j</span></li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
@@ -99,16 +106,16 @@
   function equipe() {
     return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif']]) + { trios, spe, eff }[sub.equipe]();
   }
-  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}"><b>${esc(p.l)}</b><span>${s === '*' ? p.p : s} · ${E.ovr(p)}${note ? ' · ' + note : ''}</span><div class="bar" title="Condition"><i class="${p.c < 65 ? 'lo' : ''}" style="width:${Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
+  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b>${esc(p.l)}</b><span>${s === '*' ? p.p : s} · ${E.ovr(p)}${note ? ' · ' + note : ''}</span><div class="bar" title="Condition"><i class="${p.c < 65 ? 'lo' : ''}" style="width:${Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
   const tools = `<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
-    return `<p>Touche un joueur pour le remplacer ou l'échanger de place. Le chiffre est sa cote, la barre sa condition. Un blessé est remplacé automatiquement par le meilleur réserviste.</p>${tools}
+    return `<p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote, la barre sa condition. Un blessé est remplacé automatiquement par le meilleur réserviste.</p>${tools}
     <div class="cols"><section><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}</div>`).join('')}</section>
     <section><h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span><span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}</div>`).join('')}
     <h2>Gardiens</h2><div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>
-    <h2>Réservistes</h2><ul class="ls">${out.map(p => `<li>${lk(p)}<span class="mut">${p.p} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>`;
+    <h2>Réservistes</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${p.p} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>`;
   }
   function spe() {
     const L = me().L, d = new Set([...L.F.flat(), ...L.D.flat()]);
@@ -152,9 +159,22 @@
     <h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
   }
   function team(t) { const x = T(t), o = x.T; open(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
-  function box(b) {
-    const A = T(b.a), H = T(b.h), per = n => n > 3 ? 'P' + (n > 4 ? n - 3 : '') : ords(n).replace('1er', '1re'), sum = a => a.reduce((x, y) => x + y, 0);
-    open(`${A.ab} ${b.s[1]}, ${H.ab} ${b.s[0]}${b.x ? ` (${b.x})` : ''}`, `<h2>Buts</h2><ul class="ls">${b.go.map(g => `<li><span style="width:78px" class="mut">${per(g[1])} ${mmss(g[2])}</span><span class="g">${crest(T(g[0] ? b.a : b.h), 20)} ${lk(P(g[3]))}${g[4] >= 0 ? ` <span class="mut">(${[g[4], g[5]].filter(i => i >= 0).map(i => nm(P(i))).join(', ')})</span>` : ''}</span><b>${g[6]}</b></li>`).join('') || '<li>Aucun but en temps réglementaire.</li>'}</ul><h2>Sommaire</h2><table><tr><th></th>${b.sog[0].map((_, i) => `<th>${per(i + 1)}</th>`).join('')}<th>Tirs</th><th>AN</th></tr>${[[A, 1], [H, 0]].map(([t, k]) => `<tr><td>${tm(t)}</td>${b.sog[k].map(n => `<td>${n}</td>`).join('')}<td><b>${sum(b.sog[k])}</b></td><td>${b.pp[k].join('/')}</td></tr>`).join('')}</table><p>Gardiens : ${lk(P(b.g[1]))} (${A.ab}), ${lk(P(b.g[0]))} (${H.ab}).</p><h2>Étoiles</h2><ol>${b.st.map(i => `<li>${lk(P(i))} <span class="mut">${T(P(i).t).ab}</span></li>`).join('')}</ol>`);
+  let shownBox = null;
+  function box(b, view = 'but') {
+    shownBox = b;
+    const sides = [b.a, b.h], per = n => n > 3 ? 'Prolongation' + (n > 4 ? ' ' + (n - 3) : '') : (n === 1 ? '1re' : n + 'e') + ' période';
+    const goals = b.go.map(g => ({ k: g[0], per: g[1], t: g[2], sh: g[3], as: [g[4], g[5]].filter(i => i >= 0), ty: g[6], n: g[7], an: g.slice(8) })).sort((x, y) => x.per - y.per || x.t - y.t);
+    const run = [0, 0]; goals.forEach(g => { run[g.k]++; g.run = [run[1], run[0]]; });
+    const n = b.sog[0].length, cols = [...Array(n).keys()], total = a => a.reduce((x, y) => x + (y || 0), 0);
+    const table = `<table><tr><th></th>${cols.map(i => `<th>${i < 3 ? i + 1 : 'Pr.'}</th>`).join('')}${b.x === 'TB' ? '<th>TB</th>' : ''}<th>Buts</th><th>Tirs</th><th>AN</th></tr>${sides.map((t, j) => { const k = 1 - j; return `<tr><td>${tm(T(t))}</td>${cols.map(i => `<td>${goals.filter(g => g.k === k && g.per === i + 1).length}</td>`).join('')}${b.x === 'TB' ? `<td>${b.s[k] - run[k]}</td>` : ''}<td><b>${b.s[k]}</b></td><td>${total(b.sog[k])}</td><td>${b.pp[k].join('/')}</td></tr>`; }).join('')}</table>`;
+    const items = view === 'but' ? goals : b.pn.map(p => ({ k: p[0], per: p[1], t: p[2], sh: p[3], why: p[4], min: p[5] }));
+    const line = e => `<li><span class="time">${mmss(e.t)}</span>${crest(T(e.k ? b.a : b.h), 26)}<span class="what">${lk(P(e.sh))}${view === 'but' ? ` (${e.n})${e.ty ? ` <b>${e.ty}</b>` : ''}<em>${e.as.length ? 'Aides : ' + e.as.map((i, x) => `${nm(P(i))} (${e.an[x]})`).join(', ') : 'Sans aide'}</em>` : `<em>${esc(e.why[0].toUpperCase() + e.why.slice(1))}, ${e.min} minutes</em>`}</span>${view === 'but' ? `<span class="runs"><span class="${e.k ? 'on' : ''}">${e.run[0]}</span><span class="${e.k ? '' : 'on'}">${e.run[1]}</span></span>` : ''}</li>`;
+    const list = [...new Set(items.map(e => e.per))].sort((x, y) => y - x).map(p => `<div class="ph"><span>${per(p)}</span>${view === 'but' ? `<span class="runs">${sides.map(t => `<span>${T(t).ab}</span>`).join('')}</span>` : ''}</div><ul class="ev">${items.filter(e => e.per === p).sort((x, y) => y.t - x.t).map(line).join('')}</ul>`).join('');
+    open('Sommaire', `${board(b.a, b.h, [b.s[1], b.s[0]], 'Final' + (b.x === 'P' ? ' (Pr.)' : b.x === 'TB' ? ' (TB)' : ''))}
+    <div class="sub">${[['but', 'Buts'], ['pun', 'Punitions']].map(([v, t]) => `<button data-a="bx:${v}" aria-pressed="${view === v}">${t}</button>`).join('')}</div>
+    <div class="scroll">${table}</div>${list || `<p class="mut">${view === 'but' ? 'Aucun but.' : 'Aucune punition.'}</p>`}
+    <h2>Étoiles</h2><ol>${b.st.map(i => `<li>${lk(P(i))} <span class="mut">${T(P(i).t).ab}</span></li>`).join('')}</ol>
+    <p class="mut">Gardiens : ${lk(P(b.g[1]))} (${T(b.a).ab}), ${lk(P(b.g[0]))} (${T(b.h).ab}).</p>`);
   }
   function picker(k, a, b) {
     const L = me().L, cur = L[k][k === 'G' ? b : a], id = k === 'G' ? cur : cur[b], s = k === 'F' ? ['AG', 'C', 'AD'][b] : k === 'D' ? 'D' : '*', where = {};
@@ -168,6 +188,58 @@
     else { const old = L[k][a][b]; let sw = false; L[k].forEach(l => l.forEach((x, j) => { if (x === i && !sw) { l[j] = old; sw = true; } })); L[k][a][b] = i; if (!sw && k.length === 1) ['PP', 'PK'].forEach(q => L[q].forEach(l => l.forEach((x, j) => { if (x === old) l[j] = i; }))); }
     dlg.close(); save(); draw();
   }
+
+  /* ---------- Glisser-déposer des joueurs ---------- */
+  // from : « groupe:unité:case » d'une tuile, ou null pour un réserviste
+  const idAt = w => { const [k, a, b] = w.split(':'); return k === 'G' ? me().L.G[+b] : me().L[k][+a][+b]; };
+  const canDrop = (from, i, to) => to !== from && (P(i).p === 'G') === to.startsWith('G:') && idAt(to) !== i;
+  function drop(from, i, to) {
+    const L = me().L, [k, a, b] = to.split(':'), [fk, fa, fb] = (from || '').split(':'), skater = x => x === 'F' || x === 'D';
+    if (from && k !== 'G' && (fk === k || (skater(fk) && skater(k)))) {
+      undo.push(JSON.stringify(L)); if (undo.length > 20) undo.shift();
+      [L[fk][fa][fb], L[k][a][b]] = [L[k][a][b], L[fk][fa][fb]];
+      // Un échange attaque-défense ne change pas qui est habillé : les unités spéciales restent.
+      save(); draw();
+    } else setSlot(k, +a, +b, i);
+  }
+  let dr = null, noClick = false;
+  const slotAt = (x, y) => document.elementFromPoint(x, y)?.closest('[data-drag]');
+  function lift() {
+    dr.on = true; const r = dr.el.getBoundingClientRect(), g = dr.el.cloneNode(true);
+    g.removeAttribute('data-drag'); g.removeAttribute('data-a'); g.className += ' ghost'; g.style.width = r.width + 'px';
+    document.body.append(g); dr.ghost = g; dr.el.classList.add('lifted'); document.body.classList.add('dragging'); navigator.vibrate?.(15);
+    // Défilement automatique près du haut et du bas de l'écran
+    dr.scroll = setInterval(() => { const d = dr.y < 70 ? -12 : dr.y > innerHeight - 130 ? 12 : 0; if (d) { scrollBy(0, d); mark(); } }, 16);
+    move();
+  }
+  function mark() {
+    document.querySelectorAll('.over').forEach(e => e.classList.remove('over'));
+    const t = slotAt(dr.x, dr.y); if (t && canDrop(dr.from, dr.i, t.dataset.drag)) t.classList.add('over');
+  }
+  function move() { dr.ghost.style.transform = `translate(${dr.x - dr.ghost.offsetWidth / 2}px,${dr.y - dr.ghost.offsetHeight / 2}px)`; mark(); }
+  function end(commit) {
+    if (!dr) return; const d = dr; dr = null; clearTimeout(d.timer); clearInterval(d.scroll);
+    if (!d.on) return;
+    const t = commit && slotAt(d.x, d.y);
+    d.ghost.remove(); d.el.classList.remove('lifted'); document.body.classList.remove('dragging'); document.querySelectorAll('.over').forEach(e => e.classList.remove('over'));
+    noClick = true; setTimeout(() => noClick = false, 80);
+    if (t && canDrop(d.from, d.i, t.dataset.drag)) drop(d.from, d.i, t.dataset.drag);
+  }
+  app.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-p]'); if (!el || e.button || dr) return;
+    dr = { el, from: el.dataset.drag || null, i: +el.dataset.p, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, touch: e.pointerType === 'touch', on: false };
+    if (dr.touch) dr.timer = setTimeout(lift, 280);
+  });
+  document.addEventListener('pointermove', e => {
+    if (!dr) return; dr.x = e.clientX; dr.y = e.clientY;
+    if (dr.on) return move();
+    if (Math.hypot(dr.x - dr.x0, dr.y - dr.y0) > 8) { if (dr.touch) end(false); else lift(); }
+  });
+  document.addEventListener('pointerup', e => { if (dr) { dr.x = e.clientX; dr.y = e.clientY; end(true); } });
+  document.addEventListener('pointercancel', () => end(false));
+  document.addEventListener('touchmove', e => { if (dr?.on) e.preventDefault(); }, { passive: false });
+  app.addEventListener('contextmenu', e => { if (e.target.closest('[data-p]')) e.preventDefault(); });
+  document.addEventListener('click', e => { if (noClick) { e.preventDefault(); e.stopImmediatePropagation(); noClick = false; } }, true);
 
   /* ---------- Match en direct ---------- */
   let M = null, clock = null, speed = 420, my = 0;
@@ -204,7 +276,7 @@
     tab: t => { tab = t; draw(true); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, pick: i => { pickMe = +i; start(); },
     new: () => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); },
     player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
-    slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
+    bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },

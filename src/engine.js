@@ -146,7 +146,7 @@ const E = (() => {
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         this.refit(s); return s;
       });
-      this.goals = []; this.pushLog('per', null, 'Mise au jeu initiale.');
+      this.goals = []; this.pens = []; this.pushLog('per', null, 'Mise au jeu initiale.');
     }
     refit(s) { for (const k of ['fore', 'style', 'pp', 'pk']) s.fx[k] = tacFit(this.S, s.t, k, s.T[k]); }
     p(i) { return this.S.P[i]; }
@@ -238,7 +238,8 @@ const E = (() => {
       if (pp) { s.b[sh][6]++; as.forEach(i => s.b[i][7]++); s.pp[0]++; const m = o.pen.findIndex(p => p.minor); if (m >= 0) o.pen.splice(m, 1); } if (shd) s.b[sh][8]++;
       if (!pp) { u[k].forEach(i => s.b[i][3]++); u[1 - k].forEach(i => o.b[i][3]--); }
       if (!en) o.b[o.g][5]++;
-      this.goals.push([k, this.per, this.t + ri(1, 19), sh, as[0] ?? -1, as[1] ?? -1, ty]);
+      const total = (i, x) => this.p(i)[this.po ? 'q' : 's'][x] + s.b[i][x];
+      this.goals.push([k, this.per, this.t + ri(1, 19), sh, as[0] ?? -1, as[1] ?? -1, ty, total(sh, 1), ...as.map(i => total(i, 2))]);
       const how = en ? 'dans un filet désert' : z === 0 ? pick(["de l'enclave", 'sur un retour de lancer', "d'une déviation devant le filet"]) : z === 1 ? pick(["d'un tir sur réception", "d'un tir des poignets du cercle", 'du haut du cercle']) : pick(["d'un tir de la pointe", "d'un tir de loin à travers la circulation"]);
       this.pushLog('goal', k, `But de ${this.nm(sh)} (${s.b[sh][1]}e du match), ${how}${pp ? ', en avantage numérique' : shd ? ', en désavantage numérique' : ''}.${as.length ? ' Aide' + (as.length > 1 ? 's' : '') + ' : ' + as.map(i => this.nm(i)).join(', ') + '.' : ' Sans aide.'}`.replace(' (1e du match)', ''), true);
     }
@@ -249,10 +250,10 @@ const E = (() => {
         if (this.per > 3 && R() > .45) return;
         if (s.pen.length < 2 && R() < .0178 * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), w = pick(['avoir fait trébucher', 'avoir accroché', 'avoir retenu', 'bâton élevé', 'obstruction', 'cinglage', 'rudesse', 'double échec']);
-          s.pen.push({ i, left: 120 + STEP, minor: true }); s.b[i][4] += 2; if (this.strength(o) > this.strength(s)) o.pp[1]++; this.pushLog('pen', k, `${this.nm(i)}, 2 minutes pour ${w}.`);
+          s.pen.push({ i, left: 120 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, i, w, 2]); s.b[i][4] += 2; if (this.strength(o) > this.strength(s)) o.pp[1]++; this.pushLog('pen', k, `${this.nm(i)}, 2 minutes pour ${w}.`);
         }
         if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * 1.4) {
-          const f = this.sd.map((q, j) => [...u[j]].sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0]); if (f.every(i => this.p(i).a[12] >= 9)) { f.forEach((i, j) => this.sd[j].b[i][4] += 5); const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1; this.pushLog('pen', w, `Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`); }
+          const f = this.sd.map((q, j) => [...u[j]].sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0]); if (f.every(i => this.p(i).a[12] >= 9)) { f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); }); const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1; this.pushLog('pen', w, `Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`); }
         }
         if (R() < .00042 * (1 + (o.T.phys - 3) * .15)) {
           const i = pick(u[k]), d = R() < .6 ? ri(3, 12) : ri(13, 45); s.hurt.add(i); (this.inj ||= []).push([i, d, pick(['haut du corps', 'bas du corps', 'épaule', 'genou', 'main', 'cheville'])]); this.pushLog('inj', k, `${this.nm(i)} retraite au vestiaire. Il ne reviendra pas dans le match.`);
@@ -282,7 +283,7 @@ const E = (() => {
       this.pushLog('per', null, `Fin du match${x === 'P' ? ' en prolongation' : x === 'TB' ? ' en tirs de barrage' : ''}. Étoiles : ${this.st.map(i => this.nm(i)).join(', ')}.`);
     }
     run() { while (!this.over) this.step(); return this; }
-    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, g: [a.g, b.g], st: this.st, pp: [a.pp, b.pp] }; }
+    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, pn: this.pens, g: [a.g, b.g], st: this.st, pp: [a.pp, b.pp] }; }
   }
 
   /* ---------- Saison ---------- */

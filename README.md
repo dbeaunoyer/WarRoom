@@ -1,31 +1,30 @@
-# Hockey simulé
+# Hockey simulé — DG du Fleuve
 
-Jeu de gérant d'équipe de hockey, en solo, avec une ligue entièrement fictive. Tout roule dans le navigateur, sans serveur.
+Jeu de gérant d'équipe de hockey, en solo, avec une ligue fictive de huit clubs québécois. Tout roule dans le navigateur.
 
 ## Démarrer
 
 ```bash
-npm install
-npm run dev      # serveur local
-npm test         # tests du moteur
-npm run build    # version de production dans dist/
-npm run build:page   # jeu complet en un seul fichier : dist/hockey-simule.html
+npm run dev    # http://localhost:8000
+npm test       # tests du moteur
 ```
 
-## Ce que fait la version 1
+Aucune dépendance à installer.
 
-- 16 équipes fictives de villes québécoises, avec leurs écussons, et 368 joueurs inventés à chaque nouvelle partie
-- Saison de 60 matchs, puis séries 4 de 7 pour la Coupe Boréale
-- Trios, paires de défense et gardiens modifiables
-- Simulation par tranches de 30 secondes : tirs, buts, aides, punitions, avantages numériques, prolongation et tirs de barrage
-- Sommaires détaillés des matchs de ton équipe (pointage par période, buts, punitions), classement et statistiques
-- Plusieurs saisons de suite, avec palmarès
-- Sauvegarde automatique dans le navigateur
+## Le jeu
+
+- 8 équipes avec écussons, saison de 56 matchs, séries 4 de 7 à quatre équipes
+- Trios, unités spéciales, tactiques et gardiens, avec tuiles de joueurs à glisser-déposer
+- Matchs simulés ou suivis en direct sur une patinoire
+- Blessures, fatigue et forme des joueurs
+- Sommaires, classement, meneurs, trophées et palmarès
+- Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée
 
 ## Structure
 
-- `src/engine/` : règles et simulation, en TypeScript pur, sans dépendance à l'interface
-- `src/ui/` : interface React
+- `src/engine.js` : règles et simulation, sans accès à la page
+- `src/ui.js` : interface
+- `src/index.html` : page et styles
 - `tests/` : tests du moteur
 
 La suite est décrite dans [ROADMAP.md](ROADMAP.md).
