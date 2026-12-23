@@ -25,6 +25,7 @@ Aucune dépendance à installer.
 - Statistiques complètes de tes joueurs dans le Bureau, triables, saison et séries
 - Potentiel de A à E pour chaque joueur, qui guide sa progression
 - Entre-saison : vieillissement, progression et retraites
+- Club-école : matchs et développement des jeunes, renvois, rappels et ballottage
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès
 - Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée
@@ -35,6 +36,7 @@ Aucune dépendance à installer.
 - `src/news.js` : rédaction des articles
 - `src/contracts.js` : contrats, plafond et entre-saison
 - `src/draft.js` : repêchage, choix et espoirs
+- `src/farm.js` : club-école et ballottage
 - `src/trade.js` : offres d’échange
 - `src/ui.js` : interface
 - `src/index.html` : page et styles

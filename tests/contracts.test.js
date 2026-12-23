@@ -2,10 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert');
 const E = require('../src/engine.js');
 const C = require('../src/contracts.js');
+const F = require("../src/farm.js");
 const Trade = require('../src/trade.js');
 const D = require('../src/draft.js');
 
-const partie = i => C.assurer(E.newLeague(i % 8));
+const partie = i => F.assurer(C.assurer(E.newLeague(i % 8)));
 const finir = S => { for (let i = 0; i < 200 && S.ph !== 'done'; i++) Trade.jouer(S); assert.strictEqual(S.ph, 'done'); };
 const entreSaison = S => {
   assert.ok(D.ouvrir(S));

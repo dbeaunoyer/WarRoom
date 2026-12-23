@@ -55,7 +55,7 @@
   /* ---------- Écrans ---------- */
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>']];
   function draw(top) {
-    if (!S) return start(); if (Repechage.potentiels(S)) save(); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Repechage.potentiels(S)) save(); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     $('top').innerHTML = `<div class="w">${crest(me(), 58)}<div><h1>${esc(me().nick)}</h1><p>${m.w}-${m.l}-${m.o}, ${m.pts} points, ${ords(k + 1)} rang. ${day(S.d, { day: 'numeric', month: 'long' })}</p></div></div>`;
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
@@ -126,7 +126,7 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['ctr', 'Contrats'], ['dep', 'Dépistage'], ['esp', 'Espoirs et choix'], ['lib', 'Agents libres'], ['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`]]) + { trios, spe, eff, ctr, dep, esp, lib, ech }[sub.equipe]();
+    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['ferme', 'Club-école'], ['ctr', 'Contrats'], ['dep', 'Dépistage'], ['esp', 'Espoirs et choix'], ['lib', 'Agents libres'], ['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`]]) + { trios, spe, eff, ferme, ctr, dep, esp, lib, ech }[sub.equipe]();
   }
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b>${esc(p.l)}</b><span>${s === '*' ? p.p : s} · ${E.ovr(p)}${note ? ' · ' + note : ''}</span><div class="bar" title="Condition"><i class="${p.c < 65 ? 'lo' : ''}" style="width:${Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
@@ -249,7 +249,7 @@
   // Bloc « contrat » de la fiche d'un joueur
   function blocContrat(p) {
     if (p.t === -2) return '<p>Retraité.</p>';
-    let h = `<h2>Contrat</h2><p>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
+    let h = `<h2>Contrat</h2><p>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée, à deux volets)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
     if (negociable(p)) h += `<button class="btn" data-a="negocier:${p.i}">${p.t === S.me ? (p.k.an ? 'Offrir une prolongation' : 'Offrir un contrat') : 'Offrir un contrat'}</button> `;
     if (Contrats.enSuspens(S, p)) h += `${Contrats.autonome(p) ? '' : `<button class="btn alt" data-a="qualifier:${p.i}">Offre qualificative (${M$(Contrats.qualificative(S, p))}, 1 an)</button> `}<button class="btn alt" data-a="laisser:${p.i}">Laisser partir</button>`;
     if (S.ph === 'intersaison' && p.t === S.me && p.k.an > 0) { const r = Contrats.rachat(S, p); h += `<p class="mut">Rachat : ${M$(r.montant)} par saison sur le plafond pendant ${ans(r.an)}.</p><button class="btn alt" data-a="racheter:${p.i}">Racheter le contrat</button>`; }
@@ -270,6 +270,25 @@
     neg.i = null; dlg.close(); save(); draw(); toast(`${P(i).f} ${P(i).l} a signé.`);
   }
   function geste(r, texte) { if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(texte); }
+
+  /* ---------- Club-école ---------- */
+  function ferme() {
+    const r = Ferme.liste(S, S.me).sort((a, b) => E.ovr(b) - E.ovr(a)), sk = r.filter(p => p.p !== 'G'), g = r.filter(p => p.p === 'G'), l = S.lah;
+    const debut = p => `<td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td>`, fin = p => `<td><button class="btn alt" data-a="rappeler:${p.i}">Rappeler</button></td>`, s = p => p.lah || [0, 0, 0, 0];
+    return `${sommaireCap()}<h2>${esc(Ferme.nomClub(S, S.me))} <span class="mut">${l.v}-${l.d}-${l.dp}</span></h2><p class="mut">${r.length} joueurs sur ${Ferme.MAX}. Un jeune qui joue au moins 20 matchs ici progresse plus vite. Pour renvoyer un joueur, ouvre sa fiche dans l’effectif.</p>
+    <div class="scroll stats"><table><tr><th>Patineur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th><th></th></tr>${sk.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2]}</td><td><b>${s(p)[1] + s(p)[2]}</b></td>${fin(p)}</tr>`).join('')}</table></div>
+    <div class="scroll stats"><table><tr><th>Gardien</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>V</th><th>% ARR</th><th></th></tr>${g.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2] ? pct(1 - s(p)[3] / s(p)[2]) : '-'}</td>${fin(p)}</tr>`).join('')}</table></div>`;
+  }
+  // Boutons de mouvement sur la fiche d'un de mes joueurs
+  function blocFerme(p) {
+    if (p.t === -4) return p.ferme === S.me ? `<h2>Club-école</h2><button class="btn" data-a="rappeler:${p.i}">Rappeler</button>` : '';
+    if (p.t !== S.me || p.k.an === 0 || !['season', 'playoffs', 'intersaison'].includes(S.ph)) return '';
+    return `<h2>Club-école</h2><p class="mut">${Ferme.ballottage(p) ? 'Il doit passer au ballottage : une autre équipe peut le réclamer.' : 'Exempté du ballottage.'}${Contrats.enfoui(S, p) ? ` Il compterait encore ${M$(Contrats.enfoui(S, p))} au plafond.` : ''}</p><button class="btn alt" data-a="renvoyer:${p.i}">Renvoyer au club-école</button>`;
+  }
+  function renvoyer(i) {
+    const r = Ferme.renvoyer(S, i); if (!r.ok) return toast(r.raison);
+    undo = []; dlg.close(); save(); draw(); toast(r.reclame !== undefined ? `${T(r.reclame).city} le réclame au ballottage.` : `${P(i).f} ${P(i).l} rejoint le club-école.`);
+  }
 
   /* ---------- Repêchage et espoirs ---------- */
   const ligneEspoir = (p, bouton, rang) => { const r = Repechage.rapport(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${r.cote} · potentiel ${r.potentiel}${rang ? ` · centrale ${rang === 1 ? '1er' : rang + 'e'}` : ''}</span></span>${bouton}</li>`; };
@@ -294,7 +313,7 @@
   }
   function esp() {
     const a = Repechage.espoirs(S, S.me), c = Repechage.choixDe(S, S.me);
-    return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le pour l’ajouter à ton effectif. Ses droits tombent à 23 ans.</p>${a.length ? `<ul class="ls">${a.map(p => ligneEspoir(p, `<button class="btn alt" data-a="espoir:${p.i}">Signer</button>`)).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
+    return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le pour l’ajouter à ton effectif. Ses droits tombent à 23 ans.</p>${a.length ? `<ul class="ls">${a.map(p => ligneEspoir(p, `<span class="row"><button class="btn alt" data-a="espoir:${p.i}">Signer</button><button class="btn alt" data-a="ecole:${p.i}">Club-école</button></span>`)).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
     <h2>Mes choix</h2><ul class="ls">${c.map(x => `<li><span class="g">${esc(Repechage.nomChoix(S, x))}</span></li>`).join('')}</ul>`;
   }
   function repechage() {
@@ -348,9 +367,10 @@
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
-    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : 'Sans équipe'}.</p><p><b>Cote ${E.ovr(p)} · potentiel ${Repechage.lettre(p)}</b>. Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé (${esc(p.iw)}), ${p.inj} jours.</span>` : ''}</p>
+    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p><b>Cote ${E.ovr(p)} · potentiel ${Repechage.lettre(p)}</b>. Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé (${esc(p.iw)}), ${p.inj} jours.</span>` : ''}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}
+    ${blocFerme(p)}
     <h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
   }
   function team(t) { const x = T(t), o = x.T; open(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
@@ -491,6 +511,7 @@
     replay: () => { Repechage.ouvrir(S); tab = 'bureau'; save(); draw(true); },
     repecher: i => { Repechage.repecher(S, +i); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); while (!Repechage.termine(S) && !Repechage.auTour(S)) Repechage.choisirAuto(S); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
+    renvoyer: i => renvoyer(+i), rappeler: i => geste(Ferme.rappeler(S, +i), 'Joueur rappelé.'), ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
     espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
     fermer: () => { if (!Repechage.fermer(S)) return; E.replay(S); Contrats.ouvrir(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }

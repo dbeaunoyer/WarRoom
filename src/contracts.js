@@ -53,9 +53,15 @@ const Contrats = (() => {
   /* ---------- Plafond ---------- */
   const retenu = p => p.k.ret.reduce((s, x) => s + x.pct, 0);
   const coup = p => p.k.an ? Math.round(p.k.sal * (100 - retenu(p)) / 100) : 0;
+  // Un contrat renvoyé au club-école compte seulement pour ce qui dépasse le minimum + 375 000 $
+  const enfoui = (S, p) => Math.max(0, coup(p) - (minimum(S.yr) + 375));
+  // Les jeunes et les contrats d'entrée passent sans ballottage
+  const ballottage = p => p.age >= 25 && p.k.type !== 'ELC';
+  const sousContrat = p => p.t >= -1 || p.t === -4;
   function frais(S, t) {
     const l = (S.frais || []).filter(f => f.t === t).map(f => ({ lib: f.lib, montant: f.montant, an: f.an }));
-    for (const p of S.P) if (p.k && p.t >= -1) for (const x of p.k.ret) if (x.t === t) l.push({ lib: `Salaire retenu : ${p.f} ${p.l}`, montant: Math.round(p.k.sal * x.pct / 100), an: p.k.an });
+    for (const p of S.P) if (p.t === -4 && p.ferme === t && enfoui(S, p)) l.push({ lib: `Au club-école : ${p.f} ${p.l}`, montant: enfoui(S, p), an: p.k.an });
+    for (const p of S.P) if (p.k && sousContrat(p)) for (const x of p.k.ret) if (x.t === t) l.push({ lib: `Salaire retenu : ${p.f} ${p.l}`, montant: Math.round(p.k.sal * x.pct / 100), an: p.k.an });
     return l;
   }
   const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0);
@@ -142,8 +148,11 @@ const Contrats = (() => {
     // Les frais d'une saison écoulée disparaissent
     S.frais = S.frais.filter(f => --f.an > 0);
     for (const p of [...S.P]) {
-      if (p.t < -1) continue; // les espoirs et les retraités
+      if (!sousContrat(p)) continue; // les espoirs et les retraités
       p.age++; p.sais++; progresser(p);
+      // Du temps de jeu au club-école fait progresser un jeune
+      if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < .5) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
+      delete p.lah;
       p.ancien = p.k.sal;
       if (p.k.an > 0) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
@@ -151,7 +160,12 @@ const Contrats = (() => {
         // Contrat signé à 35 ans ou plus : le salaire compte même après la retraite
         if (p.k.c35 && p.k.an > 0 && p.t >= 0) S.frais.push({ t: p.t, lib: `Contrat 35+ : ${p.f} ${p.l}`, montant: coup(p), an: p.k.an });
         if (p.t === S.me) bilan.retraites.push(p.i);
-        p.t = -2; continue;
+        p.t = -2; delete p.lah; continue;
+      }
+      if (p.t === -4 && p.k.an === 0) {
+        // Au club-école, les jeunes sont gardés pour un an, les autres partent
+        if (p.age < 25) p.k = { sal: minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
+        else { if (p.ferme === S.me) bilan.partis.push(p.i); p.t = -1; }
       }
       if (p.k.an === 0) p.k.ret = [];
       else p.k.sal = Math.max(p.k.sal, minimum(S.yr));
@@ -188,6 +202,9 @@ const Contrats = (() => {
   function completer(S, t) {
     for (const [c, besoin] of Object.entries(BESOINS)) {
       while (compte(S, t)[c] < besoin) {
+        // D'abord un rappel du club-école
+        const rappel = S.P.filter(p => p.t === -4 && p.ferme === t && Eng.cat(p) === c && p.k.an > 0 && coup(p) - enfoui(S, p) <= espace(S, t)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+        if (rappel) { rappel.t = t; continue; }
         const reserve = minimum(S.yr) * 6, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && marche(S, p) <= Math.max(minimum(S.yr), espace(S, t) - reserve)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (dispo) { dispo.t = t; dispo.k = contrat(S, dispo, marche(S, dispo), Math.min(2, dureeVoulue(dispo)), null); }
         else { const p = ajouterRecrue(S, t, c === 'F' ? pick(['C', 'AG', 'AD']) : c); p.k = { sal: minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] }; }
@@ -199,7 +216,8 @@ const Contrats = (() => {
     for (const p of Eng.roster(S, t).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))) {
       if (Eng.roster(S, t).length <= MAX_EFFECTIF) break;
       const c = Eng.cat(p);
-      if (compte(S, t)[c] > BESOINS[c]) { p.t = -1; p.k.an = 0; p.k.ret = []; }
+      if (compte(S, t)[c] <= BESOINS[c]) continue;
+      if (!ballottage(p)) { p.t = -4; p.ferme = t; } else { p.t = -1; p.k.an = 0; p.k.ret = []; }
     }
   }
   /* Commence la saison suivante. Les équipes repassent sous le plafond et complètent leur effectif. */
@@ -222,6 +240,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
+  return { enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

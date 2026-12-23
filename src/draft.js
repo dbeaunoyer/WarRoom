@@ -59,7 +59,7 @@ const Repechage = (() => {
   /* Potentiel des joueurs actifs : la cote qu'ils peuvent encore atteindre. Il reste de la marge surtout aux jeunes. */
   function potentiels(S) {
     let n = 0;
-    for (const p of S.P) if (p.t >= -1 && p.pot === undefined) {
+    for (const p of S.P) if ((p.t >= -1 || p.t === -4) && p.pot === undefined) {
       const marge = p.age <= 21 ? ri(3, 14) : p.age <= 24 ? ri(1, 9) : p.age <= 27 ? ri(0, 4) : 0;
       p.pot = Math.max(Eng.ovr(p), Math.min(97, Eng.ovr(p) + marge)); n++;
     }
@@ -165,11 +165,12 @@ const Repechage = (() => {
 
   /* ---------- Espoirs ---------- */
   const espoirs = (S, t) => S.P.filter(p => p.t === -3 && p.droits === t).sort((a, b) => b.pot - a.pot || Eng.ovr(b) - Eng.ovr(a));
-  function signer(S, i, t = S.me) {
+  function signer(S, i, t = S.me, ecole = false) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (p.t !== -3 || p.droits !== t) return non('Tu ne détiens pas les droits de ce joueur.');
-    if (Eng.roster(S, t).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
     const k = C.entree(S, p);
+    if (ecole) { p.t = -4; p.ferme = t; p.k = k; delete p.droits; return { ok: true }; }
+    if (Eng.roster(S, t).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
     if (k.sal > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
     p.t = t; p.k = k; delete p.droits;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
@@ -184,7 +185,7 @@ const Repechage = (() => {
       p.age++; C.progresser(p);
       if (p.age >= FIN_DROITS) { p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
     }
-    for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 68 || (p.age >= 20 && Eng.ovr(p) >= 62)) signer(S, p.i, t.id);
+    for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
   return { potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();

@@ -3,6 +3,7 @@
 const Trade = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+  const F = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
@@ -192,7 +193,7 @@ const Trade = (() => {
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
     const avant = S.nArt || 0;
-    D.depister(S);
+    D.depister(S); F.jouer(S);
     const matchs = Presse.jouer(S, live);
     return { matchs, offre: marche(S, avant) };
   }

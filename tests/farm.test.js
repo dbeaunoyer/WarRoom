@@ -1,0 +1,50 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const E = require('../src/engine.js');
+const C = require('../src/contracts.js');
+const D = require('../src/draft.js');
+const F = require('../src/farm.js');
+const Trade = require('../src/trade.js');
+
+const partie = i => D.assurer(F.assurer(C.assurer(E.newLeague(i % 8))));
+const dansTrios = S => { const L = S.teams[S.me].L; return [...L.F.flat(), ...L.D.flat(), ...L.G, ...L.PP.flat(), ...L.PK.flat()]; };
+
+test('chaque équipe a un club-école hors de l’effectif et du plafond', () => {
+  const S = partie(0);
+  for (const t of S.teams) assert.strictEqual(F.liste(S, t.id).length, 10);
+  assert.strictEqual(E.roster(S, S.me).length, 25);
+});
+
+test('renvoi et rappel : trios corrigés, plafond allégé', () => {
+  const S = partie(0);
+  const p = S.P[S.teams[S.me].L.F[0][0]];
+  p.age = 22; p.k = { sal: 3000, an: 2, type: 'STD', cl: null, ret: [] };
+  const avant = C.masse(S, S.me);
+  assert.ok(F.renvoyer(S, p.i).ok);
+  assert.strictEqual(p.t, -4);
+  assert.ok(!dansTrios(S).includes(p.i));
+  assert.strictEqual(new Set([...S.teams[S.me].L.F.flat(), ...S.teams[S.me].L.D.flat()]).size, 18);
+  assert.strictEqual(C.masse(S, S.me), avant - 3000 + (3000 - 850 - 375));
+  assert.ok(F.rappeler(S, p.i).ok);
+  assert.strictEqual(C.masse(S, S.me), avant);
+});
+
+test('un vétéran passe au ballottage et peut être réclamé', () => {
+  let reclames = 0;
+  for (let n = 0; n < 20; n++) {
+    const S = partie(n), p = E.roster(S, S.me).filter(p => p.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+    p.age = 30; p.k = { sal: 900, an: 1, type: 'STD', cl: null, ret: [] };
+    const r = F.renvoyer(S, p.i);
+    assert.ok(r.ok);
+    if (r.reclame !== undefined) { reclames++; assert.strictEqual(p.t, r.reclame); }
+    assert.ok(!dansTrios(S).includes(p.i));
+  }
+  assert.ok(reclames > 10, `réclamés ${reclames}`);
+});
+
+test('le club-école joue pendant la saison', () => {
+  const S = partie(0);
+  for (let i = 0; i < 20; i++) Trade.jouer(S);
+  assert.strictEqual(S.lah.v + S.lah.d + S.lah.dp, 20);
+  assert.ok(F.liste(S, S.me).some(p => p.lah[0] === 20));
+});

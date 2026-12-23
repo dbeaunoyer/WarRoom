@@ -1,0 +1,106 @@
+/* Club-école, ballottage et développement. Aucun accès à la page.
+   Un joueur au club-école a t = -4 et `ferme` = son équipe. */
+const Ferme = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+  const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
+  const MAX = 30, HABILLES = { F: 12, D: 6, G: 2 };
+  const NOMS = ['Sainte-Foy Harfangs', 'Laval Comètes', 'Lévis Traversiers', 'Victoriaville Érables', 'Alma Dynamos', 'Matane Crevettiers', 'Percé Goélands', 'Hull Draveurs'];
+
+  const liste = (S, t) => S.P.filter(p => p.t === -4 && p.ferme === t);
+  const nomClub = (S, t) => NOMS[t % NOMS.length];
+
+  /* Chaque équipe commence avec une dizaine de joueurs dans son club-école. */
+  function assurer(S) {
+    if (S.lah) return S;
+    S.lah = { v: 0, d: 0, dp: 0 };
+    const used = new Set(S.P.map(p => p.l + p.f[0]));
+    for (const t of S.teams) for (const pos of ['C', 'C', 'AG', 'AD', 'AD', 'D', 'D', 'D', 'G', 'G']) {
+      const p = Eng.newPlayer(S.P.length, -4, pos, 4.5 + R() * 3.5, used, new Set());
+      p.ferme = t.id; p.age = ri(19, 27); p.sais = Math.max(0, p.age - 20);
+      p.k = p.age <= 23 ? { ...C.entree(S, p), an: ri(1, 2) } : { sal: C.minimum(S.yr), an: ri(1, 2), type: 'STD', cl: null, ret: [] };
+      S.P.push(p);
+    }
+    return S;
+  }
+
+  const ballottage = p => C.ballottage(p);
+  // Retire un joueur des trios et des unités, et met le meilleur disponible à sa place
+  function remplacer(S, t, i) {
+    const L = S.teams[t].L, sort = S.P[i];
+    for (const [groupe, unites] of [['F', L.F], ['D', L.D], ['G', [L.G]], ['PP', L.PP], ['PK', L.PK]]) {
+      unites.forEach(u => u.forEach((x, j) => {
+        if (x !== i) return;
+        const pris = new Set(groupe === 'PP' || groupe === 'PK' ? u : [...L.F.flat(), ...L.D.flat(), ...L.G]);
+        const c = groupe === 'PP' || groupe === 'PK' ? (sort.p === 'D' ? 'D' : 'F') : Eng.cat(sort);
+        const releve = Eng.roster(S, t).filter(p => Eng.cat(p) === c && !pris.has(p.i)).sort((a, b) => (a.inj > 0) - (b.inj > 0) || Eng.raw(b) - Eng.raw(a))[0];
+        if (releve) u[j] = releve.i;
+      }));
+    }
+  }
+  const ouvert = S => S.ph === 'season' || S.ph === 'playoffs' || S.ph === 'intersaison';
+
+  /* Envoie un joueur au club-école. Un joueur non exempté peut être réclamé au ballottage. */
+  function renvoyer(S, i, t = S.me) {
+    const p = S.P[i], non = raison => ({ ok: false, raison });
+    if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
+    if (p.t !== t) return non('Ce joueur n’est pas dans ton équipe.');
+    if (p.k.cl === 'NMC') return non('Sa clause de non-mouvement l’empêche.');
+    if (p.k.an === 0) return non('Règle d’abord son contrat.');
+    if (liste(S, t).length >= MAX) return non('Le club-école est plein.');
+    const c = Eng.cat(p);
+    if (Eng.roster(S, t).filter(x => Eng.cat(x) === c).length <= HABILLES[c]) return non('Il ne te resterait pas assez de joueurs à cette position.');
+    if (ballottage(p)) {
+      // Les équipes les moins bien classées ont la priorité
+      for (const x of Eng.table(S).map(r => r.t).reverse()) {
+        if (x === t) continue;
+        const pareils = Eng.roster(S, x).filter(q => Eng.cat(q) === c), pire = Math.min(...pareils.map(q => Eng.ovr(q)));
+        if (Eng.ovr(p) > pire + 2 && C.coup(p) <= C.espace(S, x) && Eng.roster(S, x).length < C.MAX_EFFECTIF && R() < .6) {
+          p.t = x; remplacer(S, t, i); S.teams[x].L = Eng.autoLines(S, x);
+          return { ok: true, reclame: x };
+        }
+      }
+    }
+    p.t = -4; p.ferme = t; remplacer(S, t, i);
+    return { ok: true };
+  }
+  function rappeler(S, i, t = S.me) {
+    const p = S.P[i], non = raison => ({ ok: false, raison });
+    if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
+    if (p.t !== -4 || p.ferme !== t) return non('Ce joueur n’est pas dans ton club-école.');
+    if (Eng.roster(S, t).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
+    // Ce qu'il compte déjà au plafond comme joueur renvoyé est libéré
+    if (C.coup(p) - C.enfoui(S, p) > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
+    p.t = t;
+    const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
+    while (p.p !== 'G' && pris.has(p.n)) p.n = ri(2, 98);
+    return { ok: true };
+  }
+
+  /* Une journée de matchs pour les clubs-écoles : statistiques simplifiées. lah = [PJ, B, A] ou [PJ, V, tirs, buts] */
+  function jouer(S) {
+    assurer(S);
+    if (S.ph !== 'season') return;
+    for (const t of S.teams) {
+      const r = liste(S, t.id);
+      if (!r.length) continue;
+      const force = r.reduce((s, p) => s + Eng.ovr(p), 0) / r.length;
+      const gagne = R() < Math.max(.2, Math.min(.8, .5 + (force - 62) * .02)), gardiens = r.filter(p => p.p === 'G').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+      if (t.id === S.me) S.lah[gagne ? 'v' : R() < .2 ? 'dp' : 'd']++;
+      const partant = gardiens.length ? gardiens[gardiens.length > 1 && R() < .35 ? 1 : 0] : null;
+      for (const p of r) {
+        p.lah ||= [0, 0, 0, 0];
+        if (p.p === 'G') {
+          if (p !== partant) continue;
+          const tirs = ri(22, 36), buts = Math.max(0, Math.round(tirs * (.11 - (Eng.ovr(p) - 62) * .0016) + R() * 2 - 1));
+          p.lah[0]++; p.lah[1] += gagne ? 1 : 0; p.lah[2] += tirs; p.lah[3] += buts;
+        } else {
+          const rythme = Math.max(.08, .32 + (Eng.ovr(p) - 62) * .035) * (p.p === 'D' ? .7 : 1);
+          p.lah[0]++; p.lah[1] += R() < rythme * .4 ? 1 : 0; p.lah[2] += R() < rythme * .6 ? 1 : 0;
+        }
+      }
+    }
+  }
+  return { MAX, liste, nomClub, assurer, ballottage, renvoyer, rappeler, jouer };
+})();
+if (typeof module !== 'undefined') module.exports = Ferme;
