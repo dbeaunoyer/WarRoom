@@ -64,7 +64,7 @@
   const VERSION = '2.11.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.11.0', ['Négociation : le joueur juge l’ensemble de l’offre', 'Coups salauds : riposte, match robuste et rancune au prochain duel', 'Entraîneurs-chefs plus conformes à la LNH', 'Banc : menus lisibles au téléphone, éteints après le match']],
+    ['2.11.0', ['Négociation : le joueur juge l’ensemble de l’offre', 'Coups salauds : riposte, match robuste et rancune au prochain duel', 'Entraîneurs-chefs plus conformes à la LNH', 'Plus de texte coupé ; « Jouer le match » visible dès l’ouverture', 'Banc : menus lisibles au téléphone, éteints après le match']],
     ['2.10.1', ['Corrigé : le bouton « Voir les trios »']],
     ['2.10.0', ['Ligue à deux : page face-à-face, annonce et résultats des matchs entre vous', 'Corrigé : les boutons « Voir » de la liste À faire', 'La notification ne couvre plus les boutons']],
     ['2.9.0', ['Ligue à deux : loterie, repêchage à tour de rôle, agents libres et saison suivante']],
@@ -489,7 +489,7 @@
     ].join('');
     const presse = q ? `<div class="micro"><div class="titre-bloc">Point de presse</div><p>« ${esc(q.texte)} »</p><div class="row">${q.choix.map((x, n) => `<button class="btn alt" data-a="presse:${n}">${esc(x)}</button>`).join('')}</div></div>` : '';
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
-    return strip + hero + `<div class="alertes">${alertes}</div>${aFaire()}${longTerme()}${dateLimite()}${crise()}${sirene()}${soiree()}${presse}
+    return hero + strip + `<div class="alertes">${alertes}</div>${aFaire()}${longTerme()}${dateLimite()}${crise()}${sirene()}${soiree()}${presse}
       <div class="cols"><section><h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
       <h2>Classement</h2>${tabClass(TB.filter(x => T(x.t).div === T(S.me).div), 1, 3)}</section>
@@ -638,7 +638,7 @@
     if (ldr === 'apercu') return chips + cartesStats(S.P.filter(p => p.t >= 0), true);
     if (ldr === 'gk') return chips + goalT(S.P.filter(p => p.t >= 0 && p.p === 'G' && p.s[0] >= S.r * .3).sort((a, b) => E.sv(b.s) - E.sv(a.s)), 1);
     const [n, f, v] = LD[ldr], q = ldr === 'po' ? 'q' : 's', a = S.P.filter(p => p.t >= 0 && p.p !== 'G' && f(p) !== -1).sort((x, y) => f(y) - f(x)).slice(0, 25);
-    return chips + `<table><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}"><td>${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
+    return chips + `<table class="meneurs"><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : ({ Passes: 'P', 'Mises en échec': 'MÉ', 'Tirs bloqués': 'TB', 'Mises au jeu': '% MJ' })[n] || n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}"><td>${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
   }
   const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section style="padding:10px 0;border-top:1px solid var(--ln)"><button class="lk" data-a="team:${x.t}"><h3>${tm(T(x.t), 1)} ${esc(T(x.t).nick)}</h3></button>${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
   const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';

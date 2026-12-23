@@ -84,7 +84,7 @@ td b,.ls li>b{font-family:'IBM Plex Sans Condensed',sans-serif;font-size:1.12em}
 #app .carte,#app .offre{background:linear-gradient(165deg,color-mix(in srgb,var(--c1) 30%,var(--soft)),var(--soft) 60%);border-top:3px solid var(--or)}
 dialog .dh{background:linear-gradient(104deg,var(--c1),color-mix(in srgb,var(--c1) 45%,#000) 55%,var(--head))!important;border-left:0!important;padding-block:14px}
 dialog .dh h3{font:700 26px 'IBM Plex Sans Condensed',sans-serif!important;text-transform:uppercase;color:#fff;background:none}
-@media(max-width:460px){.eq b{font-size:21px!important;overflow-wrap:normal}.duel{gap:6px}.vs{font-size:22px}}
+@media(max-width:460px){.duel .vs{max-width:56px;line-height:1.1}.eq b{font-size:clamp(12px,4.5vw,21px)!important;overflow-wrap:normal}.duel{gap:6px}.vs{font-size:22px}}
 #app .art,dialog .art{display:block;width:100%;text-align:left;margin-bottom:6px;padding:12px 14px;border:0;border-left:3px solid var(--or);background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 34%,var(--soft)),var(--soft) 55%,transparent)}
 .decompte~.offre p.mut{display:none}
 /* Sommaire */
@@ -115,6 +115,10 @@ dialog .portrait{margin:12px 0;padding:12px 14px;border-left:3px solid var(--or)
 .ligue-semaine{border:1px solid var(--ln);border-left:4px solid var(--or);padding:12px 14px;margin:0 0 16px}.ligue-semaine p{margin:0 0 8px}
 #dlg label{display:block;margin:10px 0}#dlg select,#dlg textarea,#dlg input[type=text]{display:block;width:100%;box-sizing:border-box;margin-top:4px;font:inherit;padding:8px}
 .ligue .affiche .go{display:none}
+@media(max-width:600px){.strip+.autres-scores,.affiche+.strip{margin-top:12px}.affiche .duel{margin:8px 0}
+.ls li .lk{white-space:normal;min-width:0;text-align:left;overflow-wrap:anywhere}
+table.meneurs{font-size:13px;width:100%;min-width:0}.meneurs th,.meneurs td{padding-left:3px;padding-right:3px}.meneurs .lk{white-space:normal;text-align:left}}
+@media(max-width:340px){table.meneurs{font-size:12px}}
 .annonce-duel{border:1px solid var(--line);border-top:3px solid #d8a94a;padding:14px 16px;margin:0 0 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .faf-tete{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;text-align:center;margin-top:12px}
 .faf-tete>div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
