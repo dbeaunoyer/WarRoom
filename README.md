@@ -16,6 +16,7 @@ Aucune dépendance à installer.
 - 8 équipes avec écussons, saison de 56 matchs, séries 4 de 7 à quatre équipes
 - Trios, unités spéciales, tactiques et gardiens, avec tuiles de joueurs à glisser-déposer
 - Matchs simulés ou suivis en direct sur une patinoire
+- Section Nouvelles : compte rendu après chaque match, rumeurs et dossiers entre les matchs, avec fenêtres désactivables
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès
 - Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée
@@ -23,6 +24,7 @@ Aucune dépendance à installer.
 ## Structure
 
 - `src/engine.js` : règles et simulation, sans accès à la page
+- `src/news.js` : rédaction des articles
 - `src/ui.js` : interface
 - `src/index.html` : page et styles
 - `tests/` : tests du moteur
