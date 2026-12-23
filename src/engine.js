@@ -46,8 +46,46 @@ const E = (() => {
   const cat = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   // Pénalité hors position : ailier au centre pire que centre à l'aile
   const fit = (p, slot) => { if (slot === '*') return 1; if (p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; return slot === 'C' ? .88 : p.p === 'C' ? .96 : .97; };
-  // Nom, durée minimale et maximale en jours, fréquence
-  const BLESSURES = [['contusion', 2, 6, 24], ['élongation à l’aine', 6, 18, 18], ['entorse à la cheville', 8, 24, 14], ['main fracturée', 18, 40, 8], ['épaule disloquée', 20, 55, 8], ['entorse au genou', 14, 45, 11], ['commotion cérébrale', 7, 40, 10], ['dos', 4, 20, 5], ['déchirure ligamentaire au genou', 90, 180, 2]];
+  // Nom, durée minimale et maximale en jours, fréquence relative
+  const BLESSURES = [
+    ['contusion après un tir bloqué', 2, 8, 100],
+    ['lacération causée par une lame de patin', 3, 21, 15],
+    ['spasmes au dos', 4, 14, 40],
+    ['commotion cérébrale', 5, 28, 80],
+    ['commotion cérébrale (symptômes persistants)', 30, 120, 15],
+    ['entorse acromio-claviculaire (grade I)', 14, 21, 40],
+    ['entorse acromio-claviculaire (grade II)', 21, 35, 30],
+    ['entorse acromio-claviculaire (grade III)', 35, 56, 20],
+    ['séparation de l’épaule (grade IV ou plus), opérée', 120, 180, 5],
+    ['luxation de l’épaule, opérée', 120, 180, 7],
+    ['élongation des adducteurs (grade 1)', 7, 21, 70],
+    ['élongation des adducteurs (grade 2)', 21, 42, 45],
+    ['élongation des adducteurs (grade 3)', 42, 70, 15],
+    ['déchirure du labrum de la hanche, opérée', 90, 120, 8],
+    ['entorse du ligament collatéral interne (grade I)', 21, 35, 40],
+    ['entorse du ligament collatéral interne (grade II)', 35, 56, 28],
+    ['entorse du ligament collatéral interne (grade III)', 56, 84, 12],
+    ['déchirure du ménisque, ablation partielle', 42, 56, 12],
+    ['déchirure du ménisque, réparation', 150, 180, 5],
+    ['rupture du ligament croisé antérieur, opérée', 180, 365, 6],
+    ['entorse de la cheville', 21, 42, 60],
+    ['entorse haute de la cheville (syndesmose)', 42, 90, 30],
+    ['rupture du tendon d’Achille', 340, 380, 3],
+    ['pied fracturé par une rondelle', 28, 84, 28],
+    ['doigt fracturé', 7, 14, 40],
+    ['main fracturée', 28, 56, 25],
+    ['poignet fracturé', 42, 84, 14],
+    ['clavicule fracturée', 42, 84, 12],
+    ['côtes fêlées', 14, 35, 30],
+    ['mâchoire fracturée', 35, 56, 7],
+    ['élongation aux ischio-jambiers', 10, 28, 30],
+  ];
+  // Après certaines ruptures, le patin revient plus lentement que le joueur
+  const SEQUELLES = [['tendon d’Achille', 3, 360], ['ligament croisé', 2, 200]];
+  const soigner = (p, jours) => { if (p.seq && (p.seq.j -= jours) <= 0) { p.a[4] = Math.min(20, p.a[4] + p.seq.n); delete p.seq; } };
+  const marquer = p => { const s = SEQUELLES.find(x => p.iw.includes(x[0])); if (!s || p.p === 'G' || p.seq) return; const n = Math.min(s[1], p.a[4] - 1); p.a[4] -= n; p.seq = { n, j: s[2] }; };
+  // Durée lisible : jours, semaines ou mois selon la longueur
+  const duree = j => j < 14 ? `${j} jour${j > 1 ? 's' : ''}` : j < 75 ? `${Math.round(j / 7)} semaines` : `${Math.round(j / 30)} mois`;
   const sStat = () => Array(15).fill(0), gStat = () => Array(8).fill(0);
   // Patineur : PJ B A +/- PUN TIR BAN AAN BIN BG MÉ BL MJG MJT TG(s) — Gardien : PJ V D DP TC BC BL TG(s)
   const ST = { gp: 0, g: 1, a: 2, pm: 3, pim: 4, s: 5, ppg: 6, ppa: 7, shg: 8, gw: 9, hit: 10, blk: 11, fw: 12, ft: 13, toi: 14 };
@@ -318,7 +356,7 @@ const E = (() => {
       S.lastG[s.t] = s.g;
       for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .2 : p.p === 'D' ? .5 : .62) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
-    (m.inj || []).forEach(([i, d, w]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (p.t === S.me) news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${d} jours.`); });
+    (m.inj || []).forEach(([i, d, w]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (p.t === S.me) news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); });
     m.sd.forEach((s, k) => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p !== 'G' && v[1] >= 3) news(S, `${p.f} ${p.l} marque ${v[1]} buts contre ${S.teams[m.sd[1 - k].t].city}.`, p.t); if (p.p === 'G' && v[6]) news(S, `Blanchissage de ${p.f} ${p.l}, ${v[4]} arrêts.`, p.t); } });
     if (ser) { const w = b.s[0] > b.s[1] ? b.h : b.a; ser.w[w === ser.a ? 0 : 1]++; ser.g.push(b); }
     return b;
@@ -329,10 +367,10 @@ const E = (() => {
     if (S.ph === 'season') { S.res[S.r] = out; gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
     S.gap = gap; S.d += gap;
-    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
+    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); soigner(p, gap); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
-        if (p.iw === 'commotion cérébrale' && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; if (p.t === S.me) news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`); return; }
-        p.rechute = false; p.c = Math.min(p.c, 78); if (p.t === S.me) news(S, `${p.f} ${p.l} est de retour au jeu.`);
+        if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; if (p.t === S.me) news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`); return; }
+        p.rechute = false; p.c = Math.min(p.c, 78); marquer(p); if (p.t === S.me) news(S, `${p.f} ${p.l} est de retour au jeu.`);
       } } });
     S.teams.forEach(t => { if (t.id !== S.me && S.r % 4 === 0) t.L = autoLines(S, t.id); });
     return out;
@@ -360,9 +398,9 @@ const E = (() => {
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {};
-    S.P.forEach(p => { p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; p.inj = 0; p.fo = +N(0, 1).toFixed(2); });
+    S.P.forEach(p => { p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { BLESSURES, duree, SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

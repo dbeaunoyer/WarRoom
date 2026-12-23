@@ -48,5 +48,5 @@ test('les blessures ont un nom et une durée', () => {
   const S = partie(0);
   for (let i = 0; i < 40; i++) Trade.jouer(S);
   const b = S.P.filter(p => p.inj);
-  assert.ok(b.every(p => p.iw && p.inj <= 180));
+  assert.ok(b.every(p => p.iw && p.inj <= 380));
 });

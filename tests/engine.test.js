@@ -42,3 +42,16 @@ test('une nouvelle saison remet les statistiques à zéro', () => {
   assert.strictEqual(S.hist.length, 1);
   assert.strictEqual(sum(S.P, p => sum(p.s, x => x)), 0);
 });
+
+test('blessures : durées lisibles, délais plausibles, séquelle temporaire au retour d’une rupture', () => {
+  assert.strictEqual(E.duree(5), '5 jours');
+  assert.strictEqual(E.duree(42), '6 semaines');
+  assert.strictEqual(E.duree(360), '12 mois');
+  assert.ok(E.BLESSURES.every(([, min, max, f]) => min <= max && max <= 380 && f > 0));
+  const S = E.newLeague(0), p = E.roster(S, 0).find(x => x.p !== 'G');
+  p.a[4] = 15; p.inj = 1; p.iw = 'rupture du tendon d’Achille';
+  E.finishDay(S);
+  assert.strictEqual(p.a[4], 12);
+  for (let k = 0; k < 200 && p.seq; k++) p.seq.j -= 2, E.finishDay(S);
+  assert.ok(!p.seq);
+});

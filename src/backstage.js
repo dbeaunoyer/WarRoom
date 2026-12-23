@@ -24,7 +24,7 @@ const Coulisses = (() => {
   /* ---------- Après chaque journée ---------- */
   function apres(S, matchs, ph) {
     assurer(S);
-    for (const p of S.P) if (p.inj >= 40) p.grave = true;
+    for (const p of S.P) if (p.inj >= 75) p.grave = true;
     const b = (matchs || []).find(z => z.h === S.me || z.a === S.me), marche = V.MARCHES[S.me];
     if (b && ph === 'season') {
       const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k];
