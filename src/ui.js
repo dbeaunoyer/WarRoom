@@ -261,7 +261,10 @@
     if (p.k.bonis) h += `<p class="mut">Bonis de performance : ${M$(p.k.bonis)} s’il joue ${Coulisses.SEUIL_BONIS} matchs.</p>`;
     if (negociable(p)) h += `<button class="btn" data-a="negocier:${p.i}">${p.t === S.me ? (p.k.an ? 'Offrir une prolongation' : 'Offrir un contrat') : 'Offrir un contrat'}</button> `;
     if (Contrats.enSuspens(S, p)) h += `${Contrats.autonome(p) ? '' : `<button class="btn alt" data-a="qualifier:${p.i}">Offre qualificative (${M$(Contrats.qualificative(S, p))}, 1 an)</button> `}<button class="btn alt" data-a="laisser:${p.i}">Laisser partir</button>`;
-    if (S.ph === 'intersaison' && p.t === S.me && p.k.an > 0) { const r = Contrats.rachat(S, p); h += `<p class="mut">Rachat : ${M$(r.montant)} par saison sur le plafond pendant ${ans(r.an)}.</p><button class="btn alt" data-a="racheter:${p.i}">Racheter le contrat</button>`; }
+    if (p.t === S.me && p.k.an > 0) {
+      const r = Contrats.rachat(S, p), peut = S.ph === 'intersaison';
+      h += `<h2>Rachat</h2><p class="mut">Tu paies ${p.age < 26 ? 'le tiers (moins de 26 ans)' : 'les deux tiers (26 ans ou plus)'} du salaire restant, étalé sur le double des années : <b>${M$(r.montant)}</b> par saison sur le plafond pendant ${ans(r.an)}, au lieu de ${M$(Contrats.coup(p))} pendant ${ans(p.k.an)}. Le joueur passe d’abord au ballottage inconditionnel.</p>${peut ? `<button class="btn alt" data-a="racheter:${p.i}">Racheter le contrat</button>` : '<p><b>Offert à l’entre-saison seulement</b>, après le repêchage.</p>'}`;
+    }
     return h;
   }
   function negocier(i) {
@@ -332,11 +335,19 @@
     if (!S.classe) return '<p>La prochaine cuvée sera connue au début de la saison.</p>';
     const rangs = Repechage.rangs(S), R_ = Repechage.REGIONS, opts = (v, tout) => [[-1, tout], ...R_.map((n, i) => [i, n])].map(([i, n]) => `<option value="${i}" ${i === v ? 'selected' : ''}>${n}</option>`).join('');
     const liste = S.classe.map(i => P(i)).filter(p => p.droits === undefined && (region < 0 || p.region === region)).sort((a, b) => S.suivis.includes(b.i) - S.suivis.includes(a.i) || Repechage.rapport(S, b).estime - Repechage.rapport(S, a).estime).slice(0, 30);
-    return `<p class="mut">Repêchage ${2026 + S.yr}. Les rapports se précisent à chaque journée jouée. Un dépisteur sur une région va beaucoup plus vite qu’un dépisteur qui couvre tout.</p>
+    return `${listes()}<p class="mut">Repêchage ${2026 + S.yr}. Les rapports se précisent à chaque journée jouée. Un dépisteur sur une région va beaucoup plus vite qu’un dépisteur qui couvre tout.</p>
     <div class="offre">${S.scouts.map((s, n) => `<label for="scout-${n}">${esc(s.nom)}<select id="scout-${n}" data-scout="${n}">${opts(s.region, 'Toutes les régions')}</select></label>`).join('')}</div>
     <h2>Joueurs suivis : ${S.suivis.length} sur ${Repechage.MAX_SUIVIS}</h2><p class="mut">Un joueur suivi est évalué plus vite, peu importe sa région.</p>
-    <div class="offre"><label for="region">Afficher<select id="region" data-region="1">${opts(region, 'Toutes les régions')}</select></label></div>
+    <div class="offre" id="cuvee"><label for="region">Afficher<select id="region" data-region="1">${opts(region, 'Toutes les régions')}</select></label></div>
     <ul class="ls">${liste.map(p => { const r = Repechage.rapport(S, p), suivi = S.suivis.includes(p.i); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${r.potentiel} · ${r.niveau} · centrale ${rangs.get(p.i) === 1 ? '1er' : rangs.get(p.i) + 'e'} · ${R_[p.region]} · connu à ${Math.round(r.connu * 100)} %</span></span><button class="btn ${suivi ? '' : 'alt'}" aria-pressed="${suivi}" data-a="suivre:${p.i}">${suivi ? 'Suivi' : 'Suivre'}</button></li>`; }).join('')}</ul>`;
+  }
+  function listeCarte(titre, joueurs, action, note) {
+    return `<section class="carte liste"><button class="titre" data-a="${action}"><span>${titre}</span><b aria-hidden="true">›</b></button><p><b>${joueurs.length}</b> joueur${joueurs.length > 1 ? 's' : ''} <span class="mut">${note}</span></p><ul>${joueurs.slice(0, 3).map(p => `<li>${p.t >= 0 || p.droits !== undefined ? crest(T(p.droits ?? p.t), 18) : '<span class="puce"></span>'}<span class="g">${lk(p, `${esc(p.l)}, ${esc(p.f)}`)}</span><span class="mut">${p.p}</span></li>`).join('') || '<li class="mut">Personne pour le moment.</li>'}</ul></section>`;
+  }
+  function listes() {
+    const cuvee = (S.classe || []).map(P).filter(p => p.droits === undefined).sort((a, b) => Repechage.rapport(S, b).estime - Repechage.rapport(S, a).estime);
+    const libres = S.P.filter(p => p.t === -1).sort((a, b) => E.ovr(b) - E.ovr(a));
+    return `<h2>Listes de dépistage</h2><div class="cartes">${listeCarte(`Cuvée ${2026 + S.yr}`, cuvee, 'aller:cuvee', 'selon tes dépisteurs')}${listeCarte('Joueurs suivis', S.suivis.map(P), 'aller:cuvee', `${Repechage.MAX_SUIVIS} au plus`)}${listeCarte('Repêchés en développement', Repechage.espoirs(S, S.me), 'voir:esp', 'tes espoirs')}${listeCarte('Agents libres prioritaires', libres, 'voir:lib', 'sans contrat')}</div>`;
   }
   // Rapport de dépistage affiché à la place des attributs d'un espoir
   function ficheEspoir(p) {
@@ -582,7 +593,7 @@
   }
   const ask = (q, yes, a) => open(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   const act = {
-    tab: t => { tab = t; draw(true); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, vuefin: v => { vueFin = v; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); },
+    tab: t => { tab = t; draw(true); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), vuefin: v => { vueFin = v; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); },
     new: () => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); },
     player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
@@ -594,7 +605,7 @@
     oui: id => { const r = Trade.accepter(S, +id); if (dlg.open) dlg.close(); if (!r) return toast('Cette offre n’est plus valide.'); undo = []; save(); draw(); toast(r.arrive ? `Échange conclu : ${r.arrive.l} se joint à ton équipe.` : 'Échange conclu.'); },
     non: id => { Trade.refuser(S, +id); if (dlg.open) dlg.close(); save(); draw(); toast('Offre refusée.'); },
     soumettre, viser: j => viser(+j), negocier: i => { neg.i = null; negocier(+i); }, signer: i => signer(+i),
-    qualifier: i => geste(Contrats.qualifier(S, +i), 'Offre qualificative acceptée.'), racheter: i => geste(Contrats.racheter(S, +i), 'Contrat racheté.'),
+    qualifier: i => geste(Contrats.qualifier(S, +i), 'Offre qualificative acceptée.'), racheter: i => { const x = Contrats.racheter(S, +i); if (x.ok) News.note(S, x.reclame !== undefined ? `${full(P(+i))} réclamé au ballottage par ${T(x.reclame).city}.` : `Contrat de ${full(P(+i))} racheté.`); geste(x, x.ok && x.reclame !== undefined ? `${T(x.reclame).city} le réclame au ballottage : aucun frais.` : 'Contrat racheté.'); },
     laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); undo = []; save(); draw(true); },

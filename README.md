@@ -22,6 +22,7 @@ Aucune dépendance à installer.
 - Contrats et plafond salarial de 104 M$ : prolongations, agents libres, offres qualificatives, rachats, blessés à long terme
 - Repêchage de 7 rondes avec loterie, espoirs à développer et à signer, choix des trois prochaines années échangeables
 - Dépistage : trois dépisteurs à répartir par région, cinq joueurs suivis, rapports qui se précisent et qui peuvent se tromper
+- Listes de dépistage en cartes et rachats de contrats (ballottage inconditionnel, entre-saison seulement)
 - Statistiques complètes de tes joueurs dans le Bureau, triables, saison et séries
 - Section Finances : masse et plafond, chiffres clés, mouvements, grille des choix et projection sur cinq saisons ; cartes de meneurs
 - Potentiel de A à E pour chaque joueur, qui guide sa progression

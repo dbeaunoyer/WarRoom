@@ -127,6 +127,13 @@ const Contrats = (() => {
   function racheter(S, i) {
     const p = S.P[i];
     if (S.ph !== 'intersaison' || p.t !== S.me || p.k.an < 1) return { ok: false, raison: 'Les rachats se font à l’entre-saison.' };
+    if (p.inj) return { ok: false, raison: 'On ne peut pas racheter un joueur blessé.' };
+    // Ballottage inconditionnel : une équipe peut réclamer le contrat au complet, sans frais pour toi
+    for (const x of Eng.table(S).map(r => r.t).reverse()) {
+      if (x === S.me || coup(p) > marche(S, p) * .8 || coup(p) > espace(S, x) || Eng.roster(S, x).length >= MAX_EFFECTIF) continue;
+      p.t = x;
+      return { ok: true, reclame: x };
+    }
     const c = rachat(S, p);
     S.frais.push({ t: S.me, lib: `Rachat : ${p.f} ${p.l}`, ...c });
     p.t = -1; p.k = { ...p.k, an: 0, ret: [] };
