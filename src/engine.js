@@ -210,6 +210,7 @@ const E = (() => {
 
   /* ---------- Match ---------- */
   const STEP = 20;
+  const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   // Les arbitres ont leur style : le même pour un match donné
   const ARBITRES = [['Marc Joannette', 1.3, 'sévère, il siffle tout'], ['Kelly Sutherland', 1, 'dans la moyenne'], ['Wes McCauley', .8, 'il laisse jouer'], ['Jean Hébert', 1.15, 'pointilleux sur les bâtons'], ['Chris Rooney', .9, 'tolérant sur la robustesse'], ['Francis Charron', 1, 'dans la moyenne']];
   const arbitre = (S, h) => ARBITRES[(S.yr * 3 + S.d * 5 + h) % ARBITRES.length];
@@ -224,6 +225,8 @@ const E = (() => {
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Deuxième match en deux soirs : les jambes sont lourdes, surtout pour les visiteurs
         if (S.gap === 1) s.vide = k ? .965 : .985;
+        // Le plan suit-il le système du coach ? Et le regain après un congédiement
+        const k9 = S.bancs && Entraineurs_(); if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + (t === S.me && S.regain ? .025 : 0);
         this.refit(s); return s;
       });
       this.goals = []; this.pens = []; this.pushLog('per', null, 'Mise au jeu initiale.');
@@ -234,7 +237,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     // L'unité la plus fiable défensivement
     defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
@@ -414,9 +417,21 @@ const E = (() => {
       const k = ri(0, 1), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], [7, `Temps mort des ${T[this.sd[k].t].nick}.`], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
       this.pushLog('arret', null, mot);
     }
+    // Un coach sans patience cloue un jeune au banc en troisième
+    clouer() {
+      const s = this.sd.find(x => x.t === this.S.me), S = this.S;
+      if (!s || !S.bancs) return;
+      const k = Entraineurs_().coach(S);
+      if (k.patience > 2 || R() > (k.patience === 1 ? .4 : .22)) return;
+      const jeunes = s.L.F.flat().filter(i => this.p(i).age <= 22 && !this.p(i).chouchou && !s.bench.has(i) && !s.hurt.has(i));
+      if (!jeunes.length) return;
+      const i = pick(jeunes); s.bench.add(i); (this.clous ||= []).push(i);
+      this.pushLog('info', s.k, `${k.nom} cloue ${this.nm(i)} au banc pour la troisième période.`);
+    }
     // Le banc adverse change son plan selon le pointage
     ajuster() {
       if (this.per > 2) return;
+      if (this.per === 2) this.clouer();
       this.sd.forEach(s => {
         if (s.t === this.S.me) return;
         const ecart = s.sc - this.sd[1 - s.k].sc, plan = this.S.teams[s.t].T;
@@ -512,6 +527,7 @@ const E = (() => {
     // Un match de suspension purgé pour chaque suspendu des deux équipes
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.conge) delete p.conge; }));
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; if (p.t === S.me) news(S, `${p.f} ${p.l} a purgé sa suspension.`); } }));
+    (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
     (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (p.t === S.me) { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }); } });
     (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; if (p.t !== S.me) return;
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;

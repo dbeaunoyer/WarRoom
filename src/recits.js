@@ -4,7 +4,9 @@ const Recits = (() => {
   const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
   const R = Math.random, parmi = a => a[Math.floor(R() * a.length)], borne = x => Math.max(0, Math.min(100, x));
   const COACHS = ['Gaétan Roy', 'Pierre-Luc Simard', 'Manon Lavigne', 'Yvon Drouin', 'Serge Paradis', 'Annie Morency', 'Claude Bérubé', 'Dany Lafrance'];
-  const coach = t => COACHS[t % COACHS.length];
+  let banc = null;
+  const coach = t => banc?.(t) || COACHS[t % COACHS.length];
+  const brancher = f => { banc = f; };
   const nom = p => `${p.f} ${p.l}`;
   const annee = S => `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`;
 
@@ -160,6 +162,6 @@ const Recits = (() => {
     }
     return phrases.join(' ');
   }
-  return { portrait, coach, assurer, apres, regler, rivalites, archiver, chandails, honorer, chezNous };
+  return { brancher, portrait, coach, assurer, apres, regler, rivalites, archiver, chandails, honorer, chezNous };
 })();
 if (typeof module !== 'undefined') module.exports = Recits;

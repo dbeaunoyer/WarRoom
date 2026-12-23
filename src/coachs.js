@@ -1,0 +1,72 @@
+/* Les entraîneurs-chefs : un système, de la patience (ou pas) avec les jeunes, des chouchous,
+   et la porte de sortie. Aucun accès à la page. Les noms sont inventés. */
+const Entraineurs = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
+  const c = (nom, fore, style, ment, phys, patience, salaire, mot) => ({ nom, fore, style, ment, phys, patience, salaire, mot });
+  const BANC = [
+    c('Gaétan Roy', 'eq', 'ctrl', 3, 3, 3, 2500, 'Un homme de structure, juste avec tout le monde.'),
+    c('Pierre-Luc Simard', 'agr', 'vol', 4, 3, 4, 2200, 'Jeune, offensif, il donne des chances.'),
+    c('Manon Lavigne', 'eq', 'ctrl', 3, 2, 5, 2000, 'Développe les jeunes et déteste les punitions.'),
+    c('Yvon Drouin', 'trap', 'dump', 2, 4, 1, 3500, 'Vieille école : les vétérans d’abord.'),
+    c('Serge Paradis', 'agr', 'dump', 3, 5, 2, 2800, 'Il veut que ça frappe.'),
+    c('Annie Morency', 'trap', 'ctrl', 2, 2, 4, 2400, 'Patiente, elle gagne 2-1.'),
+    c('Claude Bérubé', 'eq', 'vol', 4, 3, 2, 3000, 'Il raccourcit son banc dès que ça chauffe.'),
+    c('Dany Lafrance', 'agr', 'ctrl', 5, 3, 3, 2600, 'Tout à l’attaque, tout le temps.'),
+    c('Stéphane Guay', 'trap', 'dump', 1, 3, 2, 1800, 'Défense d’abord, le reste si on a le temps.'),
+    c('Julie Bouchard', 'eq', 'ctrl', 3, 2, 5, 1600, 'Première chance dans la grande ligue.'),
+    c('Martin Sauvé', 'agr', 'vol', 4, 4, 3, 3200, 'Un motivateur qui parle fort.'),
+    c('Alain Thibault', 'eq', 'dump', 3, 4, 1, 3800, 'Une bague, une grosse tête et aucune patience.'),
+  ];
+  const SYSTEME = ['fore', 'style', 'ment', 'phys'];
+  const coach = (S, t = S.me) => BANC[S.bancs[t]];
+  // Deux préférés par club : des joueurs d'expérience, sauf chez les coachs patients
+  function favoris(S, t) {
+    const k = coach(S, t), r = Eng.roster(S, t).filter(p => p.p !== 'G').sort((a, b) => (k.patience >= 4 ? a.age - b.age : b.age - a.age) || Eng.ovr(b) - Eng.ovr(a));
+    return r.slice(0, 2).map(p => p.i);
+  }
+  function marquer(S) {
+    S.P.forEach(p => delete p.chouchou);
+    S.teams.forEach(t => favoris(S, t.id).forEach(i => S.P[i].chouchou = true));
+  }
+  function assurer(S) {
+    S.indemnites ||= [];
+    if (S.bancs) return S;
+    S.bancs = S.teams.map((t, i) => i);
+    marquer(S);
+    return S;
+  }
+  // Combien d'éléments du plan du DG correspondent au système du coach (0 à 4)
+  const accord = (S, t = S.me) => { const k = coach(S, t), T = S.teams[t].T; return SYSTEME.filter(x => typeof k[x] === 'number' ? Math.abs(k[x] - T[x]) < 1 : k[x] === T[x]).length; };
+  const appliquer = S => { const k = coach(S); SYSTEME.forEach(x => S.teams[S.me].T[x] = k[x]); };
+  const libres = S => BANC.map((k, i) => i).filter(i => !S.bancs.includes(i));
+  function congedier(S, i) {
+    if (!libres(S).includes(i)) return { ok: false, raison: 'Cet entraîneur n’est pas disponible.' };
+    const ancien = coach(S);
+    S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
+    S.bancs[S.me] = i; S.regain = 10;
+    S.confiance = Math.max(0, (S.confiance ?? 60) - 4);
+    marquer(S);
+    return { ok: true, ancien: ancien.nom, neuf: BANC[i].nom };
+  }
+  const du = S => (S.indemnites || []).reduce((s, x) => s + x.salaire, 0);
+  // Après une journée : le regain s'use, les jeunes cloués au banc le prennent mal
+  function apres(S, matchs) {
+    assurer(S);
+    const b = (matchs || []).find(z => z.h === S.me || z.a === S.me);
+    if (b && S.regain) S.regain--;
+  }
+  function intersaison(S) {
+    assurer(S);
+    // Un coach patient fait progresser les jeunes
+    const k = coach(S);
+    if (k.patience >= 4) for (const p of Eng.roster(S, S.me)) if (p.age <= 22 && p.pot > Eng.ovr(p) && R() < .35) p.a = p.a.map(x => R() < .6 ? Math.min(20, x + 1) : x);
+    S.indemnites.forEach(x => x.an--); S.indemnites = S.indemnites.filter(x => x.an > 0);
+    // Les clubs qui ont fini derniers changent de coach
+    const dernier = Eng.table(S).at(-1)?.t;
+    if (dernier !== undefined && dernier !== S.me) S.bancs[dernier] = pick(libres(S));
+    marquer(S);
+  }
+  return { BANC, SYSTEME, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };
+})();
+if (typeof module !== 'undefined') module.exports = Entraineurs;

@@ -7,7 +7,9 @@ const Courrier = (() => {
   // Un directeur général par club, dans l'ordre des équipes
   const DGS = ['Gordon Blake', 'Sylvie Gagnon', 'Mike Brennan', 'Dan Kowalski', 'Marc Sullivan', 'Patrick Doyle', 'Erin Tanaka', 'Lars Petersen'];
   const DEPISTEURS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen'];
-  const MEDECIN = 'Dre Karine Phaneuf', COACH = 'Gaétan Roy';
+  const MEDECIN = 'Dre Karine Phaneuf';
+  const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
+  const nomCoach = S => Entr.assurer(S) && Entr.coach(S).nom;
   const JOURNALISTES = [['Julie Fontaine', 'Le Continent sportif'], ['Kevin Marsh', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey']];
   // [sujet, question, [ton, partisans, confiance du propriétaire, moral, ce qui en sort][]]
   const ENTREVUES = [
@@ -51,7 +53,7 @@ const Courrier = (() => {
       poste(S, `maj:${an}:${m.d}:${m.i}:${m.genre}`, blessure
         ? { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `Bilan : ${p.l}, ${Eng.duree(p.inj)}`, corps: [m.texte, 'Je te tiens au courant de sa réadaptation.'] }
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Service des statistiques' : 'Bureau de la ligue', role: 'Ligue', joueur: p.i, suj: `${m.genre} : ${p.l}`, corps: [m.texte] });
-      if (blessure && Eng.ovr(p) >= 75) poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: COACH, role: 'Entraîneur-chef', joueur: p.i, suj: `Il me faut quelqu’un pour remplacer ${p.l}`, corps: [`Sans ${nom(p)}, je dois rebâtir mes combinaisons.`, 'Regarde au club-école ou appelle un autre DG. Je prends ce que tu me trouves.'] });
+      if (blessure && Eng.ovr(p) >= 75) poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj: `Il me faut quelqu’un pour remplacer ${p.l}`, corps: [`Sans ${nom(p)}, je dois rebâtir mes combinaisons.`, 'Regarde au club-école ou appelle un autre DG. Je prends ce que tu me trouves.'] });
     }
 
     for (const p of eff(S)) {
@@ -73,7 +75,7 @@ const Courrier = (() => {
     if (S.ph === 'season' && S.d - c.entrevue >= 9) {
       c.entrevue = S.d;
       const n = (c.tour = (c.tour ?? -1) + 1) % ENTREVUES.length, [j, media] = pick(JOURNALISTES);
-      poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: ENTREVUES[n][0], corps: ['Aurais-tu cinq minutes pour moi ?', ENTREVUES[n][1]] });
+      poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: ENTREVUES[n][0], corps: ['Aurais-tu cinq minutes pour moi ?', ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S))] });
     }
     for (const m of S.mail) if (m.entrevue != null && m.etat === 'recu' && (m.yr !== S.yr || S.d > m.fin)) m.etat = 'expire';
     return c.n !== avant;

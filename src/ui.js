@@ -50,7 +50,7 @@
   /* ---------- Écrans ---------- */
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
   function draw(top) {
-    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
@@ -85,7 +85,7 @@
     if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
     const p = m.joueur != null ? P(m.joueur) : null, o = m.offre != null ? (S.offres || []).find(o => o.id === m.offre) : null;
     let geste = '';
-    if (m.offre != null) geste = o ? offre(o) + `<button class="btn alt" data-a="voir:ech">Contre-proposer</button>` : '<p class="mut">Cette offre n’est plus sur la table.</p>';
+    if (m.offre != null) geste = o ? offre(o) : '<p class="mut">Cette offre n’est plus sur la table.</p>';
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
     return `<button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
@@ -242,11 +242,11 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li ${bande(b.h)}><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    const groupes = [['Alignement', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ferme', 'Club-école']]],
+    const groupes = [['Alignement', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', 'Entraîneur'], ['ferme', 'Club-école']]],
       ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
       ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
-    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios, spe, eff, vest, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios, spe, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -278,6 +278,19 @@
   const eff = () => `<h2>Patineurs</h2>${rosterT(S.me)}`;
 
   const FIT = x => x > .5 ? ['Très bien adapté à ton équipe', 'V'] : x > .1 ? ['Convient à ton équipe', 'V'] : x > -.35 ? ['Correct pour ton équipe', 'P'] : ['Mal adapté à ton équipe', 'D'];
+  /* ---------- Entraîneur ---------- */
+  const PATIENCE = ['', 'Aucune patience avec les jeunes', 'Peu patient avec les jeunes', 'Juste avec les jeunes', 'Patient avec les jeunes', 'Développeur de jeunes'];
+  const systeme = k => `${E.TAC.fore.o[k.fore][0]} · ${E.TAC.style.o[k.style][0]} · mentalité ${k.ment} · physique ${k.phys}`;
+  let armeCoach = null;
+  function ent() {
+    const k = Entraineurs.coach(S), a = Entraineurs.accord(S), du = Entraineurs.du(S), fav = E.roster(S, S.me).filter(p => p.chouchou);
+    return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Entraîneur-chef</small><strong>${esc(k.nom)}</strong><span>${esc(k.mot)}</span></div><div class="chiffres"><div><b>${a}/4</b><small>Accord avec ton plan</small></div><div><b>${k.patience}/5</b><small>Patience</small></div></div></section>
+    <ul class="ls faits"><li><span class="mut">Son système</span><span>${systeme(k)}</span></li><li><span class="mut">Avec les jeunes</span><span>${PATIENCE[k.patience]}</span></li><li><span class="mut">Ses chouchous</span><span>${fav.map(lk).join(', ')}</span></li><li><span class="mut">Salaire</span><span>${M$(k.salaire)} par saison</span></li>${du ? `<li><span class="mut">Encore à payer aux anciens</span><span class="D">${M$(du)}</span></li>` : ''}${S.regain ? `<li><span class="mut">Regain après le changement</span><span class="V">encore ${S.regain} matchs</span></li>` : ''}</ul>
+    <p class="mut">Quand ton plan suit son système, l’équipe joue mieux ; à 0 sur 4, elle joue à contrecœur. Ses chouchous ont un peu plus de confiance.</p>
+    <div class="row"><button class="btn" data-a="systeme" ${a === 4 ? 'disabled' : ''}>Appliquer son système</button></div>
+    <h2>Disponibles</h2><div class="humeurs">${Entraineurs.libres(S).map(i => { const c = Entraineurs.BANC[i]; return `<article class="humeur" style="--h:var(--or)"><div class="tete" data-ab="${c.patience}"><small>${M$(c.salaire)} par saison</small><strong>${esc(c.nom)}</strong></div><p class="trait">${esc(c.mot)}<br>${systeme(c)}<br>${PATIENCE[c.patience]}.</p><footer><button class="btn ${armeCoach === i ? '' : 'alt'}" data-a="embaucher-coach:${i}">${armeCoach === i ? `Confirmer : congédier ${esc(k.nom)}` : 'Embaucher'}</button></footer></article>`; }).join('')}</div>`;
+  }
+
   /* ---------- Tactique : le tableau de l'entraîneur ---------- */
   const DEMI = `<rect x="2" y="2" width="196" height="166" rx="26" class="glace"/><path d="M2 118h196" class="bleue"/><path d="M14 20h172" class="rouge"/><path d="M88 20a12 12 0 0 0 24 0z" class="enclave"/><circle cx="52" cy="56" r="22" class="cercle"/><circle cx="148" cy="56" r="22" class="cercle"/>`;
   const PLANS = {
@@ -371,7 +384,7 @@
     ${mixte ? '<p class="neg" role="note"><b>Échange impossible tel quel.</b> Un gardien s’échange seulement contre un gardien ou des choix de repêchage. Leurs habiletés ne se comparent pas.</p>' : `<h2>Habiletés (sur 20)</h2>${N.map((n, k) => num(n, a.a[k], b.a[k], b.a[k] - a.a[k], 8)).join('')}
     <p class="mut">${plus} habiletés à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
   }
-  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Modifier</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
@@ -398,9 +411,16 @@
   }
   function soumettre() {
     const r = Trade.soumettre(S, prop.i, prop.j, { mien: prop.rm, leur: prop.rl, tiers: prop.b >= 0 ? { t: prop.b, pct: prop.bp } : null }, { mien: prop.cm, leur: prop.cl }), ville = T(prop.t).city;
-    if (r.reponse === 'oui') { prop = { t: prop.t, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: `${ville} accepte.${r.echange.arrive ? ` ${r.echange.arrive.f} ${r.echange.arrive.l} se joint à ton équipe.` : ' La transaction est conclue.'}` }; undo = []; }
+    if (r.reponse === 'oui') { if (prop.origine !== undefined && T(prop.t)) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { t: prop.t, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: `${ville} accepte.${r.echange.arrive ? ` ${r.echange.arrive.f} ${r.echange.arrive.l} se joint à ton équipe.` : ' La transaction est conclue.'}` }; undo = []; }
     else prop.msg = r.reponse === 'contre' ? `${ville} refuse, mais fait une contre-proposition. Regarde plus bas.` : `${ville} refuse. ${r.raison}`;
     save(); draw();
+  }
+  // Reprend une offre reçue dans les deux colonnes pour la changer avant de répondre
+  function modifier(id) {
+    const o = (S.offres || []).find(o => o.id === id); if (!o) return;
+    if (dlg.open) dlg.close();
+    prop = { t: o.de, j: o.donne ?? null, i: o.veut ?? null, cm: o.cm ?? null, cl: o.cl ?? null, rm: 0, rl: 0, b: -1, bp: 25, origine: id, msg: `Voici leur offre. Change ce que tu veux, puis envoie-la à ${T(o.de).city}.` };
+    tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.cotes')?.scrollIntoView({ block: 'center' });
   }
   function viser(j) {
     if (dlg.open) dlg.close();
@@ -1105,6 +1125,8 @@
     msup: id => { S.mail.find(x => x.id === +id).etat = 'supprime'; msel = null; save(); draw(); toast('Message supprimé.'); },
     mtoutlu: () => { S.mail.forEach(x => x.lu = true); save(); draw(); },
     entrevue: (id, n) => { const mot = Courrier.repondre(S, +id, +n); save(); draw(); if (mot) toast(mot); },
+    systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
+    'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
@@ -1118,7 +1140,7 @@
     arbitrage: (i, an) => { const x = Gestion.audience(S, +i, +an); if (!x.ok) return toast(x.raison); save(); draw(); if (x.signe) { dlg.close(); toast(`L’arbitre tranche à ${M$(x.sal)}.`); } else player(+i); },
     arbaccepter: i => geste(Gestion.accepter(S, +i), 'Contrat signé.'), arbrefuser: i => geste(Gestion.desister(S, +i), 'Il devient agent libre.'),
     qualifier: i => geste(Contrats.qualifier(S, +i), 'Offre qualificative acceptée.'), racheter: i => { const x = Contrats.racheter(S, +i); if (x.ok) News.note(S, x.reclame !== undefined ? `${full(P(+i))} réclamé au ballottage par ${T(x.reclame).city}.` : `Contrat de ${full(P(+i))} racheté.`); geste(x, x.ok && x.reclame !== undefined ? `${T(x.reclame).city} le réclame au ballottage : aucun frais.` : 'Contrat racheté.'); },
-    laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
+    laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, modifier: id => modifier(+id), voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); undo = []; save(); draw(true); },
     offre: id => voirOffre(+id), offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
@@ -1136,7 +1158,7 @@
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     renvoyer: i => renvoyer(+i), rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
     espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
-    fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
+    fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; act[f](...a);
