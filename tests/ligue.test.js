@@ -89,6 +89,9 @@ test('la saison morte à deux : loterie, repêchage à tour de rôle, marché, d
   assert.strictEqual(S.ph, 'intersaison');
   assert.strictEqual(S.yr, 2);
   assert.strictEqual(S.me, 0);
+  assert.strictEqual(L.etape(S), 'juillet');
+  while (L.etape(S) === 'juillet') L.avancer(S);
+  assert.strictEqual(L.etape(S), 'depart');
   for (const t of [0, 5]) E.chez(S, t, () => {
     assert.ok(S.bilan.retraites && S.bilan.partis);
     for (const p of E.roster(S, t).filter(p => p.k.an === 0)) C.laisser(S, p.i);

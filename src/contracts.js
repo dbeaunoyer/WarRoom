@@ -147,6 +147,11 @@ const Contrats = (() => {
     const veut = demande(S, p, an, cl) - bonis * .6;
     if (nego) { if (!nego.accepte) return non('refus'); }
     else if (sal < veut) return non(sal < veut * .8 ? 'L’agent trouve l’offre insultante.' : 'L’agent veut un peu plus.');
+    // Le 1er juillet, un joueur convoité répond à l'heure suivante, après avoir comparé
+    if (!nego?.decision && enJuillet(S) && libre(S, p) && (S.ligue || S.jf.rivaux[i]?.length)) {
+      (S.jf.offres[i] ||= {})[S.me] = { sal, an, cl: cl || null, bonis, sb: nego?.sb || 0, v2, role: nego?.role || 0 };
+      return { ok: true, attente: true };
+    }
     const k = contrat(S, p, sal, an, cl);
     if (nego?.sb) k.sb = arrondi(k.sal * nego.sb / 100);
     if (bonis) k.bonis = bonis;
@@ -166,6 +171,85 @@ const Contrats = (() => {
     return { ok: true };
   }
   function laisser(S, i) { const p = S.P[i]; if (enSuspens(S, p)) { p.t = -1; p.k.ret = []; } }
+
+  /* ---------- Le 1er juillet, heure par heure ---------- */
+  const enJuillet = S => !!S.jf && S.jf.yr === S.yr && !S.jf.fini && S.ph === 'intersaison';
+  const clubsIA = S => S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
+  const peutPayer = (S, t, sal) => espace(S, t) >= sal + 1000 && Eng.roster(S, t).length < MAX_EFFECTIF && contrats(S, t) < MAX_CONTRATS;
+  const vedette = (S, i) => `${S.P[i].f} ${S.P[i].l}`;
+  const ville = (S, t) => S.teams[t].city;
+  const argent = s => `${(s / 1000).toFixed(2).replace('.', ',')} M$`;
+  // Ce que vaut une offre aux yeux du joueur : l'argent d'abord, puis la durée qu'il souhaite
+  const poids = (p, o) => o.sal * (1 - .02 * Math.abs(o.an - dureeVoulue(p))) * (.97 + R() * .06);
+  const meilleur = l => (l || []).slice().sort((a, b) => b.sal - a.sal)[0];
+  function courtiser(S, i, t) {
+    const p = S.P[i], an = Math.max(1, Math.min(6, dureeVoulue(p) + ri(-1, 1)));
+    const sal = borne(arrondi(demande(S, p, an, null) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr));
+    if (!peutPayer(S, t, sal)) return false;
+    (S.jf.rivaux[i] ||= []).push({ t, sal, an });
+    return true;
+  }
+  const noter = (S, liste, texte) => liste.unshift({ h: S.jf.h, texte });
+  function ouvrirJuillet(S) {
+    S.jf = { yr: S.yr, h: 12, fini: false, rivaux: {}, offres: {}, fil: [], rumeurs: [], resultats: {} };
+    garnirBassin(S);
+    const libres = S.P.filter(p => p.t === -1 && p.k && Eng.ovr(p) >= 66).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 40);
+    libres.forEach((p, n) => {
+      const voulu = n < 6 ? ri(3, 5) : n < 18 ? ri(1, 4) : ri(0, 2), clubs = clubsIA(S).sort(() => R() - .5);
+      for (const t of clubs) { if ((S.jf.rivaux[p.i]?.length || 0) >= voulu) break; courtiser(S, p.i, t); }
+    });
+    for (const i of Object.keys(S.jf.rivaux).slice(0, 4)) noter(S, S.jf.rumeurs, `${ville(S, pick(S.jf.rivaux[i]).t)} a appelé l’agent de ${vedette(S, i)} dès midi.`);
+    noter(S, S.jf.fil, 'Le marché des agents libres est ouvert.');
+    return S.jf;
+  }
+  function signerRival(S, i, o) {
+    const p = S.P[i];
+    p.t = o.t; p.k = contrat(S, p, o.sal, o.an, clause(p, o.sal));
+    noter(S, S.jf.fil, `${ville(S, o.t)} embauche ${vedette(S, i)} : ${o.an} an${o.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.`);
+    delete S.jf.rivaux[i];
+  }
+  // Le joueur compare les offres des DG à la meilleure des autres clubs
+  function trancher(S, i) {
+    const p = S.P[i], o = S.jf.offres[i], rival = meilleur(S.jf.rivaux[i]?.filter(x => peutPayer(S, x.t, x.sal)));
+    const choix = Object.entries(o).map(([t, x]) => ({ ...x, t: +t, dg: true, n: poids(p, x) * 1.01 }));
+    if (rival) choix.push({ ...rival, n: poids(p, rival) });
+    delete S.jf.offres[i];
+    let gagnant = null;
+    for (const c of choix.sort((a, b) => b.n - a.n)) {
+      if (!c.dg) { gagnant = c; signerRival(S, i, c); break; }
+      const r = Eng.chez(S, c.t, () => offrir(S, i, c.sal, c.an, c.cl, c.bonis, { accepte: true, sb: c.sb, decision: true }, c.v2));
+      if (!r.ok) { noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} : ton offre tombe. ${r.raison}`); continue; }
+      gagnant = c;
+      if (c.role) Eng.chez(S, c.t, () => (S.promesses ||= []).push({ i, reste: 8, tenus: 0 }));
+      noter(S, S.jf.fil, `${vedette(S, i)} choisit ${ville(S, c.t)} : ${c.an} an${c.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.`);
+      noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} a dit oui.`);
+      delete S.jf.rivaux[i];
+      break;
+    }
+    for (const c of choix) if (c.dg && gagnant && c.t !== gagnant.t) noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} a préféré ${ville(S, gagnant.t)} (${argent(gagnant.sal)}, ${gagnant.an} an${gagnant.an > 1 ? 's' : ''}).`);
+  }
+  function retirer(S, i) { const o = S.jf?.offres[i]; if (!o) return; delete o[S.me]; if (!Object.keys(o).length) delete S.jf.offres[i]; }
+  function avancerJuillet(S) {
+    if (!enJuillet(S)) return null;
+    const jf = S.jf;
+    jf.h++;
+    for (const i of Object.keys(jf.offres)) if (S.P[i].t === -1) trancher(S, +i); else delete jf.offres[i];
+    for (const i of Object.keys(jf.rivaux)) {
+      if (S.P[i].t !== -1) { delete jf.rivaux[i]; continue; }
+      const l = jf.rivaux[i] = jf.rivaux[i].filter(x => peutPayer(S, x.t, x.sal));
+      if (!l.length) { delete jf.rivaux[i]; continue; }
+      if (jf.h >= 18 || R() < (jf.h - 12) * .09 + .06) signerRival(S, +i, meilleur(l));
+      else if (R() < .22) {
+        const x = pick(l); x.sal = Math.min(maximum(S.yr), arrondi(x.sal * 1.05));
+        noter(S, jf.rumeurs, `${ville(S, x.t)} aurait monté son offre pour ${vedette(S, i)}.`);
+      } else if (R() < .12 && l.length < 5) {
+        const t = pick(clubsIA(S).filter(t => !l.some(x => x.t === t)));
+        if (courtiser(S, +i, t)) noter(S, jf.rumeurs, `${ville(S, t)} entre dans la course pour ${vedette(S, i)}.`);
+      }
+    }
+    if (jf.h >= 18) { jf.fini = true; jf.offres = {}; jf.rivaux = {}; noter(S, jf.fil, 'La première journée est terminée. Le marché reste ouvert.'); }
+    return jf;
+  }
 
   /* ---------- Rachat ---------- */
   // Un tiers du salaire restant avant 26 ans, sinon deux tiers, étalé sur le double des années
@@ -297,6 +381,7 @@ const Contrats = (() => {
   // Ce qui empêche de commencer la saison
   function obstacles(S) {
     const l = [], n = compte(S, S.me);
+    if (enJuillet(S)) l.push('La journée du 1er juillet n’est pas terminée.');
     const attente = Eng.roster(S, S.me).filter(p => p.k.an === 0).length;
     if (S.hostiles?.length) l.push(`${S.hostiles.length} offre${S.hostiles.length > 1 ? 's' : ''} hostile${S.hostiles.length > 1 ? 's' : ''} à régler : égale-les ou laisse partir.`);
     if (attente) l.push(`${attente} joueur${attente > 1 ? 's' : ''} sans contrat : signe-les ou laisse-les partir.`);
@@ -369,6 +454,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner };
+  return { enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

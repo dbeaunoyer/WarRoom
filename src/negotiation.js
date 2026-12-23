@@ -96,7 +96,12 @@ const Negociation = (() => {
     if (off.cl && !C.autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
     if (off.role && p.p === 'G') off.role = 0;
     const s = seuil(S, p, d, off), accepte = off.sal >= plancher(S, p, d, off) && off.an >= 1 && off.an <= max, liste = manques(voulu(S, p, d), off);
-    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte, sb: off.sb }, !!off.v2);
+    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte, sb: off.sb, role: off.role }, !!off.v2);
+    if (essai.attente) {
+      dire(d, 1, resume(p, off));
+      dire(d, 0, '« Bien reçu. D’autres clubs sont sur lui : je te reviens à l’heure suivante. »');
+      return { ok: true, accepte: true, attente: true };
+    }
     if (essai.ok) {
       if (off.role && !S.promesses?.some(x => x.i === i) && p.t === S.me) (S.promesses ||= []).push({ i, reste: 8, tenus: 0 });
       p.moral = Math.min(100, V.moral(p) + 6);
