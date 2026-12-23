@@ -202,7 +202,7 @@
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
     return strip + hero + `<div class="alertes">${alertes}</div>${longTerme()}${dateLimite()}${crise()}${sirene()}${soiree()}${presse}
       <div class="cols"><section><h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
-      <h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
+      <h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
       <h2>Classement</h2>${classement(TB, 1)}</section>
       <section><h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>
@@ -261,7 +261,7 @@
   function cal() {
     let d = 0; const G = S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; });
     const mk = x => day(x.d, { month: 'long' }), M = [...new Set(G.map(mk))], cur = month && M.includes(month) ? month : mk(G[Math.min(S.r, 55)]);
-    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${tm(T(x.o), 1)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${esc(T(x.o).city)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
   }
 
   const classement = (TB, mini) => `<div class="scroll classement"><table><tr><th>Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th>${mini ? '' : '<th>BP</th><th>BC</th><th>Diff</th><th>Domicile</th><th>Étranger</th><th>5 derniers</th>'}</tr>${TB.map((x, i) => `<tr class="${x.t === S.me ? 'me' : ''} ${i === 4 ? 'cut' : ''}" style="--eqc:${T(x.t).c1}"><td data-ab="${esc(T(x.t).ab)}"><i class="rg">${i + 1}</i><button class="lk" data-a="team:${x.t}">${esc(T(x.t).city)}</button></td><td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td><b>${x.pts}</b></td>${mini ? '' : `<td>${x.gf}</td><td>${x.ga}</td><td>${sg(x.gf - x.ga)}</td><td>${x.hr.join('-')}</td><td>${x.ar.join('-')}</td><td>${x.f.slice(-5).map(c => `<span class="${c}">${c === 'P' ? 'DP' : c}</span>`).join(' ')}</td>`}</tr>`).join('')}</table></div><p class="mut">Les quatre équipes au-dessus de la ligne rouge vont en séries.</p>`;
@@ -287,7 +287,7 @@
     return `${candidats ? `<h2>Cérémonie à décider</h2><ul class="ls">${candidats}</ul>` : ''}
     <h2>Chandails retirés</h2>${S.chandails.length ? `<div class="chandails">${S.chandails.map(x => `<div><b>${x.n}</b><strong>${esc(x.qui)}</strong><span>${x.saisons} saisons · ${x.total} ${x.g ? 'victoires' : 'points'}</span></div>`).join('')}</div>` : '<p class="mut">Aucun pour l’instant. Un retraité qui a marqué le club (3 saisons productives ou 6 saisons) pourra être honoré.</p>'}
     <h2>Records de la ligue</h2>${rec.length ? `<ul class="ls">${rec.map(([k, n]) => { const r = S.records[k]; return `<li><span class="g">${n}<br><span class="mut">${lk(P(r.i), esc(r.qui))} (${esc(T(r.t >= 0 ? r.t : S.me).ab)}) · ${esc(r.detail)}</span></span><b class="gros">${r.v}</b></li>`; }).join('')}</ul>` : '<p class="mut">Les records s’écrivent au fil des matchs.</p>'}
-    <h2>Rivalités</h2><ul class="ls">${Recits.rivalites(S).map(x => `<li ${bande(x.t)}><span class="g">${tm(T(x.t), 1)}${x.series ? `<br><span class="mut">${x.series} série${x.series > 1 ? 's' : ''}, ${x.gagnees} gagnée${x.gagnees > 1 ? 's' : ''}</span>` : ''}</span><b>${x.v} V - ${x.d} D</b></li>`).join('')}</ul>`;
+    <h2>Rivalités</h2><ul class="ls">${Recits.rivalites(S).map(x => `<li ${bande(x.t)}><span class="g">${esc(T(x.t).city)}${x.series ? `<br><span class="mut">${x.series} série${x.series > 1 ? 's' : ''}, ${x.gagnees} gagnée${x.gagnees > 1 ? 's' : ''}</span>` : ''}</span><b>${x.v} V - ${x.d} D</b></li>`).join('')}</ul>`;
   }
   function carriere(p) {
     const l = p.car || [];
@@ -429,7 +429,7 @@
   // Bloc « contrat » de la fiche d'un joueur
   function blocContrat(p) {
     if (p.t === -2) return '<p>Retraité.</p>';
-    let h = `<h2>Contrat</h2><p>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée, à deux volets)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
+    let h = `<h2>Contrat</h2>${saisonsContrat(p)}<p>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée, à deux volets)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
     if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt" data-a="lever:${p.i}">Lui demander de lever sa clause</button> `;
     if (p.k.bonis) h += `<p class="mut">Bonis de performance : ${M$(p.k.bonis)} s’il joue ${Coulisses.SEUIL_BONIS} matchs.</p>`;
     if (p.t === S.me && p.ltir) h += `<p>Sur la liste des blessés à long terme. ${p.inj ? `Retour prévu dans ${E.duree(p.inj)}.` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`}</p>`;
@@ -789,11 +789,28 @@
 
   /* ---------- Fenêtres ---------- */
   function open(title, body) { dlg.classList.remove('large'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  // Tête de fiche : le club en fond, puis qui est le joueur
+  function identite(p) {
+    const g = p.p === 'G', t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : '#3b4656', ab = t ? t.ab : 'AL';
+    const [pi, po] = Salle.profil(p).taille.split('-'), club = p.t >= 0 ? `${esc(t.city)} ${esc(t.nick)}` : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : p.t === -2 ? 'Retraité' : 'Agent libre';
+    const c = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
+    return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${PN[p.p]}, ${esc(p.r.toLowerCase())}</span></section>
+    <div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}</div>`;
+  }
+  // Le contrat en cours, puis la prolongation, une ligne par saison
+  function saisonsContrat(p) {
+    if (!p.k || !p.k.an) return '';
+    const saison = j => `${2025 + S.yr + j}-${String(26 + S.yr + j).slice(-2)}`, lignes = [];
+    const ajoute = (k, an, impact, prol) => { for (let j = 0; j < an; j++) lignes.push(`<tr><td>${saison(lignes.length)}${prol ? ' <span class="mut">prolongation</span>' : ''}</td><td><b>${M$(impact)}</b></td><td>${M$(k.sal)}</td><td>${k.cl || '—'}</td><td>${k.type === 'ELC' ? 'Entrée, deux volets' : 'Un volet'}</td></tr>`); };
+    ajoute(p.k, p.k.an, Contrats.coup(p), false);
+    if (p.k.prol) ajoute(p.k.prol, p.k.prol.an, p.k.prol.sal, true);
+    return `<div class="scroll"><table><tr><th>Saison</th><th>Impact au plafond</th><th>Salaire</th><th>Clause</th><th>Type</th></tr>${lignes.join('')}<tr><td>${saison(lignes.length)}</td><td colspan="4">${p.k.prol ? 'Fin de la prolongation' : `Fin du contrat : ${Contrats.statut(p)}`}</td></tr></table></div>`;
+  }
   function player(i) {
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
-    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `${dossier(p)}<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.pays ? E.PAYS[p.pays] + '. ' : ''}${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
+    open('Fiche de joueur', `${identite(p)}${dossier(p)}<p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
     <p class="portrait">${esc(Recits.portrait(S, p))}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}
