@@ -39,7 +39,10 @@ const Trade = (() => {
   const J = (S, i) => i === null || i === undefined ? null : S.P[i];
   const X = (S, id) => id === null || id === undefined ? null : D.parId(S, id);
   // Une offre : veut / cm = mon joueur et mon choix ; donne / cl = les leurs
+  // Une offre entre DG à plusieurs éléments porte son lot complet, vu par celui qui la reçoit
+  const table = o => ({ t: o.de, miens: o.lot.miens, leurs: o.lot.leurs, cm: o.lot.cm, cl: o.lot.cl, ret: {}, tiers: null });
   const valide = (S, o) => {
+    if (o.lot) return !evaluer(S, table(o)).raison;
     const mien = J(S, o.veut), leur = J(S, o.donne), cm = X(S, o.cm), cl = X(S, o.cl);
     return (!mien || mien.t === S.me) && (!leur || leur.t === o.de) && (o.cm == null || cm?.t === S.me) && (o.cl == null || cl?.t === o.de)
       && viable(S, S.me, mien, leur) && viable(S, o.de, leur, mien) && sousPlafond(S, mien, leur, o.ret || SANS, o.de);
@@ -116,6 +119,12 @@ const Trade = (() => {
   function accepter(S, id) {
     const o = offres(S).find(o => o.id === id);
     if (!o || !valide(S, o)) return null;
+    if (o.lot) {
+      const r = conclure(S, table(o), true);
+      if (r.reponse !== 'oui') return null;
+      S.offres = offres(S).filter(x => x !== o);
+      return { part: r.miens[0], arrive: r.leurs[0], cm: null, cl: null };
+    }
     const part = J(S, o.veut), arrive = J(S, o.donne), cm = X(S, o.cm), cl = X(S, o.cl), eux = S.teams[o.de], moi = S.teams[S.me];
     const donneVaut = cote(S, o.veut, o.cm), recuVaut = cote(S, o.donne, o.cl);
     const ret = o.ret || SANS;
@@ -239,6 +248,7 @@ const Trade = (() => {
   function evaluer(S, T) {
     C.assurer(S); D.assurer(S);
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null;
+    if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
     const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => D.valeur(S, c))]);
     const offert = somme([...miens.map(p => valeur(p, S, pct(p))), ...cm.map(c => D.valeur(S, c))]);
@@ -290,10 +300,10 @@ const Trade = (() => {
     ].sort((a, b) => a.v - b.v);
     return essais.find(e => evaluer(S, e.cm !== undefined ? { ...T, cm: [...T.cm, e.cm] } : { ...T, miens: [...T.miens, e.joueur] }).accepte) || null;
   }
-  function conclure(S, T) {
+  function conclure(S, T, entente) {
     const x = evaluer(S, T);
     if (x.raison) return { reponse: 'non', raison: x.raison };
-    if (!x.accepte) return { reponse: 'non', raison: x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
+    if (!entente && !x.accepte) return { reponse: 'non', raison: x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
     DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande);
     (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, meilleur(leurs) || null, meilleur(miens) || null, x.offert ? (x.demande - x.offert) / x.offert : 0);
@@ -303,7 +313,12 @@ const Trade = (() => {
     for (const c of cm) c.t = de;
     for (const c of cl) c.t = S.me;
     miens.forEach((p, n) => remplacer(S, p, leurs[n] || null));
-    eux.L = Eng.autoLines(S, de);
+    // L'autre club est à un DG humain : ses trios restent les siens, on bouche seulement les trous
+    if (Eng.humain(S, de)) Eng.chez(S, de, () => leurs.forEach((p, n) => remplacer(S, p, miens[n] || null))); else eux.L = Eng.autoLines(S, de);
+    if (S.ligue && Eng.humain(S, de)) {
+      const liste = (l, c) => [...l.map(nom), ...c.map(x => D.nomChoix(S, x).replace('Choix', 'choix'))];
+      (S.ligue.echanges ||= []).push({ yr: S.yr, d: S.d, recu: { [S.me]: liste(leurs, cl), [de]: liste(miens, cm) } });
+    }
     S.offres = offres(S).filter(o => valide(S, o));
     const stats = p => p.p === 'G' ? `cote ${Eng.ovr(p)}` : `cote ${Eng.ovr(p)}, ${Eng.pts(p.s)} points en ${p.s[0]} matchs`;
     const lot = (l, c) => [...l.map(p => `${nom(p)} (${stats(p)})`), ...c.map(x => `un ${D.nomChoix(S, x).replace('Choix', 'choix')}`)].join(' et ');

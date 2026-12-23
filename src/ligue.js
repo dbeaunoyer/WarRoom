@@ -147,15 +147,18 @@ const Ligue = (() => {
     return true;
   }
 
-  /* Offre d'un DG à un autre. `mien` et `leur` : { joueur, choix }, vus par celui qui offre. */
+  /* Offre d'un DG à un autre, vue par celui qui offre. Chaque côté : { joueur, choix } ou { joueurs: [], choix: [] } */
+  const liste = v => v === null || v === undefined ? [] : [].concat(v);
   function offrir(S, de, a, mien, leur) {
     if (de === a || !Eng.humain(S, de) || !Eng.humain(S, a)) return { ok: false, raison: 'Cette offre va d’un DG à un autre.' };
     return Eng.chez(S, a, () => {
-      const o = { id: (S.nOffre = (S.nOffre || 0) + 1), de, humain: true, fin: S.d + DUREE_OFFRE,
-        veut: leur.joueur ?? null, cm: leur.choix ?? null, donne: mien.joueur ?? null, cl: mien.choix ?? null };
-      if ((o.veut === null && o.cm === null) || (o.donne === null && o.cl === null)) return { ok: false, raison: 'Chaque côté doit céder quelque chose.' };
+      const lot = { miens: liste(leur.joueurs ?? leur.joueur), cm: liste(leur.choix), leurs: liste(mien.joueurs ?? mien.joueur), cl: liste(mien.choix) };
+      if (!(lot.miens.length + lot.cm.length) || !(lot.leurs.length + lot.cl.length)) return { ok: false, raison: 'Chaque côté doit céder quelque chose.' };
+      const o = { id: (S.nOffre = (S.nOffre || 0) + 1), de, humain: true, fin: S.d + DUREE_OFFRE, veut: lot.miens[0] ?? null, cm: lot.cm[0] ?? null, donne: lot.leurs[0] ?? null, cl: lot.cl[0] ?? null };
+      // Un joueur et un choix au plus : l'offre garde sa forme simple
+      if (Object.values(lot).some(l => l.length > 1)) o.lot = lot;
       if (!Trad.ouvert(S)) return { ok: false, raison: 'Le marché est fermé.' };
-      if (!Trad.valide(S, o)) return { ok: false, raison: 'Cet échange ne passe pas : effectif ou plafond salarial.' };
+      if (!Trad.valide(S, o)) return { ok: false, raison: (o.lot && Trad.evaluer(S, { t: de, ...lot }).raison) || 'Cet échange ne passe pas : effectif ou plafond salarial.' };
       (S.offres ||= []).push(o);
       return { ok: true, id: o.id };
     });

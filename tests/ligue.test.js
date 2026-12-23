@@ -127,3 +127,14 @@ test('les duels : annoncés, joués, notés et conservés d’une saison à l’
   L.avancer(S);
   assert.strictEqual(L.duels(S).length, fin, 'les duels survivent à la nouvelle saison, sans doublon');
 });
+
+test('entre DG, une offre à plusieurs éléments déplace tout le lot', () => {
+  const S = L.creer(neuve(), [5]);
+  const mes = D.choixDe(S, 0).slice(0, 3).map(c => c.id), ses = E.chez(S, 5, () => D.choixDe(S, 5).slice(0, 2).map(c => c.id));
+  assert.strictEqual(L.offrir(S, 0, 5, { choix: [...mes, 'x'] }, { choix: ses }).ok, false);
+  const r = L.offrir(S, 0, 5, { choix: mes }, { choix: ses });
+  assert.ok(r.ok, r.raison);
+  E.chez(S, 5, () => assert.ok(T.accepter(S, r.id)));
+  assert.ok(mes.every(id => D.parId(S, id).t === 5) && ses.every(id => D.parId(S, id).t === 0));
+  assert.strictEqual(E.chez(S, 5, () => S.offres.length), 0);
+});

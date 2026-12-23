@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.26.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.27.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.27.0', ['Ligue à deux : jusqu’à trois joueurs ou choix par côté entre DG', 'Ligue à deux : résumé de ce qui traîne avant de cliquer « Prêt »']],
     ['2.26.1', ['La séance « Trios » s’appelle maintenant « Chimie des trios »']],
     ['2.26.0', ['Calendrier : règle d’avance tes pratiques et tes congés, avec de vrais effets (trios, unités spéciales, système, jeunes, forme, blessures)', 'Simuler aujourd’hui ou jusqu’au prochain match', 'Boîte courriel : le menu des dossiers s’affiche correctement']],
     ['2.25.0', ['Fatigue plus réaliste : les joueurs récupèrent entre les matchs et la forme ne s’affiche que si elle compte', 'Avant de simuler une semaine ou plus, un résumé de ce qui attend une décision', 'Table d’échange : ajoute d’un toucher, jusqu’à trois joueurs ou choix par côté', 'L’intérêt de l’autre DG en direct, avec ce qu’il demande de plus', 'Potentiel sur chaque joueur et dans la comparaison']],
@@ -788,7 +789,7 @@
     ${mixte ? '<p class="neg" role="note"><b>Échange impossible tel quel.</b> Un gardien s’échange seulement contre un gardien ou des choix de repêchage. Leurs habiletés ne se comparent pas.</p>' : `<h2>Habiletés (sur 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
     <p class="mut">${plus} familles à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
   }
-  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
@@ -808,7 +809,7 @@
     if (prop.t === null || prop.t === S.me) prop.t = equipes[0].id;
     prop.miens = prop.miens.filter(i => P(i).t === S.me); prop.leurs = prop.leurs.filter(i => P(i).t === prop.t);
     prop.cm = prop.cm.filter(id => Repechage.parId(S, id)?.t === S.me); prop.cl = prop.cl.filter(id => Repechage.parId(S, id)?.t === prop.t);
-    const max = entre() ? 1 : Trade.MAX_LOT, dg = S.dgs[prop.t], fiche9 = Carriere.DESCRIPTION(dg.style);
+    const dg = S.dgs[prop.t], fiche9 = Carriere.DESCRIPTION(dg.style);
     const liste = (t, k, ids, choisis) => {
       const picks = Repechage.choixDe(S, t);
       const rangee = (cle, val, gros, nom, detail, pris) => `<li class="${pris ? 'pris' : ''}"><b class="cote9">${gros}</b><button class="corps" data-a="${val}"><span>${nom}</span><small>${detail}</small></button><button class="plus9" data-a="tbl:${cle}" aria-pressed="${pris}" aria-label="${pris ? 'Retirer' : 'Ajouter'}">${pris ? '✓' : '+'}</button></li>`;
@@ -817,9 +818,9 @@
     };
     const puce = (cle, id, texte, p) => `<div class="puce9"><span>${texte}</span><button data-a="tbl:${cle}:${id}" aria-label="Retirer">×</button></div>${p && !entre() ? `<details class="ret9" ${prop.ret[p.i] ? 'open' : ''}><summary>Retenue de salaire</summary>${retenue(cle === 'miens' ? 'Tu retiens' : 'Ils retiennent', `data-prop="ret:${p.i}"`, p, prop.ret[p.i])}</details>` : ''}`;
     const bac = (titre, joueurs, choix, ids, idc) => `<div><small class="lbl9">${titre}</small>${ids.map(i => puce(joueurs, i, `${esc(P(i).l)} <em>${E.ovr(P(i))} · ${Repechage.lettre(P(i))}</em>`, P(i))).join('')}${idc.map(id => puce(choix, id, esc(Repechage.nomChoix(S, Repechage.parId(S, id))))).join('')}${ids.length + idc.length ? '' : '<p class="mut">Rien</p>'}</div>`;
-    const complet = prop.miens.length + prop.cm.length && prop.leurs.length + prop.cl.length, x = complet && !entre() ? Trade.evaluer(S, offreTable()) : null;
-    const ajout = x && !x.accepte && !x.raison ? Trade.manque(S, offreTable()) : null;
-    const avis = entre() ? '<p class="mut">Entre DG : un joueur et un choix au plus de chaque côté, sans retenue.</p>'
+    const complet = prop.miens.length + prop.cm.length && prop.leurs.length + prop.cl.length, x = complet ? Trade.evaluer(S, offreTable()) : null;
+    const ajout = x && !entre() && !x.accepte && !x.raison ? Trade.manque(S, offreTable()) : null;
+    const avis = entre() ? `<p class="${x?.raison ? 'neg' : 'mut'}">${x?.raison ? esc(x.raison) : 'Entre DG : jusqu’à trois par côté, sans retenue. C’est lui qui décide.'}</p>`
       : !x ? `<p class="mut"><b>${fiche9[0]}.</b> ${fiche9[1]}</p>` : x.raison ? `<p class="neg">${esc(x.raison)}</p>`
         : `<div class="interet"><div><span>Intérêt de ${esc(T(prop.t).city)}</span><b class="${x.accepte ? 'v' : ''}">${x.interet} %</b></div><i><u style="width:${x.interet}%"></u></i></div><p class="mut">${x.accepte ? '« Ça me va. »' : ajout ? `« Ajoute ${ajout.cm !== undefined ? esc(Repechage.nomChoix(S, Repechage.parId(S, ajout.cm))).toLowerCase() : esc(full(P(ajout.joueur)))} et on a une entente. »` : x.ratio < .7 ? '« On est loin du compte. »' : '« Il en manque. »'}</p><p class="mut">Ton plafond après : <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> libres</p>${ajout ? '<button class="btn alt" data-a="tbl:exige:0">Ajouter ce qu’il demande</button>' : ''}`;
     const rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
@@ -841,7 +842,6 @@
       const l = prop[quoi], v = +id, k = l.indexOf(v), moi = quoi === 'miens' || quoi === 'cm';
       prop.ouvert = quoi === 'cm' ? 'moi' : quoi === 'cl' ? 'eux' : prop.ouvert;
       if (k >= 0) { l.splice(k, 1); delete prop.ret[v]; }
-      else if (entre() && l.length) l[0] = v;
       else if ((moi ? prop.miens.length + prop.cm.length : prop.leurs.length + prop.cl.length) >= Trade.MAX_LOT) return toast('Trois éléments au plus par côté.');
       else l.push(v);
     }
@@ -852,7 +852,7 @@
   }
   function soumettre() {
     if (entre()) {
-      const x = Ligue.offrir(S, S.me, prop.t, { joueur: prop.miens[0] ?? null, choix: prop.cm[0] ?? null }, { joueur: prop.leurs[0] ?? null, choix: prop.cl[0] ?? null });
+      const x = Ligue.offrir(S, S.me, prop.t, { joueurs: prop.miens, choix: prop.cm }, { joueurs: prop.leurs, choix: prop.cl });
       if (x.ok) { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), msg: 'Offre envoyée. Elle tient une semaine.' }; save(); }
       else prop.msg = x.raison;
       return draw();
@@ -867,7 +867,7 @@
     const o = (S.offres || []).find(o => o.id === id); if (!o) return;
     if (dlg.open) dlg.close();
     const un = v => v === null || v === undefined ? [] : [v];
-    prop = { ...tableVide(o.de), miens: un(o.veut), leurs: un(o.donne), cm: un(o.cm), cl: un(o.cl), origine: id, msg: `Voici leur offre. Change ce que tu veux, puis envoie-la à ${T(o.de).city}.` };
+    prop = { ...tableVide(o.de), ...(o.lot ? { miens: [...o.lot.miens], leurs: [...o.lot.leurs], cm: [...o.lot.cm], cl: [...o.lot.cl] } : { miens: un(o.veut), leurs: un(o.donne), cm: un(o.cm), cl: un(o.cl) }), origine: id, msg: `Voici leur offre. Change ce que tu veux, puis envoie-la à ${T(o.de).city}.` };
     tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' });
   }
   function viser(j) {
@@ -1694,7 +1694,7 @@
     const l = choses(true).filter(x => x.titre !== 'Ballottage'), signe = l.map(x => x.titre + x.detail).join('|');
     if (!l.length || signe === vuAvant) return false;
     vuAvant = signe;
-    fenetre('Avant de simuler', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">Simuler quand même</button>`);
+    fenetre(n === 'pret' ? 'Avant de dire « Prêt »' : 'Avant de simuler', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'Je suis prêt quand même' : 'Simuler quand même'}</button>`);
     return true;
   }
   function sim(n, force) {
@@ -1782,7 +1782,7 @@
     lgcode: () => fenetre('Rejoindre une ligue', '<label for="lg-code">Code de la ligue<input type="text" id="lg-code" maxlength="10" placeholder="WR-XXXXX" autocapitalize="characters"></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgchercher">Chercher</button></div>'),
     lgchercher: () => { chercherLigue().catch(rate2); }, lgjoindre: () => { toast('Inscription…'); joindreLigue().catch(rate2); },
     lgfinir: () => { terminerInscription(lg.code).catch(rate2); }, lgsortir: () => sortir(),
-    lgpret: () => { const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
+    lgpret: force => { if (!force && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
     deconnecter: () => Nuage.deconnecter(),
@@ -1793,7 +1793,7 @@
     trajet: (oui, id) => { if (!+oui) refusDep.add(+id); draw(); },
     partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
     tbl: (quoi, id) => gesteTable(quoi, id),
-    regler: (k, v) => { dlg.close(); vuAvant = ''; act[k](v); }, quandmeme: n => { dlg.close(); sim(n, true); },
+    regler: (k, v) => { dlg.close(); vuAvant = ''; act[k](v); }, quandmeme: n => { dlg.close(); if (n === 'pret') act.lgpret(true); else sim(n, true); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
