@@ -44,6 +44,14 @@ const Negociation = (() => {
   }
   const marge = d => [.08, .055, .035, .025][Math.min(d.tours, 3)];
 
+  const voulues = (S, p) => Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
+  /* Ce que la durée change au prix. Un vétéran paie pour la sécurité : des années de plus font baisser
+     son salaire. Un jeune veut retourner sur le marché : on le paie pour l'attacher plus longtemps. */
+  function annees(S, p, an) {
+    const e = an - voulues(S, p), securite = borne((p.age - 26) / 6, -.5, 1);
+    return e >= 0 ? 1 - Math.min(e, 4) * .025 * securite : 1 - e * (.035 + .025 * Math.max(0, securite));
+  }
+
   // Salaire réellement exigé pour ces conditions (sans la marge de négociation)
   function exige(S, p, off) {
     const tr = traits(S, p);
@@ -52,7 +60,7 @@ const Negociation = (() => {
     f *= 1 - borne(off.sb, 0, 60) / 60 * (tr.argent / 100) * .05;
     const manque = attendu(S, p) - off.role;
     f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
-    return arrondi(borne(C.demande(S, p, off.an, off.cl || null) * f - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
+    return arrondi(borne(C.demande(S, p, voulues(S, p), off.cl || null) * annees(S, p, off.an) * f - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
   }
   // Ce que l'agent réclame à voix haute
   function voulu(S, p, d) {
@@ -62,6 +70,18 @@ const Negociation = (() => {
     return v;
   }
   const seuil = (S, p, d, off) => arrondi(Math.min(C.maximum(S.yr), exige(S, p, off) * (1 + marge(d) * .4)));
+
+  /* Un joueur ne coche pas une liste : il juge l'ensemble. Il peut signer un peu sous son seuil,
+     surtout si on lui donne autre chose. Sa souplesse ne change pas d'un essai à l'autre. */
+  function souplesse(S, p, d, off) {
+    const v = voulu(S, p, d);
+    return alea(p, `souple:${S.yr}`) * .025 + (off.an > v.an && p.age >= 29 ? .01 : 0) + (off.sb > v.sb ? .01 : 0) + (off.sal * off.an >= v.sal * v.an * 1.05 ? .01 : 0);
+  }
+  const plancher = (S, p, d, off) => arrondi(seuil(S, p, d, off) * (1 - souplesse(S, p, d, off)));
+  // Ce que l'offre ne donne pas de la liste de l'agent
+  function manques(v, off) {
+    return [off.sal < v.sal && 'le salaire', off.an < v.an && 'la durée', off.sb < v.sb && 'le boni à la signature', CLAUSES.indexOf(off.cl) < CLAUSES.indexOf(v.cl) && 'la clause', off.role < v.role && 'le rôle'].filter(Boolean);
+  }
 
   const dire = (d, qui, texte) => { d.msgs.push([qui, texte]); if (d.msgs.length > MAX_BOITE) d.msgs.shift(); };
   const bloque = (S, p, d) => d.rompu !== null && (S.ph !== 'season' || S.d < d.rompu);
@@ -75,12 +95,13 @@ const Negociation = (() => {
     if (off.sb < 0 || off.sb > 60) return non('Les bonis à la signature vont de 0 à 60 % du contrat.');
     if (off.cl && !C.autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
     if (off.role && p.p === 'G') off.role = 0;
-    const s = seuil(S, p, d, off), accepte = off.sal >= s && off.an >= 1 && off.an <= max;
+    const s = seuil(S, p, d, off), accepte = off.sal >= plancher(S, p, d, off) && off.an >= 1 && off.an <= max, liste = manques(voulu(S, p, d), off);
     const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte, sb: off.sb });
     if (essai.ok) {
       if (off.role && !S.promesses?.some(x => x.i === i) && p.t === S.me) (S.promesses ||= []).push({ i, reste: 8, tenus: 0 });
       p.moral = Math.min(100, V.moral(p) + 6);
-      dire(d, 1, resume(p, off)); dire(d, 0, '« Marché conclu. Envoyez les papiers. »');
+      dire(d, 1, resume(p, off));
+      dire(d, 0, liste.length ? `« On n’a pas tout (${liste.join(', ')}), mais l’ensemble lui convient. Marché conclu. »` : '« Marché conclu. Envoyez les papiers. »');
       return { ok: true, accepte: true };
     }
     // Refus pour une raison de règle (plafond, durée, effectif) : la discussion continue
@@ -99,7 +120,8 @@ const Negociation = (() => {
     else if (off.sal >= s * .95) points.push('on se rapproche');
     if (attendu(S, p) > off.role && traits(S, p).role >= 55) points.push('il veut une garantie sur son rôle');
     if (off.sb < v.sb && traits(S, p).argent >= 60) points.push('il veut plus d’argent garanti à la signature');
-    if (off.an !== v.an) points.push(off.an < v.an ? `à ${ans(off.an)}, le prix monte` : `${ans(off.an)}, c’est long pour lui`);
+    if (annees(S, p, off.an) > 1) points.push(off.an < v.an ? `à ${ans(off.an)}, le prix monte` : `${ans(off.an)}, c’est long pour lui`);
+    else if (off.an <= v.an && off.an < max && p.age >= 29) points.push('une année de plus aiderait');
     const contre = arrondi(borne(exige(S, p, off) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr)));
     const phrase = points.length ? points.join(', et ') : 'il manque encore un peu';
     dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''} »`);
@@ -128,10 +150,10 @@ const Negociation = (() => {
     const p = S.P[i], d = dossier(S, i), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
     const idee = { ...d.off, an, role: attendu(S, p) };
     const cible = arrondi(borne(seuil(S, p, d, idee) * (1 + (alea(p, 'adjoint') - .5) * .06), C.minimum(S.yr), C.maximum(S.yr)));
-    const r = d.off.sal / seuil(S, p, d, d.off);
-    return { an, cible, role: idee.role, chance: r >= 1.02 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
+    const r = d.off.sal / (plancher(S, p, d, d.off) || 1);
+    return { an, cible, role: idee.role, chance: r >= 1.01 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }
 
-  return { ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, seuil, voulu, proposer, rompre, bloque, comparables, engage, avis };
+  return { ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, rompre, bloque, comparables, engage, avis };
 })();
 if (typeof module !== 'undefined') module.exports = Negociation;

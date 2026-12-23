@@ -39,3 +39,24 @@ test('les bonis et le rôle font baisser le prix ; les bonis survivent au rachat
   p.age = 30; p.k = { sal: 6000, an: 3, type: 'STD', cl: null, ret: [], sb: 1500 };
   assert.deepStrictEqual(C.rachat(S, p), { an: 6, montant: 1500, sb: 1500 });
 });
+
+test('le joueur juge l’ensemble : ce qui manque peut être compensé', () => {
+  const S = partie(), p = cible(S); p.age = 31; p.k.sal = 3000;
+  const d = N.dossier(S, p.i), v = N.voulu(S, p, d);
+  // Un vétéran accepte moins par saison pour une année de plus, et exige plus pour une de moins
+  const base = { an: v.an, cl: v.cl, role: v.role, sb: v.sb, bonis: 0 };
+  if (v.an < C.dureeMax(S, p)) assert.ok(N.exige(S, p, { ...base, an: v.an + 1 }) < N.exige(S, p, base));
+  if (v.an > 1) assert.ok(N.exige(S, p, { ...base, an: v.an - 1 }) > N.exige(S, p, base));
+  // Sans clause ni rôle promis, mais mieux payé : il signe et le dit
+  Object.assign(d.off, { an: v.an, sal: Math.round(v.sal * 1.15 / 25) * 25, sb: 0, cl: '', role: 0 });
+  const r = N.proposer(S, p.i);
+  assert.ok(r.accepte, JSON.stringify(r));
+  if (v.sb || v.cl || v.role) assert.match(d.msgs.at(-1)[1], /pas tout/);
+});
+
+test('la souplesse reste petite et ne change pas d’un essai à l’autre', () => {
+  const S = partie(), p = cible(S), d = N.dossier(S, p.i), v = N.voulu(S, p, d);
+  const off = { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role, bonis: 0 };
+  assert.strictEqual(N.plancher(S, p, d, off), N.plancher(S, p, d, off));
+  assert.ok(N.plancher(S, p, d, off) >= N.seuil(S, p, d, off) * .94);
+});

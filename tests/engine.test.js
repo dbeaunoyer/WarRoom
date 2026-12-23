@@ -131,3 +131,20 @@ test('32 clubs : 84 matchs, moitié à domicile, et seize qualifiés selon les d
     assert.ok(q.series.flat().every(t => S.teams[t].conf === c));
   }
 });
+
+test('un geste salaud chauffe le match, appelle une réponse et laisse une rancune', () => {
+  let chauds = 0, calmes = 0, n = 0, rancune = null;
+  const combats = m => m.pens.filter(x => x[4] === 'bagarre').length / 2, rudes = m => combats(m) * 5 + m.pens.filter(x => ['rudesse', 'double échec', 'conduite antisportive'].includes(x[4])).length;
+  const S = E.newLeague(0);
+  const [g] = E.today(S), cle = [g.h, g.a].sort((a, b) => a - b).join('-');
+  for (let i = 0; i < 300; i++) {
+    delete S.rancunes;
+    const froid = E.mk(S, g).run(); calmes += rudes(froid);
+    if (froid.sale) rancune = froid.sale;
+    S.rancunes = { [cle]: { yr: S.yr, n: 2, mot: 'l’autre soir' } };
+    const m = E.mk(S, g); assert.ok(m.log.some(x => /n’ont pas oublié/.test(x.x)));
+    chauds += rudes(m.run()); n++;
+  }
+  assert.ok(chauds > calmes * 1.3, `robustesse ${chauds / n} contre ${calmes / n}`);
+  assert.ok(rancune && rancune.n >= 1 && /geste de/.test(rancune.mot));
+});

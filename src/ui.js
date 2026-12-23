@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.10.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.11.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.11.0', ['Négociation : le joueur juge l’ensemble de l’offre', 'Coups salauds : riposte, match robuste et rancune au prochain duel', 'Banc : menus lisibles au téléphone, éteints après le match']],
     ['2.10.1', ['Corrigé : le bouton « Voir les trios »']],
     ['2.10.0', ['Ligue à deux : page face-à-face, annonce et résultats des matchs entre vous', 'Corrigé : les boutons « Voir » de la liste À faire', 'La notification ne couvre plus les boutons']],
     ['2.9.0', ['Ligue à deux : loterie, repêchage à tour de rôle, agents libres et saison suivante']],
@@ -874,7 +875,7 @@
       ${ligne('Bonis à la signature', champ('sb', 'Bonis à la signature', o.sb, [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60].map(x => [x, x + ' %'])), v.sb + ' %', 'sb')}
       ${Contrats.autonome(p) ? ligne('Clause', champ('cl', 'Clause', o.cl, Negociation.CLAUSES.map(x => [x, x || 'Aucune'])), v.cl || 'aucune', 'cl') : '<tr><td>Clause</td><td><span class="mut">Non permise</span></td><td></td><td></td></tr><tr class="note"><td colspan="4" class="mut">Les clauses sont réservées aux joueurs autonomes sans restriction (27 ans ou 7 saisons).</td></tr>'}
       ${p.p !== 'G' ? ligne('Rôle promis', champ('role', 'Rôle promis', o.role, [[0, 'Aucun'], [1, 'Important'], [2, p.p === 'D' ? '1re paire' : '1er trio']]), ['aucun', 'important', p.p === 'D' ? '1re paire' : '1er trio'][v.role], 'role') : ''}
-      ${Contrats.bonisPermis(p, o.an) ? `<tr><td>Bonis de performance</td><td>${champ('bonis', 'Bonis de performance', o.bonis, [0, 500, 1000, 2000].map(x => [x, x ? M$(x) : 'Aucun']))}</td><td></td><td></td></tr>` : ''}</table></div><div class="pad"><button class="btn alt" data-a="negcopier:${i}">Accepter toutes ses demandes</button><p class="mut">Remplit ton offre avec ce qu’il demande. Il te reste à l’envoyer.</p></div>`)}
+      ${Contrats.bonisPermis(p, o.an) ? `<tr><td>Bonis de performance</td><td>${champ('bonis', 'Bonis de performance', o.bonis, [0, 500, 1000, 2000].map(x => [x, x ? M$(x) : 'Aucun']))}</td><td></td><td></td></tr>` : ''}</table></div><div class="pad"><button class="btn alt" data-a="negcopier:${i}">Accepter toutes ses demandes</button><p class="mut">Remplit ton offre avec ce qu’il demande. Tu n’es pas obligé de tout donner : plus d’argent, d’années ou de boni peut compenser le reste.</p></div>`)}
     ${bloc('Structure de l’offre', '<b id="ng-total"></b>', '<div class="scroll" id="ng-struct"></div>')}
     ${comp.length ? bloc('Comparables', 'en M$', `<div class="scroll"><table><tr><th>Joueur</th><th>Âge</th><th>Cote</th><th>PTS/PJ</th><th>Ans</th><th>Cap</th><th>% plafond</th></tr>${comp.map(x => rangee(x)).join('')}${rangee(p, true)}</table></div>`) : ''}
     </div><div>
@@ -1501,7 +1502,7 @@
     const now = M.shots.filter(d => d.per === M.per);
     $('dots').innerHTML = now.map((d, i) => { const t = T(s[d.k].t), l = i === now.length - 1; return d.r === 'g' ? `<circle cx="${d.x}" cy="${d.y}" r="4.500" fill="${t.c1}" stroke="#15181d" stroke-width="1"/><circle cx="${d.x}" cy="${d.y}" r="1.800" fill="${t.c2}"/>` : `<circle cx="${d.x}" cy="${d.y}" r="${l ? 2.8 : 1.9}" fill="${d.r === 'm' ? '#fff' : t.c1}" stroke="${t.c1}" stroke-width=".8" opacity="${l ? 1 : .6}"/>`; }).join('');
     $('ice').textContent = M.over ? 'Point plein : tir. Cercle : but. Dernière période affichée.' : M.on ? 'Sur la glace : ' + M.on[my].map(i => P(i).l).join(', ') + '. Devant le filet : ' + (s[my].pulled ? 'personne' : P(s[my].g).l) + '.' : 'Point : tir au but. Grand cercle : but.';
-    $('gp').textContent = s[my].pulled ? 'Remettre le gardien' : 'Retirer le gardien'; $('gp').disabled = M.over || M.per !== 3 || s[1 - my].sc <= s[my].sc;
+    $('gp').textContent = s[my].pulled ? 'Remettre le gardien' : 'Retirer le gardien'; $('gp').disabled = M.over || M.per !== 3 || s[1 - my].sc <= s[my].sc; $('gp').closest('.co').querySelectorAll('select,button:not(#gp)').forEach(x => x.disabled = M.over);
     const add = M.log.slice(seen); seen = M.log.length; $('feed').insertAdjacentHTML('afterbegin', add.reverse().map(e => `<li class="${e.big ? 'goal' : e.ty}" ${e.k === null ? '' : `style="--eqc:${T(s[e.k].t).c1}"`}><time>${e.ty === 'per' || e.ty === 'so' ? '' : (e.per > 3 ? 'P' : e.per) + ' · ' + mmss(Math.max(0, (e.per <= 3 || M.po ? 1200 : 300) - e.t))}</time><span>${e.k === null ? '' : crest(T(s[e.k].t), 18) + ' '}${esc(e.x)}</span></li>`).join(''));
   }
   live.addEventListener('cancel', e => { e.preventDefault(); if (M?.over) act.liveend(); });
