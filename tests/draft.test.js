@@ -94,3 +94,15 @@ test('les joueurs actifs ont un potentiel, avec de la marge chez les jeunes', ()
   assert.ok(S.P.some(p => p.t >= 0 && p.age <= 24 && p.pot > E.ovr(p)));
   assert.strictEqual(D.potentiels(S), 0);
 });
+
+test('les suivis sont limités et un joueur suivi est mieux connu', () => {
+  const S = partie(0);
+  D.preparer(S);
+  const [a, ...autres] = S.classe;
+  assert.ok(D.suivre(S, a).ok);
+  autres.slice(0, D.MAX_SUIVIS - 1).forEach(i => assert.ok(D.suivre(S, i).ok));
+  assert.strictEqual(D.suivre(S, autres[D.MAX_SUIVIS]).ok, false);
+  S.scouts.forEach(s => s.region = S.P[a].region);
+  D.depister(S);
+  assert.ok(S.P[a].vu > 1.2);
+});

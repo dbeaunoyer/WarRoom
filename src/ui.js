@@ -539,30 +539,56 @@
 
   /* ---------- Repêchage et espoirs ---------- */
   const ligneEspoir = (p, bouton, rang) => { const r = Repechage.rapport(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${p.age} ans · ${r.potentiel} · ${r.niveau}${rang ? ` · centrale ${rang === 1 ? '1er' : rang + 'e'}` : ''}${p.lah && p.droits === S.me ? `<br>Junior : ${p.p === 'G' ? `${p.lah[0]} PJ, ${p.lah[1]} V, ${pct(1 - p.lah[3] / p.lah[2])} d’efficacité` : `${p.lah[0]} PJ, ${p.lah[1]} B, ${p.lah[2]} A`}` : ''}</span></span>${bouton}</li>`; };
-  let region = -1;
+  const RECRU = { region: -1, pos: '', tri: 'eux', n: 12 };
+  const ZONES = [['QC', '#1f4f9c', 'Québec'], ['O-C', '#8a2d2d', 'Ontario et Ouest'], ['É-U', '#2c3e66', 'États-Unis'], ['EUR', '#1f5c46', 'Europe']];
+  const POSTES = [['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défenseurs'], ['G', 'Gardiens']];
+  const puces = (cle, choix, actif) => `<div class="puces">${choix.map(([v, n]) => `<button data-a="rec:${cle}:${v}" aria-pressed="${String(actif) === String(v)}">${n}</button>`).join('')}</div>`;
+  const taille = p => { const [pi, po] = Salle.profil(p).taille.split('-'); return `${pi} pi ${po} po`; };
+  const jauge = k => `<div class="connu"><span>Connu à ${Math.round(k * 100)} %</span><i><b style="width:${Math.round(k * 100)}%"></b></i></div>`;
+  const etoile = p => `<button class="suivre" aria-pressed="${S.suivis.includes(p.i)}" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? '★ Suivi' : '☆ Suivre'}</button>`;
+  function carteEspoir(p, rang) {
+    const r = Repechage.rapport(S, p), pr = Salle.profil(p), [ab, c] = ZONES[p.region];
+    return `<article class="espoir" style="--eqc:${c}"><button class="tete" data-a="player:${p.i}" data-ab="${ab}"><small>${p.pays ? E.PAYS[p.pays] : ZONES[p.region][2]}</small><strong>${full(p)}</strong><span>${PN[p.p]} · ${taille(p)} · ${pr.poids} lb</span></button>
+      <div class="proj"><small>Projection</small><b>${r.potentiel}</b><span>${r.niveau}</span></div>
+      <dl><div><dt>Centrale</dt><dd>${rang === 1 ? '1er' : rang + 'e'}</dd></div><div><dt>Club</dt><dd>${esc(pr.club)}</dd></div><div><dt>${p.p === 'G' ? 'Efficacité' : 'PJ-B-A-PTS'}</dt><dd>${p.p === 'G' ? pr.saison.split(',')[0] : pr.saison}</dd></div></dl>
+      <p>${r.forces.length ? r.forces.map(f => `<em>${f}</em>`).join('') : '<span class="mut">Pas assez vu pour cerner ses forces.</span>'}</p>
+      <footer>${jauge(r.connu)}${etoile(p)}</footer></article>`;
+  }
+  // Les suivis côte à côte : la comparaison se fait d'un coup d'œil
+  function comparatif(l, rangs) {
+    const r = l.map(p => Repechage.rapport(S, p)), ligne = (n, f) => `<tr><td>${n}</td>${l.map((p, i) => `<td>${f(p, r[i])}</td>`).join('')}</tr>`;
+    return `<div class="scroll"><table class="comp"><tr><th></th>${l.map(p => `<th>${lk(p)}</th>`).join('')}</tr>${ligne('Position', p => p.p)}${ligne('Projection', (p, x) => `<b>${x.potentiel}</b>`)}${ligne('Échéance', (p, x) => x.niveau)}${ligne('Centrale', p => rangs.get(p.i))}${ligne('Grandeur', taille)}${ligne('Poids', p => `${Salle.profil(p).poids} lb`)}${ligne('Forces', (p, x) => x.forces.join(', ') || '—')}${ligne('Connu', (p, x) => `${Math.round(x.connu * 100)} %`)}</table></div>`;
+  }
   function dep() {
     if (!S.classe) return '<p>La prochaine cuvée sera connue au début de la saison.</p>';
-    const rangs = Repechage.rangs(S), R_ = Repechage.REGIONS, opts = (v, tout) => [[-1, tout], ...R_.map((n, i) => [i, n])].map(([i, n]) => `<option value="${i}" ${i === v ? 'selected' : ''}>${n}</option>`).join('');
-    const liste = S.classe.map(i => P(i)).filter(p => p.droits === undefined && (region < 0 || p.region === region)).sort((a, b) => S.suivis.includes(b.i) - S.suivis.includes(a.i) || Repechage.rapport(S, b).estime - Repechage.rapport(S, a).estime).slice(0, 30);
-    return `${listes()}<p class="mut">Repêchage ${2026 + S.yr}. Les rapports se précisent à chaque journée jouée. Un dépisteur sur une région va beaucoup plus vite qu’un dépisteur qui couvre tout.</p>
-    <div class="offre">${S.scouts.map((s, n) => `<label for="scout-${n}">${esc(s.nom)}<select id="scout-${n}" data-scout="${n}">${opts(s.region, 'Toutes les régions')}</select></label>`).join('')}</div>
-    <h2>Joueurs suivis : ${S.suivis.length} sur ${Repechage.MAX_SUIVIS}</h2><p class="mut">Un joueur suivi est évalué plus vite, peu importe sa région.</p>
-    <div class="offre" id="cuvee"><label for="region">Afficher<select id="region" data-region="1">${opts(region, 'Toutes les régions')}</select></label></div>
-    <ul class="ls">${liste.map(p => { const r = Repechage.rapport(S, p), suivi = S.suivis.includes(p.i); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${r.potentiel} · ${r.niveau} · centrale ${rangs.get(p.i) === 1 ? '1er' : rangs.get(p.i) + 'e'} · ${R_[p.region]} · connu à ${Math.round(r.connu * 100)} %</span></span><button class="btn ${suivi ? '' : 'alt'}" aria-pressed="${suivi}" data-a="suivre:${p.i}">${suivi ? 'Suivi' : 'Suivre'}</button></li>`; }).join('')}</ul>`;
+    const rangs = Repechage.rangs(S), dispo = S.classe.map(P).filter(p => p.droits === undefined), est = new Map(dispo.map(p => [p.i, Repechage.rapport(S, p).estime]));
+    const suivis = S.suivis.map(P), tris = { eux: (a, b) => est.get(b.i) - est.get(a.i), centrale: (a, b) => rangs.get(a.i) - rangs.get(b.i), connus: (a, b) => (b.vu || 0) - (a.vu || 0) };
+    const liste = dispo.filter(p => (RECRU.region < 0 || p.region === RECRU.region) && (!RECRU.pos || (RECRU.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === RECRU.pos))).sort(tris[RECRU.tri]);
+    const zones = [[-1, 'Partout'], ...ZONES.map((z, i) => [i, z[2]])];
+    const scouts = S.scouts.map((s, n) => {
+      const siens = dispo.filter(p => s.region === -1 || p.region === s.region), vu = siens.length ? siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length : 0, coup = siens.slice().sort(tris.eux)[0];
+      return `<section class="scout" style="--eqc:${s.region < 0 ? '#3b4656' : ZONES[s.region][1]}"><header data-ab="${s.region < 0 ? 'TOUT' : ZONES[s.region][0]}"><small>Dépisteur${s.ancien !== undefined ? ' · ancien joueur' : ''}</small><strong>${esc(s.nom)}</strong><span>${siens.length} espoirs, connus à ${Math.round(vu * 100)} % en moyenne</span></header>
+        <div class="puces">${zones.map(([v, t]) => `<button data-a="envoyer:${n}:${v}" aria-pressed="${s.region === v}">${t}</button>`).join('')}</div>${coup ? `<p>Son coup de cœur : ${lk(coup)} <span class="mut">${coup.p}</span></p>` : ''}</section>`;
+    }).join('');
+    return `<h2>Tes dépisteurs</h2><p class="mut">Repêchage ${2026 + S.yr}. Une seule région : les rapports avancent vite. Partout : ils avancent environ trois fois moins vite.</p><div class="scouts">${scouts}</div>
+    <h2>Tes suivis <span class="mut">${suivis.length} sur ${Repechage.MAX_SUIVIS}</span></h2>${suivis.length ? comparatif(suivis, rangs) : '<p class="mut">Touche « Suivre » sur un espoir : il est évalué plus vite et apparaît ici, côte à côte avec les autres.</p>'}
+    <h2 id="cuvee">La cuvée <span class="mut">${liste.length} espoirs</span></h2>
+    <div class="filtres">${puces('pos', POSTES, RECRU.pos)}${puces('region', [[-1, 'Toutes les régions'], ...ZONES.map((z, i) => [i, z[2]])], RECRU.region)}<div class="tri"><span>Classer selon</span>${puces('tri', [['eux', 'Tes dépisteurs'], ['centrale', 'La centrale'], ['connus', 'Les mieux connus']], RECRU.tri)}</div></div>
+    <div class="espoirs">${liste.slice(0, RECRU.n).map(p => carteEspoir(p, rangs.get(p.i))).join('') || '<p class="mut">Aucun espoir avec ces filtres.</p>'}</div>
+    ${liste.length > RECRU.n ? `<div class="row"><button class="btn alt" data-a="rec:n:${RECRU.n + 12}">Voir 12 de plus</button></div>` : ''}${listes()}`;
   }
   function listeCarte(titre, joueurs, action, note) {
     return `<section class="carte liste"><button class="titre" data-a="${action}"><span>${titre}</span><b aria-hidden="true">›</b></button><p><b>${joueurs.length}</b> joueur${joueurs.length > 1 ? 's' : ''} <span class="mut">${note}</span></p><ul>${joueurs.slice(0, 3).map(p => `<li>${p.t >= 0 || p.droits !== undefined ? crest(T(p.droits ?? p.t), 18) : '<span class="puce"></span>'}<span class="g">${lk(p, `${esc(p.l)}, ${esc(p.f)}`)}</span><span class="mut">${p.p}</span></li>`).join('') || '<li class="mut">Personne pour le moment.</li>'}</ul></section>`;
   }
   function listes() {
-    const cuvee = (S.classe || []).map(P).filter(p => p.droits === undefined).sort((a, b) => Repechage.rapport(S, b).estime - Repechage.rapport(S, a).estime);
     const libres = S.P.filter(p => p.t === -1).sort((a, b) => E.ovr(b) - E.ovr(a));
-    return `<h2>Listes de dépistage</h2><div class="cartes">${listeCarte(`Cuvée ${2026 + S.yr}`, cuvee, 'aller:cuvee', 'selon tes dépisteurs')}${listeCarte('Joueurs suivis', S.suivis.map(P), 'aller:cuvee', `${Repechage.MAX_SUIVIS} au plus`)}${listeCarte('Repêchés en développement', Repechage.espoirs(S, S.me), 'voir:esp', 'tes espoirs')}${listeCarte('Agents libres prioritaires', libres, 'voir:lib', 'sans contrat')}</div>`;
+    return `<h2>Aussi à surveiller</h2><div class="cartes">${listeCarte('Repêchés en développement', Repechage.espoirs(S, S.me), 'voir:esp', 'tes espoirs')}${listeCarte('Agents libres prioritaires', libres, 'voir:lib', 'sans contrat')}</div>`;
   }
   // Rapport de dépistage affiché à la place des attributs d'un espoir
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
-    open(`${full(p)}`, `<p>${PN[p.p]}. ${p.pays ? E.PAYS[p.pays] + '. ' : ''}${p.age} ans, ${p.p === 'G' ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.region !== undefined ? Repechage.REGIONS[p.region] + '. ' : ''}${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
-    <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p>${r.avis.map(a => `<p>« ${esc(a.texte)} »<br><span class="mut">${esc(a.nom)}</span></p>`).join('')}
+    open('Dossier d’espoir', `${identite(p)}<p>${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
+    <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
   }
@@ -791,10 +817,10 @@
   function open(title, body) { dlg.classList.remove('large'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   // Tête de fiche : le club en fond, puis qui est le joueur
   function identite(p) {
-    const g = p.p === 'G', t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : '#3b4656', ab = t ? t.ab : 'AL';
-    const [pi, po] = Salle.profil(p).taille.split('-'), club = p.t >= 0 ? `${esc(t.city)} ${esc(t.nick)}` : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : p.t === -2 ? 'Retraité' : 'Agent libre';
+    const g = p.p === 'G', zone = p.t === -3 && p.region !== undefined ? ZONES[p.region] : null, t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : zone ? zone[1] : '#3b4656', ab = t ? t.ab : zone ? zone[0] : 'AL';
+    const [pi, po] = Salle.profil(p).taille.split('-'), club = p.t >= 0 ? `${esc(t.city)} ${esc(t.nick)}` : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : p.t === -2 ? 'Retraité' : p.t === -3 ? `Espoir · ${esc(Salle.profil(p).club)}` : 'Agent libre';
     const c = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
-    return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${PN[p.p]}, ${esc(p.r.toLowerCase())}</span></section>
+    return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${PN[p.p]}${p.r ? `, ${esc(p.r.toLowerCase())}` : ''}</span></section>
     <div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}</div>`;
   }
   // Le contrat en cours, puis la prolongation, une ligne par saison
@@ -1019,6 +1045,8 @@
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
+    rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
+    envoyer: (n, r) => { S.scouts[+n].region = +r; save(); draw(); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
