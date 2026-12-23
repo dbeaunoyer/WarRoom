@@ -40,3 +40,16 @@ test('les autres clubs ont un bloc stable, et un DG humain montre le sien', () =
   E.chez(A, 5, () => assert.ok(T.annoncer(A, meilleur(A).i).ok));
   assert.strictEqual(T.blocDe(A, 5).length, 1);
 });
+
+test('un choix sur le bloc attire une offre, et les autres clubs en montrent', () => {
+  const S = ligue(), c = D.choixDe(S, S.me)[0];
+  assert.ok(T.annoncerChoix(S, c.id).ok && T.blocChoix(S).includes(c.id));
+  S.offres = [];
+  for (let n = 0; n < 200 && !S.offres.length; n++) T.appels(S);
+  const o = S.offres[0];
+  assert.ok(o && o.cm === c.id && o.veut === null);
+  assert.ok(T.accepter(S, o.id));
+  assert.strictEqual(D.parId(S, c.id).t, o.de);
+  assert.ok(S.teams.some(t => t.id !== S.me && T.choixDispo(S, t.id).length));
+  assert.ok(T.annoncerChoix(S, D.choixDe(S, S.me)[0].id).ok);
+});

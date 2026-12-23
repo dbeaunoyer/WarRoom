@@ -253,7 +253,7 @@ const Trade = (() => {
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null;
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
-    const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => D.valeur(S, c))]);
+    const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => D.valeur(S, c) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1))]);
     const offert = somme([...miens.map(p => valeur(p, S, pct(p))), ...cm.map(c => D.valeur(S, c))]);
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
@@ -363,6 +363,10 @@ const Trade = (() => {
       if (!x.niveau || offres(S).filter(o => o.veut === i).length >= 3 || R() > [0, .04, .12, .25][x.niveau] * volume(S) * chance) continue;
       if (proposer(S, i, undefined, true, [null, [.55, .82], [.72, .98], [.85, 1.12]][x.niveau])) n++;
     }
+    for (const id of blocChoix(S)) {
+      if (offres(S).filter(o => o.cm === id).length >= 2 || offres(S).length >= 8 || R() > ([0, .16, .09, .06][X(S, id).ronde] ?? .025) * volume(S) * chance) continue;
+      if (offreChoix(S, id)) n++;
+    }
     return n;
   }
   // Annoncer ou retirer un joueur. Il l'apprend, et ça ne lui plaît pas
@@ -389,6 +393,39 @@ const Trade = (() => {
     const surplus = new Set(['F', 'D', 'G'].flatMap(c => club.filter(p => Eng.cat(p) === c).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice({ F: 12, D: 6, G: 2 }[c])));
     const score = p => (C.coup(p) > C.marche(S, p) * 1.2 && C.coup(p) > 1500 ? 2 : 0) + (p.age >= 33 ? 1 : 0) + (largue && p.k.an <= 1 && p.age >= 27 ? 2 : 0) + (surplus.has(p) && Eng.ovr(p) >= 64 ? 1 : 0);
     return club.filter(p => p.k?.an && !vedettes.has(p) && echangeable(S, p) && score(p) > 0).sort((a, b) => score(b) - score(a) || Eng.ovr(b) - Eng.ovr(a)).slice(0, 3).map(p => p.i);
+  }
+  /* ---------- Les choix de repêchage sur le bloc ---------- */
+  const blocChoix = S => { D.assurer(S); return (S.blocChoix ||= []).filter(id => X(S, id)?.t === S.me); };
+  // Les choix qu'une équipe laisse partir : un aspirant donne ses choix moyens, les autres leurs derniers
+  function choixDispo(S, t) {
+    D.assurer(S);
+    if (t === S.me) return blocChoix(S);
+    if (Eng.humain(S, t)) return (S.bureaux?.[t]?.blocChoix || []).filter(id => X(S, id)?.t === t);
+    const rang = Eng.table(S).findIndex(x => x.t === t), aspirant = S.r > 10 ? rang < 10 : (S.pred || []).indexOf(t) >= 0 && (S.pred || []).indexOf(t) < 10;
+    return D.choixDe(S, t).filter(c => (aspirant ? c.ronde >= 2 && c.ronde <= 4 : c.ronde >= 5)).slice(0, 3).map(c => c.id);
+  }
+  function annoncerChoix(S, id) {
+    const l = blocChoix(S);
+    if (l.includes(id)) { S.blocChoix = l.filter(x => x !== id); return { ok: true, retire: true }; }
+    if (X(S, id)?.t !== S.me) return { ok: false, raison: 'Ce choix n’est plus à toi.' };
+    if (l.length >= MAX_BLOC) return { ok: false, raison: `${MAX_BLOC} choix au plus sur le bloc.` };
+    S.blocChoix = [...l, id];
+    if (S.ph === 'intersaison') appels(S, 4);
+    return { ok: true };
+  }
+  // Un club appelle pour un de mes choix : il offre un joueur de valeur comparable, sinon un de ses choix
+  function offreChoix(S, id) {
+    if (!ouvert(S)) return null;
+    const c = X(S, id), vaut = D.valeur(S, c), juste = x => x / vaut >= .8 && x / vaut <= 1.15;
+    const pris = new Set(offres(S).map(o => o.donne));
+    for (const t of S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).sort(() => R() - .5)) {
+      const passe = o => valide(S, { de: t, veut: null, cm: id, ...o });
+      const p = pick(Eng.roster(S, t).filter(p => !p.inj && !pris.has(p.i) && echangeable(S, p) && !refuseClause(S, p, S.me) && juste(valeur(p, S)) && passe({ donne: p.i, cl: null })));
+      if (p) return ajouter(S, t, null, p.i, false, id, null);
+      const autre = D.choixDe(S, t).find(x => x.an !== c.an && juste(D.valeur(S, x)) && passe({ donne: null, cl: x.id }));
+      if (autre) return ajouter(S, t, null, null, false, id, autre.id);
+    }
+    return null;
   }
   function chercher(S, i) {
     for (let k = 0; k < 3; k++) if (!proposer(S, i, undefined, true)) break;
@@ -458,6 +495,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { blocDe, MAX_BLOC, bloc, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
