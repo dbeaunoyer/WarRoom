@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.16.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.16.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.16.1', ['Icônes ✓ et ✗ centrées', 'Sur ordinateur, les avis ne prennent plus toute la hauteur']],
     ['2.16.0', ['Blessés : « Proposer » montre les changements (rappels, liste des blessés, trios) avant de les faire', 'L’alignement d’avant se remet quand ils reviennent', 'Plus de tableaux coupés sur téléphone', 'Chaque changement proposé s’accepte (✓) ou se refuse (✗)']],
     ['2.15.1', ['Réglages : les notes de mise à jour sont affichées']],
     ['2.15.0', ['Conversations plus humaines : chacun a sa façon de parler, cite ses vrais chiffres, doute de toi et se souvient d’une promesse brisée']],
