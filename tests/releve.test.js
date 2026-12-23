@@ -1,0 +1,32 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const E = require('../src/engine.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), G = require('../src/gestion.js'), D = require('../src/draft.js');
+
+test('le plan remplace les absents sans rien toucher avant la confirmation, puis l’ancien alignement revient', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S);
+  const me = () => S.teams[S.me], avant = JSON.stringify(me().L), a = me().L.F[0][1], b = me().L.D[0][0];
+  S.P[a].inj = 10; S.P[b].inj = 30;
+  const plan = G.releve(S);
+  assert.equal(JSON.stringify(me().L), avant);
+  assert.ok(plan.mouvements.length >= 2 && !plan.rien);
+  G.appliquerReleve(S);
+  const habilles = [...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G];
+  assert.ok(habilles.every(i => !E.absent(S, S.P[i])));
+  assert.equal(new Set(habilles).size, habilles.length);
+  assert.ok(!G.revenus(S));
+  S.P[a].inj = 0; S.P[b].inj = 0;
+  assert.ok(G.revenus(S));
+  assert.ok(G.retablir(S).ok);
+  assert.equal(JSON.stringify(me().L), avant);
+});
+
+test('un remplacement refusé laisse l’absent dans son trio, les autres passent', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S);
+  const L = () => S.teams[S.me].L, a = L().F[0][1], b = L().D[0][0];
+  S.P[a].inj = 10; S.P[b].inj = 10;
+  const refus = new Set([`abs:${a}`]);
+  assert.equal(G.releve(S, refus).cartes.find(c => c.cle === `abs:${a}`).ok, false);
+  G.appliquerReleve(S, refus);
+  assert.equal(L().F[0][1], a);
+  assert.ok(!L().D.flat().includes(b));
+});

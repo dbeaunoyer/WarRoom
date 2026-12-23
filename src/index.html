@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.14.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.16.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -359,33 +359,49 @@ details.avant{margin-top:14px}details.avant summary{cursor:pointer;min-height:44
 .textos .moi{align-self:flex-end;background:#1f5f99;color:#fff;border-bottom-right-radius:4px}
 dialog .tons{display:flex;flex-direction:column;gap:8px}dialog .tons .btn{white-space:normal;text-align:left;min-height:44px}
 details.notes summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}details.notes ul{margin:0 0 8px;padding-left:20px}details.notes li{margin-bottom:4px}
+.releve{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.releve li{display:flex;align-items:center;gap:6px;background:var(--soft);border-left:4px solid var(--or);padding:8px 8px 8px 12px}.releve li>div{flex:1;min-width:0}
+.releve li button{flex:none;width:44px;height:44px;border-radius:4px;border:2px solid var(--ln);background:none;font-size:20px;font-weight:700;cursor:pointer}
+.releve .oui{color:#5dbb8b}.releve .oui[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
+.releve .non{color:#e2686d}.releve .non[aria-pressed=true]{background:#c62f35;border-color:#c62f35;color:#fff}
+.releve li.refuse{border-left-color:var(--red)}.releve li.refuse>div{opacity:.5;text-decoration:line-through}.releve b,.releve span{display:block}.releve span{font-size:14px}
+table.serre{font-size:13px}table.serre th,table.serre td{padding-left:4px!important;padding-right:4px!important;letter-spacing:0}
+#app table.en-cartes,dialog table.en-cartes{display:block;width:100%;min-width:0}
+.en-cartes tbody,.en-cartes thead{display:block}
+.en-cartes tr{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:14px;row-gap:4px;padding:8px 10px;border-bottom:1px solid var(--ln)}
+#app .en-cartes td,#app .en-cartes th,dialog .en-cartes td,dialog .en-cartes th{display:block;position:static!important;background:none!important;box-shadow:none!important;border:0;padding:0!important;text-align:left;white-space:normal;min-width:0}
+#app .en-cartes td:first-child,dialog .en-cartes td:first-child{flex-basis:100%;font-weight:600}
+.en-cartes td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.en-cartes td[data-l=""]::before{display:none!important}
+#app .en-cartes td:empty,dialog .en-cartes td:empty{display:none}
+.en-cartes tr.tete-cartes{display:none}.en-cartes tr.tete-cartes.tris{display:flex}.en-cartes tr.tris th{font-size:12px}
+.scroll.sans-defile{overflow:visible}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
 <div id="toast" role="status"></div>
 <button id="maj" type="button" data-a="majeure" hidden>Nouvelle version · toucher pour recharger</button>
-<script src="engine.js?v=2.15.1"></script>
-<script src="trophees.js?v=2.15.1"></script>
-<script src="coachs.js?v=2.15.1"></script>
-<script src="contracts.js?v=2.15.1"></script>
-<script src="depistage.js?v=2.15.1"></script>
-<script src="draft.js?v=2.15.1"></script>
-<script src="farm.js?v=2.15.1"></script>
-<script src="gestion.js?v=2.15.1"></script>
-<script src="news.js?v=2.15.1"></script>
-<script src="room.js?v=2.15.1"></script>
-<script src="backstage.js?v=2.15.1"></script>
-<script src="ambiance.js?v=2.15.1"></script>
-<script src="recits.js?v=2.15.1"></script>
-<script src="trade.js?v=2.15.1"></script>
-<script src="negotiation.js?v=2.15.1"></script>
-<script src="draftroom.js?v=2.15.1"></script>
-<script src="threeway.js?v=2.15.1"></script>
-<script src="courrier.js?v=2.15.1"></script>
-<script src="carriere.js?v=2.15.1"></script>
-<script src="chronique.js?v=2.15.1"></script>
-<script src="ligue.js?v=2.15.1"></script>
-<script src="nuage.js?v=2.15.1"></script>
-<script src="ui.js?v=2.15.1"></script>
+<script src="engine.js?v=2.16.0"></script>
+<script src="trophees.js?v=2.16.0"></script>
+<script src="coachs.js?v=2.16.0"></script>
+<script src="contracts.js?v=2.16.0"></script>
+<script src="depistage.js?v=2.16.0"></script>
+<script src="draft.js?v=2.16.0"></script>
+<script src="farm.js?v=2.16.0"></script>
+<script src="gestion.js?v=2.16.0"></script>
+<script src="news.js?v=2.16.0"></script>
+<script src="room.js?v=2.16.0"></script>
+<script src="backstage.js?v=2.16.0"></script>
+<script src="ambiance.js?v=2.16.0"></script>
+<script src="recits.js?v=2.16.0"></script>
+<script src="trade.js?v=2.16.0"></script>
+<script src="negotiation.js?v=2.16.0"></script>
+<script src="draftroom.js?v=2.16.0"></script>
+<script src="threeway.js?v=2.16.0"></script>
+<script src="courrier.js?v=2.16.0"></script>
+<script src="carriere.js?v=2.16.0"></script>
+<script src="chronique.js?v=2.16.0"></script>
+<script src="ligue.js?v=2.16.0"></script>
+<script src="nuage.js?v=2.16.0"></script>
+<script src="ui.js?v=2.16.0"></script>
 </body>
 </html>
