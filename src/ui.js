@@ -10,18 +10,8 @@
   const PN = { C: 'Centre', AG: 'Ailier gauche', AD: 'Ailier droit', D: 'Défenseur', G: 'Gardien' };
   const lk = (p, x) => `<button class="lk" data-a="player:${p.i}">${x || nm(p)}</button>`;
 
-  /* Écussons dessinés */
-  const EM = {
-    owl: c => `<path d="M17 17l7 6h16l7-6v20c0 10-7 16-15 19-8-3-15-9-15-19z" fill="${c[1]}"/><circle cx="25" cy="31" r="6.5" fill="#fff"/><circle cx="39" cy="31" r="6.5" fill="#fff"/><circle cx="25.8" cy="31" r="3" fill="#15181d"/><circle cx="38.2" cy="31" r="3" fill="#15181d"/><path d="M29 36h6l-3 7z" fill="${c[0]}"/><path d="M24 46q4 4 8 0 4 4 8 0" fill="none" stroke="${c[0]}" stroke-width="2"/>`,
-    tram: c => `<path d="M32 9v6M25 9h14" stroke="${c[1]}" stroke-width="2.5"/><rect x="18" y="15" width="28" height="32" rx="6" fill="${c[1]}"/><rect x="22" y="20" width="20" height="12" rx="2" fill="${c[0]}"/><path d="M32 20v12" stroke="${c[1]}" stroke-width="2"/><circle cx="24" cy="40" r="2.8" fill="${c[0]}"/><circle cx="40" cy="40" r="2.8" fill="${c[0]}"/><path d="M23 48l-4 6M41 48l4 6" stroke="${c[1]}" stroke-width="3"/>`,
-    wind: c => `<g fill="none" stroke="${c[1]}" stroke-width="4.6" stroke-linecap="round"><path d="M13 25h24a6 6 0 1 0-6-7"/><path d="M13 34h32a6.5 6.5 0 1 1-6 9"/><path d="M17 43h12a5 5 0 1 1-5 6"/></g>`,
-    anvil: c => `<path d="M11 23h42v6c-7 0-12 3-13 8v4l6 7H18l6-7v-4c-1-5-6-6-13-9z" fill="${c[1]}"/><path d="M29 9l3 6 6-3-3 7H26z" fill="#ffd9a8"/>`,
-    claw: c => `<g fill="${c[1]}"><path d="M20 12c5 12 4 26-3 40-1-14-1-27 3-40z"/><path d="M32 10c5 14 4 30-3 46-1-16-1-31 3-46z"/><path d="M44 12c5 12 4 26-3 40-1-14-1-27 3-40z"/></g>`,
-    ship: c => `<path d="M32 12L48 22 41 46H23L16 22z" fill="${c[1]}"/><path d="M32 12v34H23L16 22z" fill="#c9e6f5"/><path d="M32 12v34" stroke="${c[0]}" stroke-width="2"/><path d="M12 50l8-5 6 5 6-5 6 5 6-5 8 5-20 8z" fill="#fff"/>`,
-    gannet: c => `<path d="M32 56l-5-16C18 36 12 27 11 15c8 2 14 7 18 13l3-4 3 4c4-6 10-11 18-13-1 12-7 21-16 25z" fill="#fff"/><path d="M11 15c0 5 1 9 3 13l6-6zM53 15c0 5-1 9-3 13l-6-6z" fill="#15181d"/><path d="M27 40l5 16 5-16-5-5z" fill="${c[1]}"/>`,
-    beaver: c => `<circle cx="19" cy="21" r="6" fill="${c[1]}"/><circle cx="45" cy="21" r="6" fill="${c[1]}"/><path d="M16 31c0-10 7-15 16-15s16 5 16 15-7 18-16 18-16-8-16-18z" fill="${c[1]}"/><circle cx="25" cy="29" r="2.6" fill="#15181d"/><circle cx="39" cy="29" r="2.6" fill="#15181d"/><ellipse cx="32" cy="34" rx="5" ry="3.6" fill="#4b2d17"/><path d="M27.500 40h9v10h-9z" fill="#fff"/><path d="M32 40v10" stroke="${c[0]}" stroke-width="1.4"/>`
-  };
-  const crest = (t, w = 30) => `<svg viewBox="0 0 64 68" width="${w}" aria-hidden="true"><path d="M5 5h54v32c0 14-12 24-27 29C17 61 5 51 5 37z" fill="${t.c1}" stroke="#fff" stroke-width="3"/><path d="M5 5h54v32c0 14-12 24-27 29C17 61 5 51 5 37z" fill="none" stroke="${t.c1}" stroke-width="1"/>${EM[t.em]([t.c1, t.c2])}</svg>`;
+  /* Monogrammes d'équipe */
+  const crest = (t, w = 30) => `<span class="mono" aria-hidden="true" style="--eq:${t.c1};--eq2:${t.c2};width:${w}px;height:${Math.round(w * .8)}px;--fs:${Math.max(9, Math.round(w * .34))}px">${esc(t.ab)}</span>`;
   const tm = (t, long) => `<span class="tm">${crest(t, 24)}${esc(long ? t.city : t.ab)}</span>`;
   const board = (a, h, score, status) => {
     const TB = E.table(S), side = t => { const x = TB.find(z => z.t === t); return `<div class="side">${crest(T(t), 58)}<b>${esc(T(t).ab)}</b><small>${x.w}-${x.l}-${x.o}</small></div>`; };
@@ -62,7 +52,8 @@
   function draw(top) {
     if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Coulisses.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
-    $('top').innerHTML = `<div class="w">${crest(me(), 58)}<div><h1>${esc(me().nick)}</h1><p>${m.w}-${m.l}-${m.o}, ${m.pts} points, ${ords(k + 1)} rang. ${day(S.d, { day: 'numeric', month: 'long' })}<br>Espace sous le plafond : <b>${M$(Contrats.espace(S, S.me))}</b></p></div></div>`;
+    const esp = Contrats.espace(S, S.me);
+    $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
     $('sync').innerHTML = hold ? `<p>Une autre partie existe dans ta sauvegarde en ligne (${ords(E.table(hold).findIndex(x => x.t === hold.me) + 1)} rang avec ${esc(hold.teams[hold.me].nick)}). Laquelle gardes-tu?</p><div class="row"><button class="btn" data-a="hold:1">Charger l'autre</button><button class="btn alt" data-a="hold:0">Garder celle-ci</button></div>` : '';
     app.innerHTML = { bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB); if (top) scrollTo(0, 0);
@@ -101,7 +92,13 @@
   function bureau(TB) {
     if (S.ph === 'repechage') return repechage();
     if (S.ph === 'intersaison') return intersaison();
-    return subs('bureau', [['apercu', 'Aperçu'], ['stats', 'Statistiques']]) + (sub.bureau === 'stats' ? stats() : blocDirection() + apercu(TB));
+    return subs('bureau', [['apercu', 'Aperçu'], ['stats', 'Statistiques']]) + (sub.bureau === 'stats' ? stats() : bandeau(TB) + blocDirection() + apercu(TB));
+  }
+  function bandeau(TB) {
+    const k = TB.findIndex(x => x.t === S.me), m = TB[k], diff = m.gf - m.ga, esp = Contrats.espace(S, S.me), moy = n => m.gp ? dec(n / m.gp) : '0,00';
+    const g = S.ph === 'done' ? null : E.myGame(S), adv = g ? T(g.h === S.me ? g.a : g.h) : null;
+    const c = (n, v, d, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b><span>${d}</span></div>`;
+    return `<div class="bandeau">${c('Fiche', `${m.w}-${m.l}-${m.o}`, `${ords(k + 1)} rang, ${m.pts} pts`)}${c('Différentiel', sg(diff), `${moy(m.gf)} pour, ${moy(m.ga)} contre`, diff > 0 ? 'V' : diff < 0 ? 'D' : '')}${c('Espace plafond', M$(esp), 'sous le plafond', esp < 0 ? 'neg' : '')}${c('Confiance proprio', `${Math.round(S.confiance)} %`, `${Math.round(S.fans)} % des partisans`)}${c('Infirmerie', E.roster(S, S.me).filter(p => p.inj).length, 'joueurs blessés')}${c('Prochain match', adv ? esc(adv.ab) : '—', g ? (g.h === S.me ? 'à domicile' : 'à l’étranger') : 'aucun aujourd’hui')}</div>`;
   }
   function apercu(TB) {
     const g = E.myGame(S), rec = t => { const x = TB.find(z => z.t === t); return `${x.w}-${x.l}-${x.o}`; }; let hero;
@@ -469,12 +466,17 @@
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
-    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p><b>Cote ${E.ovr(p)} · potentiel ${Repechage.lettre(p)}</b>. Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé (${esc(p.iw)}), ${p.inj} jours.</span>` : ''}</p>
+    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `${dossier(p)}<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé (${esc(p.iw)}), ${p.inj} jours.</span>` : ''}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}
     ${blocFerme(p)}
     ${blocMoral(p)}
     <h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
+  }
+  // Bandeau de tête de la fiche : les chiffres d'un coup d'œil
+  function dossier(p) {
+    const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
+    return `<div class="bandeau" style="--n:${sous ? 5 : 3}">${c('Cote', E.ovr(p))}${c('Potentiel', Repechage.lettre(p))}${sous ? c('Cap', M$(Contrats.coup(p))) + c('Contrat', ans(p.k.an)) : ''}${c('Statut', p.inj ? `Blessé, ${p.inj} j` : 'En santé', p.inj ? 'D' : '')}</div>`;
   }
   function team(t) { const x = T(t), o = x.T; open(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
   let shownBox = null;
