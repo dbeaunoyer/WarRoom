@@ -81,6 +81,12 @@ const Ferme = (() => {
   function jouer(S) {
     assurer(S);
     if (S.ph !== 'season') return;
+    // Juniors : mes espoirs de 19 ans et moins jouent environ un jour sur deux
+    for (const p of S.P) if (p.t === -3 && p.droits === S.me && p.age <= 19 && R() < .6) {
+      p.lah ||= [0, 0, 0, 0]; p.lah[0]++;
+      if (p.p === 'G') { const tirs = ri(22, 38); p.lah[1] += R() < .5 ? 1 : 0; p.lah[2] += tirs; p.lah[3] += Math.round(tirs * (.12 - (Eng.ovr(p) - 55) * .0012)); }
+      else { const rythme = Math.max(.15, .55 + (Eng.ovr(p) - 60) * .04) * (p.p === 'D' ? .7 : 1); p.lah[1] += R() < rythme * .45 ? 1 : 0; p.lah[2] += R() < rythme * .65 ? 1 : 0; }
+    }
     for (const t of S.teams) {
       const r = liste(S, t.id);
       if (!r.length) continue;

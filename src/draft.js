@@ -183,6 +183,10 @@ const Repechage = (() => {
       if (p.t !== -3) continue;
       if (p.rep === undefined) { p.rep = S.anRep; continue; } // repêché cet été
       p.age++; C.progresser(p);
+      // Une grosse saison junior accélère le développement
+      const j = p.lah;
+      if (j && j[0] >= 20 && p.pot > Eng.ovr(p) && (p.p === 'G' ? 1 - j[3] / j[2] > .895 : (j[1] + j[2]) / j[0] >= .8)) p.a = p.a.map(x => R() < .5 ? Math.min(20, x + 1) : x);
+      delete p.lah;
       if (p.age >= FIN_DROITS) { p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
     }
     for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);

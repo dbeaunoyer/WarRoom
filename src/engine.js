@@ -46,6 +46,8 @@ const E = (() => {
   const cat = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   // Pénalité hors position : ailier au centre pire que centre à l'aile
   const fit = (p, slot) => { if (slot === '*') return 1; if (p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; return slot === 'C' ? .88 : p.p === 'C' ? .96 : .97; };
+  // Nom, durée minimale et maximale en jours, fréquence
+  const BLESSURES = [['contusion', 2, 6, 24], ['élongation à l’aine', 6, 18, 18], ['entorse à la cheville', 8, 24, 14], ['main fracturée', 18, 40, 8], ['épaule disloquée', 20, 55, 8], ['entorse au genou', 14, 45, 11], ['commotion cérébrale', 7, 40, 10], ['dos', 4, 20, 5], ['déchirure ligamentaire au genou', 90, 180, 2]];
   const sStat = () => Array(15).fill(0), gStat = () => Array(8).fill(0);
   // Patineur : PJ B A +/- PUN TIR BAN AAN BIN BG MÉ BL MJG MJT TG(s) — Gardien : PJ V D DP TC BC BL TG(s)
   const ST = { gp: 0, g: 1, a: 2, pm: 3, pim: 4, s: 5, ppg: 6, ppa: 7, shg: 8, gw: 9, hit: 10, blk: 11, fw: 12, ft: 13, toi: 14 };
@@ -154,7 +156,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (.86 + .14 * p.c / 100) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     ice(s, n, foe) {
       const L = s.L, ok = i => !s.pen.some(p => p.i === i) && !s.hurt.has(i); let u;
@@ -223,7 +225,7 @@ const E = (() => {
       const helpers = u[k].filter(i => i !== sh), pass = helpers.length ? wpick(helpers, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 1.6) * (this.p(i).p === 'D' ? .75 : 1)) : null;
       if (o.pulled) goal = R() < .62;
       else {
-        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd + G.fo * .25;
+        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd + G.fo * .25 + ((G.moral ?? 70) - 70) * .012;
         const pr = [.147, .072, .029][z] * q * Math.exp(.045 * (this.ef(s, sh, 0) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk - 12.6));
         goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
         if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
@@ -256,7 +258,7 @@ const E = (() => {
           const f = this.sd.map((q, j) => [...u[j]].sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0]); if (f.every(i => this.p(i).a[12] >= 9)) { f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); }); const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1; this.pushLog('pen', w, `Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`); }
         }
         if (R() < .00042 * (1 + (o.T.phys - 3) * .15)) {
-          const i = pick(u[k]), d = R() < .6 ? ri(3, 12) : ri(13, 45); s.hurt.add(i); (this.inj ||= []).push([i, d, pick(['haut du corps', 'bas du corps', 'épaule', 'genou', 'main', 'cheville'])]); this.pushLog('inj', k, `${this.nm(i)} retraite au vestiaire. Il ne reviendra pas dans le match.`);
+          const i = pick(u[k]), [w, min, max] = wpick(BLESSURES, x => x[3]), d = ri(min, max); s.hurt.add(i); (this.inj ||= []).push([i, d, w]); this.pushLog('inj', k, `${this.nm(i)} retraite au vestiaire. Il ne reviendra pas dans le match.`);
         }
       });
     }
@@ -327,7 +329,11 @@ const E = (() => {
     if (S.ph === 'season') { S.res[S.r] = out; gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
     S.gap = gap; S.d += gap;
-    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj && p.t === S.me) news(S, `${p.f} ${p.l} est de retour au jeu.`); } });
+    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
+        // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
+        if (p.iw === 'commotion cérébrale' && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; if (p.t === S.me) news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`); return; }
+        p.rechute = false; p.c = Math.min(p.c, 78); if (p.t === S.me) news(S, `${p.f} ${p.l} est de retour au jeu.`);
+      } } });
     S.teams.forEach(t => { if (t.id !== S.me && S.r % 4 === 0) t.L = autoLines(S, t.id); });
     return out;
   }

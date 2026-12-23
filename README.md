@@ -26,6 +26,7 @@ Aucune dépendance à installer.
 - Potentiel de A à E pour chaque joueur, qui guide sa progression
 - Entre-saison : vieillissement, progression et retraites
 - Club-école : matchs et développement des jeunes, renvois, rappels et ballottage
+- Vestiaire : moral, chimie, capitaine, rencontres et promesses, conférences de presse, objectif du propriétaire, juniors et blessures détaillées
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès
 - Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée
@@ -37,6 +38,7 @@ Aucune dépendance à installer.
 - `src/contracts.js` : contrats, plafond et entre-saison
 - `src/draft.js` : repêchage, choix et espoirs
 - `src/farm.js` : club-école et ballottage
+- `src/room.js` : moral, chimie, presse et propriétaire
 - `src/trade.js` : offres d’échange
 - `src/ui.js` : interface
 - `src/index.html` : page et styles
