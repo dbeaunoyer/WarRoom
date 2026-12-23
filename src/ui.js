@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.27.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.27.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.27.1', ['Nouvelles : les dossiers sur ton club sont sous « Mon club » ; les autres prennent les couleurs du club concerné']],
     ['2.27.0', ['Ligue à deux : jusqu’à trois joueurs ou choix par côté entre DG', 'Ligue à deux : résumé de ce qui traîne avant de cliquer « Prêt »']],
     ['2.26.1', ['La séance « Trios » s’appelle maintenant « Chimie des trios »']],
     ['2.26.0', ['Calendrier : règle d’avance tes pratiques et tes congés, avec de vrais effets (trios, unités spéciales, système, jeunes, forme, blessures)', 'Simuler aujourd’hui ou jusqu’au prochain match', 'Boîte courriel : le menu des dossiers s’affiche correctement']],
@@ -1395,10 +1396,14 @@
     <h2>Ta partie</h2><p class="mut"><span id="st">${stat}</span></p><p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>${pied()}`;
   }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
-  const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(a.d)}</small></button>`;
+  // Un article sur mon club porte mes couleurs ; ailleurs, celles du club dont on parle, sinon du gris
+  const couleurArt = a => rubrique(a) === 'club' ? '' : `style="--c1:${a.joueurs?.length ? T(a.joueurs[0][1]).c1 : '#566070'}"`;
+  const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" ${couleurArt(a)} data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(a.d)}</small></button>`;
   // Les nouvelles en volets : une courte page chacun plutôt qu'une longue liste
   const RUBRIQUES = { club: ['Match', 'Vestiaire', 'Propriétaire', 'Direction', 'Infirmerie', 'Conférence de presse'], ech: ['Transaction', 'Rumeur', 'Date limite'] };
-  const rubrique = a => Object.keys(RUBRIQUES).find(k => RUBRIQUES[k].includes(a.genre)) || 'ligue';
+  // Un dossier sur mes joueurs ou ma ville va sous « Mon club », pas sous « La ligue »
+  const chezMoi = a => a.joueurs?.[0]?.[1] === S.me || a.titre.includes(S.teams[S.me].city);
+  const rubrique = a => Object.keys(RUBRIQUES).find(k => RUBRIQUES[k].includes(a.genre)) || (chezMoi(a) ? 'club' : 'ligue');
   function nouv() {
     const tous = S.art || [], ici = sub.nouv, a = tous.filter(x => rubrique(x) === ici);
     const neufs = k => { const n = tous.filter(x => !x.lu && rubrique(x) === k).length; return n ? `<span class="badge">${n}</span>` : ''; };
