@@ -88,7 +88,7 @@ const Contrats = (() => {
   // Liste des blessés à long terme : un blessé pour 24 jours ou plus libère son salaire
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
-  const allegement = (S, t) => Eng.roster(S, t).filter(p => t === S.me ? p.ltir : p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
+  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir : p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
   const espace = (S, t) => plafond(S.yr) + allegement(S, t) - masse(S, t);
 
   /* ---------- Négociation ---------- */
@@ -210,7 +210,7 @@ const Contrats = (() => {
     garnirBassin(S);
     const voulu = { F: 12, D: 6, G: 2 };
     for (const t of S.teams) {
-      if (t.id === S.me || R() > .08) continue;
+      if (Eng.humain(S, t.id) || R() > .08) continue;
       const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
       for (const [c, n] of Object.entries(voulu)) {
         const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
@@ -239,7 +239,7 @@ const Contrats = (() => {
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.sal;
-      delete p.rfaAn; if (p.t >= 0 && p.t !== S.me && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;
+      delete p.rfaAn; if (p.t >= 0 && !Eng.humain(S, p.t) && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;
       // Contrat d'entrée d'un joueur de 18 ou 19 ans : sous 10 matchs, il glisse d'un an
       if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
@@ -259,7 +259,7 @@ const Contrats = (() => {
     }
     // Les autres équipes re-signent leurs meilleurs, puis remplacent les départs
     for (const t of S.teams) {
-      if (t.id === S.me) continue;
+      if (Eng.humain(S, t.id)) continue;
       for (const p of Eng.roster(S, t.id).filter(p => p.k.an === 0).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
         const an = Math.min(7, dureeVoulue(p)), sal = demande(S, p, an, null) * 1.03;
         const reste = espace(S, t.id);
@@ -331,7 +331,7 @@ const Contrats = (() => {
   function commencer(S) {
     if (S.ph !== 'intersaison' || obstacles(S).length) return false;
     for (const t of S.teams) {
-      if (t.id !== S.me) {
+      if (!Eng.humain(S, t.id)) {
         completer(S, t.id);
         // Trop cher : on libère les salaires les moins rentables
         for (let n = 0; espace(S, t.id) < 0 && n < 12; n++) {
@@ -340,7 +340,7 @@ const Contrats = (() => {
           p.t = -1; p.k.an = 0; p.k.ret = []; completer(S, t.id);
         }
       }
-      if (t.id !== S.me) reduire(S, t.id);
+      if (!Eng.humain(S, t.id)) reduire(S, t.id);
       S.teams[t.id].L = Eng.autoLines(S, t.id);
     }
     // Les agents libres dont personne ne veut finissent par quitter la ligue

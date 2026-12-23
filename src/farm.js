@@ -46,7 +46,7 @@ const Ferme = (() => {
       S.P.push(p);
     };
     // Les autres clubs ne gardent pas tout le monde : les moins bons en trop sont libérés
-    for (const t of S.teams) if (t.id !== S.me) {
+    for (const t of S.teams) if (!Eng.humain(S, t.id)) {
       const l = liste(S, t.id).filter(p => p.k.type !== 'AHL').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
       l.slice(AUTRES[0] + 6).forEach(p => p.t = -1);
       for (let n = C.contrats(S, t.id) - (C.MAX_CONTRATS - 4); n > 0; n--) { const p = liste(S, t.id).filter(p => p.k.type !== 'AHL').sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0]; if (!p) break; p.t = -1; }
@@ -54,7 +54,7 @@ const Ferme = (() => {
     }
     for (const t of S.teams) {
       const l = liste(S, t.id), ahl = l.filter(p => p.k.type === 'AHL').length;
-      const [nLnh, nAhl, nJr] = t.id === S.me ? [CIBLE, CIBLE_AHL, CIBLE_JUNIOR] : AUTRES;
+      const [nLnh, nAhl, nJr] = Eng.humain(S, t.id) ? [CIBLE, CIBLE_AHL, CIBLE_JUNIOR] : AUTRES;
       for (let n = l.length - ahl; n < nLnh; n++) ajouter(t.id, n, false);
       for (let n = ahl; n < nAhl; n++) ajouter(t.id, n + 3, true);
       D.juniors(S, t.id, nJr);
@@ -135,8 +135,8 @@ const Ferme = (() => {
     assurer(S);
     if (S.ph !== 'season') return;
     completer(S);
-    // Juniors : mes espoirs de 19 ans et moins jouent environ un jour sur deux
-    for (const p of S.P) if (p.t === -3 && p.droits === S.me && p.age <= 19 && R() < .6) {
+    // Juniors : les espoirs de 19 ans et moins d'un DG humain jouent environ un jour sur deux
+    for (const p of S.P) if (p.t === -3 && Eng.humain(S, p.droits) && p.age <= 19 && R() < .6) {
       p.lah ||= [0, 0, 0, 0]; p.lah[0]++;
       if (p.p === 'G') { const tirs = ri(22, 38); p.lah[1] += R() < .5 ? 1 : 0; p.lah[2] += tirs; p.lah[3] += Math.round(tirs * (.12 - (Eng.ovr(p) - 55) * .0012)); }
       else { const rythme = Math.max(.15, .55 + (Eng.ovr(p) - 60) * .04) * (p.p === 'D' ? .7 : 1); p.lah[1] += R() < rythme * .45 ? 1 : 0; p.lah[2] += R() < rythme * .65 ? 1 : 0; }
@@ -146,7 +146,7 @@ const Ferme = (() => {
       if (!r.length) continue;
       const force = r.reduce((s, p) => s + Eng.ovr(p), 0) / r.length;
       const gagne = R() < Math.max(.2, Math.min(.8, .5 + (force - 62) * .02)), gardiens = r.filter(p => p.p === 'G').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
-      if (t.id === S.me) S.lah[gagne ? 'v' : R() < .2 ? 'dp' : 'd']++;
+      Eng.chez(S, t.id, () => S.lah[gagne ? 'v' : R() < .2 ? 'dp' : 'd']++);
       const partant = gardiens.length ? gardiens[gardiens.length > 1 && R() < .35 ? 1 : 0] : null;
       for (const p of r) {
         p.lah ||= [0, 0, 0, 0];

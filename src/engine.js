@@ -75,6 +75,31 @@ const E = (() => {
     S.freres = 1;
   }
 
+  /* ---------- Ligue à plusieurs DG ----------
+     Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
+     autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
+  const BUREAU = ['offres', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'frais', 'capitaine', 'chim', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType'];
+  const humains = S => S.ligue ? S.ligue.humains : [S.me];
+  const humain = (S, t) => humains(S).includes(t);
+  function prendre(S, t) {
+    if (t === S.me || !S.ligue) return;
+    const garde = {}, vu = {};
+    for (const k of BUREAU) if (k in S) { garde[k] = S[k]; delete S[k]; }
+    // Ce que mes dépisteurs ont vu des espoirs m'appartient aussi
+    for (const i of S.classe || []) if (S.P[i].vu) vu[i] = S.P[i].vu;
+    S.bureaux[S.me] = { ...garde, vuEspoirs: vu };
+    const { vuEspoirs = {}, ...bureau } = S.bureaux[t] || {};
+    delete S.bureaux[t];
+    for (const i of S.classe || []) S.P[i].vu = vuEspoirs[i] || 0;
+    Object.assign(S, bureau); S.me = t;
+  }
+  // Exécute f dans le bureau du club t, s'il est dirigé par un humain
+  function chez(S, t, f) {
+    if (!humain(S, t)) return undefined;
+    const moi = S.me; prendre(S, t);
+    try { return f(); } finally { prendre(S, moi); }
+  }
+
   // La ligue : deux associations de deux divisions de huit clubs
   const DIVISIONS = ['Atlantique', 'Métropolitaine', 'Centrale', 'Pacifique'], ASSOCIATIONS = ['Est', 'Ouest'];
   const EMBLEMES = ['owl', 'tram', 'ship', 'wind', 'anvil', 'claw', 'gannet', 'beaver'];
@@ -202,7 +227,7 @@ const E = (() => {
   /* ---------- Alignement ---------- */
   const ppVal = p => p.a[0] * .3 + p.a[1] * .3 + p.a[2] * .2 + p.a[3] * .2, pkVal = p => p.a[8] * .5 + p.a[9] * .2 + p.a[4] * .2 + p.a[5] * .1;
   // Blessé, ou encore inscrit sur la liste des blessés à long terme de mon club
-  const absent = (S, p) => p.inj > 0 || p.sus > 0 || p.conge > 0 || (!!p.ltir && p.t === S.me);
+  const absent = (S, p) => p.inj > 0 || p.sus > 0 || p.conge > 0 || (!!p.ltir && humain(S, p.t));
   function autoLines(S, t, ok = p => !absent(S, p)) {
     let ros = roster(S, t).filter(ok); const all = roster(S, t);
     const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
@@ -310,7 +335,7 @@ const E = (() => {
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur;
         // Le plan suit-il le système du coach ? Et le regain après un congédiement
-        const k9 = S.bancs && Entraineurs_(); if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + (t === S.me && S.regain ? .025 : 0);
+        const k9 = S.bancs && Entraineurs_(); if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + ((t === S.me ? S.regain : S.bureaux?.[t]?.regain) ? .025 : 0);
         this.refit(s); return s;
       });
       this.goals = []; this.pens = []; this.pushLog('per', null, 'Mise au jeu initiale.');
@@ -615,16 +640,16 @@ const E = (() => {
     const p = pick(S.P.filter(x => x.t >= 0 && !x.sus)), [w, matchs] = pick(HORS_GLACE);
     p.sus = matchs;
     news(S, `${p.f} ${p.l} suspendu ${matchs} matchs pour ${w}.`, p.t);
-    if (p.t === S.me) majeur(S, 'Suspension', p.i, `Suspendu ${matchs} matchs pour ${w}.`);
+    chez(S, p.t, () => majeur(S, 'Suspension', p.i, `Suspendu ${matchs} matchs pour ${w}.`));
   }
   // Ce que le joueur cache : on l'apprend seulement après les séries
   const CACHEES = ['un poignet fracturé', 'une déchirure à l’épaule', 'des côtes fêlées', 'une hernie sportive', 'un genou instable', 'un pouce cassé'];
   function reveler(S) {
     const autres = [];
     for (const p of S.P) if (p.cache) {
-      if (p.t === S.me) {
-        news(S, `On l’apprend maintenant : ${p.f} ${p.l} a joué des semaines avec ${p.cache}.`, p.t);
-        majeur(S, 'Blessure cachée', p.i, `Il jouait avec ${p.cache} sans le dire. Son rendement en a souffert.`);
+      if (humain(S, p.t)) {
+        chez(S, p.t, () => { news(S, `On l’apprend maintenant : ${p.f} ${p.l} a joué des semaines avec ${p.cache}.`, p.t);
+          majeur(S, 'Blessure cachée', p.i, `Il jouait avec ${p.cache} sans le dire. Son rendement en a souffert.`); });
       } else if (p.t >= 0) autres.push(p);
       delete p.cache;
     }
@@ -638,9 +663,9 @@ const E = (() => {
     for (const p of S.P) {
       if (p.t >= 0) {
         // Échangé : parfois la famille ne suit pas
-        if (p.club >= 0 && p.club !== p.t && R() < .18) { p.moral = Math.max(0, (p.moral ?? 70) - 14); news(S, `La conjointe de ${p.f} ${p.l} ne veut pas déménager : il a la tête ailleurs.`, p.t); if (p.t === S.me) majeur(S, 'Vie personnelle', p.i, 'Sa conjointe ne veut pas déménager. Il a besoin de temps.'); }
+        if (p.club >= 0 && p.club !== p.t && R() < .18) { p.moral = Math.max(0, (p.moral ?? 70) - 14); news(S, `La conjointe de ${p.f} ${p.l} ne veut pas déménager : il a la tête ailleurs.`, p.t); chez(S, p.t, () => majeur(S, 'Vie personnelle', p.i, 'Sa conjointe ne veut pas déménager. Il a besoin de temps.')); }
         p.club = p.t;
-        if (p.age <= 22 && !['CAN', 'USA'].includes(p.pays) && R() < .0025) { p.moral = Math.max(0, (p.moral ?? 70) - 12); news(S, `${p.f} ${p.l} s’ennuie de son pays.`, p.t); if (p.t === S.me) majeur(S, 'Vie personnelle', p.i, 'Il s’ennuie de son pays. Une rencontre pourrait aider.'); }
+        if (p.age <= 22 && !['CAN', 'USA'].includes(p.pays) && R() < .0025) { p.moral = Math.max(0, (p.moral ?? 70) - 12); news(S, `${p.f} ${p.l} s’ennuie de son pays.`, p.t); chez(S, p.t, () => majeur(S, 'Vie personnelle', p.i, 'Il s’ennuie de son pays. Une rencontre pourrait aider.')); }
         if (p.p !== 'G' && !p.cache && !p.inj && R() < .0004) p.cache = pick(CACHEES);
       }
     }
@@ -648,14 +673,14 @@ const E = (() => {
     if (R() < .007) {
       const t = ri(0, S.teams.length - 1), c = roster(S, t).filter(p => !p.inj && !p.grippe).sort(() => R() - .5).slice(0, 4);
       c.forEach(p => p.grippe = ri(6, 9));
-      if (c.length) { news(S, `Un virus court dans le vestiaire des ${S.teams[t].nick} : ${c.length} joueurs affaiblis pour une semaine.`, t); if (t === S.me) majeur(S, 'Virus', c[0].i, `Un virus court dans le vestiaire : ${c.map(p => `${p.f} ${p.l}`).join(', ')}.`); }
+      if (c.length) { news(S, `Un virus court dans le vestiaire des ${S.teams[t].nick} : ${c.length} joueurs affaiblis pour une semaine.`, t); chez(S, t, () => majeur(S, 'Virus', c[0].i, `Un virus court dans le vestiaire : ${c.map(p => `${p.f} ${p.l}`).join(', ')}.`)); }
     }
   }
   // Grippe et naissances, tirées pour la prochaine journée de matchs
   function imprevus(S, gap) {
     S.P.forEach(p => { if (p.grippe && (p.grippe -= gap) <= 0) delete p.grippe; });
     if (S.ph !== 'season' && S.ph !== 'playoffs') return;
-    for (const p of S.P) if (p.t >= 0 && !p.inj && !p.grippe && R() < .0012) { p.grippe = ri(3, 6); if (p.t === S.me) news(S, `${p.f} ${p.l} a la grippe : il jouerait diminué pendant ${p.grippe} jours.`); }
+    for (const p of S.P) if (p.t >= 0 && !p.inj && !p.grippe && R() < .0012) { p.grippe = ri(3, 6); chez(S, p.t, () => news(S, `${p.f} ${p.l} a la grippe : il jouerait diminué pendant ${p.grippe} jours.`)); }
     // Une naissance par saison environ dans toute la ligue
     if (R() < .012) { const c = S.P.filter(p => p.t >= 0 && p.age >= 23 && p.age <= 36 && !absent(S, p)); if (!c.length) return; const p = pick(c); p.conge = 1; p.moral = Math.min(100, (p.moral ?? 70) + 8); news(S, `${p.f} ${p.l} attend un enfant d'une heure à l'autre : congé pour le prochain match.`, p.t); }
   }
@@ -668,15 +693,15 @@ const E = (() => {
     // Séquences : matchs d'affilée avec au moins un point
     m.sd.forEach(s => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p === 'G' || !v[14]) continue; if (v[1] + v[2]) p.serie = (p.serie || 0) + 1; else delete p.serie;
       if (!m.po && p.serie >= 5 && p.serie > ((S.records ||= {}).seriePts?.v ?? 0)) S.records.seriePts = { v: p.serie, i: p.i, qui: `${p.f} ${p.l}`, t: p.t, detail: `saison ${2025 + S.yr}-${String(26 + S.yr).slice(-2)}` }; } });
-    (m.faits || []).forEach(([i, texte, record]) => { const p = S.P[i]; if (p.t !== S.me) return; if (record) { news(S, texte); majeur(S, 'Record', i, texte); } });
+    (m.faits || []).forEach(([i, texte, record]) => { const p = S.P[i]; if (record) chez(S, p.t, () => { news(S, texte); majeur(S, 'Record', i, texte); }); });
     // Un match de suspension purgé pour chaque suspendu des deux équipes
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.conge) delete p.conge; }));
-    m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; if (p.t === S.me) news(S, `${p.f} ${p.l} a purgé sa suspension.`); } }));
+    m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; chez(S, p.t, () => news(S, `${p.f} ${p.l} a purgé sa suspension.`)); } }));
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
-    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); if (p.t === S.me) { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); } });
-    (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; if (p.t !== S.me) return;
+    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
+    (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; chez(S, p.t, () => {
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
-      news(S, `${p.f} ${p.l} expulsé (${w}). ${suite}`); majeur(S, matchs ? 'Suspension' : 'Expulsion', i, `Expulsé pour ${w}. ${suite}`); });
+      news(S, `${p.f} ${p.l} expulsé (${w}). ${suite}`); majeur(S, matchs ? 'Suspension' : 'Expulsion', i, `Expulsé pour ${w}. ${suite}`); }); });
     m.sd.forEach((s, k) => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p !== 'G' && v[1] >= 3) news(S, `${p.f} ${p.l} marque ${v[1]} buts contre ${S.teams[m.sd[1 - k].t].city}.`, p.t); if (p.p === 'G' && v[6]) news(S, `Blanchissage de ${p.f} ${p.l}, ${v[4]} arrêts.`, p.t); } });
     if (ser) { const w = b.s[0] > b.s[1] ? b.h : b.a; ser.w[w === ser.a ? 0 : 1]++; ser.g.push(b); }
     return b;
@@ -693,14 +718,14 @@ const E = (() => {
     if (S.ph === 'done') reveler(S);
     S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); soigner(p, gap); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
-        if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; if (p.t === S.me) news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`); return; }
-        p.rechute = false; p.c = Math.min(p.c, 78); marquer(p); if (p.t === S.me) news(S, `${p.f} ${p.l} est de retour au jeu.`);
+        if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`)); return; }
+        p.rechute = false; p.c = Math.min(p.c, 78); marquer(p); chez(S, p.t, () => news(S, `${p.f} ${p.l} est de retour au jeu.`));
       } } });
-    S.teams.forEach(t => { if (t.id !== S.me && S.r % 4 === 0) t.L = autoLines(S, t.id); });
+    S.teams.forEach(t => { if (!humain(S, t.id) && S.r % 4 === 0) t.L = autoLines(S, t.id); });
     return out;
   }
   function alleger(S, r) {
-    for (const b of S.res[r] || []) if (b.h !== S.me && b.a !== S.me) { b.go = []; b.pn = []; b.st = []; b.stt = []; }
+    for (const b of S.res[r] || []) if (!humain(S, b.h) && !humain(S, b.a)) { b.go = []; b.pn = []; b.st = []; b.stt = []; }
   }
   const pts = s => s[1] + s[2], sv = s => s[4] ? 1 - s[5] / s[4] : 0, gaa = s => s[7] ? s[5] * 3600 / s[7] : 0;
   const Prix_ = () => typeof Trophees !== 'undefined' ? Trophees : require('./trophees.js');
@@ -732,7 +757,7 @@ const E = (() => {
   function replay(S) {
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
-    S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
+    S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   /* La sauvegarde n'écrit pas les valeurs de départ des joueurs : une ligue de 32 clubs en a des milliers.
      Le champ z note ce qui a été omis, pour tout remettre à la lecture. */
@@ -761,6 +786,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

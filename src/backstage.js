@@ -42,7 +42,8 @@ const Coulisses = (() => {
       S.confiance = borne(S.confiance + (ok ? 8 : -8));
       Presse.publier(S, { genre: 'Propriétaire', titre: ok ? 'Le propriétaire obtient ce qu’il voulait' : 'Une demande du propriétaire reste sans réponse', corps: [`La consigne : ${demande(S).toLowerCase()}.`, ok ? 'C’est chose faite.' : 'Ce n’est pas arrivé, et ça a été remarqué.'] });
       // Les bonis atteints s'ajouteront au plafond de la saison suivante
-      for (const p of S.P) if (p.k?.bonis && p.t >= 0 && bonisAtteint(p)) S.bonisDus.push({ t: p.t, lib: `Bonis de performance : ${nom(p)}`, montant: p.k.bonis, an: 1 });
+      // Chaque DG humain règle les bonis de son club ; le premier règle aussi ceux des clubs de l'ordinateur
+      for (const p of S.P) if (p.k?.bonis && p.t >= 0 && bonisAtteint(p) && (p.t === S.me || (!Eng.humain(S, p.t) && S.me === Eng.humains(S)[0]))) S.bonisDus.push({ t: p.t, lib: `Bonis de performance : ${nom(p)}`, montant: p.k.bonis, an: 1 });
     }
   }
   const SEUIL_BONIS = 35;
@@ -97,7 +98,7 @@ const Coulisses = (() => {
     return changes;
   }
   function nommerDg(S, p) {
-    const libres = S.teams.filter(t => t.id !== S.me && !t.dg);
+    const libres = S.teams.filter(t => !Eng.humain(S, t.id) && !t.dg);
     if (!libres.length) return null;
     const t = pick(libres); t.dg = p.i; S.anciens.push({ i: p.i, role: 'dg', t: t.id, an: S.yr });
     Presse.publier(S, { genre: 'Direction', titre: `${p.l} passe derrière le bureau`, corps: [`${nom(p)}, fraîchement retraité, devient directeur général à ${t.city}.`] });

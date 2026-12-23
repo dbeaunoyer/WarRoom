@@ -74,7 +74,7 @@ const Trade = (() => {
     const cible = veut !== undefined ? miens.find(p => p.i === veut) : miens.length ? pick(miens) : null;
     if (!cible) return null;
     const vaut = valeur(cible, S), juste = x => x / vaut >= .82 && x / vaut <= 1.12;
-    const equipes = de !== undefined ? [de] : S.teams.map(t => t.id).filter(t => t !== S.me).sort(() => R() - .5);
+    const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).sort(() => R() - .5);
     for (const t of equipes) {
       if (refuseClause(S, cible, t)) continue;
       const libres = Eng.roster(S, t).filter(p => (p.p === 'G') === (cible.p === 'G') && !p.inj && !pris.has(p.i) && echangeable(S, p) && !refuseClause(S, p, S.me));
@@ -126,7 +126,8 @@ const Trade = (() => {
     if (cm) cm.t = o.de;
     if (cl) cl.t = S.me;
     remplacer(S, part, arrive);
-    eux.L = Eng.autoLines(S, o.de);
+    // L'autre club est à un DG humain : ses trios restent les siens, on bouche seulement le trou
+    if (Eng.humain(S, o.de)) Eng.chez(S, o.de, () => remplacer(S, arrive, part)); else eux.L = Eng.autoLines(S, o.de);
     S.offres = offres(S).filter(x => x !== o && valide(S, x));
     const stats = p => p.p === 'G' ? `cote ${Eng.ovr(p)}` : `cote ${Eng.ovr(p)}, ${Eng.pts(p.s)} points en ${p.s[0]} matchs`;
     const lot = (p, c) => [p && `${nom(p)} (${stats(p)})`, c && `un ${D.nomChoix(S, c).replace('Choix', 'choix')}`].filter(Boolean).join(' et ');
@@ -154,6 +155,7 @@ const Trade = (() => {
   // Pourquoi l'échange est impossible, ou null s'il est permis. mien / leur peuvent être nuls (choix seulement)
   function empechement(S, de, mien, leur, cm, cl, ret = SANS) {
     if (!ouvert(S)) return 'La date limite des échanges est passée.';
+    if (S.ligue && Eng.humain(S, de)) return 'Ce club est à un autre DG : envoie-lui une offre.';
     if ((!mien && !cm) || (!leur && !cl)) return 'Chaque côté doit offrir un joueur ou un choix.';
     if ((mien && mien.t !== S.me) || (leur && leur.t !== de) || (cm && cm.t !== S.me) || (cl && cl.t !== de) || de === S.me) return 'Choisis ce que tu cèdes et ce que tu veux d’une autre équipe.';
     if (mien && leur && (mien.p === 'G') !== (leur.p === 'G')) return 'Un gardien s’échange seulement contre un gardien ou des choix.';
@@ -226,7 +228,7 @@ const Trade = (() => {
   /* Les autres DG bougent aussi : des échanges entre eux, plus nombreux à l'approche de la date limite. */
   function entreClubs(S) {
     if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3)) return null;
-    const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => t !== S.me);
+    const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
     const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p));
     const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
     for (let essai = 0; essai < 12; essai++) {
@@ -252,13 +254,18 @@ const Trade = (() => {
 
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
-    const avant = S.nArt || 0;
-    D.depister(S); F.jouer(S);
-    V.assurer(S); G.assurer(S);
-    const presents = A.gradins(S), ph = S.ph, matchs = Presse.jouer(S, live);
+    const moi = S.me, chacun = f => Eng.humains(S).map(t => [t, Eng.chez(S, t, f)]);
+    chacun(() => D.depister(S)); F.jouer(S);
+    chacun(() => { V.assurer(S); G.assurer(S); });
+    const avant = new Map(chacun(() => S.nArt || 0)), presents = new Map(chacun(() => A.gradins(S))), ph = S.ph, matchs = Presse.jouer(S, live);
     entreClubs(S);
-    V.apres(S, matchs, ph);
     G.jour(S);
+    const offres = new Map(chacun(() => dg(S, matchs, ph, avant.get(S.me), presents.get(S.me))));
+    return { matchs, offre: offres.get(moi) };
+  }
+  /* Ce qu'une journée apporte au DG dont le bureau est ouvert */
+  function dg(S, matchs, ph, avant, presents) {
+    V.apres(S, matchs, ph);
     B.apres(S, matchs, ph);
     Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
@@ -267,7 +274,7 @@ const Trade = (() => {
     // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
     let appel = null;
     if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6) { appel = proposer(S); if (appel) appel.appel = true; }
-    return { matchs, offre: appel || offre || suite || null };
+    return appel || offre || suite || null;
   }
   function marche(S, avant) {
     C.assurer(S); D.assurer(S);

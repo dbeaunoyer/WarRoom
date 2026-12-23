@@ -129,6 +129,7 @@ const Carriere = (() => {
 
   /* ---------- Ton poste ---------- */
   function verifier(S) {
+    if (S.ligue) return false; // dans une ligue à plusieurs, personne ne change de club
     if (S.congedie) return true;
     const bas = S.confiance <= (S.yr === 1 ? 6 : 15); // la première saison, on te laisse une chance
     if (!bas || !((S.ph === 'season' && S.r >= 25) || S.ph === 'done')) return false;

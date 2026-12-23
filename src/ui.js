@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.7.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.7.2'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.7.2', ['Préparation de la ligue à deux DG']],
     ['2.7.1', ['Crédits']],
     ['2.7.0', ['Journal des nouveautés, au bas du Bureau et à l’écran de connexion']],
     ['2.6.0', ['Bouton « Prochain événement », et la semaine simulée s’arrête s’il se passe quelque chose de sérieux', 'La pastille des nouvelles ne compte que ton club', 'Liste des blessés à long terme directement au Bureau', 'Échange de choix au repêchage : plus de refus pour un effectif trop gros']],
@@ -362,7 +363,7 @@
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
-    return `${sommaireCap()}<p class="mut">Réclame un joueur avant la prochaine journée de matchs. La priorité va au club le moins bien classé ; personne n’en veut après ${Gestion.DUREE} jours, il descend au club-école.</p>${l.length ? l.map(b => { const p = P(b.i); return `<div class="offre" style="--c1:${T(b.de).c1};--eqc:${T(b.de).c1};border-left:6px solid ${T(b.de).c1}"><p>${crest(T(b.de), 26)} ${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · au ballottage par ${esc(T(b.de).city)}</span></p><p>${M$(Contrats.coup(p))} par saison, encore ${ans(p.k.an)}.</p><button class="btn ${b.reclame ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame ? 'Annuler la réclamation' : 'Réclamer'}</button></div>`; }).join('') : '<p>Personne au ballottage pour le moment.</p>'}`;
+    return `${sommaireCap()}<p class="mut">Réclame un joueur avant la prochaine journée de matchs. La priorité va au club le moins bien classé ; personne n’en veut après ${Gestion.DUREE} jours, il descend au club-école.</p>${l.length ? l.map(b => { const p = P(b.i); return `<div class="offre" style="--c1:${T(b.de).c1};--eqc:${T(b.de).c1};border-left:6px solid ${T(b.de).c1}"><p>${crest(T(b.de), 26)} ${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · au ballottage par ${esc(T(b.de).city)}</span></p><p>${M$(Contrats.coup(p))} par saison, encore ${ans(p.k.an)}.</p><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Annuler la réclamation' : 'Réclamer'}</button></div>`; }).join('') : '<p>Personne au ballottage pour le moment.</p>'}`;
   }
   // Liste des blessés à long terme, sur le Bureau et dans la fiche
   function longTerme() {

@@ -1,0 +1,70 @@
+const test = require('node:test'), assert = require('node:assert');
+const d = '../src/';
+const E = require(d + 'engine.js'), C = require(d + 'contracts.js'), D = require(d + 'draft.js'), T = require(d + 'trade.js'), F = require(d + 'farm.js'), L = require(d + 'ligue.js');
+const neuve = () => { const S = E.newLeague(0); C.assurer(S); F.assurer(S); D.assurer(S); F.completer(S); return S; };
+
+test('chaque DG garde son bureau', () => {
+  const S = L.creer(neuve(), [5]);
+  S.confiance = 71; S.mail = [{ id: 'a' }];
+  E.chez(S, 5, () => { assert.strictEqual(S.me, 5); assert.notStrictEqual(S.confiance, 71); assert.ok(!S.mail?.length); S.confiance = 33; });
+  assert.strictEqual(S.me, 0);
+  assert.strictEqual(S.confiance, 71);
+  assert.strictEqual(S.mail[0].id, 'a');
+  assert.strictEqual(S.bureaux[5].confiance, 33);
+  assert.strictEqual(E.chez(S, 9, () => 1), undefined);
+});
+
+test('la semaine avance pour les deux, et l’ordinateur ne touche pas à leurs clubs', () => {
+  const S = L.creer(neuve(), [5]);
+  for (let k = 0; k < 8; k++) L.avancer(S);
+  assert.ok(S.r > 20 && S.me === 0);
+  const autre = S.bureaux[5];
+  for (const b of [S, autre]) { assert.ok(b.art.some(a => a.genre === 'Match'), 'compte rendu'); assert.ok(b.fans >= 0 && b.confiance >= 0); }
+  assert.ok(autre.capitaine !== undefined);
+  // Aucune offre d'un club humain fabriquée par l'ordinateur
+  for (const o of [...S.offres, ...(autre.offres || [])]) assert.ok(o.humain || ![0, 5].includes(o.de));
+  // La partie se sauvegarde et se relit avec les deux bureaux
+  const relu = E.etendre(JSON.parse(JSON.stringify(E.compacter(S))));
+  assert.strictEqual(relu.bureaux[5].confiance, S.bureaux[5].confiance);
+});
+
+test('une saison complète à deux se rend jusqu’à la coupe', () => {
+  const S = L.creer(neuve(), [5]);
+  for (let k = 0; S.ph !== 'done' && k < 60; k++) L.avancer(S);
+  assert.strictEqual(S.ph, 'done');
+  assert.strictEqual(S.me, 0);
+  assert.strictEqual(L.peutAvancer(S, { 0: 1, 5: 1 }, 2).ok, false);
+});
+
+test('prêt, délai de 48 heures et date limite', () => {
+  const S = L.creer(neuve(), [5]), h = 3600000;
+  assert.strictEqual(L.peutAvancer(S, {}, 0).ok, false);
+  assert.strictEqual(L.peutAvancer(S, { 0: h, 5: 2 * h }, 3 * h).ok, true);
+  assert.strictEqual(L.peutAvancer(S, { 0: h }, 48 * h).ok, false);
+  assert.strictEqual(L.peutAvancer(S, { 0: h }, 49 * h).force, true);
+  S.r = T.limite(S) - 2;
+  assert.strictEqual(L.peutAvancer(S, { 0: h }, 500 * h).attente, 'date-limite');
+});
+
+test('un DG offre un échange à l’autre, qui l’accepte', () => {
+  const S = L.creer(neuve(), [5]);
+  const choix = t => D.choixDe(S, t)[0].id, mien = choix(0), leur = choix(5);
+  const r = L.offrir(S, 0, 5, { choix: mien }, { choix: leur });
+  assert.strictEqual(r.ok, true, r.raison);
+  assert.strictEqual((S.offres || []).length, 0);
+  E.chez(S, 5, () => assert.ok(T.accepter(S, r.id)));
+  assert.strictEqual(D.parId(S, mien).t, 5);
+  assert.strictEqual(D.parId(S, leur).t, 0);
+});
+
+test('un DG écrit à l’autre', () => {
+  const S = L.creer(neuve(), [5]);
+  assert.strictEqual(L.ecrire(S, 0, 5, '', '   ').ok, false);
+  assert.strictEqual(L.ecrire(S, 0, 9, 'Salut', 'x').ok, false);
+  assert.strictEqual(L.ecrire(S, 0, 5, 'Salut', 'Ton ailier m’intéresse.\n<b>Appelle-moi</b>').ok, true);
+  assert.strictEqual(S.me, 0);
+  assert.ok(!S.mail?.length);
+  const m = S.bureaux[5].mail[0];
+  assert.strictEqual(m.vrai, 0);
+  assert.deepStrictEqual(m.corps, ['Ton ailier m’intéresse.', '‹b›Appelle-moi‹/b›']);
+});

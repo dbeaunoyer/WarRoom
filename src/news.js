@@ -110,14 +110,19 @@ const News = (() => {
 
   /* Avance d'une journée et écrit les articles qui en découlent. */
   function jouer(S, live) {
-    const ph = S.ph, r = S.r, out = Eng.finishDay(S, live), b = out.find(z => z.h === S.me || z.a === S.me);
-    if (b) {
-      if (ph === 'season') match(S, b, ['s', r, b.h]);
-      else { const i = S.po.flat().findIndex(s => s.g.includes(b)); match(S, b, ['p', i, S.po.flat()[i].g.indexOf(b)]); }
-    }
+    const ph = S.ph, r = S.r, out = Eng.finishDay(S, live);
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+      const b = out.find(z => z.h === S.me || z.a === S.me);
+      if (b) {
+        if (ph === 'season') match(S, b, ['s', r, b.h]);
+        else { const i = S.po.flat().findIndex(s => s.g.includes(b)); match(S, b, ['p', i, S.po.flat()[i].g.indexOf(b)]); }
+      }
+    });
     Entr.apres(S, out);
-    (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).apres(S);
-    (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).verifier(S);
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+      (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).apres(S);
+      (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).verifier(S);
+    });
     if (ph === 'season') for (const p of Cont.magasiner(S)) note(S, `${S.teams[p.t].city} met sous contrat l’agent libre ${p.f} ${p.l}.`);
     if (S.ph === 'season' && R() < .4) entreMatchs(S);
     if (ph !== 'done' && S.ph === 'done') { const c = S.teams[S.champ]; publier(S, { genre: 'Séries', titre: `${c.city} soulève la Coupe Stanford`, corps: [`La saison est terminée : ${c.city} trône au sommet de la ligue.`, `La fête risque de durer une bonne partie de l’été.`] }); }

@@ -42,9 +42,9 @@ const Ambiance = (() => {
   /* Un dépisteur ne se déplace jamais pour rien : rumeur, joueur qui veut partir, contrat qui finit ou besoin à une position. */
   function gradins(S) {
     if (S.ph !== 'season' || S.r >= Math.round(S.sched.length * 5 / 7) || !prochain(S)) return [];
-    const R = soir(S, 11), autres = S.teams.map(t => t.id).filter(t => t !== S.me), miens = Eng.roster(S, S.me).filter(p => !p.inj), pistes = [];
+    const R = soir(S, 11), autres = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)), miens = Eng.roster(S, S.me).filter(p => !p.inj), pistes = [];
     const meilleur = liste => [...liste].sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
-    for (const a of (S.art || []).filter(a => a.joueur !== undefined && a.equipe !== undefined && a.equipe !== S.me && a.id > (S.nArt || 0) - 12)) {
+    for (const a of (S.art || []).filter(a => a.joueur !== undefined && a.equipe !== undefined && !Eng.humain(S, a.equipe) && a.id > (S.nArt || 0) - 12)) {
       const p = S.P[a.joueur];
       if (p.t === S.me && !p.inj) pistes.push({ t: a.equipe, joueur: p.i, chance: .8, raison: `La rumeur les lie à ${nom(p)} : ils viennent vérifier sur place.` });
     }

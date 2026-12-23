@@ -94,7 +94,7 @@ const Entraineurs = (() => {
     S.indemnites.forEach(x => x.an--); S.indemnites = S.indemnites.filter(x => x.an > 0);
     // Les clubs qui ont fini derniers changent de coach
     const dernier = Eng.table(S).at(-1)?.t;
-    if (dernier !== undefined && dernier !== S.me) S.bancs[dernier] = pick(libres(S));
+    if (dernier !== undefined && !Eng.humain(S, dernier)) S.bancs[dernier] = pick(libres(S));
     marquer(S);
   }
   return { BANC, SYSTEME, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };

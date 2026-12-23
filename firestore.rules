@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // La partie solo : chacun la sienne
+    match /parties/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+    // La ligue à deux : on la rejoint avec son code
+    match /ligues/{code} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.membres == [request.auth.uid];
+      allow update: if request.auth != null && (request.auth.uid in resource.data.membres
+        || (resource.data.membres.size() == 1 && request.resource.data.membres.size() == 2
+          && request.resource.data.membres[0] == resource.data.membres[0]
+          && request.resource.data.membres[1] == request.auth.uid));
+      match /etat/{document} {
+        allow read, write: if request.auth != null
+          && request.auth.uid in get(/databases/$(database)/documents/ligues/$(code)).data.membres;
+      }
+    }
+  }
+}

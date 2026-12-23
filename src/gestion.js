@@ -48,14 +48,14 @@ const Gestion = (() => {
   const rang = (S, t) => Eng.table(S).findIndex(x => x.t === t);
   function transferer(S, p, t) {
     const de = p.t; p.t = t; p.ltir = false; p.reclame = false;
-    if (de >= 0 && de !== S.me) S.teams[de].L = Eng.autoLines(S, de);
-    if (t !== S.me) S.teams[t].L = Eng.autoLines(S, t);
+    if (de >= 0 && !Eng.humain(S, de)) S.teams[de].L = Eng.autoLines(S, de);
+    if (!Eng.humain(S, t)) S.teams[t].L = Eng.autoLines(S, t);
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
   // Un club place un joueur marginal au ballottage
   function placerAutre(S) {
-    const clubs = S.teams.filter(t => t.id !== S.me).sort(() => R() - .5);
+    const clubs = S.teams.filter(t => !Eng.humain(S, t.id)).sort(() => R() - .5);
     for (const t of clubs) {
       const p = Eng.roster(S, t.id).filter(p => C.ballottage(p) && p.k.an > 0 && p.k.cl !== 'NMC' && !p.inj && !S.bal.some(b => b.i === p.i)
         && enTrop(S, t.id, p))
@@ -69,8 +69,8 @@ const Gestion = (() => {
     if (!b || p.t !== b.de) return non('Ce joueur n’est plus au ballottage.');
     if (Eng.roster(S, S.me).length >= C.limiteEffectif(S)) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
     if (C.coup(p) > C.espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
-    b.reclame = !b.reclame;
-    return { ok: true, reclame: b.reclame };
+    b.reclame = b.reclame === S.me ? false : S.me;
+    return { ok: true, reclame: b.reclame === S.me };
   }
   // Appelé après chaque journée : règle les réclamations et renouvelle la liste
   function jour(S) {
@@ -79,17 +79,19 @@ const Gestion = (() => {
     S.bal = S.bal.filter(b => {
       const p = S.P[b.i];
       if (p.t !== b.de || !enTrop(S, b.de, p)) return false;
-      if (b.reclame) {
+      // Une ancienne sauvegarde notait seulement « oui »
+      const dg = b.reclame === true ? S.me : b.reclame;
+      if (dg !== false && dg !== undefined) return Eng.chez(S, dg, () => {
         // La priorité va au club le moins bien classé
-        const devant = S.teams.map(t => t.id).filter(t => t !== S.me && t !== b.de && rang(S, t) > rang(S, S.me) && interesse(S, t, p) && R() < .35).sort((x, y) => rang(S, y) - rang(S, x))[0];
+        const devant = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && t !== b.de && rang(S, t) > rang(S, S.me) && interesse(S, t, p) && R() < .35).sort((x, y) => rang(S, y) - rang(S, x))[0];
         if (devant !== undefined) { transferer(S, p, devant); note(S, `${nom(p)} réclamé par ${S.teams[devant].city}, qui avait priorité sur toi.`); }
         else if (C.coup(p) <= C.espace(S, S.me) && Eng.roster(S, S.me).length < C.limiteEffectif(S)) { transferer(S, p, S.me); note(S, `${nom(p)} réclamé au ballottage : il se joint à ton équipe.`); }
         else note(S, `Réclamation de ${nom(p)} annulée : plus de place sous le plafond.`);
         return false;
-      }
+      });
       if (S.d - b.jour < DUREE) return true;
       // Personne ne l'a réclamé : il descend au club-école
-      const preneur = S.teams.map(t => t.id).filter(t => t !== S.me && t !== b.de && interesse(S, t, p) && R() < .3)[0];
+      const preneur = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && t !== b.de && interesse(S, t, p) && R() < .3)[0];
       if (preneur !== undefined) transferer(S, p, preneur);
       else { p.t = -4; p.ferme = b.de; S.teams[b.de].L = Eng.autoLines(S, b.de); }
       return false;
