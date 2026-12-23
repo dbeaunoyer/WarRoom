@@ -101,3 +101,14 @@ test('le club local envoie son trio défensif contre le premier trio adverse, et
   assert.strictEqual(adv.T.fore, 'agr');
   assert.ok(E.arbitre(S, g.h)[1] > 0);
 });
+
+test('les voyages fatiguent, et les blessures cachées sont révélées après les séries', () => {
+  const S = E.newLeague(0), id = ab => S.teams.findIndex(t => t.ab === ab);
+  S.gap = 2; S.lieu = { [id('VAN')]: id('VAN') };
+  const v = E.voyage(S, id('VAN'), id('BOS'));
+  assert.ok(v.km > 3000 && v.fuseaux === 3 && v.facteur < .97);
+  assert.strictEqual(E.voyage(S, id('BOS'), id('BOS')).facteur, 1);
+  const p = E.roster(S, S.me)[0]; p.cache = 'un poignet fracturé';
+  while (S.ph !== 'done') E.finishDay(S);
+  assert.ok(!S.P.some(x => x.cache));
+});

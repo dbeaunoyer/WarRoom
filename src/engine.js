@@ -209,6 +209,16 @@ const E = (() => {
   }
 
   /* ---------- Match ---------- */
+  // Les huit villes : latitude, longitude, fuseau par rapport à l'Est
+  const VILLES = { TOR: [43.65, -79.38, 0], MTL: [45.5, -73.57, 0], BOS: [42.36, -71.06, 0], PIT: [40.44, -80, 0], CHI: [41.88, -87.63, -1], DEN: [39.74, -104.99, -2], EDM: [53.55, -113.49, -2], VAN: [49.28, -123.12, -3] };
+  // Le trajet de l'équipe `t` pour jouer chez `h`, depuis son dernier match
+  function voyage(S, t, h) {
+    const de = VILLES[S.teams[S.lieu?.[t] ?? t].ab], a = VILLES[S.teams[h].ab], rad = x => x * Math.PI / 180;
+    const x = Math.sin(rad(a[0] - de[0]) / 2) ** 2 + Math.cos(rad(de[0])) * Math.cos(rad(a[0])) * Math.sin(rad(a[1] - de[1]) / 2) ** 2;
+    const km = Math.round(12742 * Math.asin(Math.sqrt(x)) / 10) * 10, fuseaux = Math.abs(a[2] - de[2]), serre = (S.gap || 9) <= 2;
+    const fatigue = (S.gap === 1 ? .015 : 0) + (serre && km > 500 ? Math.min(.025, km / 160000) : 0) + (serre ? fuseaux * .005 : 0);
+    return { km, fuseaux, facteur: 1 - fatigue };
+  }
   const STEP = 20;
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   // Les arbitres ont leur style : le même pour un match donné
@@ -223,8 +233,8 @@ const E = (() => {
         if (!playoff && !absent(S, S.P[L.G[1]]) && ((T.g === 'b2b' && S.gap === 1 && prev === g) || (T.g === 'alt' && S.r % 3 === 2))) g = L.G[1];
         const s = { k, t, L, T, g, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06), used: [g], hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
-        // Deuxième match en deux soirs : les jambes sont lourdes, surtout pour les visiteurs
-        if (S.gap === 1) s.vide = k ? .965 : .985;
+        // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
+        s.vide = voyage(S, t, h).facteur;
         // Le plan suit-il le système du coach ? Et le regain après un congédiement
         const k9 = S.bancs && Entraineurs_(); if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + (t === S.me && S.regain ? .025 : 0);
         this.refit(s); return s;
@@ -237,7 +247,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     // L'unité la plus fiable défensivement
     defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
@@ -506,6 +516,33 @@ const E = (() => {
     news(S, `${p.f} ${p.l} suspendu ${matchs} matchs pour ${w}.`, p.t);
     if (p.t === S.me) majeur(S, 'Suspension', p.i, `Suspendu ${matchs} matchs pour ${w}.`);
   }
+  // Ce que le joueur cache : on l'apprend seulement après les séries
+  const CACHEES = ['un poignet fracturé', 'une déchirure à l’épaule', 'des côtes fêlées', 'une hernie sportive', 'un genou instable', 'un pouce cassé'];
+  function reveler(S) {
+    for (const p of S.P) if (p.cache) {
+      news(S, `On l’apprend maintenant : ${p.f} ${p.l} a joué des semaines avec ${p.cache}.`, p.t);
+      if (p.t === S.me) majeur(S, 'Blessure cachée', p.i, `Il jouait avec ${p.cache} sans le dire. Son rendement en a souffert.`);
+      delete p.cache;
+    }
+  }
+  // La vie hors de la glace
+  function vie(S) {
+    for (const p of S.P) {
+      if (p.t >= 0) {
+        // Échangé : parfois la famille ne suit pas
+        if (p.club >= 0 && p.club !== p.t && R() < .18) { p.moral = Math.max(0, (p.moral ?? 70) - 14); news(S, `La conjointe de ${p.f} ${p.l} ne veut pas déménager : il a la tête ailleurs.`, p.t); if (p.t === S.me) majeur(S, 'Vie personnelle', p.i, 'Sa conjointe ne veut pas déménager. Il a besoin de temps.'); }
+        p.club = p.t;
+        if (p.age <= 22 && !['CAN', 'USA'].includes(p.pays) && R() < .0025) { p.moral = Math.max(0, (p.moral ?? 70) - 12); news(S, `${p.f} ${p.l} s’ennuie de son pays.`, p.t); if (p.t === S.me) majeur(S, 'Vie personnelle', p.i, 'Il s’ennuie de son pays. Une rencontre pourrait aider.'); }
+        if (p.p !== 'G' && !p.cache && !p.inj && R() < .0004) p.cache = pick(CACHEES);
+      }
+    }
+    // Un virus fait le tour d'un vestiaire
+    if (R() < .007) {
+      const t = ri(0, S.teams.length - 1), c = roster(S, t).filter(p => !p.inj && !p.grippe).sort(() => R() - .5).slice(0, 4);
+      c.forEach(p => p.grippe = ri(6, 9));
+      if (c.length) { news(S, `Un virus court dans le vestiaire des ${S.teams[t].nick} : ${c.length} joueurs affaiblis pour une semaine.`, t); if (t === S.me) majeur(S, 'Virus', c[0].i, `Un virus court dans le vestiaire : ${c.map(p => `${p.f} ${p.l}`).join(', ')}.`); }
+    }
+  }
   // Grippe et naissances, tirées pour la prochaine journée de matchs
   function imprevus(S, gap) {
     S.P.forEach(p => { if (p.grippe && (p.grippe -= gap) <= 0) delete p.grippe; });
@@ -517,7 +554,7 @@ const E = (() => {
   function commit(S, m, ser) {
     const key = m.po ? 'q' : 's', b = m.box(); S.lastG ||= {};
     m.sd.forEach((s, k) => {
-      S.lastG[s.t] = s.g;
+      S.lastG[s.t] = s.g; (S.lieu ||= {})[s.t] = m.sd[0].t;
       for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .2 : p.p === 'D' ? .5 : .62) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
     // Séquences : matchs d'affilée avec au moins un point
@@ -544,6 +581,8 @@ const E = (() => {
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
     S.gap = gap; S.d += gap;
     imprevus(S, gap);
+    if (S.ph === 'season') vie(S);
+    if (S.ph === 'done') reveler(S);
     S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); soigner(p, gap); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
         if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; if (p.t === S.me) news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`); return; }
@@ -574,10 +613,10 @@ const E = (() => {
   }
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
-    S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {};
+    S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {}; S.lieu = {};
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
