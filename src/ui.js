@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.16.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.17.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.17.0', ['Fiche joueur : historique des blessures', 'Sur ordinateur, le tableau de négociation est aligné']],
     ['2.16.1', ['Icônes ✓ et ✗ centrées', 'Sur ordinateur, les avis ne prennent plus toute la hauteur']],
     ['2.16.0', ['Blessés : « Proposer » montre les changements (rappels, liste des blessés, trios) avant de les faire', 'L’alignement d’avant se remet quand ils reviennent', 'Plus de tableaux coupés sur téléphone', 'Chaque changement proposé s’accepte (✓) ou se refuse (✗)']],
     ['2.15.1', ['Réglages : les notes de mise à jour sont affichées']],
@@ -848,6 +849,14 @@
   }
 
   /* ---------- Contrats ---------- */
+  // Les blessures du joueur, la plus récente d'abord ; les anciennes parties n'ont que les longues absences
+  function blessures(p) {
+    const saison = yr => `${2025 + yr}-${String(26 + yr).slice(-2)}`;
+    const notees = (p.hb || []).map(b => [saison(b.yr), `${b.iw}, ${E.duree(b.j)}`]);
+    const anciennes = (p.fil || []).filter(([s, t]) => /^Blessure \(/.test(t) && !(p.hb || []).some(b => saison(b.yr) === s && t.includes(b.iw))).map(([s, t]) => [s, t.replace(/^Blessure \((.*)\), environ /, '$1, ')]).reverse();
+    const l = [...notees, ...anciennes];
+    return `<h2>Historique des blessures</h2>${p.inj ? `<p><b class="neg">En ce moment :</b> ${esc(p.iw)}, encore ${E.duree(p.inj)}.</p>` : ''}${l.length ? `<ul class="ls">${l.map(([s, t]) => `<li><span class="g">${esc(t)}</span><span class="mut">${s}</span></li>`).join('')}</ul>` : p.inj ? '' : '<p class="mut">Aucune blessure notée.</p>'}`;
+  }
   const M$ = n => (n / 1000).toFixed(n % 100 ? 3 : 1).replace('.', ',') + ' M$';
   const ans = n => `${n} an${n > 1 ? 's' : ''}`;
   function sommaireCap() {
@@ -1366,7 +1375,7 @@
     ${blocContrat(p)}
     ${blocFerme(p)}
     ${progression(p)}${carriere(p)}${blocMoral(p)}
-    <h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
+    ${blessures(p)}<h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
   }
   // Bandeau de tête de la fiche : les chiffres d'un coup d'œil
   // Production cumulée de la saison, match après match, tirée des sommaires

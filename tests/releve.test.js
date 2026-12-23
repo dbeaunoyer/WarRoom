@@ -30,3 +30,9 @@ test('un remplacement refusé laisse l’absent dans son trio, les autres passen
   assert.equal(L().F[0][1], a);
   assert.ok(!L().D.flat().includes(b));
 });
+
+test('chaque blessure de match s’ajoute à l’historique du joueur', () => {
+  const S = E.newLeague(0); let p;
+  for (let j = 0; j < 40 && !p; j++) { E.finishDay(S); p = S.P.find(x => x.hb); }
+  assert.ok(p && p.hb[0].iw && p.hb[0].j > 0);
+});
