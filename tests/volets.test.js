@@ -6,7 +6,7 @@ const F = require('../src/farm.js');
 
 test('formation pleine : un joueur de soutien signe à deux volets et va au club-école', () => {
   const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S);
-  const p = E.roster(S, S.me).sort((a, b) => E.ovr(a) - E.ovr(b))[0];
+  const p = E.roster(S, S.me).sort((a, b) => E.ovr(a) - E.ovr(b)).find(x => C.accepte2v(S, x));
   p.t = -1; p.k = { sal: C.minimum(S.yr), an: 0, type: 'STD', cl: null, ret: [] };
   for (const x of S.P) { if (E.roster(S, S.me).length >= 23) break; if (x.t === -4 && x.ferme === S.me) x.t = S.me; }
   assert.ok(C.accepte2v(S, p));

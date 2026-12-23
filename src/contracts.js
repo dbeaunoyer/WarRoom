@@ -139,7 +139,8 @@ const Contrats = (() => {
       if (versEcole && S.P.filter(x => x.t === -4 && x.ferme === S.me).length >= 36) return non('Ton club-école est plein.');
       if (contrats(S, S.me) >= MAX_CONTRATS) return non(`Limite de ${MAX_CONTRATS} contrats par organisation atteinte.`);
       // Le joueur dont le contrat est fini compte déjà pour zéro dans la masse
-      if ((versEcole ? Math.max(0, sal - minimum(S.yr) - 375) : sal) > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
+      const cout = versEcole ? Math.max(0, sal - minimum(S.yr) - 375) : sal;
+      if (cout > 0 && cout > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     }
     if (bonis && (!bonisPermis(p, an) || bonis < 0 || bonis > MAX_BONIS)) return non('Bonis réservés aux contrats d’un an (35 ans et plus, ou retour de blessure grave), jusqu’à 2 M$.');
     // Une négociation a déjà tranché sur le prix ; sinon, l'agent compare à sa demande
