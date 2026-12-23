@@ -168,6 +168,10 @@ const Contrats = (() => {
     const marge = p.pot && Eng.ovr(p) < p.pot;
     const d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : -ri(0, 2);
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
+    // Quelques carrières bifurquent : éclosion tardive ou déclin brutal
+    p.courbe ??= R() < .08 ? 'eclosion' : R() < .08 ? 'declin' : 'normale';
+    const virage = p.courbe === 'eclosion' && p.age >= 25 && p.age <= 27 ? 1 : p.courbe === 'declin' && p.age >= 30 && p.age <= 32 ? -1 : 0;
+    if (virage) { p.a = p.a.map(x => borne(x + virage * ri(1, 3), 1, 20)); p.courbe = 'faite'; p.virage = virage; }
   }
   function ajouterRecrue(S, t, pos) {
     const used = new Set(S.P.map(p => p.l + p.f[0])), nums = new Set(Eng.roster(S, t).map(p => p.n));
@@ -225,6 +229,7 @@ const Contrats = (() => {
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.sal;
+      delete p.rfaAn; if (p.t >= 0 && p.t !== S.me && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;
       // Contrat d'entrée d'un joueur de 18 ou 19 ans : sous 10 matchs, il glisse d'un an
       if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
@@ -263,6 +268,7 @@ const Contrats = (() => {
   function obstacles(S) {
     const l = [], n = compte(S, S.me);
     const attente = Eng.roster(S, S.me).filter(p => p.k.an === 0).length;
+    if (S.hostiles?.length) l.push(`${S.hostiles.length} offre${S.hostiles.length > 1 ? 's' : ''} hostile${S.hostiles.length > 1 ? 's' : ''} à régler : égale-les ou laisse partir.`);
     if (attente) l.push(`${attente} joueur${attente > 1 ? 's' : ''} sans contrat : signe-les ou laisse-les partir.`);
     for (const [c, nom] of [['F', 'attaquants'], ['D', 'défenseurs'], ['G', 'gardiens']]) if (n[c] < BESOINS[c]) l.push(`Il te manque des ${nom} (${n[c]} sur ${BESOINS[c]}).`);
     const eff = Eng.roster(S, S.me).length;

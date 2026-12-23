@@ -116,6 +116,7 @@ const News = (() => {
       else { const i = S.po.flat().findIndex(s => s.g.includes(b)); match(S, b, ['p', i, S.po.flat()[i].g.indexOf(b)]); }
     }
     Entr.apres(S, out);
+    (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).verifier(S);
     if (ph === 'season') for (const p of Cont.magasiner(S)) note(S, `${S.teams[p.t].city} met sous contrat l’agent libre ${p.f} ${p.l}.`);
     if (S.ph === 'season' && R() < .4) entreMatchs(S);
     if (ph !== 'done' && S.ph === 'done') { const c = S.teams[S.champ]; publier(S, { genre: 'Séries', titre: `${c.city} soulève la Coupe du Continent`, corps: [`La saison est terminée : ${c.city} trône au sommet de la ligue.`, `La fête risque de durer une bonne partie de l’été.`] }); }

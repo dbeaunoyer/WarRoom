@@ -264,6 +264,25 @@ nav button{font-size:9px;letter-spacing:-.01em}
 .afaire ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.afaire li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--soft);border-left:4px solid var(--or);padding:8px 12px}.afaire li.urgent{border-left-color:var(--red)}.afaire li b{display:block}.afaire li span{display:block;font-size:13px;color:var(--mut)}.afaire li .btn{flex:none}@media(max-width:500px){.afaire li{flex-direction:column;align-items:stretch}}
 .elan p{max-width:none}.outils-haut{margin-top:10px}
 @media(max-height:500px){nav button{min-height:40px}nav button svg{display:none}.affiche{padding:8px 12px}.affiche:before,.affiche:after{font-size:120px}}
+.ol{display:none}.courrier .m .de i{font-style:normal;opacity:.65}
+@media(max-width:860px){
+.affiche.banniere:has(+.courrier){display:none}
+.courrier{margin:0 -16px;background:#1b1d21;min-height:70vh}
+.courrier .ol{display:flex}.courrier time.ol{display:block}
+.ol svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ol button,button.ol{background:none;border:0;color:inherit;min-height:44px;min-width:44px;display:grid;place-items:center;border-radius:6px}
+.ol-tete{align-items:center;gap:6px;padding:6px 8px;background:#0f6cbd;color:#fff}.ol-tete b{flex:1;font:600 19px 'IBM Plex Sans',sans-serif}
+.ol-onglets{gap:8px;padding:8px 12px;border-bottom:1px solid #ffffff17}.courrier .ol-onglets button{min-height:32px;padding:0 16px;display:inline-flex;gap:6px;align-items:center;border-radius:16px;background:#ffffff12;font-weight:600;font-size:14px}.courrier .ol-onglets button[aria-pressed=true]{background:#0f6cbd;color:#fff}.ol-onglets em{font-style:normal;font-size:12px;opacity:.85}
+.courrier .outils-haut{display:none}
+.courrier .dossiers{display:none}.courrier.menu .dossiers{display:flex;flex-direction:column;margin:0;background:#25282e;border-bottom:1px solid #ffffff17}.courrier.menu .dossiers button{border:0;border-left:3px solid transparent;padding:12px 16px}.courrier.menu .dossiers button[aria-pressed=true]{border-left-color:#479ef5;background:#ffffff0d}.courrier.menu .dossiers b{color:#479ef5}.courrier.menu .liste,.courrier.menu .ol-onglets{display:none}
+.courrier .liste{border:0}.courrier .liste h3{background:#1b1d21;padding:10px 16px 4px;letter-spacing:.04em;text-transform:none;font-size:13px}
+.courrier .m{grid-template-columns:40px minmax(0,1fr) auto;gap:0 12px;padding:10px 14px 10px 11px;border-left:3px solid transparent;border-bottom:1px solid #ffffff12}.courrier .m .av{width:40px;height:40px;grid-row:1/4}.courrier .m .de{grid-column:2;font-size:15px;font-weight:400}.courrier .m time{grid-column:3;grid-row:1;font-size:12px;color:var(--mut)}.courrier .m .suj,.courrier .m .ap{grid-column:2/4;font-size:14px}.courrier .m .suj{color:var(--ink);font-weight:400}.courrier .m .ap{color:var(--mut)}
+.courrier .m.nl{border-left-color:#479ef5;background:#ffffff08}.courrier .m.nl .de,.courrier .m.nl .suj{font-weight:700;color:#fff}.courrier .m.nl time{color:#479ef5;font-weight:700}
+.ol-ecrire{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:6;grid-auto-flow:column;gap:8px;align-items:center;padding:0 18px;border-radius:26px!important;background:#0f6cbd!important;color:#fff!important;font-weight:600;min-height:52px!important;box-shadow:0 6px 18px #0009}
+.courrier.lire .ol-tete,.courrier.lire .ol-onglets,.courrier.lire .ol-ecrire,.courrier.lire .retour,.courrier.lire .outils{display:none}
+.courrier article{display:none}.courrier.lire article{display:block;padding:0 16px 20px}
+.ol-actions{gap:4px;margin:0 -16px 8px;padding:4px 8px;border-bottom:1px solid #ffffff17}.ol-actions span{flex:1}.ol-actions [aria-pressed=true]{color:#479ef5}
+}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -284,6 +303,7 @@ nav button{font-size:9px;letter-spacing:-.01em}
 <script src="draftroom.js"></script>
 <script src="threeway.js"></script>
 <script src="courrier.js"></script>
+<script src="carriere.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

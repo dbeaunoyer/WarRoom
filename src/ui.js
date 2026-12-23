@@ -50,7 +50,7 @@
   /* ---------- Écrans ---------- */
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
   function draw(top) {
-    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
@@ -88,14 +88,22 @@
     if (m.offre != null) geste = o ? offre(o) : '<p class="mut">Cette offre n’est plus sur la table.</p>';
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
-    return `<button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
+    return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
   }
+  // Sur téléphone : la boîte à la Outlook, avec ses deux onglets et son menu de dossiers
+  let mmenu = false, mfil = 'p';
+  const prioritaire = m => !['media', 'ligue'].includes(m.dos);
+  const ICO = { menu: 'M4 6h16M4 12h16M4 18h16', lu: 'M3 12l4 4 6-8M11 15l2 2 8-10', retour: 'M15 5l-7 7 7 7', arch: 'M4 8h16v12H4zM3 4h18v4H3zM10 12h4', sup: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', drap: 'M6 21V4h11l-2 4 2 4H6', plume: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4' };
+  const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[k]}"/></svg>`;
   function mail() {
-    const l = S.mail.filter(m => dans(m, mdos) && m.etat !== 'supprime'), m = S.mail.find(x => x.id === msel && x.etat !== 'supprime');
+    const etroit = matchMedia('(max-width:860px)').matches, tous = S.mail.filter(m => dans(m, mdos) && m.etat !== 'supprime');
+    const l = etroit && mdos === 'recu' ? tous.filter(m => prioritaire(m) === (mfil === 'p')) : tous, m = S.mail.find(x => x.id === msel && x.etat !== 'supprime');
     let jour = null;
-    return `<div class="courrier ${m ? 'lire' : ''}"><div class="outils-haut"><button class="btn" data-a="voir:ech">Proposer un échange</button><button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
+    return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'menu' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Dossiers">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b><button data-a="mtoutlu" aria-label="Tout marquer comme lu">${ico('lu')}</button></div>
+    ${mdos === 'recu' ? `<div class="ol ol-onglets">${[['p', 'Prioritaire'], ['a', 'Autres']].map(([v, n]) => { const c = tous.filter(x => !x.lu && prioritaire(x) === (v === 'p')).length; return `<button data-a="mfil:${v}" aria-pressed="${mfil === v}">${n}${c ? ` <em>${c}</em>` : ''}</button>`; }).join('')}</div>` : ''}
+    <button class="ol ol-ecrire" data-a="voir:ech">${ico('plume')}<span>Proposer un échange</span></button><div class="outils-haut"><button class="btn" data-a="voir:ech">Proposer un échange</button><button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
     <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
-    <div class="liste">${l.length ? l.map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)} · ${esc(x.role)}</span><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') : '<p class="mut">Aucun message dans ce dossier.</p>'}</div>
+    <div class="liste">${l.length ? l.map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)} <i>· ${esc(x.role)}</i></span><time class="ol">${x.yr !== S.yr ? '' : x.d === S.d ? 'Auj.' : day(x.d, { day: 'numeric', month: 'short' })}</time><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') : '<p class="mut">Aucun message dans ce dossier.</p>'}</div>
     <article>${lecture(m)}</article></div>`;
   }
   const subs = (key, a) => `<div class="sub">${a.map(([i, n]) => `<button data-a="sub:${key}:${i}" aria-pressed="${sub[key] === i}">${n}</button>`).join('')}</div>`;
@@ -138,6 +146,7 @@
   }
   function bureau(TB) {
     if (S.ph === 'repechage') return repechage();
+    if (S.congedie) return congedie();
     if (S.ph === 'intersaison') return intersaison();
     return subs('bureau', [['apercu', 'Aperçu'], ['stats', 'Statistiques']]) + (sub.bureau === 'stats' ? stats() : apercu(TB));
   }
@@ -403,9 +412,10 @@
     const choix = (k, n, a, v, vide) => `<label for="prop-${k}">${n}<select id="prop-${k}" data-prop="${k}">${vide ? `<option value="">${vide}</option>` : ''}${a.map(([x, y]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${y}</option>`).join('')}</select></label>`;
     const joueurs = t => liste(t).map(p => [p.i, `${full(p)} (${p.p}) ${E.ovr(p)}`]);
     const pct3 = [0, 25, 50].map(n => [n, n + ' %']);
+    const dg = S.dgs[prop.t], fiche9 = Carriere.DESCRIPTION(dg.style), avis = `<p class="mut dg"><b>${fiche9[0]}.</b> ${fiche9[1]}${dg.rancune > 0 ? ' Il se souvient de votre dernier échange.' : ''}${Carriere.siege(S, prop.t) ? ' Son poste est menacé.' : ''}</p>`;
     const cote = (titre, club, champs, carte) => `<section class="cote" style="--eqc:${T(club).c1}"><header data-ab="${esc(T(club).ab)}"><small>${titre}</small><b>${esc(T(club).city)}</b></header><div>${champs}${carte}</div></section>`;
     return `<div class="row" style="margin-top:14px"><button class="btn" data-a="trois">Négocier un échange à trois équipes</button></div><h2 style="margin-top:14px">Proposer un échange</h2><div class="offre">${choix('t', 'Avec quelle équipe', equipes.map(t => [t.id, `${esc(t.city)} ${esc(t.nick)}`]), prop.t)}
-    <div class="cotes">${cote('Tu donnes', S.me, choix('i', 'Joueur', joueurs(S.me), prop.i, 'Aucun joueur') + choix('cm', 'Choix au repêchage', picks(S.me), prop.cm, 'Aucun choix') + choix('rm', 'Salaire que tu retiens', pct3, prop.rm), lot(prop.i, prop.cm, 'out'))}${cote('Tu reçois', prop.t, choix('j', 'Joueur', joueurs(prop.t), prop.j, 'Aucun joueur') + choix('cl', 'Choix au repêchage', picks(prop.t), prop.cl, 'Aucun choix') + choix('rl', 'Salaire qu’ils retiennent', pct3, prop.rl), lot(prop.j, prop.cl, 'in'))}</div>
+    <div class="cotes">${cote('Tu donnes', S.me, choix('i', 'Joueur', joueurs(S.me), prop.i, 'Aucun joueur') + choix('cm', 'Choix au repêchage', picks(S.me), prop.cm, 'Aucun choix') + choix('rm', 'Salaire que tu retiens', pct3, prop.rm), lot(prop.i, prop.cm, 'out'))}${cote('Tu reçois', prop.t, choix('j', 'Joueur', joueurs(prop.t), prop.j, 'Aucun joueur') + choix('cl', 'Choix au repêchage', picks(prop.t), prop.cl, 'Aucun choix') + choix('rl', 'Salaire qu’ils retiennent', pct3, prop.rl), lot(prop.j, prop.cl, 'in') + avis)}</div>
     ${choix('b', 'Troisième équipe qui retient du salaire (payée d’un choix)', [[-1, 'Aucune'], ...S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => [t.id, esc(t.city)])], prop.b)}${prop.b >= 0 ? choix('bp', 'Salaire retenu par la troisième équipe', [25, 50].map(n => [n, n + ' %']), prop.bp) : ''}${prop.i !== null && prop.j !== null ? comparer(prop.i, prop.j) : ''}
     <div class="row" style="margin-top:10px"><button class="btn" data-a="soumettre" ${(prop.i === null && prop.cm === null) || (prop.j === null && prop.cl === null) ? 'disabled' : ''}>${prop.origine !== undefined ? "Envoyer la contre-offre" : "Envoyer l’offre"}</button></div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}</div>`;
   }
@@ -781,12 +791,24 @@
   }
 
   /* ---------- Entre-saison ---------- */
+  function congedie() {
+    return `<section class="affiche banniere" style="--a:#5a1620;--b:#5a1620" data-b1="FIN"><div><small>Bureau du propriétaire</small><b>Tu es congédié</b></div></section>
+    <p>La confiance est rompue. Deux clubs en bas du classement t’offrent leur poste de directeur général.</p>
+    <div class="humeurs">${S.congedie.clubs.map(t => { const c = T(t), x = E.table(S).find(z => z.t === t); return `<article class="humeur" style="--h:${c.c1}"><div class="tete" data-ab="${esc(c.ab)}" style="--c1:${c.c1}"><small>${x.w}-${x.l}-${x.o} · cote ${Math.round(E.teamOvr(S, t).all)}</small><strong>${esc(c.city)} ${esc(c.nick)}</strong></div><p class="trait">${M$(Contrats.espace(S, t))} d’espace sous le plafond. Une équipe à reconstruire.</p><footer><button class="btn" data-a="poste:${t}">Prendre ce poste</button></footer></article>`; }).join('')}</div>
+    <p style="margin-top:20px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>`;
+  }
+  function hostiles() {
+    const c = Carriere.cibles(S).slice(0, 6), comp = sal => Carriere.compensation(sal).map(r => `${r === 1 ? '1re' : r + 'e'}`).join(', ') || 'aucune';
+    return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${comp(o.sal)}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}
+    ${c.length ? `<h2>Faire une offre hostile</h2><p class="mut">Ces jeunes viennent de s’entendre avec leur club, qui peut égaler. S’il ne le fait pas, tu paies en choix de repêchage.</p><ul class="ls">${c.map(p => { const sal = Carriere.prixHostile(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(p.t).city)} · ${p.p} · ${E.ovr(p)} · ${p.age} ans · ${M$(sal)} × 4 ans · rondes : ${comp(sal)}</span></span><button class="btn alt" data-a="offre-hostile:${p.i}">Offrir</button></li>`; }).join('')}</ul>` : ''}`;
+  }
   function intersaison() {
     const attente = E.roster(S, S.me).filter(p => p.k.an === 0), non = Contrats.obstacles(S), b = S.bilan || { retraites: [] };
     const liste = a => a.map(i => `${full(P(i))}`).join(', ');
     return `<h2>Entre-saison ${S.yr - 1}-${S.yr}</h2>${sommaireCap()}
     ${b.retraites.length ? `<p>Retraite : ${liste(b.retraites)}.</p>` : ''}${Repechage.espoirs(S, S.me).length ? `<p>${Repechage.espoirs(S, S.me).length} espoirs à surveiller : <button class="lk" data-a="voir:esp">voir la liste</button></p>` : ''}
     ${Coulisses.aEmbaucher(S).length ? `<h2>Anciens à embaucher</h2><ul class="ls">${Coulisses.aEmbaucher(S).map(a => `<li><span class="g">${full(P(a.i))}</span><span class="row"><button class="btn alt" data-a="embauche:${a.i}:coach">Entraîneur LAH</button><button class="btn alt" data-a="embauche:${a.i}:depisteur">Dépisteur</button></span></li>`).join('')}</ul>` : ''}
+    ${hostiles()}
     ${attente.length ? `<h2>Contrats échus</h2><ul class="ls">${attente.map(p => `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${E.ovr(p)} · ${p.age} ans · ${Contrats.statut(p)}</span></span><button class="btn" data-a="player:${p.i}">Gérer</button></li>`).join('')}</ul>` : ''}
     <div class="row" style="margin-top:14px"><button class="btn alt" data-a="voir:ctr">Mes contrats et rachats</button><button class="btn alt" data-a="voir:lib">Agents libres</button><button class="btn alt" data-a="completer">Compléter l’effectif</button></div>
     ${non.length ? `<ul>${non.map(x => `<li class="neg">${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -1107,7 +1129,7 @@
     if (n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
     armeFin = 0;
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0; let c = 0; const my0 = E.myGame(S); let res;
-    let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
+    let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
     if (o && n === '7') toast('Simulation arrêtée : nouvelle offre d’échange.');
     annoncer(avant, o);
@@ -1120,11 +1142,15 @@
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
-    mdos: d => { mdos = d; msel = null; draw(); }, mdrap: id => { const m = S.mail.find(x => x.id === +id); m.drap = !m.drap; save(); draw(); },
+    mmenu: () => { mmenu = !mmenu; draw(); }, mfil: v => { mfil = v; draw(); },
+    mdos: d => { mmenu = false; mdos = d; msel = null; draw(); }, mdrap: id => { const m = S.mail.find(x => x.id === +id); m.drap = !m.drap; save(); draw(); },
     march: id => { const m = S.mail.find(x => x.id === +id); m.etat = m.etat === 'archive' ? 'recu' : 'archive'; msel = null; save(); draw(); },
     msup: id => { S.mail.find(x => x.id === +id).etat = 'supprime'; msel = null; save(); draw(); toast('Message supprimé.'); },
     mtoutlu: () => { S.mail.forEach(x => x.lu = true); save(); draw(); },
     entrevue: (id, n) => { const mot = Courrier.repondre(S, +id, +n); save(); draw(); if (mot) toast(mot); },
+    poste: t => { if (!Carriere.accepter(S, +t)) return; undo = []; tab = 'bureau'; Vestiaire.assurer(S); Coulisses.assurer(S); save(); draw(true); },
+    hostile: (i, e) => { const r = Carriere.repondre(S, +i, e === '1'); if (!r.ok) return toast(r.raison); save(); draw(); },
+    'offre-hostile': i => { const r = Carriere.offrir(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.egale ? 'Son club égale l’offre. Il reste là-bas.' : 'Ils n’égalent pas : le joueur est à toi.'); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
     'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
@@ -1158,7 +1184,7 @@
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     renvoyer: i => renvoyer(+i), rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
     espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
-    fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
+    fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; act[f](...a);

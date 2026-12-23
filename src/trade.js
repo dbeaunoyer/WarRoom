@@ -23,6 +23,7 @@ const Trade = (() => {
     return talent(p) * Math.min(1.3, Math.max(.7, Math.sqrt(C.marche(S, p) / Math.max(1, paie))));
   };
   const nom = p => `${p.f} ${p.l}`;
+  const DG = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   // La date limite tombe aux cinq septièmes du calendrier
   const limite = S => Math.round(S.sched.length * 5 / 7);
   const ouvert = S => S.ph === 'season' && S.r < limite(S);
@@ -116,6 +117,7 @@ const Trade = (() => {
     const part = J(S, o.veut), arrive = J(S, o.donne), cm = X(S, o.cm), cl = X(S, o.cl), eux = S.teams[o.de], moi = S.teams[S.me];
     const donneVaut = cote(S, o.veut, o.cm), recuVaut = cote(S, o.donne, o.cl);
     const ret = o.ret || SANS;
+    DG().noter(S, o, donneVaut, recuVaut);
     if (part) { retenir(S, part, S.me, ret.mien); changer(S, part, o.de); }
     if (arrive) { retenir(S, arrive, o.tiers ? o.tiers.t : o.de, ret.leur); changer(S, arrive, S.me); }
     if (o.tiers) D.parId(S, o.tiers.prix).t = o.tiers.t;
@@ -189,7 +191,7 @@ const Trade = (() => {
     const de = leur ? leur.t : cl ? cl.t : S.me, non = empechement(S, de, mien, leur, cm, cl, ret);
     if (non) return { reponse: 'non', raison: non };
     const demande = cote(S, j, choix.leur, ret.tiers ? 0 : ret.leur), offert = cote(S, i, choix.mien, ret.mien);
-    const seuil = leur ? exigence(S, leur, mien) : 1.03, rapport = offert / demande;
+    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm)), rapport = offert / demande;
     if (rapport >= seuil) {
       const o = ajouter(S, de, i ?? null, j ?? null, false, choix.mien ?? null, choix.leur ?? null);
       o.ret = effectif(ret);
