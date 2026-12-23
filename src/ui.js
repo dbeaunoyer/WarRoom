@@ -177,7 +177,19 @@
   const fiche = (i, sens) => { const p = P(i), s = p.s; return `<button class="jt ${sens}" data-a="player:${i}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${full(p)}</b><small>${p.p} · cote ${E.ovr(p)} · pot. ${Repechage.lettre(p)} · ${p.age} ans</small><small>${M$(Contrats.coup(p))} × ${p.k.an} an${p.k.an > 1 ? 's' : ''}${p.k.cl ? ' · ' + p.k.cl : ''}</small><small>${p.p === 'G' ? `${s[0]} PJ, ${s[4] ? pct(E.sv(s)) : '-'}` : `${s[0]} PJ, ${s[1]} B, ${s[2]} A`}${p.inj ? ` · blessé ${p.inj} j` : ''}</small></button>`; };
   const jeton = (id, sens) => { const c = Repechage.parId(S, id); return c ? `<div class="jt ${sens}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${esc(Repechage.nomChoix(S, c))}</b></div>` : ''; };
   const lot = (i, id, sens) => `<div class="lot">${i != null ? fiche(i, sens) : ''}${id != null ? jeton(id, sens) : ''}</div>`;
-  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div><p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  /* Comparaison habileté par habileté : la barre part du centre vers le meilleur des deux. */
+  function comparer(i, j) {
+    const a = P(i), b = P(j), N = a.p === 'G' ? E.GK : E.SK, rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
+    if ((a.p === 'G') !== (b.p === 'G')) return '<p class="mut">Un gardien et un patineur n’ont pas les mêmes habiletés : pas de comparaison.</p>';
+    // écart > 0 : le joueur reçu est meilleur ; ech = écart qui remplit la moitié de la barre
+    const ligne = (nom, va, vb, ecart, ech) => { const n = Math.min(100, Math.abs(ecart) / ech * 100), cote_ = ecart > 0 ? 'd' : ecart < 0 ? 'g' : '';
+      return `<div class="cmp" role="img" aria-label="${nom} : ${a.l} ${va}, ${b.l} ${vb}"><b class="${cote_ === 'g' ? 'mieux' : ''}">${va}</b><div><span>${nom}</span><div class="axe">${cote_ ? `<i class="${cote_}" style="width:${Math.max(4, n) / 2}%"></i>` : ''}</div></div><b class="${cote_ === 'd' ? 'mieux' : ''}">${vb}</b></div>`; };
+    return `<div class="cmps"><div class="tetes"><span>◀ ${full(a)}<small>tu cèdes</small></span><span>${full(b)} ▶<small>tu reçois</small></span></div>
+    ${ligne('Cote', E.ovr(a), E.ovr(b), E.ovr(b) - E.ovr(a), 15)}${ligne('Potentiel', Repechage.lettre(a), Repechage.lettre(b), rangPot(b) - rangPot(a), 3)}${ligne('Âge', a.age, b.age, a.age - b.age, 10)}${ligne('Salaire', M$(Contrats.coup(a)), M$(Contrats.coup(b)), Contrats.coup(a) - Contrats.coup(b), 5000)}${ligne(a.p === 'G' ? 'Victoires' : 'Points', a.p === 'G' ? a.s[1] : E.pts(a.s), b.p === 'G' ? b.s[1] : E.pts(b.s), a.p === 'G' ? b.s[1] - a.s[1] : E.pts(b.s) - E.pts(a.s), 20)}
+    <h3>Habiletés</h3>${N.map((n, k) => ligne(n, a.a[k], b.a[k], b.a[k] - a.a[k], 8)).join('')}
+    <p class="mut">${N.filter((n, k) => b.a[k] > a.a[k]).length} habiletés à l’avantage du joueur reçu, ${N.filter((n, k) => a.a[k] > b.a[k]).length} à l’avantage du joueur cédé.</p></div>`;
+  }
+  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée.' : `Date limite : le ${Trade.LIMITE}e match (${Trade.LIMITE - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
@@ -196,7 +208,7 @@
     const choix = (k, n, a, v, vide) => `<label for="prop-${k}">${n}<select id="prop-${k}" data-prop="${k}">${vide ? `<option value="">${vide}</option>` : ''}${a.map(([x, y]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${y}</option>`).join('')}</select></label>`;
     const joueurs = t => liste(t).map(p => [p.i, `${full(p)} (${p.p}) ${E.ovr(p)}`]);
     return `<h2 style="margin-top:14px">Proposer un échange</h2><div class="offre">${choix('t', 'Équipe', equipes.map(t => [t.id, `${esc(t.city)} ${esc(t.nick)}`]), prop.t)}${choix('j', 'Tu veux (joueur)', joueurs(prop.t), prop.j, 'Aucun joueur')}${choix('cl', 'Tu veux (choix)', picks(prop.t), prop.cl, 'Aucun choix')}${choix('i', 'Tu offres (joueur)', joueurs(S.me), prop.i, 'Aucun joueur')}${choix('cm', 'Tu offres (choix)', picks(S.me), prop.cm, 'Aucun choix')}${choix('rm', 'Salaire que tu retiens', [0, 25, 50].map(n => [n, n + ' %']), prop.rm)}${choix('rl', 'Salaire que l’autre équipe retient', [0, 25, 50].map(n => [n, n + ' %']), prop.rl)}
-    <div class="deux">${lot(prop.i, prop.cm, 'out')}${lot(prop.j, prop.cl, 'in')}</div>
+    <div class="deux">${lot(prop.i, prop.cm, 'out')}${lot(prop.j, prop.cl, 'in')}</div>${prop.i !== null && prop.j !== null ? comparer(prop.i, prop.j) : ''}
     <div class="row" style="margin-top:10px"><button class="btn" data-a="soumettre" ${(prop.i === null && prop.cm === null) || (prop.j === null && prop.cl === null) ? 'disabled' : ''}>Envoyer l’offre</button></div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}</div>`;
   }
   function soumettre() {
