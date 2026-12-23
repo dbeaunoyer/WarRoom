@@ -120,7 +120,9 @@
     </section>
     <h2>Choisis ton club</h2>
     <div class="pickt">${E.TEAMS.map((c, i) => `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>
-    <div class="row" style="margin-top:14px"><button class="btn" data-a="new">Prendre l'équipe en main</button></div>`;
+    <h2>Par où veux-tu commencer ?</h2>
+    <div class="row"><button class="btn" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
+    <p class="mut">À la saison morte, une première saison est déjà jouée. Tu arrives pour la loterie, le repêchage, les contrats à échéance et les agents libres.</p>`;
   }
 
   const last5 = (b, k) => { const w = b.s[k] > b.s[1 - k]; return `<span class="${w ? 'V' : b.x ? 'P' : 'D'}">${w ? 'V' : b.x && !b.po ? 'DP' : 'D'} ${b.s[k]}-${b.s[1 - k]}</span>`; };
@@ -959,10 +961,41 @@
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}
     ${blocFerme(p)}
-    ${carriere(p)}${blocMoral(p)}
+    ${progression(p)}${carriere(p)}${blocMoral(p)}
     <h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
   }
   // Bandeau de tête de la fiche : les chiffres d'un coup d'œil
+  // Production cumulée de la saison, match après match, tirée des sommaires
+  const SERIES = [['Points', '#3987e5'], ['Buts', '#d95926'], ['Passes', '#199e70']];
+  function progression(p) {
+    if (p.p === 'G') return '';
+    const pas = [];
+    let b = 0, a = 0;
+    for (const jour of S.res) {
+      let joue = false;
+      for (const m of jour || []) {
+        const lui = m.go.filter(x => x[3] === p.i || x[4] === p.i || x[5] === p.i);
+        if (m.h === p.t || m.a === p.t || lui.length) joue = true;
+        for (const x of lui) if (x[3] === p.i) b++; else a++;
+      }
+      if (joue) pas.push([b + a, b, a]);
+    }
+    if (pas.length < 5 || !(b + a)) return '';
+    const W = 320, H = 96, n = pas.length, haut = Math.max(4, b + a), px = i => (i / (n - 1) * (W - 4) + 2).toFixed(1), py = v => (H - 4 - v / haut * (H - 10)).toFixed(1);
+    return `<h2>Progression</h2><figure class="prog" data-pas="${pas.map(x => x.join('.')).join(' ')}"><figcaption>${SERIES.map(([nom, c], k) => `<span><i style="background:${c}"></i>${nom} <b>${pas[n - 1][k]}</b></span>`).join('')}<small>après ${n} matchs</small></figcaption>
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Après ${n} matchs : ${b + a} points, ${b} buts, ${a} passes"><path class="grille" d="M0 ${py(haut)}H${W}M0 ${py(haut / 2)}H${W}M0 ${py(0)}H${W}"/>${SERIES.map(([, c], k) => `<polyline stroke="${c}" points="${pas.map((x, i) => `${px(i)},${py(x[k])}`).join(' ')}"/>`).join('')}<line class="repere" y1="0" y2="${H}" x1="-9" x2="-9"/></svg></figure>`;
+  }
+  // En glissant sur le graphique, la légende affiche les totaux à ce match
+  function viserProgression(e) {
+    const f = e.target.closest?.('.prog'), svg = f?.querySelector('svg');
+    if (!svg) return;
+    const pas = f.dataset.pas.split(' ').map(x => x.split('.')), r = svg.getBoundingClientRect(), i = Math.max(0, Math.min(pas.length - 1, Math.round((e.clientX - r.left) / r.width * (pas.length - 1))));
+    f.querySelectorAll('figcaption b').forEach((b, k) => b.textContent = pas[i][k]);
+    f.querySelector('small').textContent = `après ${i + 1} matchs`;
+    const l = f.querySelector('.repere'), x = i / (pas.length - 1) * 316 + 2; l.setAttribute('x1', x); l.setAttribute('x2', x);
+  }
+  document.addEventListener('pointermove', viserProgression);
+  document.addEventListener('pointerdown', viserProgression);
   function dossier(p) {
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
     return `<div class="bandeau" style="--n:${sous ? 5 : 3}">${c('Cote', E.ovr(p))}${c('Potentiel', Repechage.lettre(p))}${sous ? c('Cap', M$(Contrats.coup(p))) + c('Contrat', ans(p.k.an)) : ''}${c('Statut', p.inj ? `Blessé, ${E.duree(p.inj)}` : p.sus ? `Suspendu, ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'En santé', p.inj || p.sus ? 'D' : '')}</div>`;
@@ -1134,10 +1167,17 @@
     if (o && n === '7') toast('Simulation arrêtée : nouvelle offre d’échange.');
     annoncer(avant, o);
   }
+  // Une première saison jouée sans toi, puis tu prends le bureau à la soirée du repêchage
+  function saisonMorte() {
+    for (let n = 0; S.ph !== 'done' && n < 400; n++) Trade.jouer(S);
+    Object.assign(S, { confiance: 60, congedie: null, offres: [], promesses: [], majeurs: [] });
+    S.mail.forEach(m => m.lu = true);
+    act.replay();
+  }
   const ask = (q, yes, a) => open(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   const act = {
     tab: t => { tab = t; draw(true); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), vuefin: v => { vueFin = v; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); },
-    new: () => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); },
+    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
     player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
