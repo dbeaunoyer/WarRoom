@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.20.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.21.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.21.0', ['Blessures : choix médical (opération, réadaptation, spécialiste, jouer blessé, retour précipité), chacun avec son risque']],
     ['2.20.0', ['Équipe → Blessures : tous les blessés et la liste à long terme au même endroit']],
     ['2.19.0', ['Contrats à deux volets', 'Formation pleine : un joueur à deux volets se signe et va au club-école', 'Tes joueurs de soutien et tes jeunes déjà sous contrat sont maintenant à deux volets', 'Nouvelles en volets : Mon club, Échanges, La ligue, Réseaux']],
     ['2.18.0', ['Échanges : la retenue de salaire se tape en M$, le pourcentage et le salaire restant se calculent']],
@@ -509,6 +510,7 @@
     if (nbOffres()) add(`${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange`, 'Une réponse est attendue.', 'offres', 'Répondre', 1);
     const entrevues = (S.mail || []).filter(m => m.entrevue != null && m.etat === 'recu');
     if (entrevues.length) add(`${entrevues.length} demande${entrevues.length > 1 ? 's' : ''} d’entrevue`, 'Les journalistes n’attendront pas longtemps.', 'tab:mail', 'Ouvrir le courrier');
+    { const l = club.filter(p => Gestion.soins(S, p).length); if (l.length) add('Choix médical à faire', `${qui(l)} : à toi de décider des soins.`, 'voir:bles', 'Voir', 1); }
     for (const p of club.filter(p => p.inj >= Contrats.LTIR_JOURS && !p.ltir)) add('Blessé à long terme', `${qui([p])} peut aller sur la liste et libérer de la place sous le plafond.`, `player:${p.i}`, 'Voir sa fiche');
     const partir = club.filter(p => p.demande);
     if (partir.length) add('Vestiaire', `${qui(partir)} veut partir.`, 'voir:vest', 'Voir le vestiaire');
@@ -588,10 +590,15 @@
   // Tous les blessés au même endroit, avec la liste à long terme à un toucher
   function bles() {
     const club = E.roster(S, S.me), l = club.filter(p => p.inj || p.ltir).sort((a, b) => b.inj - a.inj), ecole = S.P.filter(p => p.t === -4 && p.ferme === S.me && p.inj).sort((a, b) => b.inj - a.inj);
+    const choix = p => Gestion.soins(S, p).length ? `<button class="btn alt" data-a="soins:${p.i}">Choix médical</button>` : p.inj && p.iw.startsWith('commotion') ? '<span class="mut">Protocole des commotions : aucun raccourci.</span>' : '';
     const geste = p => p.ltir ? (p.inj ? '<span class="mut">Sur la liste à long terme</span>' : Gestion.manque(S, p) ? `<span class="mut">Rétabli · il manque ${M$(Gestion.manque(S, p))} pour l’activer</span>` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`)
       : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn" data-a="ltir:${p.i}">Liste à long terme · libère ${M$(Contrats.coup(p))}</button>` : `<span class="mut">Trop court pour la liste (${Contrats.LTIR_JOURS} jours)</span>`;
     const carte = (p, bouton) => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)}</span></span><span class="${p.inj ? 'neg' : 'mut'}">${p.inj ? `${esc(p.iw)} · encore ${E.duree(p.inj)}` : 'Rétabli'}</span></div>${bouton}</li>`;
-    return `${Gestion.absents(S).length ? '<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="releve">Remplacer les absents</button></div>' : ''}${l.length ? `<ul class="blesses">${l.map(p => carte(p, geste(p))).join('')}</ul>` : '<p>Aucun blessé dans ta formation.</p>'}${ecole.length ? `<h2>Au club-école</h2><ul class="blesses">${ecole.map(p => carte(p, '')).join('')}</ul>` : ''}`;
+    return `${Gestion.absents(S).length ? '<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="releve">Remplacer les absents</button></div>' : ''}${l.length ? `<ul class="blesses">${l.map(p => carte(p, choix(p) + geste(p))).join('')}</ul>` : '<p>Aucun blessé dans ta formation.</p>'}${ecole.length ? `<h2>Au club-école</h2><ul class="blesses">${ecole.map(p => carte(p, '')).join('')}</ul>` : ''}`;
+  }
+  function montrerSoins(i) {
+    const p = P(i);
+    fenetre(`Choix médical · ${full(p)}`, `<p><b class="neg">${esc(p.iw)}</b> · prévu : ${E.duree(p.inj)}</p><ul class="blesses">${Gestion.soins(S, p).map(x => `<li class="blesse"><div><b>${x.nom}</b><span class="mut">${x.detail}</span></div><button class="btn" data-a="soin:${i}:${x.cle}">Choisir</button></li>`).join('')}</ul><div class="row" style="margin-top:12px"><button class="btn alt" data-a="close">Laisser le cours normal</button></div>`);
   }
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}</em><span>${s === '*' ? p.p : s}${note ? ' · ' + note : ''}</span><small class="forme">${p.inj ? 'Hors de combat' : `Forme ${Math.round(p.c)} %`}</small><div class="bar" title="Forme physique"><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
@@ -1694,6 +1701,7 @@
     chercher: i => { const l = Trade.chercher(S, +i); save(); if (dlg.open) dlg.close(); draw(); if (!l.length) return toast(Trade.ouvert(S) ? 'Aucun club ne mord pour l’instant. Réessaie dans quelques jours.' : 'Le marché des échanges est fermé pour le moment.'); toast(`${l.length} club${l.length > 1 ? 's' : ''} répond${l.length > 1 ? 'ent' : ''}.`); act.offres(); },
     ignorer: i => { const r = Vestiaire.ignorer(S, +i); if (!r) return; save(); draw(); toast(r.fuite ? 'Ça sort dans les médias.' : 'Il encaisse. Son moral baisse.'); },
     releve: () => { refus = new Set(); montrerReleve(); },
+    soins: i => montrerSoins(+i), soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
     releveq: (oui, type, i) => { const c = `${type}:${i}`; if (+oui) refus.delete(c); else refus.add(c); const h = dlg.scrollTop, b = dlg.querySelector('.releve')?.parentElement.scrollTop; montrerReleve(); dlg.scrollTop = h; if (b) dlg.querySelector('.releve').parentElement.scrollTop = b; },
     releveok: () => { undo.push(JSON.stringify(me().L)); Gestion.appliquerReleve(S, refus); dlg.close(); save(); draw(); toast('Changements faits.'); },
     retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },

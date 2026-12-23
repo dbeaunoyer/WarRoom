@@ -41,3 +41,17 @@ test('une retenue tapée en argent donne exactement ce montant', () => {
   const C = require('../src/contracts.js'), p = { k: { sal: 6725, an: 2, ret: [{ t: 1, pct: 1100 / 6725 * 100 }] } };
   assert.equal(C.coup(p), 6725 - 1100);
 });
+
+test('choix médicaux : opération plus longue, jouer blessé rend disponible, commotion sans raccourci', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S);
+  const [a, b, c] = E.roster(S, S.me);
+  Object.assign(a, { inj: 40, iw: 'entorse du ligament collatéral interne (grade II)' });
+  Object.assign(b, { inj: 6, iw: 'contusion après un tir bloqué' });
+  Object.assign(c, { inj: 30, iw: 'commotion cérébrale' });
+  assert.deepEqual(G.soins(S, a).map(x => x.cle), ['operation', 'readaptation', 'specialiste']);
+  assert.ok(G.soigner(S, a.i, 'operation').ok && a.inj === 54);
+  assert.equal(G.soins(S, a).length, 0);
+  assert.ok(G.soigner(S, b.i, 'jouer').ok && b.inj === 0 && b.joue);
+  assert.equal(G.soins(S, c).length, 0);
+  for (let j = 0; j < 12; j++) E.finishDay(S);
+});
