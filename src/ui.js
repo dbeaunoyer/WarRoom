@@ -48,15 +48,15 @@
   const colors = t => { document.documentElement.style.setProperty('--c1', t.c1); document.documentElement.style.setProperty('--c2', t.c2); };
 
   /* ---------- Écrans ---------- */
-  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>']];
+  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>']];
   function draw(top) {
-    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
-    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
+    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
     $('sync').innerHTML = hold ? `<p>Une autre partie existe dans ta sauvegarde en ligne (${ords(E.table(hold).findIndex(x => x.t === hold.me) + 1)} rang avec ${esc(hold.teams[hold.me].nick)}). Laquelle gardes-tu?</p><div class="row"><button class="btn" data-a="hold:1">Charger l'autre</button><button class="btn alt" data-a="hold:0">Garder celle-ci</button></div>` : '';
-    const corps = { bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
+    const corps = { mail, bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
     app.innerHTML = banniere(TB) + corps; if (top) scrollTo(0, 0);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
@@ -67,12 +67,36 @@
       bureau: S.ph === 'repechage' ? ['Soirée du repêchage', `Repêchage ${2026 + S.yr}`, []] : S.ph === 'intersaison' ? ['Le marché est ouvert', 'Entre-saison', []] : ['Ta saison', 'Statistiques', [['Buts pour', m.gf], ['Buts contre', m.ga], ['Rang', ords(k + 1)]]],
       equipe: ['Ton effectif', 'L’équipe', [['Joueurs', eff.length], ['Cote', Math.round(o.all)], ['Blessés', eff.filter(p => p.inj).length]]],
       tact: ['Derrière le banc', 'Tactique', [['Attaque', Math.round(o.f)], ['Défense', Math.round(o.d)], ['Gardien', Math.round(o.g)]]],
+      mail: ['Ton bureau', 'Courrier', [['Non lus', Courrier.nonLus(S)], ['Offres', nbOffres()]]],
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
       fin: ['Sous le plafond', 'Finances', [['Masse', M$(Contrats.masse(S, S.me))], ['Espace', M$(Contrats.espace(S, S.me))]]],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
       ligue: ['Coupe du Continent', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
     }[tab];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
+  }
+  /* ---------- Courrier ---------- */
+  const DOSSIERS = [['recu', 'Boîte de réception'], ['echange', 'Échanges'], ['direction', 'Ma direction'], ['agent', 'Agents'], ['medical', 'Médical'], ['proprio', 'Propriétaire'], ['media', 'Médias'], ['ligue', 'Ligue'], ['drap', 'À suivre'], ['archive', 'Archives']];
+  let mdos = 'recu', msel = null;
+  const dans = (m, d) => d === 'archive' ? m.etat === 'archive' : Courrier.ouvert(m) && (d === 'recu' || (d === 'drap' ? m.drap : m.dos === d));
+  const quand = m => m.yr !== S.yr ? 'Saison passée' : m.d === S.d ? 'Aujourd’hui' : m.d === S.d - 1 ? 'Hier' : day(m.d);
+  const pastille = m => m.eq != null ? `<span class="av" style="--c:${T(m.eq).c1}">${esc(T(m.eq).ab)}</span>` : `<span class="av">${m.dos === 'medical' ? '✚' : esc(m.de.split(' ').filter(x => /^\p{Lu}/u.test(x)).slice(-2).map(x => x[0]).join(''))}</span>`;
+  function lecture(m) {
+    if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
+    const p = m.joueur != null ? P(m.joueur) : null, o = m.offre != null ? (S.offres || []).find(o => o.id === m.offre) : null;
+    let geste = '';
+    if (m.offre != null) geste = o ? offre(o) + `<button class="btn alt" data-a="voir:ech">Contre-proposer</button>` : '<p class="mut">Cette offre n’est plus sur la table.</p>';
+    else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
+    else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
+    return `<button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
+  }
+  function mail() {
+    const l = S.mail.filter(m => dans(m, mdos) && m.etat !== 'supprime'), m = S.mail.find(x => x.id === msel && x.etat !== 'supprime');
+    let jour = null;
+    return `<div class="courrier ${m ? 'lire' : ''}"><div class="outils-haut"><button class="btn" data-a="voir:ech">Proposer un échange</button><button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
+    <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
+    <div class="liste">${l.length ? l.map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)} · ${esc(x.role)}</span><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') : '<p class="mut">Aucun message dans ce dossier.</p>'}</div>
+    <article>${lecture(m)}</article></div>`;
   }
   const subs = (key, a) => `<div class="sub">${a.map(([i, n]) => `<button data-a="sub:${key}:${i}" aria-pressed="${sub[key] === i}">${n}</button>`).join('')}</div>`;
 
@@ -951,6 +975,12 @@
     player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
+    mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
+    mdos: d => { mdos = d; msel = null; draw(); }, mdrap: id => { const m = S.mail.find(x => x.id === +id); m.drap = !m.drap; save(); draw(); },
+    march: id => { const m = S.mail.find(x => x.id === +id); m.etat = m.etat === 'archive' ? 'recu' : 'archive'; msel = null; save(); draw(); },
+    msup: id => { S.mail.find(x => x.id === +id).etat = 'supprime'; msel = null; save(); draw(); toast('Message supprimé.'); },
+    mtoutlu: () => { S.mail.forEach(x => x.lu = true); save(); draw(); },
+    entrevue: (id, n) => { const mot = Courrier.repondre(S, +id, +n); save(); draw(); if (mot) toast(mot); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
     banc: () => { choisi = null; banc(); }, bsel: i => bsel(+i), clouer: i => clouer(+i), gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },

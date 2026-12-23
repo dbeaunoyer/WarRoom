@@ -1,0 +1,35 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const E = require('../src/engine.js');
+const C = require('../src/contracts.js');
+const D = require('../src/draft.js');
+const V = require('../src/room.js');
+const M = require('../src/courrier.js');
+
+const partie = () => V.assurer(D.assurer(C.assurer(E.newLeague(0))));
+
+test('la boîte reçoit les messages une seule fois', () => {
+  const S = partie();
+  S.offres = [{ id: 1, de: 4, veut: E.roster(S, S.me)[0].i, donne: E.roster(S, 4)[0].i, fin: S.d + 5 }];
+  assert.strictEqual(M.relever(S), true);
+  const n = S.mail.length;
+  assert.ok(S.mail.some(m => m.de === M.DGS[4] && m.offre === 1));
+  assert.ok(S.mail.some(m => m.dos === 'proprio'));
+  M.relever(S);
+  assert.strictEqual(S.mail.length, n);
+});
+
+test('répondre à une entrevue change les partisans, et une demande expire', () => {
+  const S = partie();
+  S.fans = 50; M.relever(S); S.d += 9; M.relever(S);
+  const m = S.mail.find(m => m.entrevue != null);
+  assert.ok(m);
+  assert.ok(M.repondre(S, m.id, 0));
+  assert.strictEqual(m.etat, 'repondu');
+  assert.notStrictEqual(S.fans, 50);
+  assert.strictEqual(M.repondre(S, m.id, 1), null);
+  S.d += 9; M.relever(S);
+  const autre = S.mail.find(x => x.entrevue != null && x.etat === 'recu');
+  S.d += 6; M.relever(S);
+  assert.strictEqual(autre.etat, 'expire');
+});
