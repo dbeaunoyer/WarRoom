@@ -8,7 +8,8 @@ const Trade = (() => {
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
   const DUREE = 12, MAX = 3, LIMITE = 40, REPOS = 30;
 
-  const talent = p => Math.exp((Eng.ovr(p) - 60) / 9) * (p.age <= 23 ? 1.2 : p.age <= 29 ? 1 : p.age <= 32 ? .85 : .65);
+  const talent = p => Math.exp((Eng.ovr(p) - 60) / 9) * (p.age <= 23 ? 1.2 : p.age <= 29 ? 1 : p.age <= 32 ? .85 : .65)
+    * (p.age < 28 ? 1 + Math.max(0, (p.pot || 0) - Eng.ovr(p)) * .02 : 1); // un jeune avec de la marge vaut plus
   // Un contrat avantageux rend le joueur plus intéressant, un contrat trop lourd moins (S et retenue facultatifs)
   const valeur = (p, S, pct = 0) => {
     if (!p.k || !S) return talent(p);

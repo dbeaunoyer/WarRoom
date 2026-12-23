@@ -21,6 +21,8 @@ Aucune dépendance à installer.
 - Contrats et plafond salarial de 104 M$ : prolongations, agents libres, offres qualificatives, rachats, blessés à long terme
 - Repêchage de 7 rondes avec loterie, espoirs à développer et à signer, choix des trois prochaines années échangeables
 - Dépistage : trois dépisteurs à répartir par région, cinq joueurs suivis, rapports qui se précisent et qui peuvent se tromper
+- Statistiques complètes de tes joueurs dans le Bureau, triables, saison et séries
+- Potentiel de A à E pour chaque joueur, qui guide sa progression
 - Entre-saison : vieillissement, progression et retraites
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès

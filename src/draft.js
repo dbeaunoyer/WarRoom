@@ -56,9 +56,22 @@ const Repechage = (() => {
   const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
   const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
 
+  /* Potentiel des joueurs actifs : la cote qu'ils peuvent encore atteindre. Il reste de la marge surtout aux jeunes. */
+  function potentiels(S) {
+    let n = 0;
+    for (const p of S.P) if (p.t >= -1 && p.pot === undefined) {
+      const marge = p.age <= 21 ? ri(3, 14) : p.age <= 24 ? ri(1, 9) : p.age <= 27 ? ri(0, 4) : 0;
+      p.pot = Math.max(Eng.ovr(p), Math.min(97, Eng.ovr(p) + marge)); n++;
+    }
+    return n;
+  }
+  // Passé 27 ans, un joueur a donné ce qu'il avait à donner
+  const plafondJoueur = p => p.age < 28 ? Math.max(p.pot || 0, Eng.ovr(p)) : Eng.ovr(p);
+  const lettre = p => cote({ pot: plafondJoueur(p) });
+
   /* Chaque équipe détient ses choix des trois prochains repêchages. */
   function assurer(S) {
-    preparer(S);
+    preparer(S); potentiels(S);
     S.choix ||= []; S.nChoix ||= 0;
     for (let an = S.ph === 'intersaison' ? S.yr : S.anRep > S.yr - 1 ? S.anRep + 1 : S.yr, n = 0; n < ANNEES; n++, an++) {
       if (S.choix.some(c => c.an === an) || (S.anRep ?? 0) >= an) continue;
@@ -173,6 +186,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 68 || (p.age >= 20 && Eng.ovr(p) >= 62)) signer(S, p.i, t.id);
   }
-  return { RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

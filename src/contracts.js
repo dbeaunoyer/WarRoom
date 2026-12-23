@@ -125,7 +125,8 @@ const Contrats = (() => {
   /* ---------- Entre-saison ---------- */
   function progresser(p) {
     // Un jeune avec du potentiel monte vite
-    const d = p.pot && p.age <= 24 && Eng.ovr(p) < p.pot ? (R() < .75 ? ri(1, 2) : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : -ri(0, 2);
+    const marge = p.pot && Eng.ovr(p) < p.pot;
+    const d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : -ri(0, 2);
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
   }
   function ajouterRecrue(S, t, pos) {

@@ -83,3 +83,14 @@ test('au plus cinq joueurs suivis', () => {
   for (let n = 0; n < 5; n++) assert.ok(D.suivre(S, S.classe[n]).ok);
   assert.strictEqual(D.suivre(S, S.classe[5]).ok, false);
 });
+
+test('les joueurs actifs ont un potentiel, avec de la marge chez les jeunes', () => {
+  const S = partie(0);
+  for (const p of S.P.filter(p => p.t >= 0)) {
+    assert.ok(p.pot >= E.ovr(p));
+    if (p.age > 27) assert.strictEqual(p.pot, E.ovr(p));
+    assert.match(D.lettre(p), /^[A-E]$/);
+  }
+  assert.ok(S.P.some(p => p.t >= 0 && p.age <= 24 && p.pot > E.ovr(p)));
+  assert.strictEqual(D.potentiels(S), 0);
+});
