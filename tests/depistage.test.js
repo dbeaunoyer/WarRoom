@@ -3,16 +3,16 @@ const E = require('../src/engine.js'), C = require('../src/contracts.js'), D = r
 
 const partie = () => D.assurer(C.assurer(E.newLeague(0)));
 
-test('on embauche jusqu’à dix dépisteurs, dans les limites du budget', () => {
+test('dix dépisteurs au départ, quelques embauches de plus, dans les limites du budget', () => {
   const S = partie();
-  assert.strictEqual(S.scouts.length, 3);
+  assert.strictEqual(S.scouts.length, 10);
   const avant = P.reste(S);
   assert.ok(P.embaucher(S, S.libresDep[0].id).ok);
   assert.ok(P.reste(S) < avant);
   S.dep.depense = 0;
   while (S.scouts.length < P.MAX) assert.ok(P.embaucher(S, S.libresDep[0].id).ok);
   assert.strictEqual(P.embaucher(S, S.libresDep[0].id).ok, false);
-  assert.ok(P.congedier(S, S.scouts[9].id).ok);
+  assert.ok(P.congedier(S, S.scouts[13].id).ok);
 });
 
 test('un voyage coûte, prend des jours, et le dépisteur n’apprend qu’une fois arrivé', () => {
@@ -27,4 +27,18 @@ test('un voyage coûte, prend des jours, et le dépisteur n’apprend qu’une f
   assert.ok(gain(moscou) > gain(P.LIEUX.findIndex(l => l.ville === 'Zurich')));
   S.dep.depense = P.BUDGET;
   assert.strictEqual(P.envoyer(S, s.id, 0).ok, false);
+});
+
+test('confié à l’adjoint, le dépistage se gère seul sans défoncer le budget', () => {
+  const S = partie(); S.dep.auto = true;
+  for (let n = 0; n < 40; n++) { S.d += 2; D.depister(S); }
+  assert.ok(P.reste(S) >= 0 && S.dep.vu !== undefined);
+  assert.ok(S.scouts.every(x => x.ville !== null));
+});
+
+test('une ancienne partie à trois dépisteurs passe à dix', () => {
+  const S = partie(); S.libresDep.push(...S.scouts.splice(3)); delete S.dep.dix; S.dep.budget = 3000;
+  P.assurer(S);
+  assert.strictEqual(S.scouts.length, 10);
+  assert.strictEqual(S.dep.budget, P.BUDGET);
 });

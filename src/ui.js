@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.27.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.28.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.28.0', ['La tuile Nouvelles du menu Plus est entourée de rouge quand il y a du neuf', 'Dix dépisteurs au lieu de trois, avec un budget à la hauteur', 'Tu peux confier tout le dépistage à ton adjoint']],
     ['2.27.1', ['Nouvelles : les dossiers sur ton club sont sous « Mon club » ; les autres prennent les couleurs du club concerné']],
     ['2.27.0', ['Ligue à deux : jusqu’à trois joueurs ou choix par côté entre DG', 'Ligue à deux : résumé de ce qui traîne avant de cliquer « Prêt »']],
     ['2.26.1', ['La séance « Trios » s’appelle maintenant « Chimie des trios »']],
@@ -309,7 +310,7 @@
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Réglages', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
   // Sur cellulaire, ces quatre sections passent sous « Plus »
   const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'reg'];
-  const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? ` (${nonLusClub()})` : ''}</button>`).join('')}</div>`);
+  const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}</button>`).join('')}</div>`);
   function draw(top) {
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
@@ -1121,7 +1122,7 @@
         return `<li><div class="corps"><b>${esc(s.nom)} <em>œil ${Math.round(s.oeil * 75)}</em></b><small>${!l ? 'Au bureau' : la ? `${l.ville}, ${l.pays}${s.tour ? ' · en tournée' : ''}` : `En route vers ${l.ville}`}</small><small>${l ? `${siens.length} espoirs, connus à ${vu} %` : `Connaît surtout : ${s.fort}`}</small></div><button class="btn alt" data-a="scout:${s.id}">${l ? 'Déplacer' : 'Envoyer'}</button></li>`;
       };
       const prop = propositions(), embauche = S.scouts.length < Dp.MAX ? `<details class="autres-scores"><summary>Embaucher un dépisteur (${S.scouts.length} sur ${Dp.MAX})</summary><ul class="ls">${[...S.libresDep].sort((a, b) => b.oeil - a.oeil).map(s => `<li><span class="g">${esc(s.nom)}<br><span class="mut">Œil ${Math.round(s.oeil * 75)}/100 · connaît ${s.fort} · ${s.salaire} k$ par saison</span></span><button class="btn alt" data-a="embdep:${s.id}">Embaucher</button></li>`).join('')}</ul></details>` : '';
-      return `${onglets}<p>Budget : <b>${Dp.reste(S)} k$</b> restants sur ${Dp.BUDGET}</p><button class="btn large-plein" data-a="adjdep">Laisser mon adjoint s’en occuper</button><ul class="liste-dep">${S.scouts.map(rangee).join('') || '<li><span class="mut">Aucun dépisteur.</span></li>'}</ul>${refusDep.montre ? trajets(prop) : ''}${embauche}`;
+      return `${onglets}<p>Budget : <b>${Dp.reste(S)} k$</b> restants sur ${Dp.BUDGET}</p><button class="btn large-plein ${S.dep.auto ? 'alt' : ''}" data-a="autodep">${S.dep.auto ? 'Reprendre le contrôle du dépistage' : 'Confier le dépistage à mon adjoint'}</button><p class="mut">${S.dep.auto ? 'Ton adjoint déplace lui-même les dépisteurs, aux dix jours, en étalant le budget sur la saison.' : 'Ou demande-lui seulement ses idées, à accepter une par une.'}</p>${S.dep.auto ? '' : '<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="adjdep">Voir les trajets proposés</button></div>'}<ul class="liste-dep">${S.scouts.map(rangee).join('') || '<li><span class="mut">Aucun dépisteur.</span></li>'}</ul>${refusDep.montre ? trajets(prop) : ''}${embauche}`;
     }
     const liste = dispo.filter(p => (RECRU.region < 0 || p.region === RECRU.region) && (!RECRU.pos || (RECRU.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === RECRU.pos)));
     const est = new Map(liste.map(p => [p.i, Repechage.rapport(S, p).estime]));
@@ -1799,6 +1800,7 @@
     partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
     tbl: (quoi, id) => gesteTable(quoi, id),
     regler: (k, v) => { dlg.close(); vuAvant = ''; act[k](v); }, quandmeme: n => { dlg.close(); if (n === 'pret') act.lgpret(true); else sim(n, true); },
+    autodep: () => { Depistage.assurer(S); S.dep.auto = !S.dep.auto; delete S.dep.vu; refusDep = new Set(); let n = 0; if (S.dep.auto) { const rangs = Repechage.rangs(S); n = Depistage.gerer(S, p => 1 / (1 + rangs.get(p.i) / 20), p => Repechage.connu(S, p)); } save(); draw(); toast(S.dep.auto ? `Ton adjoint s’en occupe.${n ? ` ${n} dépisteur${n > 1 ? 's' : ''} en route.` : ''}` : 'Tu reprends le dépistage.'); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },

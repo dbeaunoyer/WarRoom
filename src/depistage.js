@@ -3,7 +3,7 @@
 const Depistage = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
-  const MAX = 10, BUDGET = 3000; // milliers de dollars par saison
+  const MAX = 14, EQUIPE = 10, BUDGET = 5000; // milliers de dollars par saison
 
   // continent, pays, région des filtres, noms de la nationalité, poids, puis les villes : nom, latitude, longitude
   const PAYS_DEP = [
@@ -30,16 +30,26 @@ const Depistage = (() => {
     return { km, jours: km < 800 ? 1 : km < 3000 ? 3 : km < 7000 ? 5 : 7, cout: Math.round(4 + km * .009) };
   };
 
+  // La cellule de départ : dix dépisteurs répartis, chacun avec son pays fort et sa première ville
+  const CELLULE = [['Québec', 0, 1.05], ['Canada anglais', 3, 1], ['Finlande', 11, .95], ['Canada anglais', 4, .95], ['États-Unis', 6, 1], ['Suède', 9, 1], ['Tchéquie', 13, .95], ['Russie', 18, .9], ['États-Unis', 7, .9], ['Suisse', 16, .9]];
   function assurer(S) {
     if (!S.dep) {
-      const depart = [0, 3, 9], anciens = S.scouts || [];
-      S.dep = { budget: BUDGET, depense: 0, yr: S.yr };
-      S.scouts = NOMS.slice(0, 3).map((nom, i) => ({ ...creer(anciens[i]?.nom || nom, i, [1.05, 1, .95][i], ['Québec', 'Canada anglais', 'Finlande'][i]), ville: depart[i], ...(anciens[i]?.ancien !== undefined ? { ancien: anciens[i].ancien } : {}) }));
-      S.libresDep = NOMS.slice(3).map((nom, k) => creer(nom, k + 3, Math.round((.8 + R() * .5) * 20) / 20, pick(PAYS_DEP)[1]));
+      const anciens = S.scouts || [];
+      S.dep = { budget: BUDGET, depense: 0, yr: S.yr, dix: true };
+      S.scouts = CELLULE.map(([fort, ville, oeil], i) => ({ ...creer(anciens[i]?.nom || NOMS[i], i, oeil, fort), ville, ...(anciens[i]?.ancien !== undefined ? { ancien: anciens[i].ancien } : {}) }));
+      S.libresDep = NOMS.slice(EQUIPE).map((nom, k) => creer(nom, k + EQUIPE, Math.round((.8 + R() * .5) * 20) / 20, pick(PAYS_DEP)[1]));
       S.dep.depense = S.scouts.reduce((n, s) => n + s.salaire, 0);
     }
+    // Une partie d'avant : la cellule passe à dix et le budget suit, une seule fois
+    if (!S.dep.dix) {
+      S.dep.dix = true; S.dep.budget = BUDGET;
+      while (S.scouts.length < EQUIPE && S.libresDep.length) {
+        const [s] = S.libresDep.splice(0, 1), pris = new Set(S.scouts.map(x => x.ville)), c = CELLULE.find(c => !pris.has(c[1]));
+        S.scouts.push({ ...s, fort: c ? c[0] : s.fort, ville: c ? c[1] : 0, arrive: S.d, tour: false }); S.dep.depense += s.salaire;
+      }
+    }
     // Une nouvelle saison : le budget repart, les salaires d'abord
-    if (S.dep.yr !== S.yr) { S.dep = { budget: BUDGET, depense: S.scouts.reduce((n, s) => n + s.salaire, 0), yr: S.yr }; S.scouts.forEach(s => s.arrive = 0); }
+    if (S.dep.yr !== S.yr) { S.dep = { budget: BUDGET, depense: S.scouts.reduce((n, s) => n + s.salaire, 0), yr: S.yr, dix: true, auto: S.dep.auto }; S.scouts.forEach(s => s.arrive = 0); }
     return S;
   }
   const reste = S => assurer(S).dep.budget - S.dep.depense;
@@ -93,6 +103,20 @@ const Depistage = (() => {
     }
     return l;
   }
+  // Confié à l'adjoint : aux dix jours, il déplace lui-même ceux qui ont fait le tour de leur ville.
+  // Il étale le budget de voyage sur la saison pour ne pas tout dépenser en octobre.
+  function gerer(S, poids, connu) {
+    if (!assurer(S).dep.auto || (S.d - (S.dep.vu ?? -99) < 10 && S.d >= S.dep.vu)) return 0;
+    S.dep.vu = S.d;
+    const salaires = S.scouts.reduce((n, s) => n + s.salaire, 0), permis = salaires + (S.dep.budget - salaires) * Math.min(1, .2 + S.d / 200);
+    let n = 0;
+    for (const x of proposer(S, poids, connu)) {
+      const s = S.scouts.find(s => s.id === x.id);
+      if (s.tour || s.arrive > S.d || S.dep.depense + x.cout > permis) continue;
+      if (envoyer(S, x.id, x.ville).ok) n++;
+    }
+    return n;
+  }
   const present = (S, s) => s.ville !== null && S.d >= s.arrive;
   // Ce qu'un dépisteur apprend en une journée de matchs sur un espoir
   function apprend(s, lieu) {
@@ -109,6 +133,6 @@ const Depistage = (() => {
     return lieu => Math.min(3.2, gains[lieu]);
   }
 
-  return { MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, embaucher, congedier, tournee, present, journee };
+  return { MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, gerer, embaucher, congedier, tournee, present, journee };
 })();
 if (typeof module !== 'undefined') module.exports = Depistage;

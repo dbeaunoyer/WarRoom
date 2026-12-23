@@ -28,6 +28,7 @@ const Repechage = (() => {
   function depister(S) {
     preparer(S);
     if (!S.classe) return;
+    const rangs9 = rangs(S); Dp.gerer(S, p => 1 / (1 + rangs9.get(p.i) / 20), p => connu(S, p));
     const gain = Dp.journee(S);
     for (const i of S.classe) {
       const p = S.P[i];
