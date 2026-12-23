@@ -92,30 +92,51 @@
   function bureau(TB) {
     if (S.ph === 'repechage') return repechage();
     if (S.ph === 'intersaison') return intersaison();
-    return subs('bureau', [['apercu', 'Aperçu'], ['stats', 'Statistiques']]) + (sub.bureau === 'stats' ? stats() : bandeau(TB) + blocDirection() + apercu(TB));
+    return subs('bureau', [['apercu', 'Aperçu'], ['stats', 'Statistiques']]) + (sub.bureau === 'stats' ? stats() : apercu(TB));
   }
-  function bandeau(TB) {
-    const k = TB.findIndex(x => x.t === S.me), m = TB[k], diff = m.gf - m.ga, esp = Contrats.espace(S, S.me), moy = n => m.gp ? dec(n / m.gp) : '0,00';
-    const g = S.ph === 'done' ? null : E.myGame(S), adv = g ? T(g.h === S.me ? g.a : g.h) : null;
-    const c = (n, v, d, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b><span>${d}</span></div>`;
-    return `<div class="bandeau">${c('Fiche', `${m.w}-${m.l}-${m.o}`, `${ords(k + 1)} rang, ${m.pts} pts`)}${c('Différentiel', sg(diff), `${moy(m.gf)} pour, ${moy(m.ga)} contre`, diff > 0 ? 'V' : diff < 0 ? 'D' : '')}${c('Espace plafond', M$(esp), 'sous le plafond', esp < 0 ? 'neg' : '')}${c('Confiance proprio', `${Math.round(S.confiance)} %`, `${Math.round(S.fans)} % des partisans`)}${c('Infirmerie', E.roster(S, S.me).filter(p => p.inj).length, 'joueurs blessés')}${c('Prochain match', adv ? esc(adv.ab) : '—', g ? (g.h === S.me ? 'à domicile' : 'à l’étranger') : 'aucun aujourd’hui')}</div>`;
+  // Les cinq derniers résultats d'une équipe, le plus récent à droite
+  function forme(t) {
+    const l = [];
+    for (let r = S.res.length - 1; r >= 0 && l.length < 5; r--) {
+      const b = S.res[r].find(b => b.h === t || b.a === t); if (!b) continue;
+      const k = b.h === t ? 0 : 1, v = b.s[k] > b.s[1 - k];
+      l.unshift(v ? ['V', 'v', 'victoire'] : b.x ? ['P', 'p', 'défaite en prolongation'] : ['D', '', 'défaite']);
+    }
+    return `<div class="forme">${l.map(x => `<i class="${x[1]}" title="${x[2]}">${x[0]}</i>`).join('')}</div>`;
+  }
+  // La grande affiche du prochain match : ton équipe à gauche
+  function affiche(TB) {
+    const g = E.myGame(S), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
+    const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
+    const bb = S.ph === 'season' && S.gap === 1 && S.r > 0;
+    const titre = sr ? `${S.po.length === 1 ? 'Demi-finale' : 'Finale'} · ${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : `Match ${S.r + 1} de la saison`;
+    const eq = (t, cls) => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="eq ${cls}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b><div class="rec">${z.w}-${z.l}-${z.o} · ${z.pts} pts</div>${forme(t)}</div>`; };
+    return `<section class="affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
+    <div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
+    <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
+    <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>`;
   }
   function apercu(TB) {
-    const g = E.myGame(S), rec = t => { const x = TB.find(z => z.t === t); return `${x.w}-${x.l}-${x.o}`; }; let hero;
-    if (S.ph === 'done') hero = champion();
-    else {
-      const f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), bb = S.ph === 'season' && S.gap === 1 && S.r > 0, sr = f.ser;
-      const tag = sr ? `${S.po.length === 1 ? 'Demi-finale' : 'Finale'}<br>${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : `Match ${S.r + 1}<br>${day(S.d, { weekday: 'long' })}`;
-      hero = `${board(f.a, f.h, null, tag + (bb ? '<br>2e en 2 soirs' : ''))}
-      <div class="acts">${g ? `<button class="btn" data-a="play">Jouer le match</button><button class="btn alt" data-a="sim:1">Simuler</button>` : `<button class="btn" data-a="sim:1">Simuler la journée</button>`}<button class="btn alt" data-a="sim:7">1 semaine</button><button class="btn alt" data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div>`;
-    }
-    const done = mine().slice(-5).reverse(), q = mySer();
-    const inj = E.roster(S, S.me).filter(p => p.inj), k = S.ph === 'season' ? 's' : 'q', sk = E.roster(S, S.me).filter(p => p.p !== 'G' && p[k][0]).sort((a, b) => E.pts(b[k]) - E.pts(a[k]) || b[k][1] - a[k][1]).slice(0, 5), tired = [...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].map(P).filter(p => p.c < 72).sort((a, b) => a.c - b.c).slice(0, 3);
+    const hero = S.ph === 'done' ? champion() : affiche(TB);
+    const rang = TB.findIndex(x => x.t === S.me) + 1, m = Vestiaire.equipe(S), q = Vestiaire.question(S), esp = Contrats.espace(S, S.me);
+    const done = mine().slice(-5).reverse(), serieMoi = mySer();
+    const inj = E.roster(S, S.me).filter(p => p.inj), k = S.ph === 'season' ? 's' : 'q', sk = E.roster(S, S.me).filter(p => p.p !== 'G' && p[k][0]).sort((a, b) => E.pts(b[k]) - E.pts(a[k]) || b[k][1] - a[k][1]).slice(0, 3), tired = [...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].map(P).filter(p => p.c < 72).sort((a, b) => a.c - b.c).slice(0, 3);
     const last = S.ph === 'season' && S.r ? S.res[S.r - 1] : [];
     const strip = last.length ? `<div class="strip">${last.map(b => `<button class="mini" data-a="box:s:${S.r - 1}:${b.h}" aria-label="${esc(T(b.a).city)} ${b.s[1]}, ${esc(T(b.h).city)} ${b.s[0]}">${[[b.a, b.s[1]], [b.h, b.s[0]]].map(([t, n]) => `<span>${tm(T(t))}<b>${n}</b></span>`).join('')}</button>`).join('')}</div>` : '';
-    return strip + hero + (nbOffres() ? `<button class="btn alt" data-a="offres" style="width:100%;margin-top:8px">${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange à regarder</button>` : '') + `<div class="cols"><section><h2>Derniers matchs</h2>${S.ph !== 'season' && q ? serie(q) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
+    const alertes = [
+      nbOffres() ? `<button data-a="offres"><b>${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange</b> à regarder</button>` : '',
+      inj.length ? `<span><b>Infirmerie :</b> ${inj.length} blessé${inj.length > 1 ? 's' : ''}</span>` : tired.length ? `<span><b>${esc(tired[0].l)}</b> fatigué : condition ${Math.round(tired[0].c)} %</span>` : '',
+      `<span><b>Objectif du proprio :</b> ${esc(S.obj.texte.toLowerCase())}${S.ph === 'season' && S.r ? `, tu es ${ords(rang)}` : ''}</span>`,
+      esp < 0 ? `<span class="neg"><b>Plafond dépassé</b> de ${M$(-esp)}</span>` : '',
+    ].join('');
+    const presse = q ? `<div class="micro"><div class="titre-bloc">Point de presse</div><p>« ${esc(q.texte)} »</p><div class="row">${q.choix.map((x, n) => `<button class="btn alt" data-a="presse:${n}">${esc(x)}</button>`).join('')}</div></div>` : '';
+    const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
+    return strip + hero + `<div class="alertes">${alertes}</div>${presse}
+      <div class="cols"><section><h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
+      <h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
       <h2>Classement</h2>${classement(TB, 1)}</section>
-      <section><h2>Meilleurs pointeurs</h2>${sk.length ? `<table><tr><th>Joueur</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td></tr>`).join('')}</table>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
+      <section><h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
+      <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>
       <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span></li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
       ${S.art?.length ? `<h2>À la une</h2>${carte(S.art[0])}` : ''}<h2>En bref</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul></section></div>
       <p class="mut" style="margin-top:24px"><span id="st">${stat}</span></p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button>`;
@@ -360,11 +381,6 @@
 
   /* ---------- Vestiaire, presse et propriétaire ---------- */
   const barre = v => `<div class="bar"><i class="${v < 45 ? 'lo' : ''}" style="width:${v}%"></i></div>`;
-  function blocDirection() {
-    const c = Math.round(S.confiance), m = Vestiaire.equipe(S), q = Vestiaire.question(S);
-    return `${q ? `<div class="offre"><span class="genre">Conférence de presse</span><p><b>${esc(q.texte)}</b></p><div class="row">${q.choix.map((x, n) => `<button class="btn alt" data-a="presse:${n}">${esc(x)}</button>`).join('')}</div></div>` : ''}
-    <div class="offre"><div class="lab"><span>Confiance du propriétaire</span><b>${c} %</b></div>${barre(c)}<p class="mut">Objectif : ${esc(S.obj.texte.toLowerCase())}.<br>Demande : ${esc(Coulisses.demande(S).toLowerCase())}.<br>Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p><div class="lab"><span>Appui des partisans</span><b>${Math.round(S.fans)} %</b></div>${barre(Math.round(S.fans))}<div class="lab"><span>Moral de l’équipe</span><b>${Vestiaire.humeur(m)}</b></div>${barre(m)}</div>`;
-  }
   function vest() {
     const L = me().L, r = E.roster(S, S.me).sort((a, b) => Vestiaire.moral(a) - Vestiaire.moral(b)), noms = u => u.map(i => esc(P(i).l)).join(', ');
     const unite = (u, n) => { const v = Vestiaire.chimie(S, u); return `<li><span class="g">${n}<br><span class="mut">${noms(u)}</span></span><span style="width:90px">${barre(v)}<span class="mut">${v} %</span></span></li>`; };

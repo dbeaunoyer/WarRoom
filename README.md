@@ -25,6 +25,7 @@ Aucune dépendance à installer.
 - Listes de dépistage en cartes et rachats de contrats (ballottage inconditionnel, entre-saison seulement)
 - Blessures précises avec grades et délais, rechutes de commotion, patin diminué après une rupture du tendon d’Achille ou du ligament croisé
 - Négociation de contrat en plusieurs rondes : agent, priorités du joueur, bonis à la signature, rôle promis, clauses, comparables et effet sur le plafond
+- Bureau « jour de match » : affiche du prochain match aux couleurs des deux clubs, forme récente, alertes, point de presse, meneurs
 - Échange négocié à trois équipes : destinations, retenues de salaire (y compris par une équipe intermédiaire), clauses, réaction des directeurs généraux
 - Repêchage en direct : les équipes choisissent une à une, horloge, dossiers en fourchettes, table des dépisteurs, offres pour ton choix et montées au classement
 - Statistiques complètes de tes joueurs dans le Bureau, triables, saison et séries
