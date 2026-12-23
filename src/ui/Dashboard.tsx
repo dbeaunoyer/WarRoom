@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CUP_NAME, regularDone, standings, totalDays } from '../engine/league';
+import { CUP_NAME, regularDone, totalDays } from '../engine/league';
 import type { Game, League } from '../engine/types';
-import { BoxScore, decisionLabel } from './BoxScore';
-import { Badge, teamName } from './common';
+import { BoxScore, decisionLabel, Scoreboard } from './BoxScore';
+import { TeamTag, teamName } from './common';
+import { Crest } from './Crest';
 
 export function myGames(league: League): Game[] {
   const mine = league.schedule.filter((g) => g.home === league.userTeam || g.away === league.userTeam);
@@ -18,7 +19,7 @@ export function GameRow({ league, game, onOpen }: { league: League; game: Game; 
     <tr>
       <td className="muted">{game.day + 1}</td>
       <td>
-        {home ? 'vs' : '@'} <Badge league={league} id={opponent} /> {league.teams[opponent].name}
+        {home ? 'vs' : '@'} <TeamTag league={league} id={opponent} />
       </td>
       <td>
         {r ? (
@@ -42,67 +43,67 @@ interface Props {
 
 export function Dashboard({ league, onSim, onNewSeason }: Props) {
   const [open, setOpen] = useState<Game | null>(null);
-  const table = standings(league);
-  const rank = table.findIndex((r) => r.team === league.userTeam);
-  const me = table[rank];
   const games = myGames(league);
   const played = games.filter((g) => g.result);
   const next = games.find((g) => !g.result);
   const done = regularDone(league);
   const series = league.rounds.at(-1)?.find((s) => s.high === league.userTeam || s.low === league.userTeam);
 
+  if (open) return <BoxScore league={league} game={open} onClose={() => setOpen(null)} />;
+
+  const lastDay = league.schedule.filter((g) => g.day === league.day - 1 && g.result);
+
   return (
     <>
-      <section className="card">
-        <h2>
-          <Badge league={league} id={league.userTeam} /> {teamName(league, league.userTeam)}
-        </h2>
-        <p>
-          Saison {league.season} · {done ? 'séries éliminatoires' : `journée ${league.day} de ${totalDays(league)}`} ·{' '}
-          <strong>
-            {me.w}-{me.l}-{me.otl}
-          </strong>
-          , {me.pts} points, {rank + 1}
-          {rank === 0 ? 'er' : 'e'} sur {table.length}
-        </p>
-        {league.champion !== null ? (
-          <>
-            <p className="champion">
-              {teamName(league, league.champion)} remporte la {CUP_NAME}.
-            </p>
-            <button className="primary" onClick={onNewSeason}>Commencer la saison {league.season + 1}</button>
-          </>
-        ) : (
-          <>
-            {!done && next && (
-              <p>
-                Prochain match : {next.home === league.userTeam ? 'à domicile contre ' : 'à l’étranger contre '}
-                {teamName(league, next.home === league.userTeam ? next.away : next.home)}
-              </p>
-            )}
-            {done && series && (
-              <p>
-                Série : {league.teams[series.high].name} {series.highWins} - {series.lowWins} {league.teams[series.low].name}
-              </p>
-            )}
-            {done && !series && <p>Ton équipe est éliminée.</p>}
-            <div className="row">
-              <button className="primary" onClick={() => onSim(1)}>Simuler une journée</button>
-              <button onClick={() => onSim(7)}>Simuler 7 journées</button>
-              <button onClick={() => onSim(done ? Infinity : totalDays(league) - league.day)}>
-                {done ? 'Terminer les séries' : 'Terminer la saison'}
-              </button>
+      {!done && lastDay.length > 0 && (
+        <div className="strip" aria-label="Pointages de la dernière journée">
+          {lastDay.map((g) => (
+            <div className="mini" key={g.home}>
+              {([[g.away, g.result!.awayGoals], [g.home, g.result!.homeGoals]] as const).map(([id, goals]) => (
+                <div key={id}>
+                  <TeamTag league={league} id={id} label={league.teams[id].abbr} />
+                  <strong>{goals}</strong>
+                </div>
+              ))}
             </div>
-          </>
-        )}
-      </section>
-      {open && <BoxScore league={league} game={open} onClose={() => setOpen(null)} />}
+          ))}
+        </div>
+      )}
+
+      {league.champion !== null ? (
+        <section className="card center">
+          <Crest team={league.teams[league.champion]} size={96} />
+          <p className="champion">
+            {teamName(league, league.champion)} : champions de la {CUP_NAME}
+          </p>
+          <button className="primary" onClick={onNewSeason}>Commencer la saison {league.season + 1}</button>
+        </section>
+      ) : (
+        <section className="next">
+          <h2>{next ? 'Prochain match' : done ? 'Séries éliminatoires' : ''}</h2>
+          {!done && next && <Scoreboard league={league} game={next} />}
+          {done && series && (
+            <p>
+              Série : {league.teams[series.high].city} {series.highWins} - {series.lowWins} {league.teams[series.low].city}
+            </p>
+          )}
+          {done && !series && <p>Ton équipe est éliminée.</p>}
+          <div className="actions">
+            <button className="primary" onClick={() => onSim(1)}>Simuler une journée</button>
+            <button onClick={() => onSim(7)}>7 journées</button>
+            <button onClick={() => onSim(done ? Infinity : totalDays(league) - league.day)}>
+              {done ? 'Finir les séries' : 'Finir la saison'}
+            </button>
+          </div>
+        </section>
+      )}
+
       <section className="card">
         <h2>Derniers résultats</h2>
         {played.length === 0 ? (
           <p className="muted">Aucun match joué.</p>
         ) : (
-          <table>
+          <table className="games">
             <tbody>
               {played.slice(-5).reverse().map((g) => (
                 <GameRow key={`${g.day}-${g.home}`} league={league} game={g} onOpen={setOpen} />
@@ -117,12 +118,13 @@ export function Dashboard({ league, onSim, onNewSeason }: Props) {
 
 export function Calendar({ league }: { league: League }) {
   const [open, setOpen] = useState<Game | null>(null);
+  if (open) return <BoxScore league={league} game={open} onClose={() => setOpen(null)} />;
+
   return (
     <>
-      {open && <BoxScore league={league} game={open} onClose={() => setOpen(null)} />}
       <section className="card">
         <h2>Calendrier de mon équipe</h2>
-        <table>
+        <table className="games">
           <thead>
             <tr><th>Jour</th><th>Adversaire</th><th>Résultat</th></tr>
           </thead>

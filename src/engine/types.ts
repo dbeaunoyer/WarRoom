@@ -1,3 +1,5 @@
+import type { Emblem } from './names';
+
 export type Position = 'C' | 'AG' | 'AD' | 'D' | 'G';
 
 export interface Player {
@@ -24,6 +26,8 @@ export interface Team {
   name: string;
   abbr: string;
   color: string;
+  accent: string;
+  emblem: Emblem;
   conference: 0 | 1;
   roster: number[];
   lines: Lines;
@@ -36,6 +40,9 @@ export interface GoalEvent {
   team: number;
   scorer: number;
   assists: number[];
+  /** Totaux de la saison (ou des séries) après ce but. */
+  scorerTotal: number;
+  assistTotals: number[];
   powerPlay: boolean;
 }
 
@@ -45,6 +52,7 @@ export interface PenaltyEvent {
   time: number;
   team: number;
   player: number;
+  reason: string;
 }
 
 export type GameEvent = GoalEvent | PenaltyEvent;
@@ -98,7 +106,7 @@ export interface Series {
 }
 
 export interface League {
-  version: 1;
+  version: 2;
   season: number;
   rngState: number;
   userTeam: number;

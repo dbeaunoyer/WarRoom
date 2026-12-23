@@ -5,7 +5,7 @@ const KEY = 'hockey-simule';
 export function load(): League | null {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    return data?.version === 1 ? data : null;
+    return data?.version === 2 ? data : null;
   } catch {
     return null;
   }

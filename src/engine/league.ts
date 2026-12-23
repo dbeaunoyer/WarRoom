@@ -5,7 +5,7 @@ import { simulateGame } from './sim';
 import { Rng } from './rng';
 
 export const CUP_NAME = 'Coupe Boréale';
-export const CONFERENCES = ['Conférence Est', 'Conférence Ouest'] as const;
+export const CONFERENCES = ['Conférence Ouest', 'Conférence Est'] as const;
 export const ROUND_NAMES = ['Demi-finales de conférence', 'Finales de conférence', 'Finale de la Coupe Boréale'];
 
 const ROSTER: Position[] = [
@@ -79,7 +79,7 @@ export function createLeague(seed: number, userTeam = 0): League {
   });
   const schedule = makeSchedule(rng, teams.length);
   return {
-    version: 1,
+    version: 2,
     season: 1,
     rngState: rng.state,
     userTeam,

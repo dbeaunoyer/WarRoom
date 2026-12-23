@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { CONFERENCES, CUP_NAME, ROUND_NAMES, seriesWinner, standings } from '../engine/league';
 import type { League, StatBook } from '../engine/types';
-import { Badge, savePct, teamName } from './common';
+import { savePct, TeamTag, teamName } from './common';
 
 export function Standings({ league }: { league: League }) {
   const table = standings(league);
@@ -13,15 +13,14 @@ export function Standings({ league }: { league: League }) {
           <div className="scroll">
             <table>
               <thead>
-                <tr><th>#</th><th>Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th><th>BP</th><th>BC</th></tr>
+                <tr><th>Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th><th>BP</th><th>BC</th></tr>
               </thead>
               <tbody>
                 {table
                   .filter((r) => league.teams[r.team].conference === conf)
                   .map((r, i) => (
                     <tr key={r.team} className={`${r.team === league.userTeam ? 'mine' : ''} ${i === 3 ? 'cut' : ''}`}>
-                      <td>{i + 1}</td>
-                      <td><Badge league={league} id={r.team} /> {league.teams[r.team].name}</td>
+                      <td><TeamTag league={league} id={r.team} /></td>
                       <td>{r.gp}</td><td>{r.w}</td><td>{r.l}</td><td>{r.otl}</td>
                       <td><strong>{r.pts}</strong></td><td>{r.gf}</td><td>{r.ga}</td>
                     </tr>
@@ -31,7 +30,7 @@ export function Standings({ league }: { league: League }) {
           </div>
         </section>
       ))}
-      <p className="muted">Les quatre premières équipes de chaque conférence participent aux séries.</p>
+      <p className="muted">Les quatre équipes au-dessus de la ligne rouge vont en séries.</p>
     </>
   );
 }
@@ -54,7 +53,7 @@ export function Stats({ league }: { league: League }) {
 
   const player = (id: number) => (
     <>
-      <td><Badge league={league} id={teamOf.get(id)!} /> {league.players[id].name}</td>
+      <td><TeamTag league={league} id={teamOf.get(id)!} label={league.players[id].name} /></td>
     </>
   );
 
@@ -120,7 +119,7 @@ export function Playoffs({ league }: { league: League }) {
             <div className="series" key={s.high}>
               {([[s.high, s.highWins], [s.low, s.lowWins]] as const).map(([id, wins]) => (
                 <div className={`row between ${seriesWinner(s) === id ? 'winner' : ''}`} key={id}>
-                  <span><Badge league={league} id={id} /> {teamName(league, id)}</span>
+                  <TeamTag league={league} id={id} label={teamName(league, id)} />
                   <span>{wins}</span>
                 </div>
               ))}

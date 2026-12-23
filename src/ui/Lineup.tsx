@@ -1,6 +1,5 @@
 import { autoLines, assignPlayer, overall } from '../engine/lineup';
 import type { League, Lines, Player } from '../engine/types';
-import { POSITION_LABELS } from './common';
 
 interface Props {
   league: League;
@@ -15,8 +14,9 @@ export function Lineup({ league, onChange }: Props) {
   const dressed = new Set([...team.lines.forwards.flat(), ...team.lines.defense.flat(), ...team.lines.goalies]);
 
   const slot = (group: keyof Lines, unit: number, index: number, id: number, label: string, pool: Player[]) => (
-    <label key={`${group}-${unit}-${index}`}>
-      <span className="muted">{label}</span>
+    <label className="slot" key={`${group}-${unit}-${index}`}>
+      <span className="muted">{label} · {overall(league.players[id])}</span>
+      <b>{league.players[id].name}</b>
       <select
         value={id}
         onChange={(e) =>
@@ -25,7 +25,7 @@ export function Lineup({ league, onChange }: Props) {
       >
         {pool.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.name} ({POSITION_LABELS[p.pos]}) {overall(p)}
+            {p.name} ({p.pos}) {overall(p)}
           </option>
         ))}
       </select>

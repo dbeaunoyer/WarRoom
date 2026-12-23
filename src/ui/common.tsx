@@ -1,16 +1,16 @@
-import type { League, Player } from '../engine/types';
+import type { League } from '../engine/types';
+import { Crest } from './Crest';
 
 export const teamName = (league: League, id: number) => `${league.teams[id].city} ${league.teams[id].name}`;
 
-export function Badge({ league, id }: { league: League; id: number }) {
+export function TeamTag({ league, id, label }: { league: League; id: number; label?: string }) {
   const team = league.teams[id];
   return (
-    <span className="badge" style={{ background: team.color }} title={teamName(league, id)}>
-      {team.abbr}
+    <span className="tag" title={teamName(league, id)}>
+      <Crest team={team} size={22} />
+      {label ?? team.city}
     </span>
   );
 }
-
-export const POSITION_LABELS: Record<Player['pos'], string> = { C: 'C', AG: 'AG', AD: 'AD', D: 'D', G: 'G' };
 
 export const savePct = (sa: number, ga: number) => (sa ? (1 - ga / sa).toFixed(3).replace('0.', ',') : '—');

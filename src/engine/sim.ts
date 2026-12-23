@@ -11,6 +11,7 @@ const SHOT_CHANCE = 0.245; // par tranche et par équipe, à forces égales
 const GOAL_CHANCE = 0.097; // par tir, tireur et gardien moyens
 const PENALTY_CHANCE = 0.028; // par tranche et par équipe
 const BACKUP_START = 0.3;
+const PENALTIES = ['Accrochage', 'Retenue', 'Bâton élevé', 'Obstruction', 'Cinglage', 'Rudesse', 'Double échec', 'Avoir fait trébucher'];
 
 interface Side {
   team: Team;
@@ -140,6 +141,8 @@ export function simulateGame(
         team: att.team.id,
         scorer: shooter.id,
         assists,
+        scorerTotal: skater(book, shooter.id).g,
+        assistTotals: assists.map((id) => skater(book, id).a),
         powerPlay: advantage,
       });
       if (advantage) def.penalty = 0; // la punition mineure prend fin
@@ -151,7 +154,7 @@ export function simulateGame(
         const culprit = rng.weighted(ice[i], (p) => (110 - p.discipline) ** 2);
         skater(book, culprit.id).pim += 2;
         s.penalty = 120;
-        events.push({ type: 'punition', period, time: start + rng.int(0, TICK - 1), team: s.team.id, player: culprit.id });
+        events.push({ type: 'punition', period, time: start + rng.int(0, TICK - 1), team: s.team.id, player: culprit.id, reason: rng.pick(PENALTIES) });
       }
     });
     return scored;
