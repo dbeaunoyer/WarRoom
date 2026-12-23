@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.7.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.7.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.7.1', ['Crédits']],
     ['2.7.0', ['Journal des nouveautés, au bas du Bureau et à l’écran de connexion']],
     ['2.6.0', ['Bouton « Prochain événement », et la semaine simulée s’arrête s’il se passe quelque chose de sérieux', 'La pastille des nouvelles ne compte que ton club', 'Liste des blessés à long terme directement au Bureau', 'Échange de choix au repêchage : plus de refus pour un effectif trop gros']],
     ['2.5.0', ['Installation sur l’écran d’accueil et jeu hors ligne', 'Avertissement quand deux appareils n’ont pas la même partie', 'Soirée des trophées, un lauréat à la fois', 'Barre du bas allégée avec un menu « Plus »', 'Rappels d’urgence quand il manque des joueurs', 'Frères dans la ligue et nationalités plus proches de la réalité']],
@@ -1344,7 +1345,7 @@
   }
   const ask = (q, yes, a) => fenetre(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   const act = {
-    nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
+    nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('') + '<h2>Crédits</h2><p>Jean-Philippe Gagné, bêta-testeur</p>'),
     installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), vuefin: v => { vueFin = v; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
