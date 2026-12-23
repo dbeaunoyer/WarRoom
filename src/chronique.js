@@ -100,6 +100,81 @@ const Chronique = (() => {
     feu: [['Il mérite tout ce qui lui arrive.', 5, 2, 'La ville en redemande.'], ['C’est l’équipe qui le fait bien paraître.', -3, 0, 'Il n’a pas trop aimé.'], ['On verra dans un mois.', 0, 0, 'Sobre.']],
     equipe: [['C’est à moi de corriger ça.', 3, 0, 'Le vestiaire apprécie.'], ['Les joueurs doivent se regarder dans le miroir.', -3, 2, 'La chambre se raidit.'], ['La saison est longue.', 0, -2, 'Les partisans trouvent ça un peu court.']],
   };
+  /* ---------- Les joueurs qui viennent te voir ---------- */
+  const RELANCE = [25, 16, 10]; // jours entre deux visites
+  Object.assign(REPONSES, {
+    minutes: [['Tu vas avoir ta chance bientôt.', 7, 0, 'Il repart motivé. Il va compter les matchs.', 'promesse'], ['Le temps de glace, ça se mérite.', -6, 0, 'Il encaisse sans un mot.'], ['Parles-en avec l’entraîneur.', -2, 0, 'Il aurait aimé une réponse de toi.']],
+    rumeur: [['Tu ne bouges pas d’ici.', 9, 0, 'Il est soulagé. Il s’en souviendra si tu changes d’idée.', 'serment'], ['J’écoute les offres, comme pour tout le monde.', -5, 0, 'Franc, mais ça ne lui plaît pas.'], ['Je ne commente pas les rumeurs.', -3, 0, 'Il repart avec ses doutes.']],
+    contrat: [['On veut te garder, on en parle.', 7, 1, 'Son agent attend ton offre.'], ['On verra à la fin de la saison.', -5, 0, 'Il comprend qu’il n’est pas une priorité.'], ['Montre-moi ce que tu vaux d’ici là.', -1, 1, 'Il prend ça comme un défi.']],
+  });
+  function visites(S) {
+    const moi = Eng.roster(S, S.me).filter(p => !p.inj), habilles = new Set([...S.teams[S.me].L.F.flat(), ...S.teams[S.me].L.D.flat()]), haut = new Set([...S.teams[S.me].L.F.slice(0, 2).flat(), ...S.teams[S.me].L.D.slice(0, 2).flat()]);
+    const out = [];
+    for (const p of moi) {
+      if (p.p !== 'G' && Eng.ovr(p) >= 72 && !haut.has(p.i)) out.push({ type: 'minutes', p, suj: 'Mon temps de glace', texte: habilles.has(p.i) ? 'Je joue peu ces temps-ci. C’est quoi mon rôle ?' : 'Je regarde les matchs des estrades. J’ai fait quoi de travers ?', poids: Eng.ovr(p) - 70 });
+      if ((S.offres || []).some(o => o.veut === p.i)) out.push({ type: 'rumeur', p, suj: 'J’ai lu mon nom', texte: 'Mon nom circule. Est-ce que je suis sur le marché ?', poids: 20 });
+      if (p.k?.an === 1 && !p.k.prol && S.r >= 25 && Eng.ovr(p) >= 76) out.push({ type: 'contrat', p, suj: 'Mon avenir ici', texte: 'Mon contrat finit cette année. Est-ce que tu veux me garder ?', poids: Eng.ovr(p) - 68 });
+    }
+    return out;
+  }
+  function visite(S) {
+    if (S.visite !== undefined && S.d >= S.visite && S.d - S.visite < RELANCE[dose(S)]) return;
+    const x = visites(S).filter(v => !S.courrier.vu[`visite:${S.yr}:${v.p.i}`] && v.type !== S.visiteType).sort((a, b) => b.poids + R() * 8 - a.poids - R() * 8)[0];
+    if (!x) return;
+    S.visite = S.d; S.visiteType = x.type; S.courrier.vu[`visite:${S.yr}:${x.p.i}`] = 1;
+    S.mail.unshift({ id: ++S.courrier.n, d: S.d, yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'direction', de: nom(x.p), role: 'Joueur', suj: x.suj, joueur: x.p.i, corps: [x.texte], rep: x.type, cible: x.p.i, choix: REPONSES[x.type].map(r => r[0]), nego: x.type === 'contrat' });
+    if (S.mail.length > 80) S.mail.length = 80;
+  }
+
+  /* ---------- Le fil social ---------- */
+  const PARTISANS = [['Mélanie B.', 'mel_en_bleu'], ['Jo Tremblay', 'jotrem'], ['Dave K.', 'davek_hockey'], ['La Zone Payante', 'zonepayante'], ['Sam Ouellet', 'samo_77'], ['Kim R.', 'kimr_rondelle']];
+  const ECART = [5, 3, 2]; // jours entre deux publications
+  function publier(S, post) {
+    S.fil ||= []; S.nFil = (S.nFil || 0) + 1;
+    S.fil.unshift({ id: S.nFil, d: S.d, yr: S.yr, jaime: ri(12, 900), ...post });
+    S.fil.length = Math.min(S.fil.length, 12);
+  }
+  const partisan = () => { const [qui, compte] = pick(PARTISANS); return { qui, compte }; };
+  function fil(S) {
+    const b = (S.res[S.r - 1] || []).find(z => z.h === S.me || z.a === S.me);
+    if (!b || (S.dernFil !== undefined && S.d >= S.dernFil && S.d - S.dernFil < ECART[dose(S)])) return;
+    S.dernFil = S.d;
+    const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k], club = S.teams[S.me].nick;
+    const pts = {};
+    for (const g of b.go) if (g[0] === k) for (const i of [g[3], g[4], g[5]]) if (i >= 0) pts[i] = (pts[i] || 0) + 1;
+    const [best, n] = Object.entries(pts).sort((a, c) => c[1] - a[1])[0] || [];
+    const froid = Eng.roster(S, S.me).filter(p => p.p !== 'G' && !p.inj && p.k && C.coup(p) >= 5000 && p.s[0] >= 12 && recents(S, p, 10).pts <= 2)[0];
+    const p = best !== undefined ? S.P[+best] : null, r = R();
+    if (p && n >= 3) return publier(S, { ...partisan(), joueur: p.i, texte: `${p.l} !!! ${n} points ce soir. Je veux son chandail pour Noël.` });
+    if (p && p.age <= 22 && r < .5) return publier(S, { ...partisan(), joueur: p.i, texte: `Tout l’aréna criait « ${p.l} ! ${p.l} ! » ce soir. Le jeune est là pour rester.` });
+    if (!gagne && froid && r < .5) return publier(S, { ...partisan(), joueur: froid.i, texte: `${froid.l} s’est fait huer à sa dernière présence. Difficile de leur donner tort.` });
+    if (r < .2) { const j = pick(Eng.roster(S, S.me)); return publier(S, { qui: nom(j), compte: `${j.f}${j.n}`.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''), joueur: j.i, texte: pick(gagne ? ['Quelle ambiance ce soir. Merci d’être là.', 'Deux points. On continue.'] : ['Pas la soirée qu’on voulait. On revient plus forts.', 'On vous doit mieux.']) }); }
+    publier(S, { ...partisan(), texte: pick(gagne ? [`Ça, c’est du hockey. Allez les ${club} !`, 'J’ose à peine le dire, mais cette équipe-là a quelque chose.', 'Enfin un match où personne n’a dormi.'] : ['Quelqu’un peut réveiller le banc ?', `J’aime les ${club}, mais là c’est pénible.`, 'On a payé pour ça ?']) });
+  }
+  const RIPOSTES = ['Remercier', 'Répondre avec humour', 'Défendre le club'];
+  function reagir(S, id, n) {
+    const x = (S.fil || []).find(f => f.id === id);
+    if (!x || x.suite) return null;
+    let fans, suite;
+    if (n === 0) { fans = 1; suite = 'Un mot simple. Ça passe bien.'; }
+    else if (n === 1) { const ok = R() < .65; fans = ok ? 3 : -3; suite = ok ? 'Ta réplique fait le tour de la ville.' : 'La blague passe mal. On t’accuse de rire des partisans.'; }
+    else { const ok = R() < .5; fans = ok ? 2 : -2; suite = ok ? 'Les partisans apprécient que tu montes au front.' : 'Certains trouvent que tu as la peau mince.'; }
+    S.fans = borne((S.fans ?? 55) + fans); x.suite = suite; x.repondu = RIPOSTES[n];
+    return suite;
+  }
+  // Après un de tes échanges : le sondage, et la parole donnée qui revient
+  function echange(S, recu, cede, gain) {
+    const oui = Math.round(Math.max(8, Math.min(92, 50 + gain * 45 + (R() - .5) * 18)));
+    publier(S, { qui: 'La Zone Payante', compte: 'zonepayante', texte: `Sondage éclair sur l’échange${recu ? ` qui amène ${nom(S.P[recu.i])}` : ''} : ${oui} % des partisans approuvent.` });
+    S.fans = borne((S.fans ?? 55) + Math.round((oui - 50) / 10));
+    const jure = cede && (S.serments || []).find(s => s.i === cede.i && s.yr === S.yr);
+    if (jure) {
+      S.fans = borne(S.fans - 5);
+      for (const p of Eng.roster(S, S.me)) p.moral = borne((p.moral ?? 70) - 3);
+      publier(S, { qui: 'Julie Fontaine', compte: 'jfontaine', texte: `« Tu ne bouges pas d’ici. » C’est ce que le DG avait dit à ${nom(S.P[cede.i])}. Le vestiaire a de la mémoire.` });
+    }
+  }
+
   function sujets(S) {
     const moi = Eng.roster(S, S.me).filter(p => !p.inj), patineurs = moi.filter(p => p.p !== 'G'), out = [];
     for (const p of patineurs) {
@@ -137,7 +212,10 @@ const Chronique = (() => {
   }
   const PLUMES = [['Julie Fontaine', 'Le Continent sportif'], ['Kevin Marsh', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey']];
   function apres(S) {
-    if (S.ph !== 'season' || S.r < 10 || !S.courrier) return;
+    if (S.ph !== 'season') return;
+    fil(S);
+    if (S.r < 10 || !S.courrier) return;
+    visite(S);
     if (S.chron !== undefined && S.d >= S.chron && S.d - S.chron < PAUSE[dose(S)]) return;
     // Jamais deux fois de suite le même genre d'histoire
     const genre = x => x.cle.split(':')[0];
@@ -151,7 +229,9 @@ const Chronique = (() => {
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
     if (!m?.choix || m.etat !== 'recu' || !REPONSES[m.rep]?.[n]) return null;
-    const [texte, moral, fans, suite] = REPONSES[m.rep][n];
+    const [texte, moral, fans, suite, gage] = REPONSES[m.rep][n];
+    if (gage === 'promesse' && S.promesses && !S.promesses.some(x => x.i === m.cible)) S.promesses.push({ i: m.cible, reste: 8, tenus: 0 });
+    if (gage === 'serment') (S.serments ||= []).push({ i: m.cible, yr: S.yr });
     const vises = m.cible != null ? [S.P[m.cible]].filter(p => p.t === S.me) : Eng.roster(S, S.me);
     for (const p of vises) {
       // Un compétiteur orgueilleux répond bien à la critique
@@ -162,6 +242,6 @@ const Chronique = (() => {
     m.etat = 'repondu'; m.reponse = texte; m.suite = suite;
     return suite;
   }
-  return { DOSES, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre };
+  return { DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre };
 })();
 if (typeof module !== 'undefined') module.exports = Chronique;

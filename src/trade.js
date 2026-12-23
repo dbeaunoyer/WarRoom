@@ -119,6 +119,7 @@ const Trade = (() => {
     const donneVaut = cote(S, o.veut, o.cm), recuVaut = cote(S, o.donne, o.cl);
     const ret = o.ret || SANS;
     DG().noter(S, o, donneVaut, recuVaut);
+    (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, arrive, part, donneVaut ? (recuVaut - donneVaut) / donneVaut : 0);
     if (part) { retenir(S, part, S.me, ret.mien); changer(S, part, o.de); }
     if (arrive) { retenir(S, arrive, o.tiers ? o.tiers.t : o.de, ret.leur); changer(S, arrive, S.me); }
     if (o.tiers) D.parId(S, o.tiers.prix).t = o.tiers.t;

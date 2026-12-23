@@ -57,7 +57,7 @@
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
     $('sync').innerHTML = hold ? `<p>Une autre partie existe dans ta sauvegarde en ligne (${ords(E.table(hold).findIndex(x => x.t === hold.me) + 1)} rang avec ${esc(hold.teams[hold.me].nick)}). Laquelle gardes-tu?</p><div class="row"><button class="btn" data-a="hold:1">Charger l'autre</button><button class="btn alt" data-a="hold:0">Garder celle-ci</button></div>` : '';
     const corps = { mail, bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
-    app.innerHTML = banniere(TB) + corps; if (top) scrollTo(0, 0);
+    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
@@ -720,7 +720,17 @@
   let salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: 0 };
   const nieme = n => n === 1 ? '1er' : n + 'e';
   const mmssBas = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  // La loterie, première soirée de la saison morte : les rangs sont dévoilés du dernier au premier
+  const loterieEnCours = () => S.rep && S.rep.dehors && !S.rep.n && !S.rep.lotVue;
+  function loterie() {
+    const r = S.rep, n = r.dehors.length, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = r.lot >= n, ch = [45, 27, 18, 10];
+    return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>La saison morte commence</small><b>Soirée de la loterie</b></div></section>
+    <p class="mut">Les équipes exclues des séries se disputent les deux premiers choix. La dernière au classement a les meilleures chances.</p>
+    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - r.lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `<b>${esc(t.city)} ${esc(t.nick)}</b><small>${ch[avant] ?? 5} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).join('')}</ol>
+    <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Passer au repêchage</button>' : `<button class="btn" data-a="loterie:suite">Dévoiler le ${nieme(n - r.lot)} choix</button><button class="btn alt" data-a="loterie:fin">Tout passer</button>`}</div>`;
+  }
   function repechage() {
+    if (loterieEnCours()) return loterie();
     const r = S.rep, fin = Repechage.termine(S), t = !fin && r.tours[r.n], moi = !fin && Repechage.auTour(S);
     if (r.n !== salle.tour) { salle.tour = r.n; salle.reste = TEMPS; salle.dernier = Date.now(); if (moi) salle.vu = null; }
     const liste = fin ? [] : Repechage.disponibles(S), rangs = Repechage.rangs(S);
@@ -772,7 +782,7 @@
     return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td></tr>`; }).join('')}</table></div>`;
   }
   // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
-  const enSalle = () => S && S.ph === 'repechage' && S.rep && tab === 'bureau' && !dlg.open && !document.hidden && !Repechage.termine(S);
+  const enSalle = () => S && S.ph === 'repechage' && S.rep && !loterieEnCours() && tab === 'bureau' && !dlg.open && !document.hidden && !Repechage.termine(S);
   function battement() {
     if (!enSalle()) { salle.dernier = Date.now(); return; }
     const passe = Date.now() - salle.dernier;
@@ -909,7 +919,9 @@
   const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(a.d)}</small></button>`;
   function nouv() {
     const a = S.art || [];
-    return `<h2>Nouvelles</h2>${a.length ? a.map(carte).join('') : '<p>La presse attend ton premier match.</p>'}
+    const posts = (S.fil || []).slice(0, 5);
+    const social = posts.length ? `<h2>Fil social</h2><ul class="fil-fans">${posts.map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${esc(x.compte)} · ${x.yr === S.yr ? day(x.d, { day: 'numeric', month: 'short' }) : 'saison passée'}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}${x.joueur != null ? ` · ${lk(P(x.joueur))}` : ''}</p>${x.suite ? `<p class="rep">Ta réponse : ${esc(x.repondu.toLowerCase())}. ${esc(x.suite)}</p>` : `<details class="repondre"><summary>Répondre</summary><div class="row">${Chronique.RIPOSTES.map((c, n) => `<button class="btn alt" data-a="fil:${x.id}:${n}">${c}</button>`).join('')}</div></details>`}</li>`).join('')}</ul>` : '';
+    return `${social}<h2>Nouvelles</h2>${a.length ? a.map(carte).join('') : '<p>La presse attend ton premier match.</p>'}
     <h2>Dosage des histoires</h2><p class="mut">Entrevues, crises de vestiaire et questions des journalistes.</p><div class="puces">${Chronique.DOSES.map((n, k) => `<button data-a="dose:${k}" aria-pressed="${Chronique.dose(S) === k}">${n}</button>`).join('')}</div>
     <div class="row" style="margin-top:16px"><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">Fenêtres de nouvel article : ${S.nopop ? 'désactivées' : 'activées'}</button>${nonLus() ? '<button class="btn alt" data-a="toutlu">Tout marquer comme lu</button>' : ''}</div>`;
   }
@@ -1228,6 +1240,8 @@
     dose: n => { S.dose = +n; save(); draw(); },
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr), o.sal + +d)); save(); negocier(+i); },
     negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
+    loterie: q => { if (q === 'fin') { S.rep.lotVue = true; salle.dernier = Date.now(); } else S.rep.lot++; save(); draw(q === 'fin'); },
+    fil: (id, n) => { const x = Chronique.reagir(S, +id, +n); if (x === null) return; save(); draw(); toast(x); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
     'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },

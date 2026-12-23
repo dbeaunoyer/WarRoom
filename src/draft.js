@@ -129,9 +129,14 @@ const Repechage = (() => {
     const rang = Eng.table(S).map(x => x.t), series = new Set(S.po ? S.po[0].flatMap(s => [s.a, s.b]) : rang.slice(0, 4));
     const dehors = rang.filter(t => !series.has(t)).reverse(), chances = [45, 27, 18, 10];
     const restants = dehors.map((t, i) => [t, chances[i] ?? 5]), tires = [];
+    // Pas plus de deux victoires à la loterie en cinq ans
+    const gagnees = t => (S.loteries || []).filter(x => x.t === t && S.yr - x.yr < 5 && x.yr !== S.yr).length;
     while (tires.length < 2 && restants.length) {
-      let x = R() * restants.reduce((s, r) => s + r[1], 0), i = 0;
-      while ((x -= restants[i][1]) > 0) i++;
+      const admis = restants.map((r, k) => [k, r[1]]).filter(([k]) => gagnees(restants[k][0]) < 2);
+      if (!admis.length) break;
+      let x = R() * admis.reduce((s, r) => s + r[1], 0), a = 0;
+      while ((x -= admis[a][1]) > 0) a++;
+      const i = admis[a][0];
       tires.push(restants.splice(i, 1)[0][0]);
     }
     // En séries : les éliminés au premier tour, puis le finaliste, puis le champion
@@ -150,7 +155,8 @@ const Repechage = (() => {
       (ronde === 1 ? o.premiere : o.autres).forEach(orig => tours.push({ ronde, orig, t: S.choix.find(c => c.an === S.yr && c.ronde === ronde && c.orig === orig).t }));
     }
     preparer(S);
-    S.rep = { an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
+    (S.loteries ||= []).push({ yr: S.yr, t: o.premiere[0] });
+    S.rep = { dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
     if (!direct) avancer(S);
     return true;
