@@ -24,7 +24,7 @@
   const pack = async s => { try { const b = await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let o = ''; new Uint8Array(b).forEach(c => o += String.fromCharCode(c)); return { gz: btoa(o) }; } catch { return { raw: s }; } };
   const unpack = async d => { if (d.raw) return JSON.parse(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
-  function save() { if (!S) return; S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
+  function save() { if (!S) return; S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
   async function cloud() {
     if (!cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; } writing = true; const ts = S.ts;
     try { await db.doc('saves/main').set({ ts, v: 1, ...(await pack(JSON.stringify(S))) }); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
@@ -108,10 +108,11 @@
       <p>Huit clubs, 84 matchs, quatre places en séries. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p>
       <div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
       <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
-      <button class="btn" data-a="new">Prendre l'équipe en main</button>
+      <p>Choisis ton club plus bas, puis lance la partie.</p>
     </section>
     <h2>Choisis ton club</h2>
-    <div class="pickt">${E.TEAMS.map((c, i) => `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>`;
+    <div class="pickt">${E.TEAMS.map((c, i) => `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" data-a="new">Prendre l'équipe en main</button></div>`;
   }
 
   const last5 = (b, k) => { const w = b.s[k] > b.s[1 - k]; return `<span class="${w ? 'V' : b.x ? 'P' : 'D'}">${w ? 'V' : b.x && !b.po ? 'DP' : 'D'} ${b.s[k]}-${b.s[1 - k]}</span>`; };
@@ -373,7 +374,7 @@
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
-    return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée.' : `Date limite : le ${Trade.LIMITE}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
+    return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
   }
   // Ma proposition : équipe, joueur visé, joueur offert
   let prop = { b: -1, bp: 25, t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' };
@@ -1081,7 +1082,10 @@
   }
   live.addEventListener('cancel', e => { e.preventDefault(); if (M?.over) act.liveend(); });
 
+  let armeFin = 0;
   function sim(n) {
+    if (n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
+    armeFin = 0;
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0; let c = 0; const my0 = E.myGame(S); let res;
     let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
@@ -1135,9 +1139,13 @@
     fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }
   };
-  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); act[f](...a); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; act[f](...a);
+    try { sessionStorage.setItem('warroom.vue', JSON.stringify({ tab, sub })); } catch { }
+    if (!b.isConnected && !dlg.open) app.querySelector(`[data-a="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
+  addEventListener('beforeunload', e => { if (M && !M.over) e.preventDefault(); });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
   document.addEventListener('change', e => { if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) S = JSON.parse(x); } catch { }
+  try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
   bootTs = S?.ts || 0; draw(); link();
 }
