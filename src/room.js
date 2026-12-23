@@ -2,6 +2,8 @@
 const Vestiaire = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
+  // Intensité de chaque marché : elle grossit la pression médiatique et les réactions
+  const MARCHES = [['Moyen', 1], ['Intense', 1.5], ['Intense', 1.4], ['Modeste', .9], ['Moyen', 1], ['Modeste', .8], ['Petit', .7], ['Expansion', .6]].map(([nom, f]) => ({ nom, f }));
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   const borne = x => Math.max(0, Math.min(100, x));
   const moral = p => p.moral ?? 70;
@@ -82,9 +84,10 @@ const Vestiaire = (() => {
     if (b) {
       const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k];
       const L = S.teams[S.me].L, habilles = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), veut = attentes(S), role = grandRole(S);
+      const pression = gagne ? 1 : MARCHES[S.me].f;
       const cap = S.P[S.capitaine], meneur = cap && moral(cap) >= 70 ? .3 : 0;
       for (const p of Eng.roster(S, S.me)) {
-        let m = moral(p) + (gagne ? 1.1 : -1) + (70 - moral(p)) * .03 + meneur;
+        let m = moral(p) + (gagne ? 1.1 : -pression) + (70 - moral(p)) * .03 + meneur;
         if (!habilles.has(p.i) && !p.inj) m -= Eng.ovr(p) >= 68 ? 1.8 : .4;
         else if (veut.has(p.i) && !role.has(p.i) && !p.inj) m -= 1.2;
         p.moral = borne(m);
@@ -104,10 +107,10 @@ const Vestiaire = (() => {
       });
       if (ph === 'season') {
         const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1;
-        S.confiance = borne(S.confiance + (gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4));
+        S.confiance = borne(S.confiance + ((gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4)) * MARCHES[S.me].f);
         const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
         const serie = recents.length === 3 && recents.every(x => x === recents[0]);
-        if (!S.conf && R() < (serie ? .45 : .1)) {
+        if (!S.conf && R() < (serie ? .45 : .1) * MARCHES[S.me].f) {
           const genre = serie ? (recents[0] ? 'victoire' : 'defaite') : 'tout';
           const choix = QUESTIONS.map((q, n) => [q, n]).filter(([q]) => q.si === genre);
           S.conf = { n: pick(choix)[1], d: S.d };
@@ -123,6 +126,6 @@ const Vestiaire = (() => {
     }
     appliquer(S);
   }
-  return { moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

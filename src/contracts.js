@@ -82,7 +82,10 @@ const Contrats = (() => {
   const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0;
 
   /* Offre de contrat : prolongation, signature d'un joueur dont le contrat est fini, ou agent libre. */
-  function offrir(S, i, sal, an, cl) {
+  // Les bonis de performance sont réservés aux contrats d'un an des 35 ans et plus ou d'un retour de blessure grave
+  const bonisPermis = (p, an) => an === 1 && (p.age >= 35 || !!p.grave || !!p.graveAn);
+  const MAX_BONIS = 2000;
+  function offrir(S, i, sal, an, cl, bonis = 0) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     const sien = prolongeable(S, p) || enSuspens(S, p);
     if (!sien && !libre(S, p)) return non('Ce joueur n’est pas disponible.');
@@ -97,9 +100,11 @@ const Contrats = (() => {
       // Le joueur dont le contrat est fini compte déjà pour zéro dans la masse
       if (sal > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     }
-    const veut = demande(S, p, an, cl);
+    if (bonis && (!bonisPermis(p, an) || bonis < 0 || bonis > MAX_BONIS)) return non('Bonis réservés aux contrats d’un an (35 ans et plus, ou retour de blessure grave), jusqu’à 2 M$.');
+    const veut = demande(S, p, an, cl) - bonis * .6;
     if (sal < veut) return non(sal < veut * .8 ? 'L’agent trouve l’offre insultante.' : 'L’agent veut un peu plus.');
     const k = contrat(S, p, sal, an, cl);
+    if (bonis) k.bonis = bonis;
     if (prolongeable(S, p)) p.k.prol = k;
     else { if (libre(S, p)) p.t = S.me; p.k = k; }
     return { ok: true };
@@ -149,9 +154,9 @@ const Contrats = (() => {
     S.frais = S.frais.filter(f => --f.an > 0);
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
-      p.age++; p.sais++; progresser(p);
+      p.age++; p.sais++; progresser(p); p.graveAn = !!p.grave;
       // Du temps de jeu au club-école fait progresser un jeune
-      if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < .5) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
+      if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.sal;
       if (p.k.an > 0) p.k.an--;
@@ -240,6 +245,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
+  return { bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

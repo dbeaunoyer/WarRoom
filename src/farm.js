@@ -40,16 +40,23 @@ const Ferme = (() => {
   }
   const ouvert = S => S.ph === 'season' || S.ph === 'playoffs' || S.ph === 'intersaison';
 
+  // Pourquoi on ne peut pas renvoyer ce joueur, ou null si c'est permis
+  function empeche(S, i, t = S.me) {
+    const p = S.P[i];
+    if (!ouvert(S)) return 'Les mouvements sont gelés jusqu’à l’entre-saison.';
+    if (p.t !== t) return 'Ce joueur n’est pas dans ton équipe.';
+    if (p.k.cl === 'NMC') return 'Sa clause de non-mouvement l’empêche.';
+    if (p.k.an === 0) return 'Règle d’abord son contrat.';
+    if (liste(S, t).length >= MAX) return 'Le club-école est plein.';
+    const c = Eng.cat(p), n = Eng.roster(S, t).filter(x => Eng.cat(x) === c).length, poste = { F: 'attaquants', D: 'défenseurs', G: 'gardiens' }[c];
+    if (n <= HABILLES[c]) return `Il ne te reste que ${n} ${poste}, le minimum pour aligner une équipe est de ${HABILLES[c]}. Rappelle, signe ou échange d’abord.`;
+    return null;
+  }
   /* Envoie un joueur au club-école. Un joueur non exempté peut être réclamé au ballottage. */
   function renvoyer(S, i, t = S.me) {
-    const p = S.P[i], non = raison => ({ ok: false, raison });
-    if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
-    if (p.t !== t) return non('Ce joueur n’est pas dans ton équipe.');
-    if (p.k.cl === 'NMC') return non('Sa clause de non-mouvement l’empêche.');
-    if (p.k.an === 0) return non('Règle d’abord son contrat.');
-    if (liste(S, t).length >= MAX) return non('Le club-école est plein.');
+    const p = S.P[i], raison = empeche(S, i, t);
+    if (raison) return { ok: false, raison };
     const c = Eng.cat(p);
-    if (Eng.roster(S, t).filter(x => Eng.cat(x) === c).length <= HABILLES[c]) return non('Il ne te resterait pas assez de joueurs à cette position.');
     if (ballottage(p)) {
       // Les équipes les moins bien classées ont la priorité
       for (const x of Eng.table(S).map(r => r.t).reverse()) {
@@ -107,6 +114,6 @@ const Ferme = (() => {
       }
     }
   }
-  return { MAX, liste, nomClub, assurer, ballottage, renvoyer, rappeler, jouer };
+  return { MAX, liste, nomClub, assurer, ballottage, empeche, renvoyer, rappeler, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

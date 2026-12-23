@@ -73,8 +73,8 @@ test('le dépistage resserre les évaluations au fil de la saison', () => {
   assert.ok(D.rapport(S, couvert).connu > D.rapport(S, ignore).connu);
   couvert.vu = 100;
   const r = D.rapport(S, couvert);
-  assert.strictEqual(r.potentiel, D.cote(couvert));
-  assert.strictEqual(r.cote, String(E.ovr(couvert)));
+  assert.ok(!r.potentiel.includes(' à ') || r.potentiel.startsWith('à peine'), r.potentiel);
+  assert.strictEqual(r.avis.length, 3);
   assert.strictEqual(r.faiblesses.length, 2);
 });
 

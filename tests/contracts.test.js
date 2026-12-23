@@ -5,6 +5,7 @@ const C = require('../src/contracts.js');
 const F = require("../src/farm.js");
 const Trade = require('../src/trade.js');
 const D = require('../src/draft.js');
+const B = require('../src/backstage.js');
 
 const partie = i => F.assurer(C.assurer(E.newLeague(i % 8)));
 const finir = S => { for (let i = 0; i < 200 && S.ph !== 'done'; i++) Trade.jouer(S); assert.strictEqual(S.ph, 'done'); };
@@ -12,7 +13,7 @@ const entreSaison = S => {
   assert.ok(D.ouvrir(S));
   D.finir(S);
   assert.ok(D.fermer(S));
-  E.replay(S); C.ouvrir(S); D.entreSaison(S); D.assurer(S);
+  E.replay(S); C.ouvrir(S); B.intersaison(S); D.entreSaison(S); D.assurer(S);
 };
 
 test('au départ, toutes les équipes sont sous le plafond avec des contrats valides', () => {

@@ -4,6 +4,7 @@ const Trade = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
   const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+  const B = typeof Coulisses !== 'undefined' ? Coulisses : require('./backstage.js');
   const F = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
@@ -43,7 +44,7 @@ const Trade = (() => {
   // Un joueur avec clause n'accepte que certaines destinations
   function refuseClause(S, p, vers) {
     const cl = p.k?.cl;
-    if (!cl) return false;
+    if (!cl || p.leve === S.yr) return false;
     if (cl === 'M-NTC') return (p.k.liste || []).includes(vers);
     const rang = Eng.table(S).map(x => x.t);
     return !S.r || rang.indexOf(vers) > rang.indexOf(p.t);
@@ -111,7 +112,8 @@ const Trade = (() => {
     const donneVaut = cote(S, o.veut, o.cm), recuVaut = cote(S, o.donne, o.cl);
     const ret = o.ret || SANS;
     if (part) { retenir(S, part, S.me, ret.mien); changer(S, part, o.de); }
-    if (arrive) { retenir(S, arrive, o.de, ret.leur); changer(S, arrive, S.me); }
+    if (arrive) { retenir(S, arrive, o.tiers ? o.tiers.t : o.de, ret.leur); changer(S, arrive, S.me); }
+    if (o.tiers) D.parId(S, o.tiers.prix).t = o.tiers.t;
     if (cm) cm.t = o.de;
     if (cl) cl.t = S.me;
     remplacer(S, part, arrive);
@@ -152,9 +154,23 @@ const Trade = (() => {
       if (p.k.ret.length) return `Le salaire de ${nom(p)} est déjà retenu par une autre équipe.`;
       if (retenus(S, t) >= 3) return 'Une équipe ne peut retenir du salaire que sur trois contrats.';
     }
-    if (!sousPlafond(S, mien, leur, ret, de)) return 'L’échange ferait dépasser le plafond salarial.';
+    if (ret.tiers) {
+      const { t, pct } = ret.tiers;
+      if (!leur) return 'Une troisième équipe ne retient que sur un joueur que tu reçois.';
+      if (t === S.me || t === de) return 'La troisième équipe doit être différente.';
+      if (ret.leur) return 'Double retenue interdite : la convention exige un délai entre deux retenues sur le même contrat.';
+      if (pct > 50 || leur.k.ret.length || retenus(S, t) >= 3) return 'La troisième équipe ne peut pas retenir ce salaire.';
+      if (prixTiers(S, leur, pct, cm) === undefined) return 'Il te faut un choix de repêchage assez haut pour payer la troisième équipe.';
+    }
+    if (!sousPlafond(S, mien, leur, effectif(ret), de)) return 'L’échange ferait dépasser le plafond salarial.';
     return null;
   }
+  // Ce que coûte le service : un choix d'autant plus haut que le salaire retenu est gros
+  function prixTiers(S, leur, pct, cm) {
+    const cout = leur.k.sal * pct / 100 * leur.k.an / 1000 * .5;
+    return D.choixDe(S, S.me).filter(c => c.id !== cm?.id && D.valeur(S, c) >= Math.min(cout, 6)).sort((a, b) => D.valeur(S, a) - D.valeur(S, b))[0];
+  }
+  const effectif = ret => ret.tiers ? { mien: ret.mien, leur: ret.tiers.pct } : ret;
   function ajouter(S, de, veut, donne, contre, cm = null, cl = null) {
     S.nOffre = (S.nOffre || 0) + 1;
     const o = { id: S.nOffre, de, veut, donne, cm, cl, fin: S.d + DUREE, contre };
@@ -167,11 +183,12 @@ const Trade = (() => {
     const mien = J(S, i), leur = J(S, j), cm = X(S, choix.mien), cl = X(S, choix.leur);
     const de = leur ? leur.t : cl ? cl.t : S.me, non = empechement(S, de, mien, leur, cm, cl, ret);
     if (non) return { reponse: 'non', raison: non };
-    const demande = cote(S, j, choix.leur, ret.leur), offert = cote(S, i, choix.mien, ret.mien);
+    const demande = cote(S, j, choix.leur, ret.tiers ? 0 : ret.leur), offert = cote(S, i, choix.mien, ret.mien);
     const seuil = leur ? exigence(S, leur, mien) : 1.03, rapport = offert / demande;
     if (rapport >= seuil) {
       const o = ajouter(S, de, i ?? null, j ?? null, false, choix.mien ?? null, choix.leur ?? null);
-      o.ret = ret;
+      o.ret = effectif(ret);
+      if (ret.tiers) o.tiers = { ...ret.tiers, prix: prixTiers(S, leur, ret.tiers.pct, cm).id };
       return { reponse: 'oui', echange: accepter(S, o.id) };
     }
     if (rapport < .7) return { reponse: 'non', raison: 'On est trop loin du compte.' };
@@ -198,6 +215,7 @@ const Trade = (() => {
     V.assurer(S);
     const ph = S.ph, matchs = Presse.jouer(S, live);
     V.apres(S, matchs, ph);
+    B.apres(S, matchs, ph);
     return { matchs, offre: marche(S, avant) };
   }
   function marche(S, avant) {

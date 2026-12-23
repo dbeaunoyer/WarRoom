@@ -27,6 +27,7 @@ Aucune dépendance à installer.
 - Entre-saison : vieillissement, progression et retraites
 - Club-école : matchs et développement des jeunes, renvois, rappels et ballottage
 - Vestiaire : moral, chimie, capitaine, rencontres et promesses, conférences de presse, objectif du propriétaire, juniors et blessures détaillées
+- Coulisses : marchés, partisans, demandes du propriétaire, rumeurs de date limite, bonis, clauses à lever, retenue par une troisième équipe, rapports d’éclaireurs, évolution des styles et anciens reconvertis
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès
 - Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée
@@ -39,6 +40,7 @@ Aucune dépendance à installer.
 - `src/draft.js` : repêchage, choix et espoirs
 - `src/farm.js` : club-école et ballottage
 - `src/room.js` : moral, chimie, presse et propriétaire
+- `src/backstage.js` : coulisses de la ligue
 - `src/trade.js` : offres d’échange
 - `src/ui.js` : interface
 - `src/index.html` : page et styles

@@ -27,7 +27,8 @@ const Repechage = (() => {
     if (!S.classe) return;
     for (const i of S.classe) {
       const p = S.P[i], sur = S.scouts.reduce((n, s) => n + (s.region === p.region ? 1 : s.region === -1 ? .3 : 0), 0);
-      p.vu = Math.min(100, (p.vu || 0) + Math.min(1.7, sur) + (S.suivis.includes(i) ? 1.2 : 0));
+      const vedette = S.scouts.some(s => s.ancien !== undefined && (s.region === p.region || s.region === -1)) ? 1.25 : 1;
+      p.vu = Math.min(100, (p.vu || 0) + Math.min(1.7, sur) * vedette + (S.suivis.includes(i) ? 1.2 : 0));
     }
   }
   function suivre(S, i) {
@@ -39,16 +40,28 @@ const Repechage = (() => {
   }
   // Ce que tu sais d'un espoir, de 0 à 1. Tes propres espoirs se dévoilent avec les années.
   const connu = (S, p) => Math.min(1, Math.max((p.vu || 0) / 100, p.droits === S.me ? .6 + .2 * Math.max(0, p.age - 18) : 0));
-  /* L'évaluation de tes dépisteurs : des fourchettes qui se resserrent, et qui peuvent se tromper. */
+  const PROJ = [[88, 'future vedette'], [82, 'premier trio'], [76, 'top 6'], [70, 'joueur de soutien'], [0, 'à peine la grande ligue']];
+  const PROJ_D = [[88, 'future vedette'], [82, 'première paire'], [76, 'top 4'], [70, 'troisième paire'], [0, 'à peine la grande ligue']];
+  const PROJ_G = [[88, 'gardien d’élite'], [82, 'numéro un'], [76, 'partant possible'], [70, 'auxiliaire'], [0, 'à peine la grande ligue']];
+  const MURIT = [[76, 'prêt à jouer maintenant'], [68, 'à une ou deux saisons'], [0, 'projet à long terme']];
+  const mot = (table, x) => table.find(t => x >= t[0])[1];
+  // Hasard stable : le même dépisteur redit la même chose du même joueur
+  const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+  const PHRASES = ['Je mise gros sur lui.', 'Il me laisse sur ma faim.', 'Le coup de patin ne ment pas.', 'Il disparaît dans les gros matchs.', 'Un compétiteur.', 'À revoir avant de se prononcer.', 'Les outils sont là, la constance moins.'];
+  /* L'évaluation de tes dépisteurs : des impressions, qui se précisent mais peuvent se tromper jusqu'au bout. */
   function rapport(S, p) {
-    const k = connu(S, p), flou = 1 - k, err = p.err || 0, borne = x => Math.max(40, Math.min(99, Math.round(x)));
-    const pot = p.pot + err * flou, cote_ = Eng.ovr(p) + err * .4 * flou;
-    const lettres = [cote({ pot: pot - 7 * flou }), cote({ pot: pot + 7 * flou })];
+    const k = connu(S, p), flou = 1 - k, err = (p.err || 0) * Math.max(.35, flou);
+    const pot = p.pot + err, niveau = Eng.ovr(p) + err * .4;
+    const table = p.p === 'G' ? PROJ_G : p.p === 'D' ? PROJ_D : PROJ;
+    const haut = mot(table, pot + 7 * flou), bas = mot(table, pot - 7 * flou);
     const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
+    const avis = k < .15 ? [] : (S.scouts || []).map((s, n) => {
+      const vu = pot + (fige(p.i, n) - .5) * 14 * Math.max(.3, flou);
+      return { nom: s.nom, texte: `${PHRASES[Math.floor(fige(p.i + 9, n) * PHRASES.length)]} Je le vois ${mot(table, vu) === 'à peine la grande ligue' ? 'avoir de la misère à percer' : 'comme ' + mot(table, vu)}.` };
+    });
     return {
-      connu: k, estime: pot + cote_ * .5,
-      potentiel: lettres[0] === lettres[1] ? lettres[0] : `${lettres[0]} à ${lettres[1]}`,
-      cote: Math.round(4 * flou) ? `${borne(cote_ - 4 * flou)}-${borne(cote_ + 4 * flou)}` : `${borne(cote_)}`,
+      connu: k, estime: pot + niveau * .5, avis,
+      potentiel: haut === bas ? haut : `${bas} à ${haut}`, niveau: k < .15 ? 'peu vu' : mot(MURIT, niveau),
       forces: k >= .35 ? tri.slice(0, 3).map(x => x[1]) : [], faiblesses: k >= .6 ? tri.slice(-2).map(x => x[1]) : [],
     };
   }
@@ -95,7 +108,7 @@ const Repechage = (() => {
     // Le potentiel est la cote qu'il peut atteindre
     p.pot = Math.min(97, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 24 + (talent - 8) * 1.5)));
     p.region = ri(0, REGIONS.length - 1); p.vu = 0;
-    p.err = (R() - R()) * 16; p.cen = (R() - R()) * 12; // erreurs de tes dépisteurs et de la centrale
+    p.err = (R() - R()) * 20; p.cen = (R() - R()) * 12; // erreurs de tes dépisteurs et de la centrale
     S.P.push(p);
     return p;
   }
@@ -172,6 +185,7 @@ const Repechage = (() => {
     if (ecole) { p.t = -4; p.ferme = t; p.k = k; delete p.droits; return { ok: true }; }
     if (Eng.roster(S, t).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
     if (k.sal > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
+    if (p.pot >= 86) k.bonis = 500;
     p.t = t; p.k = k; delete p.droits;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = ri(2, 98);

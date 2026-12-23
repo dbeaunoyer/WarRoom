@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const E = require('../src/engine.js');
 const Trade = require('../src/trade.js');
 const C = require('../src/contracts.js');
+const D = require('../src/draft.js');
 
 function verifier(S) {
   for (const t of S.teams) {
@@ -18,7 +19,7 @@ function verifier(S) {
 test('accepter toutes les offres garde les alignements valides', () => {
   let echanges = 0;
   for (let essai = 0; essai < 15; essai++) {
-    const S = C.assurer(E.newLeague(essai % 8));
+    const S = D.assurer(C.assurer(E.newLeague(essai % 8))); // les potentiels comptent dans la valeur
     for (let i = 0; i < 200 && S.ph !== 'done'; i++) {
       Trade.jouer(S);
       for (const o of [...(S.offres || [])]) {
@@ -54,7 +55,7 @@ test('les offres sont comparables, limitées à trois et cessent à la date limi
 test('mes propositions : acceptées à bon prix, refusées sinon, sans échange perdant pour l’autre équipe', () => {
   const vus = { oui: 0, contre: 0, non: 0 };
   for (let essai = 0; essai < 10; essai++) {
-    const S = C.assurer(E.newLeague(essai % 8));
+    const S = D.assurer(C.assurer(E.newLeague(essai % 8))); // les potentiels comptent dans la valeur
     for (const leur of S.P.filter(p => p.t !== S.me)) {
       const mien = E.roster(S, S.me)[(leur.i * 7) % 25];
       const rapport = Trade.valeur(mien, S) / Trade.valeur(leur, S), de = leur.t, avant = (S.offres || []).length;
