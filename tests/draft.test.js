@@ -59,3 +59,27 @@ test('échanger un choix seul ou avec un joueur', () => {
   assert.strictEqual(Trade.soumettre(S, null, vedette.i, undefined, { mien: petit.id }).reponse, 'non');
   assert.strictEqual(vedette.t, 2);
 });
+
+test('le dépistage resserre les évaluations au fil de la saison', () => {
+  const S = partie(0);
+  assert.strictEqual(S.classe.length, 68);
+  const cible = S.classe.map(i => S.P[i]).find(p => p.region === 3);
+  assert.strictEqual(D.rapport(S, cible).connu, 0);
+  assert.ok(D.suivre(S, cible.i).ok);
+  finir(S);
+  assert.ok(D.rapport(S, cible).connu > .5, 'joueur suivi mieux connu');
+  const couvert = S.classe.map(i => S.P[i]).find(p => p.region === 0 && p !== cible);
+  const ignore = S.classe.map(i => S.P[i]).find(p => p.region === 3 && p !== cible);
+  assert.ok(D.rapport(S, couvert).connu > D.rapport(S, ignore).connu);
+  couvert.vu = 100;
+  const r = D.rapport(S, couvert);
+  assert.strictEqual(r.potentiel, D.cote(couvert));
+  assert.strictEqual(r.cote, String(E.ovr(couvert)));
+  assert.strictEqual(r.faiblesses.length, 2);
+});
+
+test('au plus cinq joueurs suivis', () => {
+  const S = partie(0);
+  for (let n = 0; n < 5; n++) assert.ok(D.suivre(S, S.classe[n]).ok);
+  assert.strictEqual(D.suivre(S, S.classe[5]).ok, false);
+});

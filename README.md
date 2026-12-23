@@ -20,6 +20,7 @@ Aucune dépendance à installer.
 - Échanges : offres à accepter ou refuser, et propositions que l’autre équipe accepte, refuse ou négocie, jusqu’au 40e match, avec retenue de salaire et clauses de non-échange
 - Contrats et plafond salarial de 104 M$ : prolongations, agents libres, offres qualificatives, rachats, blessés à long terme
 - Repêchage de 7 rondes avec loterie, espoirs à développer et à signer, choix des trois prochaines années échangeables
+- Dépistage : trois dépisteurs à répartir par région, cinq joueurs suivis, rapports qui se précisent et qui peuvent se tromper
 - Entre-saison : vieillissement, progression et retraites
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès

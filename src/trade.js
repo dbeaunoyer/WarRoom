@@ -191,6 +191,7 @@ const Trade = (() => {
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
     const avant = S.nArt || 0;
+    D.depister(S);
     const matchs = Presse.jouer(S, live);
     return { matchs, offre: marche(S, avant) };
   }

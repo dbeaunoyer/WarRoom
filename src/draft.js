@@ -9,8 +9,56 @@ const Repechage = (() => {
   const VALEURS = [7, 2.6, 1.5, 1, .7, .5, .4];
   const POSITIONS = ['C', 'C', 'AG', 'AG', 'AD', 'AD', 'D', 'D', 'D', 'D', 'G'];
 
+  const REGIONS = ['Québec', 'Ontario et Ouest', 'États-Unis', 'Europe'];
+  const DEPISTEURS = ['Rosaire Tanguay', 'Ginette Ouellet', 'Pekka Lahtinen'];
+  const MAX_SUIVIS = 5, TAILLE = RONDES * 8 + 12;
+
+  /* La cuvée du prochain repêchage existe dès le début de la saison, pour pouvoir la dépister. */
+  function preparer(S) {
+    S.scouts ||= DEPISTEURS.map((nom, i) => ({ nom, region: i }));
+    S.suivis ||= [];
+    if (S.classe || !(S.ph === 'season' || S.ph === 'done') || (S.anRep ?? 0) >= S.yr) return;
+    S.classe = [];
+    for (let i = 0; i < TAILLE; i++) S.classe.push(espoir(S, i < 3 ? 10 + R() * 2 : i < 10 ? 8.5 + R() * 2 : 5 + R() * 3.5).i);
+  }
+  /* Une journée de dépistage : chaque dépisteur apprend sur les espoirs de sa région, les joueurs suivis avancent plus vite. */
+  function depister(S) {
+    preparer(S);
+    if (!S.classe) return;
+    for (const i of S.classe) {
+      const p = S.P[i], sur = S.scouts.reduce((n, s) => n + (s.region === p.region ? 1 : s.region === -1 ? .3 : 0), 0);
+      p.vu = Math.min(100, (p.vu || 0) + Math.min(1.7, sur) + (S.suivis.includes(i) ? 1.2 : 0));
+    }
+  }
+  function suivre(S, i) {
+    preparer(S);
+    if (S.suivis.includes(i)) { S.suivis = S.suivis.filter(x => x !== i); return { ok: true }; }
+    if (S.suivis.length >= MAX_SUIVIS) return { ok: false, raison: `Tu peux suivre ${MAX_SUIVIS} joueurs à la fois.` };
+    S.suivis.push(i);
+    return { ok: true };
+  }
+  // Ce que tu sais d'un espoir, de 0 à 1. Tes propres espoirs se dévoilent avec les années.
+  const connu = (S, p) => Math.min(1, Math.max((p.vu || 0) / 100, p.droits === S.me ? .6 + .2 * Math.max(0, p.age - 18) : 0));
+  /* L'évaluation de tes dépisteurs : des fourchettes qui se resserrent, et qui peuvent se tromper. */
+  function rapport(S, p) {
+    const k = connu(S, p), flou = 1 - k, err = p.err || 0, borne = x => Math.max(40, Math.min(99, Math.round(x)));
+    const pot = p.pot + err * flou, cote_ = Eng.ovr(p) + err * .4 * flou;
+    const lettres = [cote({ pot: pot - 7 * flou }), cote({ pot: pot + 7 * flou })];
+    const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
+    return {
+      connu: k, estime: pot + cote_ * .5,
+      potentiel: lettres[0] === lettres[1] ? lettres[0] : `${lettres[0]} à ${lettres[1]}`,
+      cote: Math.round(4 * flou) ? `${borne(cote_ - 4 * flou)}-${borne(cote_ + 4 * flou)}` : `${borne(cote_)}`,
+      forces: k >= .35 ? tri.slice(0, 3).map(x => x[1]) : [], faiblesses: k >= .6 ? tri.slice(-2).map(x => x[1]) : [],
+    };
+  }
+  // Le classement public de la centrale : utile, mais imparfait. Les autres équipes s'y fient.
+  const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
+  const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
+
   /* Chaque équipe détient ses choix des trois prochains repêchages. */
   function assurer(S) {
+    preparer(S);
     S.choix ||= []; S.nChoix ||= 0;
     for (let an = S.ph === 'intersaison' ? S.yr : S.anRep > S.yr - 1 ? S.anRep + 1 : S.yr, n = 0; n < ANNEES; n++, an++) {
       if (S.choix.some(c => c.an === an) || (S.anRep ?? 0) >= an) continue;
@@ -33,6 +81,8 @@ const Repechage = (() => {
     p.age = 18; p.sais = 0; p.k = { sal: 0, an: 0, type: 'ELC', cl: null, ret: [] };
     // Le potentiel est la cote qu'il peut atteindre
     p.pot = Math.min(97, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 24 + (talent - 8) * 1.5)));
+    p.region = ri(0, REGIONS.length - 1); p.vu = 0;
+    p.err = (R() - R()) * 16; p.cen = (R() - R()) * 12; // erreurs de tes dépisteurs et de la centrale
     S.P.push(p);
     return p;
   }
@@ -64,14 +114,15 @@ const Repechage = (() => {
     for (let ronde = 1; ronde <= RONDES; ronde++) {
       (ronde === 1 ? o.premiere : o.autres).forEach(orig => tours.push({ ronde, orig, t: S.choix.find(c => c.an === S.yr && c.ronde === ronde && c.orig === orig).t }));
     }
-    const classe = [];
-    for (let i = 0; i < tours.length + 12; i++) classe.push(espoir(S, i < 3 ? 10 + R() * 2 : i < 10 ? 8.5 + R() * 2 : 5 + R() * 3.5).i);
-    S.rep = { an: S.yr, tours, n: 0, classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
+    preparer(S);
+    S.rep = { an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
     avancer(S);
     return true;
   }
-  const disponibles = S => S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined).sort((a, b) => (b.pot + Eng.ovr(b) * .5) - (a.pot + Eng.ovr(a) * .5));
+  const restants = S => S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined);
+  // Ta liste, triée selon tes dépisteurs
+  const disponibles = S => restants(S).sort((a, b) => rapport(S, b).estime - rapport(S, a).estime);
   const termine = S => S.rep.n >= S.rep.tours.length;
   const auTour = S => !termine(S) && S.rep.tours[S.rep.n].t === S.me;
   function selection(S, p) {
@@ -80,7 +131,7 @@ const Repechage = (() => {
     S.rep.faits.push({ n: ++S.rep.n, ronde: t.ronde, t: t.t, i: p.i });
   }
   // Les autres équipes choisissent parmi les trois meilleurs, sans toujours prendre le premier
-  const choisirAuto = S => { const d = disponibles(S); selection(S, d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
+  const choisirAuto = S => { const d = auTour(S) ? disponibles(S) : restants(S).sort((a, b) => central(b) - central(a)); selection(S, d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   function repecher(S, i) {
     const p = S.P[i];
@@ -95,7 +146,7 @@ const Repechage = (() => {
     S.anRep = S.rep.an;
     S.choix = S.choix.filter(c => c.an > S.rep.an);
     for (const i of S.rep.classe) if (S.P[i].droits === undefined) S.P[i].t = -2;
-    S.rep = null; S.ph = 'done';
+    S.rep = null; S.classe = null; S.suivis = []; S.ph = 'done';
     return true;
   }
 
@@ -122,6 +173,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 68 || (p.age >= 20 && Eng.ovr(p) >= 62)) signer(S, p.i, t.id);
   }
-  return { RONDES, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

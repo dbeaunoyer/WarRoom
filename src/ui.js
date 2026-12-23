@@ -55,7 +55,7 @@
   /* ---------- Écrans ---------- */
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>']];
   function draw(top) {
-    if (!S) return start(); if (!S.plafonne || !S.choix) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     $('top').innerHTML = `<div class="w">${crest(me(), 58)}<div><h1>${esc(me().nick)}</h1><p>${m.w}-${m.l}-${m.o}, ${m.pts} points, ${ords(k + 1)} rang. ${day(S.d, { day: 'numeric', month: 'long' })}</p></div></div>`;
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
@@ -106,7 +106,7 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['ctr', 'Contrats'], ['esp', 'Espoirs et choix'], ['lib', 'Agents libres'], ['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`]]) + { trios, spe, eff, ctr, esp, lib, ech }[sub.equipe]();
+    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['ctr', 'Contrats'], ['dep', 'Dépistage'], ['esp', 'Espoirs et choix'], ['lib', 'Agents libres'], ['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`]]) + { trios, spe, eff, ctr, dep, esp, lib, ech }[sub.equipe]();
   }
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b>${esc(p.l)}</b><span>${s === '*' ? p.p : s} · ${E.ovr(p)}${note ? ' · ' + note : ''}</span><div class="bar" title="Condition"><i class="${p.c < 65 ? 'lo' : ''}" style="width:${Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
@@ -217,7 +217,6 @@
   // Bloc « contrat » de la fiche d'un joueur
   function blocContrat(p) {
     if (p.t === -2) return '<p>Retraité.</p>';
-    if (p.t === -3) return `<h2>Espoir</h2><p>Potentiel ${Repechage.cote(p)}.${p.droits !== undefined ? ` Droits : ${esc(T(p.droits).city)}.` : ' Pas encore repêché.'}</p>${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : ''}`;
     let h = `<h2>Contrat</h2><p>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
     if (negociable(p)) h += `<button class="btn" data-a="negocier:${p.i}">${p.t === S.me ? (p.k.an ? 'Offrir une prolongation' : 'Offrir un contrat') : 'Offrir un contrat'}</button> `;
     if (Contrats.enSuspens(S, p)) h += `${Contrats.autonome(p) ? '' : `<button class="btn alt" data-a="qualifier:${p.i}">Offre qualificative (${M$(Contrats.qualificative(S, p))}, 1 an)</button> `}<button class="btn alt" data-a="laisser:${p.i}">Laisser partir</button>`;
@@ -241,7 +240,26 @@
   function geste(r, texte) { if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(texte); }
 
   /* ---------- Repêchage et espoirs ---------- */
-  const ligneEspoir = (p, bouton) => `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · potentiel ${Repechage.cote(p)}</span></span>${bouton}</li>`;
+  const ligneEspoir = (p, bouton, rang) => { const r = Repechage.rapport(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${r.cote} · potentiel ${r.potentiel}${rang ? ` · centrale ${rang === 1 ? '1er' : rang + 'e'}` : ''}</span></span>${bouton}</li>`; };
+  let region = -1;
+  function dep() {
+    if (!S.classe) return '<p>La prochaine cuvée sera connue au début de la saison.</p>';
+    const rangs = Repechage.rangs(S), R_ = Repechage.REGIONS, opts = (v, tout) => [[-1, tout], ...R_.map((n, i) => [i, n])].map(([i, n]) => `<option value="${i}" ${i === v ? 'selected' : ''}>${n}</option>`).join('');
+    const liste = S.classe.map(i => P(i)).filter(p => p.droits === undefined && (region < 0 || p.region === region)).sort((a, b) => S.suivis.includes(b.i) - S.suivis.includes(a.i) || Repechage.rapport(S, b).estime - Repechage.rapport(S, a).estime).slice(0, 30);
+    return `<p class="mut">Repêchage ${2026 + S.yr}. Les rapports se précisent à chaque journée jouée. Un dépisteur sur une région va beaucoup plus vite qu’un dépisteur qui couvre tout.</p>
+    <div class="offre">${S.scouts.map((s, n) => `<label for="scout-${n}">${esc(s.nom)}<select id="scout-${n}" data-scout="${n}">${opts(s.region, 'Toutes les régions')}</select></label>`).join('')}</div>
+    <h2>Joueurs suivis : ${S.suivis.length} sur ${Repechage.MAX_SUIVIS}</h2><p class="mut">Un joueur suivi est évalué plus vite, peu importe sa région.</p>
+    <div class="offre"><label for="region">Afficher<select id="region" data-region="1">${opts(region, 'Toutes les régions')}</select></label></div>
+    <ul class="ls">${liste.map(p => { const r = Repechage.rapport(S, p), suivi = S.suivis.includes(p.i); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · cote ${r.cote} · potentiel ${r.potentiel} · centrale ${rangs.get(p.i) === 1 ? '1er' : rangs.get(p.i) + 'e'} · ${R_[p.region]} · connu à ${Math.round(r.connu * 100)} %</span></span><button class="btn ${suivi ? '' : 'alt'}" aria-pressed="${suivi}" data-a="suivre:${p.i}">${suivi ? 'Suivi' : 'Suivre'}</button></li>`; }).join('')}</ul>`;
+  }
+  // Rapport de dépistage affiché à la place des attributs d'un espoir
+  function ficheEspoir(p) {
+    const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
+    open(`${full(p)}`, `<p>${PN[p.p]}. ${p.age} ans, ${p.p === 'G' ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.region !== undefined ? Repechage.REGIONS[p.region] + '. ' : ''}${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
+    <h2>Rapport de dépistage</h2><p><b>Cote ${r.cote} · potentiel ${r.potentiel}</b><br><span class="mut">Connu à ${Math.round(r.connu * 100)} %.</span></p>
+    <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
+    ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
+  }
   function esp() {
     const a = Repechage.espoirs(S, S.me), c = Repechage.choixDe(S, S.me);
     return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le pour l’ajouter à ton effectif. Ses droits tombent à 23 ans.</p>${a.length ? `<ul class="ls">${a.map(p => ligneEspoir(p, `<button class="btn alt" data-a="espoir:${p.i}">Signer</button>`)).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
@@ -249,11 +267,11 @@
   }
   function repechage() {
     const r = S.rep, fin = Repechage.termine(S), t = !fin && r.tours[r.n];
-    const faits = r.faits.filter(f => fin ? f.t === S.me : true).slice(fin ? 0 : -8).reverse();
+    const rangs = Repechage.rangs(S), faits = r.faits.filter(f => fin ? f.t === S.me : true).slice(fin ? 0 : -8).reverse();
     return `<h2>Repêchage ${2026 + r.an}</h2><p class="mut">Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}.</p>
     ${fin ? `<p>Le repêchage est terminé.</p><button class="btn" data-a="fermer" style="width:100%;min-height:54px;font-size:18px">Passer à l’entre-saison</button>` : `<p><b>${r.n + 1}e choix au total, ${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde : c’est à toi.</b></p><div class="row"><button class="btn alt" data-a="adjoint">Laisser le DG adjoint choisir</button><button class="btn alt" data-a="toutrep">Finir le repêchage</button></div>
-    <ul class="ls">${Repechage.disponibles(S).slice(0, 15).map(p => ligneEspoir(p, `<button class="btn" data-a="repecher:${p.i}">Choisir</button>`)).join('')}</ul>`}
-    <h2>${fin ? 'Tes sélections' : 'Derniers choix'}</h2><ul class="ls">${faits.map(f => `<li><span style="width:34px" class="mut">${f.n}</span><span class="g">${tm(T(f.t))} ${lk(P(f.i))} <span class="mut">${P(f.i).p} · ${Repechage.cote(P(f.i))}</span></span></li>`).join('') || '<li>Aucun.</li>'}</ul>`;
+    <ul class="ls">${Repechage.disponibles(S).slice(0, 15).map(p => ligneEspoir(p, `<button class="btn" data-a="repecher:${p.i}">Choisir</button>`, rangs.get(p.i))).join('')}</ul>`}
+    <h2>${fin ? 'Tes sélections' : 'Derniers choix'}</h2><ul class="ls">${faits.map(f => `<li><span style="width:34px" class="mut">${f.n}</span><span class="g">${tm(T(f.t))} ${lk(P(f.i))} <span class="mut">${P(f.i).p} · ${Repechage.rapport(S, P(f.i)).potentiel}</span></span></li>`).join('') || '<li>Aucun.</li>'}</ul>`;
   }
 
   /* ---------- Entre-saison ---------- */
@@ -295,6 +313,7 @@
   /* ---------- Fenêtres ---------- */
   function open(title, body) { dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   function player(i) {
+    if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
     open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : 'Sans équipe'}.</p><p><b>Cote ${E.ovr(p)}</b>. Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé (${esc(p.iw)}), ${p.inj} jours.</span>` : ''}</p>
@@ -439,13 +458,14 @@
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S); tab = 'bureau'; save(); draw(true); },
     repecher: i => { Repechage.repecher(S, +i); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); while (!Repechage.termine(S) && !Repechage.auTour(S)) Repechage.choisirAuto(S); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
+    suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
     fermer: () => { if (!Repechage.fermer(S)) return; E.replay(S); Contrats.ouvrir(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); act[f](...a); });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { const c2 = e.target.dataset.neg; if (c2) { neg.msg = ''; if (c2 === 'sal') neg.sal = Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 1000) || 0; else { neg[c2] = c2 === 'an' ? +e.target.value : e.target.value; negocier(neg.i); } return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') prop.j = prop.cl = null; prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { neg.msg = ''; if (c2 === 'sal') neg.sal = Math.round(parseFloat(String(e.target.value).replace(',', '.')) * 1000) || 0; else { neg[c2] = c2 === 'an' ? +e.target.value : e.target.value; negocier(neg.i); } return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') prop.j = prop.cl = null; prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) S = JSON.parse(x); } catch { }
   bootTs = S?.ts || 0; draw(); link();
 }
