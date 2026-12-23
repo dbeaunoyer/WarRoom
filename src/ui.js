@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.15.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.16.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.16.0', ['Blessés : « Proposer » montre les changements (rappels, liste des blessés, trios) avant de les faire', 'L’alignement d’avant se remet quand ils reviennent', 'Plus de tableaux coupés sur téléphone', 'Chaque changement proposé s’accepte (✓) ou se refuse (✗)']],
     ['2.15.1', ['Réglages : les notes de mise à jour sont affichées']],
     ['2.15.0', ['Conversations plus humaines : chacun a sa façon de parler, cite ses vrais chiffres, doute de toi et se souvient d’une promesse brisée']],
     ['2.14.0', ['Un joueur veut partir : texte-le pour le retenir, cherche un échange ou ignore-le', 'Les promesses faites par texto sont vérifiées']],
@@ -469,6 +470,22 @@
     const gradins = vus.length ? `<h2>Dans les gradins</h2><ul class="ls">${vus.map(x => `<li><span class="g">${tm(T(x.t))} <b>Recruteur de ${esc(T(x.t).city)}</b><br><span class="mut">${esc(x.raison)}</span></span>${lk(P(x.joueur))}</li>`).join('')}</ul><p class="mut">Une bonne soirée de ton joueur peut mener à une offre.</p>` : '';
     return { avant: `<details class="avant"><summary>Avant-match${vus.length ? ` · ${vus.length} recruteur${vus.length > 1 ? 's' : ''} dans les gradins` : ''}</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
   }
+  // La proposition de remplacement : chaque carte se garde (✓) ou se refuse (✗) ; rien ne bouge avant la confirmation
+  let refus = new Set();
+  function montrerReleve() {
+    const r = Gestion.releve(S, refus), n = i => full(P(i)), rang = (g, l) => `${l + 1}${l ? 'e' : g === 'trio' ? 'er' : 're'} ${g}`;
+    if (r.rien) return toast('Personne de disponible pour faire mieux.');
+    const etape = m => m.groupe === 'gardien' ? `${n(m.entre)} (${E.ovr(P(m.entre))}) ${m.vers ? 'devient auxiliaire' : 'garde le but'}`
+      : `${n(m.entre)} (${E.ovr(P(m.entre))}) ${m.depuis < 0 ? 'entre sur le' : `monte ${m.groupe === 'paire' ? 'de la' : 'du'} ${rang(m.groupe, m.depuis)} au`} ${rang(m.groupe, m.vers)}`.replace('sur le 1re', 'sur la 1re').replace(/sur le (\de paire)/, 'sur la $1').replace(/au (\d(?:re|e) paire)/, 'à la $1');
+    const carte = c => {
+      const [titre, lignes] = c.cle.startsWith('ltir') ? ['Liste des blessés à long terme', [`${n(c.i)} : libère ${M$(Contrats.coup(P(c.i)))}`]]
+        : c.cle.startsWith('rappel') ? ['Rappel du club-école', [`${n(c.i)} (cote ${E.ovr(P(c.i))})`]] : [`Remplacer ${n(c.i)}`, c.etapes.map(etape)];
+      return `<li class="${c.ok ? '' : 'refuse'}"><div><b>${esc(titre)}</b>${lignes.map(l => `<span>${esc(l)}</span>`).join('')}</div>
+        <button class="oui" data-a="releveq:1:${c.cle.replace(':', ':')}" aria-pressed="${c.ok}" aria-label="Accepter">✓</button><button class="non" data-a="releveq:0:${c.cle}" aria-pressed="${!c.ok}" aria-label="Refuser">✗</button></li>`;
+    };
+    const k = r.cartes.filter(c => c.ok).length;
+    fenetre('Changements proposés', `<ul class="releve">${r.cartes.map(carte).join('')}</ul><p class="mut">Un absent refusé reste dans ton trio : le jeu le remplace juste pour le match.</p><div class="row"><button class="btn" data-a="releveok" ${k ? '' : 'disabled'}>Confirmer (${k})</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+  }
   function aFaire() {
     const l = [], add = (titre, detail, act, bouton, urgent) => l.push({ titre, detail, act, bouton, urgent });
     const club = E.roster(S, S.me), habilles = new Set([...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G]), qui = a => a.map(p => `${p.f[0]}. ${esc(p.l)}`).join(', ');
@@ -478,10 +495,11 @@
         // Qui prend la place de qui ce soir
         const soir = E.gameLines(S, S.me), prevu = [...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G], joue = [...soir.F.flat(), ...soir.D.flat(), ...soir.G];
         const releves = out.map(p => { const x = P(joue[prevu.indexOf(p.i)]); return x && x.i !== p.i ? `${qui([p])} remplacé par ${qui([x])}${x.t === -4 ? ' (rappel d’urgence)' : ''}` : `${qui([p])} : personne pour le remplacer`; });
-        add(`${out.length} absent${out.length > 1 ? 's' : ''} dans tes trios`, `${releves.join(', ')}. Tu peux changer ça dans les trios.`, 'voir:trios', 'Voir les trios', 1);
+        add(`${out.length} absent${out.length > 1 ? 's' : ''} dans tes trios`, `${releves.join(', ')}.`, 'releve', 'Proposer', 1);
       }
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
     }
+    if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
     if (nbOffres()) add(`${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange`, 'Une réponse est attendue.', 'offres', 'Répondre', 1);
     const entrevues = (S.mail || []).filter(m => m.entrevue != null && m.etat === 'recu');
@@ -564,10 +582,10 @@
   }
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}</em><span>${s === '*' ? p.p : s}${note ? ' · ' + note : ''}</span><small class="forme">${p.inj ? 'Hors de combat' : `Forme ${Math.round(p.c)} %`}</small><div class="bar" title="Forme physique"><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
-  const tools = `<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
+  const tools = () => `<div class="row" style="margin:10px 0 16px">${Gestion.absents(S).length ? '<button class="btn" data-a="releve">Remplacer les absents</button>' : ''}${Gestion.revenus(S) ? '<button class="btn" data-a="retablir">Remettre l’alignement d’avant</button>' : ''}<button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
-    return `<p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote, la barre sa condition. Un blessé est remplacé automatiquement par le meilleur réserviste.</p>${tools}
+    return `<p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote, la barre sa condition. Un blessé est remplacé automatiquement par le meilleur réserviste.</p>${tools()}
     <div class="cols"><section><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}</div>`).join('')}</section>
     <section><h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span><span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}</div>`).join('')}
     <h2>Gardiens</h2><div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>
@@ -575,7 +593,7 @@
   }
   function spe() {
     const L = me().L, d = new Set([...L.F.flat(), ...L.D.flat()]);
-    return `<p>Seuls les joueurs habillés peuvent servir. En avantage numérique, la passe et le tir comptent le plus. En désavantage, c'est le jeu défensif et le blocage.</p>${tools}<div class="cols"><section><h2 style="margin-top:6px">Avantage numérique</h2>${L.PP.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} unité, ${k ? 40 : 60} %</span></div><div class="trio">${l.map((i, j) => slot(i, '*', `PP:${k}:${j}`, d.has(i) ? '' : 'non habillé')).join('')}</div>`).join('')}</section><section><h2 style="margin-top:6px">Désavantage numérique</h2>${L.PK.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} unité, ${k ? 45 : 55} %</span></div><div class="trio k2">${l.map((i, j) => slot(i, '*', `PK:${k}:${j}`, d.has(i) ? '' : 'non habillé')).join('')}</div>`).join('')}</section></div>`;
+    return `<p>Seuls les joueurs habillés peuvent servir. En avantage numérique, la passe et le tir comptent le plus. En désavantage, c'est le jeu défensif et le blocage.</p>${tools()}<div class="cols"><section><h2 style="margin-top:6px">Avantage numérique</h2>${L.PP.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} unité, ${k ? 40 : 60} %</span></div><div class="trio">${l.map((i, j) => slot(i, '*', `PP:${k}:${j}`, d.has(i) ? '' : 'non habillé')).join('')}</div>`).join('')}</section><section><h2 style="margin-top:6px">Désavantage numérique</h2>${L.PK.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} unité, ${k ? 45 : 55} %</span></div><div class="trio k2">${l.map((i, j) => slot(i, '*', `PK:${k}:${j}`, d.has(i) ? '' : 'non habillé')).join('')}</div>`).join('')}</section></div>`;
   }
   const rosterT = t => { const k = S.ph === 'season' ? 's' : 's', a = E.roster(S, t).sort((x, y) => E.raw(y) - E.raw(x)), sk = a.filter(p => p.p !== 'G'), g = a.filter(p => p.p === 'G'); return `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th><th>+/-</th><th>PUN</th><th>TIR</th><th>MÉ</th><th>TG/PJ</th><th>Âge</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][5]}</td><td>${p[k][10]}</td><td>${p[k][0] ? mmss(p[k][14] / p[k][0]) : '-'}</td><td>${p.age}</td></tr>`).join('')}</table></div><h2>Gardiens</h2>${goalT(g)}`; };
   const goalT = (g, team) => `<div class="scroll"><table><tr><th>Joueur</th>${team ? '<th>Éq.</th>' : ''}<th>Cote</th>${team ? '' : '<th>Pot.</th>'}<th>PJ</th><th>V</th><th>D</th><th>DP</th><th>MOY</th><th>% ARR</th><th>BL</th></tr>${g.map(p => `<tr class="${team && p.t === S.me ? 'me' : ''}"><td>${lk(p)}</td>${team ? `<td>${T(p.t).ab}</td>` : ''}<td>${E.ovr(p)}</td>${team ? '' : `<td>${Repechage.lettre(p)}</td>`}<td>${p.s[0]}</td><td>${p.s[1]}</td><td>${p.s[2]}</td><td>${p.s[3]}</td><td>${p.s[0] ? dec(E.gaa(p.s)) : '-'}</td><td><b>${p.s[4] ? pct(E.sv(p.s)) : '-'}</b></td><td>${p.s[6]}</td></tr>`).join('')}</table></div>`;
@@ -1641,6 +1659,10 @@
     texter: (i, k) => { if (!Vestiaire.texter(S, +i, k)) return; save(); draw(); textos(+i, true); },
     chercher: i => { const l = Trade.chercher(S, +i); save(); if (dlg.open) dlg.close(); draw(); if (!l.length) return toast(Trade.ouvert(S) ? 'Aucun club ne mord pour l’instant. Réessaie dans quelques jours.' : 'Le marché des échanges est fermé pour le moment.'); toast(`${l.length} club${l.length > 1 ? 's' : ''} répond${l.length > 1 ? 'ent' : ''}.`); act.offres(); },
     ignorer: i => { const r = Vestiaire.ignorer(S, +i); if (!r) return; save(); draw(); toast(r.fuite ? 'Ça sort dans les médias.' : 'Il encaisse. Son moral baisse.'); },
+    releve: () => { refus = new Set(); montrerReleve(); },
+    releveq: (oui, type, i) => { const c = `${type}:${i}`; if (+oui) refus.delete(c); else refus.add(c); const h = dlg.scrollTop, b = dlg.querySelector('.releve')?.parentElement.scrollTop; montrerReleve(); dlg.scrollTop = h; if (b) dlg.querySelector('.releve').parentElement.scrollTop = b; },
+    releveok: () => { undo.push(JSON.stringify(me().L)); Gestion.appliquerReleve(S, refus); dlg.close(); save(); draw(); toast('Changements faits.'); },
+    retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     renvoyer: i => renvoyer(+i), rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
@@ -1696,6 +1718,21 @@
   const guetter = () => { if (document.visibilityState === 'visible') nouvelleVersion().catch(() => { }); };
   document.addEventListener('visibilitychange', guetter);
   setInterval(guetter, 5 * 60 * 1000);
+  // Aucun tableau coupé sur téléphone : s'il ne rentre pas, on le serre, puis chaque ligne devient une carte
+  function ajuster() {
+    for (const t of document.querySelectorAll('#app table, dialog table')) {
+      const boite = t.parentElement;
+      if (t.classList.contains('en-cartes') || !boite.clientWidth || t.scrollWidth <= boite.clientWidth + 1) continue;
+      t.classList.add('serre');
+      if (t.scrollWidth <= boite.clientWidth + 1) continue;
+      const lignes = [...t.rows], tetes = [...(lignes[0]?.cells || [])].map(c => c.textContent.trim());
+      lignes.forEach((l, i) => { if (i) [...l.cells].forEach((c, j) => c.dataset.l = tetes[j] || ''); });
+      lignes[0].classList.add('tete-cartes'); if (lignes[0].querySelector('button')) lignes[0].classList.add('tris');
+      t.classList.add('en-cartes'); boite.classList.add('sans-defile');
+    }
+  }
+  let aAjuster = 0;
+  new MutationObserver(() => { aAjuster ||= requestAnimationFrame(() => { aAjuster = 0; ajuster(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
   // Au retour dans l'application, on regarde si l'autre appareil a joué entre-temps
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier().catch(() => { }); });
   window.addEventListener('online', () => { if (compte && !cloudOK) relier(compte, db); });
