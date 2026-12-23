@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.26.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.26.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.26.1', ['La séance « Trios » s’appelle maintenant « Chimie des trios »']],
     ['2.26.0', ['Calendrier : règle d’avance tes pratiques et tes congés, avec de vrais effets (trios, unités spéciales, système, jeunes, forme, blessures)', 'Simuler aujourd’hui ou jusqu’au prochain match', 'Boîte courriel : le menu des dossiers s’affiche correctement']],
     ['2.25.0', ['Fatigue plus réaliste : les joueurs récupèrent entre les matchs et la forme ne s’affiche que si elle compte', 'Avant de simuler une semaine ou plus, un résumé de ce qui attend une décision', 'Table d’échange : ajoute d’un toucher, jusqu’à trois joueurs ou choix par côté', 'L’intérêt de l’autre DG en direct, avec ce qu’il demande de plus', 'Potentiel sur chaque joueur et dans la comparaison']],
     ['2.24.0', ['Dépistage refait : Cuvée, Mes suivis, Dépisteurs, une ligne par joueur', 'Ton adjoint peut proposer les trajets (✓ / ✗)']],

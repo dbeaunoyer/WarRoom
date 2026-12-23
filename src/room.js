@@ -33,15 +33,15 @@ const Vestiaire = (() => {
   const SEANCES = {
     repos: { n: 'Congé', effet: 'La forme remonte, le moral aussi.', c: 3, moral: .4 },
     leger: { n: 'Patinage léger', effet: 'Garde les jambes et un peu de cohésion.', c: 1, chim: .4, risque: .0002 },
-    trios: { n: 'Trios', effet: 'Rode les trios et les paires.', c: -2, chim: 1.5, risque: .0008 },
+    trios: { n: 'Chimie des trios', effet: 'Les trios et les paires apprennent à jouer ensemble : leur chimie monte.', c: -2, chim: 1.5, risque: .0008 },
     speciales: { n: 'Unités spéciales', effet: 'Avantage et désavantage numérique plus efficaces.', c: -2, prep: 'spe', risque: .0008 },
     systeme: { n: 'Système défensif', effet: 'L’adversaire obtient moins de bonnes chances.', c: -2, prep: 'sys', risque: .0008 },
     intense: { n: 'Intense', effet: 'Les jeunes progressent. Fatigue, grogne et risque de blessure.', c: -6, moral: -.8, risque: .003, jeunes: .02 },
   };
   // Les plans de saison : ce qu'on fait le 1er, 2e… jour de chaque pause
   const PLANS = {
-    mixte: { n: 'Trios, puis congé', jour: (rang) => (rang ? 'repos' : 'trios') },
-    equilibre: { n: 'Équilibré (trios, unités, système)', jour: (rang, d) => (rang ? 'repos' : ['trios', 'speciales', 'systeme'][d % 3]) },
+    mixte: { n: 'Chimie des trios, puis congé', jour: (rang) => (rang ? 'repos' : 'trios') },
+    equilibre: { n: 'Équilibré (chimie, unités, système)', jour: (rang, d) => (rang ? 'repos' : ['trios', 'speciales', 'systeme'][d % 3]) },
     leger: { n: 'Saison au ménagement', jour: rang => (rang ? 'repos' : 'leger') },
     repos: { n: 'Toujours en congé', jour: () => 'repos' },
   };
