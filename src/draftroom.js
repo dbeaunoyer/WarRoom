@@ -13,7 +13,7 @@ const Salle = (() => {
 
   function profil(p) {
     const pouces = p.p === 'D' ? entre(p, 'taille', 71, 77) : p.p === 'G' ? entre(p, 'taille', 72, 78) : entre(p, 'taille', 69, 76);
-    const clubs = CLUBS[p.region ?? 0], pj = entre(p, 'pj', 40, 66);
+    const clubs = p.lieu === undefined ? CLUBS[p.region ?? 0] : [(typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js')).LIEUX[p.lieu].ville], pj = entre(p, 'pj', 40, 66);
     const note = i => p.a[i] / 20;
     let saison;
     if (p.p === 'G') saison = `${(0.884 + (p.a[0] - 8) * .004 + alea(p, 'sv') * .012).toFixed(3).replace('0.', '.')}, ${(3.6 - (p.a[0] - 8) * .12 - alea(p, 'moy') * .3).toFixed(2).replace('.', ',')} de moyenne`;
@@ -157,8 +157,8 @@ const Salle = (() => {
     const top = D.disponibles(S).slice(0, 10);
     if (!top.length) return [];
     const avis = [['Directeur du recrutement', `« Sur ma liste, ${top[0].f} ${top[0].l} sort en tête. »`, top[0].i]];
-    (S.scouts || []).forEach((s, n) => {
-      const choix = top.map(p => [p, D.rapport(S, p).avis[n]]).filter(x => x[1]).sort((a, b) => b[1].vu - a[1].vu)[0];
+    [...(S.scouts || [])].sort((a, b) => (b.oeil || 1) - (a.oeil || 1)).slice(0, 3).forEach(s => {
+      const choix = top.map(p => [p, D.rapport(S, p).avis.find(a => a.nom === s.nom)]).filter(x => x[1]).sort((a, b) => b[1].vu - a[1].vu)[0];
       if (choix) avis.push([s.nom, `« ${choix[0].f} ${choix[0].l}. ${choix[1].texte} »`, choix[0].i]);
     });
     return avis;

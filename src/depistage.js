@@ -1,0 +1,95 @@
+/* Le dépistage : des villes à couvrir, jusqu'à dix dépisteurs, des voyages qui prennent du temps
+   et un budget par saison. Aucun accès à la page. Les noms sont inventés. */
+const Depistage = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
+  const MAX = 10, BUDGET = 3000; // milliers de dollars par saison
+
+  // continent, pays, région des filtres, noms de la nationalité, poids, puis les villes : nom, latitude, longitude
+  const PAYS_DEP = [
+    ['Amérique du Nord', 'Québec', 0, ['qc'], 14, [['Chicoutimi', 48.4, -71.1], ['Rimouski', 48.4, -68.5], ['Gatineau', 45.5, -75.7]]],
+    ['Amérique du Nord', 'Canada anglais', 1, ['ca'], 30, [['London', 43, -81.2], ['Saskatoon', 52.1, -106.7], ['Kelowna', 49.9, -119.5]]],
+    ['Amérique du Nord', 'États-Unis', 2, ['us'], 27, [['Boston', 42.4, -71.1], ['Ann Arbor', 42.3, -83.7], ['Dubuque', 42.5, -90.7]]],
+    ['Europe', 'Suède', 3, ['se'], 10, [['Stockholm', 59.3, 18.1], ['Örnsköldsvik', 63.3, 18.7]]],
+    ['Europe', 'Finlande', 3, ['fi'], 7, [['Helsinki', 60.2, 24.9], ['Tampere', 61.5, 23.8]]],
+    ['Europe', 'Tchéquie', 3, ['cz'], 5, [['Prague', 50.1, 14.4], ['Plzeň', 49.7, 13.4]]],
+    ['Europe', 'Slovaquie', 3, ['sk'], 2, [['Bratislava', 48.1, 17.1]]],
+    ['Europe', 'Suisse', 3, ['ch'], 2, [['Zurich', 47.4, 8.5]]],
+    ['Europe', 'Allemagne', 3, ['de'], 2, [['Mannheim', 49.5, 8.5]]],
+    ['Asie', 'Russie', 3, ['ru'], 6, [['Moscou', 55.8, 37.6], ['Iaroslavl', 57.6, 39.9]]],
+  ];
+  const LIEUX = PAYS_DEP.flatMap(([continent, pays, region, noms, poids, villes]) => villes.map(([ville, lat, lon]) => ({ ville, pays, continent, region, noms, lat, lon, poids: poids / villes.length })));
+  const tirerLieu = () => { let x = R() * LIEUX.reduce((s, l) => s + l.poids, 0); for (let i = 0; i < LIEUX.length; i++) if ((x -= LIEUX[i].poids) <= 0) return i; return 0; };
+
+  const NOMS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen', 'Marcel Ouimet', 'Ken Sorensen', 'Anders Lindqvist', 'Josef Havel', 'Nancy Rioux', 'Walt Brisco', 'Jari Niskanen', 'Gaston Plourde', 'Irina Sorokina', 'Phil Mackey', 'Urs Keller', 'Denise Carrier', 'Tobias Ahlgren', 'Ray Kuchar', 'Miroslav Zeman'];
+  // Salaire selon l'oeil ; le pays qu'il connaît le mieux
+  function creer(nom, i, oeil, fort) { return { id: i, nom, oeil, fort, salaire: Math.round((90 + (oeil - .8) * 480) / 5) * 5, ville: null, arrive: 0, tour: false }; }
+  const distance = (a, b) => { const rad = x => x * Math.PI / 180, x = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
+  const trajet = (S, s, i) => {
+    const de = s.ville === null ? S.teams[S.me] : LIEUX[s.ville], km = Math.round(distance(de, LIEUX[i]) / 10) * 10;
+    return { km, jours: km < 800 ? 1 : km < 3000 ? 3 : km < 7000 ? 5 : 7, cout: Math.round(4 + km * .009) };
+  };
+
+  function assurer(S) {
+    if (!S.dep) {
+      const depart = [0, 3, 9], anciens = S.scouts || [];
+      S.dep = { budget: BUDGET, depense: 0, yr: S.yr };
+      S.scouts = NOMS.slice(0, 3).map((nom, i) => ({ ...creer(anciens[i]?.nom || nom, i, [1.05, 1, .95][i], ['Québec', 'Canada anglais', 'Finlande'][i]), ville: depart[i], ...(anciens[i]?.ancien !== undefined ? { ancien: anciens[i].ancien } : {}) }));
+      S.libresDep = NOMS.slice(3).map((nom, k) => creer(nom, k + 3, Math.round((.8 + R() * .5) * 20) / 20, pick(PAYS_DEP)[1]));
+      S.dep.depense = S.scouts.reduce((n, s) => n + s.salaire, 0);
+    }
+    // Une nouvelle saison : le budget repart, les salaires d'abord
+    if (S.dep.yr !== S.yr) { S.dep = { budget: BUDGET, depense: S.scouts.reduce((n, s) => n + s.salaire, 0), yr: S.yr }; S.scouts.forEach(s => s.arrive = 0); }
+    return S;
+  }
+  const reste = S => assurer(S).dep.budget - S.dep.depense;
+  const non = raison => ({ ok: false, raison });
+
+  function envoyer(S, id, i) {
+    const s = assurer(S).scouts.find(x => x.id === id);
+    if (!s || !LIEUX[i] || s.ville === i) return non('Il est déjà là.');
+    const t = trajet(S, s, i);
+    if (t.cout > reste(S)) return non('Le budget de dépistage ne permet pas ce voyage.');
+    S.dep.depense += t.cout; s.ville = i; s.arrive = S.d + t.jours; s.depuis = 0;
+    return { ok: true, ...t };
+  }
+  function embaucher(S, id) {
+    assurer(S);
+    const k = S.libresDep.findIndex(x => x.id === id);
+    if (k < 0) return non('Ce dépisteur n’est plus disponible.');
+    if (S.scouts.length >= MAX) return non(`Maximum de ${MAX} dépisteurs.`);
+    if (S.libresDep[k].salaire > reste(S)) return non('Le budget de dépistage ne permet pas ce salaire.');
+    const [s] = S.libresDep.splice(k, 1);
+    S.dep.depense += s.salaire; s.ville = null; S.scouts.push(s);
+    return { ok: true };
+  }
+  // Son salaire de l'année reste payé
+  function congedier(S, id) {
+    const k = assurer(S).scouts.findIndex(x => x.id === id);
+    if (k < 0 || S.scouts.length <= 1) return non('Il faut garder au moins un dépisteur.');
+    const [s] = S.scouts.splice(k, 1);
+    S.libresDep.push({ ...s, ville: null, tour: false });
+    return { ok: true };
+  }
+  // La tournée : il fait le tour des villes du pays où il se trouve
+  function tournee(S, id) { const s = assurer(S).scouts.find(x => x.id === id); if (!s || s.ville === null) return non('Envoie-le d’abord dans une ville.'); s.tour = !s.tour; s.depuis = 0; return { ok: true }; }
+
+  const present = (S, s) => s.ville !== null && S.d >= s.arrive;
+  // Ce qu'un dépisteur apprend en une journée de matchs sur un espoir
+  function apprend(s, lieu) {
+    const l = LIEUX[s.ville], x = s.ville === lieu ? 2.2 : l.pays === LIEUX[lieu].pays ? .45 : l.continent === LIEUX[lieu].continent ? .08 : 0;
+    return x * s.oeil * (s.fort === LIEUX[lieu].pays ? 1.2 : 1) * (s.ancien !== undefined ? 1.15 : 1);
+  }
+  function journee(S) {
+    assurer(S);
+    for (const s of S.scouts) if (s.tour && present(S, s) && ++s.depuis >= 8) {
+      const villes = LIEUX.map((l, i) => i).filter(i => LIEUX[i].pays === LIEUX[s.ville].pays);
+      if (villes.length > 1) envoyer(S, s.id, villes[(villes.indexOf(s.ville) + 1) % villes.length]);
+    }
+    const la = S.scouts.filter(s => present(S, s)), gains = LIEUX.map((l, i) => la.reduce((n, s) => n + apprend(s, i), 0));
+    return lieu => Math.min(3.2, gains[lieu]);
+  }
+
+  return { MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, embaucher, congedier, tournee, present, journee };
+})();
+if (typeof module !== 'undefined') module.exports = Depistage;

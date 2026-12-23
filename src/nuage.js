@@ -1,0 +1,51 @@
+/* La sauvegarde en ligne avec un compte Google (Firebase). Chaque compte n'a accès qu'à sa partie.
+   La configuration d'une application web Firebase est publique : ce sont les règles de la base qui protègent. */
+const Nuage = (() => {
+  const CONFIG = {
+    apiKey: 'AIzaSyAvGMl-M6jfplL_XFphYWLFarC9zJpfWCg',
+    authDomain: 'warroom-e7fdf.firebaseapp.com',
+    projectId: 'warroom-e7fdf',
+    storageBucket: 'warroom-e7fdf.firebasestorage.app',
+    messagingSenderId: '617878388810',
+    appId: '1:617878388810:web:fa54331bf809c50bcfa6b3',
+  };
+  const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/', MORCEAU = 900000; // un document est limité à 1 Mo
+  let auth = null, outils = null;
+  const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude;
+
+  /* Même forme que la base de l'artefact : doc(chemin).get() et .set(). Une grosse partie est découpée. */
+  function base(lire, ecrire) {
+    return { doc: chemin => ({
+      async get() {
+        const d = await lire(chemin);
+        if (d?.n) { let gz = ''; for (let i = 0; i < d.n; i++) { const m = await lire(`${chemin}_${i}`); if (!m || m.ts !== d.ts) throw new Error('sauvegarde incomplète'); gz += m.gz; } return { exists: true, data: () => ({ ts: d.ts, v: d.v, gz }) }; }
+        return { exists: !!d, data: () => d };
+      },
+      async set(x) {
+        if (!x.gz || x.gz.length <= MORCEAU) return ecrire(chemin, x);
+        const n = Math.ceil(x.gz.length / MORCEAU);
+        // Les morceaux d'abord, la fiche qui les annonce ensuite
+        for (let i = 0; i < n; i++) await ecrire(`${chemin}_${i}`, { ts: x.ts, gz: x.gz.slice(i * MORCEAU, (i + 1) * MORCEAU) });
+        await ecrire(chemin, { ts: x.ts, v: x.v, n });
+      }
+    }) };
+  }
+
+  /* Charge Firebase et avertit à chaque connexion ou déconnexion : quand(compte, base). */
+  async function demarrer(quand) {
+    if (!actif()) return;
+    const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(`${SDK}firebase-${m}.js`)));
+    const app = A.initializeApp(CONFIG), fs = F.getFirestore(app);
+    auth = U.getAuth(app); outils = U;
+    U.onAuthStateChanged(auth, u => {
+      if (!u) return quand(null, null);
+      const ref = chemin => F.doc(fs, `parties/${u.uid}/${chemin}`);
+      quand({ nom: u.displayName || u.email, courriel: u.email }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
+    });
+  }
+  const connecter = () => outils.signInWithPopup(auth, new outils.GoogleAuthProvider());
+  const deconnecter = () => outils.signOut(auth);
+
+  return { actif, base, demarrer, connecter, deconnecter, MORCEAU };
+})();
+if (typeof module !== 'undefined') module.exports = Nuage;

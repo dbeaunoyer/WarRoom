@@ -10,25 +10,28 @@ const Repechage = (() => {
   const POSITIONS = ['C', 'C', 'AG', 'AG', 'AD', 'AD', 'D', 'D', 'D', 'D', 'G'];
 
   const REGIONS = ['Québec', 'Ontario et Ouest', 'États-Unis', 'Europe'];
-  const DEPISTEURS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen'];
+  const Dp = typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
   const MAX_SUIVIS = 5, TAILLE = RONDES * 32 + 20;
 
   /* La cuvée du prochain repêchage existe dès le début de la saison, pour pouvoir la dépister. */
   function preparer(S) {
-    S.scouts ||= DEPISTEURS.map((nom, i) => ({ nom, region: i }));
+    Dp.assurer(S);
+    // Les espoirs d'une partie commencée avant le dépistage par ville
+    if (S.classe) for (const i of S.classe) S.P[i].lieu ??= Dp.tirerLieu();
     S.suivis ||= [];
     if (S.classe || !(S.ph === 'season' || S.ph === 'done') || (S.anRep ?? 0) >= S.yr) return;
     S.classe = [];
     for (let i = 0; i < TAILLE; i++) S.classe.push(espoir(S, i < 3 ? 8.8 + R() * 1.8 : i < 10 ? 7.5 + R() * 1.8 : 4.5 + R() * 3).i);
   }
-  /* Une journée de dépistage : chaque dépisteur apprend sur les espoirs de sa région, les joueurs suivis avancent plus vite. */
+  /* Une journée de dépistage : on apprend sur les espoirs des villes où sont les dépisteurs,
+     un peu sur ceux du même pays, et les joueurs suivis avancent plus vite. */
   function depister(S) {
     preparer(S);
     if (!S.classe) return;
+    const gain = Dp.journee(S);
     for (const i of S.classe) {
-      const p = S.P[i], sur = S.scouts.reduce((n, s) => n + (s.region === p.region ? 1 : s.region === -1 ? .3 : 0), 0);
-      const vedette = S.scouts.some(s => s.ancien !== undefined && (s.region === p.region || s.region === -1)) ? 1.25 : 1;
-      p.vu = Math.min(100, (p.vu || 0) + Math.min(1.7, sur) * vedette + (S.suivis.includes(i) ? 1.2 : 0));
+      const p = S.P[i];
+      p.vu = Math.min(100, (p.vu || 0) + gain(p.lieu) + (S.suivis.includes(i) ? 1.2 : 0) + .05);
     }
   }
   function suivre(S, i) {
@@ -55,7 +58,8 @@ const Repechage = (() => {
     const table = p.p === 'G' ? PROJ_G : p.p === 'D' ? PROJ_D : PROJ;
     const haut = mot(table, pot + 7 * flou), bas = mot(table, pot - 7 * flou);
     const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
-    const avis = k < .15 ? [] : (S.scouts || []).map((s, n) => {
+    const avis = k < .15 ? [] : [...(S.scouts || [])].sort((a, b) => (b.ville === p.lieu) - (a.ville === p.lieu) || b.oeil - a.oeil).slice(0, 3).map(s => {
+      const n = s.id ?? 0;
       const vu = pot + (fige(p.i, n) - .5) * 14 * Math.max(.3, flou);
       return { nom: s.nom, vu, texte: `${PHRASES[Math.floor(fige(p.i + 9, n) * PHRASES.length)]} Je le vois ${mot(table, vu) === 'à peine la grande ligue' ? 'avoir de la misère à percer' : 'comme ' + mot(table, vu)}.` };
     });
@@ -107,9 +111,9 @@ const Repechage = (() => {
     p.age = 18; p.sais = 0; p.k = { sal: 0, an: 0, type: 'ELC', cl: null, ret: [] };
     // Le potentiel est la cote qu'il peut atteindre
     p.pot = Math.min(95, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 23 + (talent - 8) * 1.5)));
-    p.region = ri(0, REGIONS.length - 1); p.vu = 0;
+    p.lieu = Dp.tirerLieu(); p.region = Dp.LIEUX[p.lieu].region; p.vu = 0;
     // Le nom suit la région d'origine
-    Eng.nommer(p, used, [['qc'], ['ca'], ['us'], ['se', 'fi', 'ru', 'cz', 'ch', 'de', 'sk']][p.region]);
+    Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
     p.err = (R() - R()) * 20; p.cen = (R() - R()) * 12; // erreurs de tes dépisteurs et de la centrale
     S.P.push(p);
     return p;

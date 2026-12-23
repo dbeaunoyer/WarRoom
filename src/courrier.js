@@ -6,7 +6,6 @@ const Courrier = (() => {
   const MAX = 80, DUREE_ENTREVUE = 5;
   // Un directeur général par club, dans l'ordre des équipes
   const DGS = (typeof E !== 'undefined' ? E : require('./engine.js')).TEAMS.map(t => t.dg);
-  const DEPISTEURS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen'];
   const MEDECIN = 'Dre Karine Phaneuf';
   const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   const nomCoach = S => Entr.assurer(S) && Entr.coach(S).nom;
@@ -68,7 +67,7 @@ const Courrier = (() => {
 
     if (S.ph === 'season' && S.classe?.length && S.d - c.tuyau >= 18) {
       c.tuyau = S.d;
-      const p = S.P[pick(S.classe.slice(0, 20))], qui = pick(DEPISTEURS);
+      const p = S.P[pick(S.classe.slice(0, 20))], qui = pick(S.scouts).nom;
       if (p) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `Un nom à surveiller : ${p.l}`, corps: [pick([`J’ai vu ${nom(p)} deux soirs de suite. Il joue plus vite que les autres.`, `${nom(p)} ne fait pas de bruit, mais il est toujours à la bonne place.`, `Le banc au complet regardait ${nom(p)} hier. Je le mettrais sur ta liste.`]), 'C’est mon impression, pas une garantie.'] });
     }
 

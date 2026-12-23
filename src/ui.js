@@ -25,7 +25,7 @@
   const pack = async s => { try { const b = await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let o = ''; new Uint8Array(b).forEach(c => o += String.fromCharCode(c)); return { gz: btoa(o) }; } catch { return { raw: s }; } };
   const unpack = async d => { if (d.raw) return JSON.parse(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
-  function save() { if (!S) return; S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
+  function save() { if (!S) return; S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
   async function cloud() {
     if (!cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; } writing = true; const ts = S.ts;
     try { await db.doc('saves/main').set({ ts, v: 1, ...(await pack(JSON.stringify(S))) }); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
@@ -37,6 +37,20 @@
       else if (d && dirty && d.ts > bootTs) { const g = await unpack(d); if (actuelle(g)) { hold = g; draw(); } } else if (S && (!d || S.ts > d.ts)) cloud();
     } catch { cloudOK = false; }
   }
+  /* Compte Google : la même partie sur tous les appareils */
+  let compte = null;
+  async function relier(c, base) {
+    compte = c; db = base; cloudOK = false; hold = false;
+    if (base) try {
+      const s = await db.doc('saves/main').get(), d = s.exists ? s.data() : null, g = d ? await unpack(d) : null; cloudOK = true;
+      if (!actuelle(g)) cloud();
+      else if (!S || (S.gid && S.gid === g.gid && g.ts > S.ts)) { S = g; keep(); toast('Ta partie en ligne est chargée.'); }
+      else if (S.gid === g.gid) cloud();
+      else hold = g; // deux parties différentes : c'est à toi de choisir
+    } catch { cloudOK = false; status('La sauvegarde en ligne ne répond pas'); }
+    draw();
+  }
+  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Connecte-toi pour retrouver ta partie sur tous tes appareils.</span><button class="btn" data-a="connecter">Se connecter avec Google</button></div>`;
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
   let bootTs = 0;
 
@@ -58,7 +72,7 @@
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLus() ? `<span class="badge">${nonLus()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('');
     $('sync').innerHTML = hold ? `<p>Une autre partie existe dans ta sauvegarde en ligne (${ords(E.table(hold).findIndex(x => x.t === hold.me) + 1)} rang avec ${esc(hold.teams[hold.me].nick)}). Laquelle gardes-tu?</p><div class="row"><button class="btn" data-a="hold:1">Charger l'autre</button><button class="btn alt" data-a="hold:0">Garder celle-ci</button></div>` : '';
     const corps = { mail, bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
-    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
+    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps + (tab === 'bureau' ? blocCompte() : ''); if (top) scrollTo(0, 0);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
@@ -120,6 +134,7 @@
       <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
       <p>Choisis ton club plus bas, puis lance la partie.</p>
     </section>
+    ${blocCompte()}
     <h2>Choisis ton club</h2>
     ${E.DIVISIONS.map((d, k) => `<h3 class="div-titre">Association de l’${E.ASSOCIATIONS[k >> 1]} · ${d}</h3><div class="pickt">${E.TEAMS.map((c, i) => c.div !== k ? '' : `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>`).join('')}
     <h2>Par où veux-tu commencer ?</h2>
@@ -700,12 +715,18 @@
     const suivis = S.suivis.map(P), tris = { eux: (a, b) => est.get(b.i) - est.get(a.i), centrale: (a, b) => rangs.get(a.i) - rangs.get(b.i), connus: (a, b) => (b.vu || 0) - (a.vu || 0) };
     const liste = dispo.filter(p => (RECRU.region < 0 || p.region === RECRU.region) && (!RECRU.pos || (RECRU.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === RECRU.pos))).sort(tris[RECRU.tri]);
     const zones = [[-1, 'Partout'], ...ZONES.map((z, i) => [i, z[2]])];
-    const scouts = S.scouts.map((s, n) => {
-      const siens = dispo.filter(p => s.region === -1 || p.region === s.region), vu = siens.length ? siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length : 0, coup = siens.slice().sort(tris.eux)[0];
-      return `<section class="scout" style="--eqc:${s.region < 0 ? '#3b4656' : ZONES[s.region][1]}"><header data-ab="${s.region < 0 ? 'TOUT' : ZONES[s.region][0]}"><small>Dépisteur${s.ancien !== undefined ? ' · ancien joueur' : ''}</small><strong>${esc(s.nom)}</strong><span>${siens.length} espoirs, connus à ${Math.round(vu * 100)} % en moyenne</span></header>
-        <div class="puces">${zones.map(([v, t]) => `<button data-a="envoyer:${n}:${v}" aria-pressed="${s.region === v}">${t}</button>`).join('')}</div>${coup ? `<p>Son coup de cœur : ${lk(coup)} <span class="mut">${coup.p}</span></p>` : ''}</section>`;
+    const Dp = Depistage, L = Dp.LIEUX;
+    const combien = i => dispo.filter(p => p.lieu === i).length;
+    const choixVille = s => `<select data-dep="${s.id}" aria-label="Envoyer ${esc(s.nom)}"><option value="">Envoyer à…</option>${[...new Set(L.map(l => l.continent))].map(c => `<optgroup label="${c}">${L.map((l, i) => l.continent !== c || i === s.ville ? '' : `<option value="${i}">${l.pays} · ${l.ville} (${combien(i)}) · ${Dp.trajet(S, s, i).cout} k$</option>`).join('')}</optgroup>`).join('')}</select>`;
+    const scouts = S.scouts.map(s => {
+      const l = s.ville === null ? null : L[s.ville], la = Dp.present(S, s), siens = l ? dispo.filter(p => p.lieu === s.ville) : [], coup = siens.slice().sort(tris.eux)[0];
+      const vu = siens.length ? siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length : 0;
+      return `<section class="scout" style="--eqc:${l ? ZONES[l.region][1] : '#3b4656'}"><header data-ab="${l ? ZONES[l.region][0] : ''}"><small>Dépisteur · œil ${Math.round(s.oeil * 75)}/100 · ${s.salaire} k$${s.ancien !== undefined ? ' · ancien joueur' : ''}</small><strong>${esc(s.nom)}</strong><span>${!l ? 'Au bureau, à envoyer' : la ? `${l.ville}, ${l.pays} : ${siens.length} espoirs, connus à ${Math.round(vu * 100)} %` : `En route vers ${l.ville} : encore ${s.arrive - S.d} j`}</span></header>
+        <p class="mut">Connaît surtout : ${s.fort}</p>${choixVille(s)}<div class="puces">${l ? `<button data-a="tournee:${s.id}" aria-pressed="${s.tour}">Tournée du pays</button>` : ''}<button data-a="virer:${s.id}">Congédier</button></div>${coup && la ? `<p>Son coup de cœur : ${lk(coup)} <span class="mut">${coup.p}</span></p>` : ''}</section>`;
     }).join('');
-    return `<h2>Tes dépisteurs</h2><p class="mut">Repêchage ${2026 + S.yr}. Une seule région : les rapports avancent vite. Partout : ils avancent environ trois fois moins vite.</p><div class="scouts">${scouts}</div>
+    const libres = S.scouts.length < Dp.MAX ? `<details class="autres-scores"><summary>Embaucher un dépisteur (${S.scouts.length} sur ${Dp.MAX})</summary><ul class="ls">${[...S.libresDep].sort((a, b) => b.oeil - a.oeil).map(s => `<li><span class="g">${esc(s.nom)}<br><span class="mut">Œil ${Math.round(s.oeil * 75)}/100 · connaît ${s.fort} · ${s.salaire} k$ par saison</span></span><button class="btn alt" data-a="embdep:${s.id}">Embaucher</button></li>`).join('')}</ul></details>` : `<p class="mut">Tu as ${Dp.MAX} dépisteurs, le maximum.</p>`;
+    const budget = `<div class="bandeau" style="--n:3"><div><small>Budget de la saison</small><b>${Dp.BUDGET} k$</b></div><div><small>Dépensé</small><b>${S.dep.depense} k$</b></div><div><small>Il reste</small><b>${Dp.reste(S)} k$</b></div></div>`;
+    return `<h2>Tes dépisteurs</h2><p class="mut">Repêchage ${2026 + S.yr}. Sur place, les rapports avancent vite ; ailleurs dans le même pays, lentement. Un voyage prend de 1 à 7 jours et se paie sur le budget. Le chiffre entre parenthèses est le nombre d’espoirs dans la ville.</p>${budget}<div class="scouts">${scouts}</div>${libres}
     <h2>Tes suivis <span class="mut">${suivis.length} sur ${Repechage.MAX_SUIVIS}</span></h2>${suivis.length ? comparatif(suivis, rangs) : '<p class="mut">Touche « Suivre » sur un espoir : il est évalué plus vite et apparaît ici, côte à côte avec les autres.</p>'}
     <h2 id="cuvee">La cuvée <span class="mut">${liste.length} espoirs</span></h2>
     <div class="filtres">${puces('pos', POSTES, RECRU.pos)}${puces('region', [[-1, 'Toutes les régions'], ...ZONES.map((z, i) => [i, z[2]])], RECRU.region)}<div class="tri"><span>Classer selon</span>${puces('tri', [['eux', 'Tes dépisteurs'], ['centrale', 'La centrale'], ['connus', 'Les mieux connus']], RECRU.tri)}</div></div>
@@ -1283,7 +1304,11 @@
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
-    envoyer: (n, r) => { S.scouts[+n].region = +r; save(); draw(); },
+    connecter: () => Nuage.connecter().catch(() => toast('La connexion n’a pas abouti.')),
+    deconnecter: () => Nuage.deconnecter(),
+    tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); },
+    virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur congédié.'); },
+    embdep: id => { const r = Depistage.embaucher(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur embauché. Envoie-le quelque part.'); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
@@ -1301,8 +1326,9 @@
     if (!b.isConnected && !dlg.open) app.querySelector(`[data-a="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
   addEventListener('beforeunload', e => { if (M && !M.over) e.preventDefault(); });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) { const g = JSON.parse(x); if (actuelle(g)) S = g; } } catch { }
+  Nuage.demarrer(relier).catch(() => status('La sauvegarde en ligne ne répond pas'));
   try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
   bootTs = S?.ts || 0; draw(); link();
 }
