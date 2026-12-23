@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.38.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.39.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.39.0', ['Réputation du DG (Bureau → Mon club) : elle change le prix des joueurs, l’accueil des autres DG et les offres d’emploi']],
     ['2.38.0', ['Matchs : l’élan change après un but, un gros arrêt ou une bagarre', 'Les gardiens traversent des séquences chaudes et des passages à vide']],
     ['2.37.0', ['1er juillet en direct : de midi à 18 h, les clubs se disputent les agents libres et ton offre est comparée aux leurs', 'En ligue à deux, même horloge : vous pouvez vous disputer le même joueur']],
     ['2.36.0', ['Médias : une trentaine de nouvelles questions qui suivent ta saison, avec plus de journalistes', 'L’entraîneur et les joueurs t’écrivent, et tu leur réponds']],
@@ -594,7 +595,7 @@
     const soir = soiree(), volet = x => `<div class="cols"><section>${x[0]}</section><section>${x[1]}</section></div>`;
     if (sub.bureau === 'hier') return strip + sirene() + volet([`<h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}`, soir.reseaux]);
     if (sub.bureau === 'ligue') return volet([`<h2>Classement</h2>${tabClass(TB.filter(x => T(x.t).div === T(S.me).div), 1, 3)}`, `${S.art?.length ? `<h2>À la une</h2>${carte(S.art[0])}` : ''}<h2>En bref</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul>`]);
-    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
+    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteDg()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>
       <h2>Infirmerie et fatigue</h2><ul class="ls infirm9">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
@@ -1358,10 +1359,18 @@
     salle.dernier = Date.now(); save(); draw();
   }
 
+  // La réputation du DG : la note, ce qu'elle change et ce qui l'a fait bouger
+  function carteDg() {
+    const r = E.reput(S), nom = r >= 80 ? 'Légende' : r >= 65 ? 'Respecté' : r >= 45 ? 'Établi' : r >= 30 ? 'Contesté' : 'Mal vu';
+    const prix = Math.round((E.attrait(S) - 1) * 1000) / 10;
+    return `<h2>Ta réputation</h2><div class="rep9"><b>${Math.round(r)}</b><div><strong>${nom}</strong><i><em style="width:${r}%"></em></i></div></div>
+      <p class="mut">${prix < 0 ? `Les joueurs acceptent ${String(-prix).replace('.', ',')} % de moins pour venir chez toi, et les autres DG sont plus ouverts.` : prix > 0 ? `Les joueurs demandent ${String(prix).replace('.', ',')} % de plus, et les autres DG se méfient.` : 'Les joueurs et les autres DG te traitent comme n’importe quel DG.'}</p>
+      <ul class="ls">${(S.reputFil || []).slice(0, 5).map(x => `<li><span class="g">${esc(x.motif)}<br><span class="mut">${2025 + x.yr}-${String(26 + x.yr).slice(-2)}</span></span><b class="${x.v < 0 ? 'neg' : ''}">${x.v > 0 ? '+' : '−'}${String(Math.abs(x.v)).replace('.', ',')}</b></li>`).join('') || '<li class="mut">Objectifs, promesses, échanges et championnats la font bouger.</li>'}</ul>`;
+  }
   /* ---------- Entre-saison ---------- */
   function congedie() {
     return `<section class="affiche banniere" style="--a:#5a1620;--b:#5a1620" data-b1="FIN"><div><small>Bureau du propriétaire</small><b>Tu es congédié</b></div></section>
-    <p>La confiance est rompue. Deux clubs en bas du classement t’offrent leur poste de directeur général.</p>
+    <p>La confiance est rompue. ${S.congedie.clubs.length > 2 ? 'Trois' : 'Deux'} clubs en bas du classement t’offrent leur poste de directeur général.</p>
     <div class="humeurs">${S.congedie.clubs.map(t => { const c = T(t), x = E.table(S).find(z => z.t === t); return `<article class="humeur" style="--h:${c.c1}"><div class="tete" data-ab="${esc(c.ab)}" style="--c1:${c.c1}"><small>${x.w}-${x.l}-${x.o} · cote ${Math.round(E.teamOvr(S, t).all)}</small><strong>${esc(c.city)} ${esc(c.nick)}</strong></div><p class="trait">${M$(Contrats.espace(S, t))} d’espace sous le plafond. Une équipe à reconstruire.</p><footer><button class="btn" data-a="poste:${t}">Prendre ce poste</button></footer></article>`; }).join('')}</div>
     <p style="margin-top:20px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>`;
   }

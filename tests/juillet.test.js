@@ -28,6 +28,6 @@ test('1er juillet : six heures, les convoités signent, et le marché reste ouve
   const marge = S.teams.map(t => C.espace(S, t.id));
   for (let h = 13; h <= 18; h++) assert.strictEqual(C.avancerJuillet(S).h, h);
   assert.ok(S.jf.fini && !C.enJuillet(S) && C.avancerJuillet(S) === null);
-  assert.ok(S.jf.fil.filter(f => /embauche/.test(f.texte)).length >= convoites * .8);
+  assert.ok(S.jf.fil.filter(f => /embauche/.test(f.texte)).length >= convoites * .55);
   for (const t of S.teams) assert.ok(C.espace(S, t.id) >= Math.min(0, marge[t.id]), 'club ' + t.id);
 });

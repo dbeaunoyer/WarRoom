@@ -213,6 +213,8 @@ const Trade = (() => {
     offres(S).push(o);
     return o;
   }
+  // Un DG de l'ordinateur en demande moins à un collègue réputé, plus à un DG mal vu (±4 %)
+  const mefiance = (S, de) => Eng.humain(S, de) ? 0 : (Eng.reput(S) - 50) * .0008;
   /* Ma proposition : mon joueur `i` et mon choix `cm` contre leur joueur `j` et leur choix `cl` (chacun facultatif). */
   function soumettre(S, i, j, ret = SANS, choix = {}) {
     C.assurer(S); D.assurer(S);
@@ -220,7 +222,7 @@ const Trade = (() => {
     const de = leur ? leur.t : cl ? cl.t : S.me, non = empechement(S, de, mien, leur, cm, cl, ret);
     if (non) return { reponse: 'non', raison: non };
     const demande = cote(S, j, choix.leur, ret.tiers ? 0 : ret.leur), offert = cote(S, i, choix.mien, ret.mien);
-    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm)), rapport = offert / demande;
+    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm) - mefiance(S, de)), rapport = offert / demande;
     if (rapport >= seuil) {
       const o = ajouter(S, de, i ?? null, j ?? null, false, choix.mien ?? null, choix.leur ?? null);
       o.ret = effectif(ret);
@@ -291,7 +293,7 @@ const Trade = (() => {
       base.prix = prix.id;
     }
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
-    const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length));
+    const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);
     const course = enCours(S) ? leurs.reduce((n, p) => n + (S.dl.recherches.find(r => r.i === p.i && r.vers === undefined)?.clubs.length || 0), 0) : 0;
     seuil += course * .025;
     const ratio = demande ? offert / (demande * seuil) : 0;
@@ -312,9 +314,11 @@ const Trade = (() => {
     if (x.raison) return { reponse: 'non', raison: x.raison };
     if (!entente && !x.accepte) {
       const vexe = x.ratio < .6 && !Eng.humain(S, T.t) && DG().insulte(S, T.t);
+      if (vexe) Eng.noterDg(S, -2, 'Offres jugées insultantes');
       return { reponse: 'non', raison: vexe ? `${DG().nomDG(T.t)} trouve ton offre insultante. Il s’en souviendra.` : x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
     }
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
+    Eng.noterDg(S, 1, 'Échanges conclus');
     DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande, T.miens);
     (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, meilleur(leurs) || null, meilleur(miens) || null, x.offert ? (x.demande - x.offert) / x.offert : 0);
     for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }
@@ -383,7 +387,7 @@ const Trade = (() => {
     if (p.t !== S.me || !p.k?.an) return { ok: false, raison: 'Ce joueur ne peut pas être échangé.' };
     if (l.length >= MAX_BLOC) return { ok: false, raison: `${MAX_BLOC} joueurs au plus sur le bloc.` };
     S.bloc = [...l, i];
-    if (p.assure === S.yr) { delete p.assure; p.trahi = S.yr; p.moral = Math.max(0, V.moral(p) - 12); }
+    if (p.assure === S.yr) { delete p.assure; p.trahi = S.yr; p.moral = Math.max(0, V.moral(p) - 12); Eng.noterDg(S, -4, 'Parole reprise à un joueur'); }
     if (!p.demande && p.blocAn !== S.yr) { p.blocAn = S.yr; p.moral = Math.max(0, V.moral(p) - 7); }
     Presse.note(S, `${nom(p)} est disponible : ton club écoute les offres.`);
     // À la saison morte, le calendrier n'avance pas : les clubs appellent tout de suite

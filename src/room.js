@@ -364,6 +364,7 @@ const Vestiaire = (() => {
         if (!tenue) p.trahi = S.yr;
         if (!tenue && x.type !== undefined) p.demande = true;
         p.moral = borne(moral(p) + (tenue ? 8 : -25));
+        Eng.noterDg(S, tenue ? 3 : -8, tenue ? 'Promesse tenue' : 'Promesse brisée');
         Presse.note(S, tenue ? `Promesse tenue envers ${nom(p)}.` : `${nom(p)} : la promesse ${x.type === 'gagner' ? 'd’une équipe gagnante' : x.type === 'contrat' ? 'de prolongation' : 'de temps de glace'} n’a pas été tenue.`);
         return false;
       });
@@ -382,6 +383,7 @@ const Vestiaire = (() => {
       S.bilanFait = true;
       const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, atteint = S.obj.rang === 16 ? Eng.enSeries(S, S.me) : rang <= S.obj.rang;
       S.confiance = borne(S.confiance + (atteint ? 15 : -20));
+      Eng.noterDg(S, atteint ? 8 : -6, atteint ? 'Objectif de la saison atteint' : 'Objectif de la saison manqué');
       Presse.publier(S, { genre: 'Propriétaire', titre: atteint ? 'Mission accomplie, dit le propriétaire' : 'Le propriétaire est déçu', corps: [`Objectif de la saison : ${S.obj.texte.toLowerCase()}. L’équipe termine au ${rang === 1 ? '1er' : rang + 'e'} rang.`, atteint ? 'La direction a sa pleine confiance pour la suite.' : S.confiance < 25 ? 'En coulisses, on dit que le prochain faux pas sera le dernier.' : 'On s’attend à des correctifs cet été.'] });
     }
     appliquer(S);

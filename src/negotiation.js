@@ -44,6 +44,7 @@ const Negociation = (() => {
   }
   const marge = d => [.08, .055, .035, .025][Math.min(d.tours, 3)];
 
+  const E_ = typeof E !== 'undefined' ? E : require('./engine.js');
   const voulues = (S, p) => Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
   /* Ce que la durée change au prix. Un vétéran paie pour la sécurité : des années de plus font baisser
      son salaire. Un jeune veut retourner sur le marché : on le paie pour l'attacher plus longtemps. */
@@ -60,7 +61,7 @@ const Negociation = (() => {
     f *= 1 - borne(off.sb, 0, 60) / 60 * (tr.argent / 100) * .05;
     const manque = attendu(S, p) - off.role;
     f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
-    return arrondi(borne(C.demande(S, p, voulues(S, p), off.cl || null) * annees(S, p, off.an) * f - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
+    return arrondi(borne(C.demande(S, p, voulues(S, p), off.cl || null) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
   }
   // Ce que l'agent réclame à voix haute
   function voulu(S, p, d) {

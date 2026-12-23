@@ -169,7 +169,9 @@ const Carriere = (() => {
     if (S.congedie) return true;
     const bas = S.confiance <= (S.yr === 1 ? 6 : 15); // la première saison, on te laisse une chance
     if (!bas || !((S.ph === 'season' && S.r >= 25) || S.ph === 'done')) return false;
-    const clubs = Eng.table(S).map(x => x.t).filter(t => t !== S.me).slice(-2).reverse();
+    Eng.noterDg(S, -15, 'Congédié');
+    // Un nom respecté attire un appel de plus
+    const clubs = Eng.table(S).map(x => x.t).filter(t => t !== S.me).slice(Eng.reput(S) >= 55 ? -3 : -2).reverse();
     S.congedie = { clubs, de: S.me };
     Presse.publier(S, { genre: 'Propriétaire', titre: `Congédié : ${ville(S, S.me)} change de directeur général`, corps: ['La patience du propriétaire est épuisée. Deux clubs du bas du classement pourraient t’appeler.'] });
     return true;

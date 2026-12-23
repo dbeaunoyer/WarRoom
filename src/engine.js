@@ -78,7 +78,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['offres', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType'];
+  const BUREAU = ['offres', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -846,9 +846,24 @@ const E = (() => {
     news(S, q.flat().includes(S.me) ? `Les ${S.teams[S.me].nick} sont en séries! Ils terminent au ${T.findIndex(x => x.t === S.me) + 1}e rang.` : `Saison terminée au ${T.findIndex(x => x.t === S.me) + 1}e rang. Pas de séries cette année.`);
     news(S, `${S.teams[T[0].t].city} termine en tête du classement avec ${T[0].pts} points.`, T[0].t);
   }
+  /* ---------- La réputation du DG, de 0 à 100 ---------- */
+  const reput = S => S.reput ?? 50;
+  // Note un geste qui fait parler, pour le club dont le bureau est ouvert
+  function noterDg(S, delta, motif) {
+    if (!delta) return;
+    S.reput = Math.round(Math.max(0, Math.min(100, reput(S) + delta)) * 10) / 10;
+    const l = S.reputFil ||= [], an = S.yr;
+    // Les petits gestes répétés d'une même saison tiennent sur une ligne
+    if (l[0]?.motif === motif && l[0].yr === an) l[0].v = Math.round((l[0].v + delta) * 10) / 10;
+    else l.unshift({ yr: an, motif, v: delta });
+    l.length = Math.min(l.length, 8);
+  }
+  // Un DG respecté paie un peu moins cher, un DG mal vu un peu plus (±7,5 %)
+  const attrait = S => 1 - (reput(S) - 50) * .0015;
   const ser = (a, b) => ({ a, b, w: [0, 0], g: [] }), winner = s => s.w[0] === 4 ? s.a : s.b;
   function nextRound(S) {
     const last = S.po[S.po.length - 1];
+    if (last.length === 1) { const c = winner(last[0]); if (humain(S, c)) chez(S, c, () => noterDg(S, 15, 'Champion de la Coupe')); }
     last.forEach(s => news(S, `${S.teams[winner(s)].city} élimine ${S.teams[winner(s) === s.a ? s.b : s.a].city} en ${s.g.length} matchs.`, winner(s)));
     if (last.length > 1) {
       const rk = table(S).map(x => x.t), w = last.map(winner), suite = [];
@@ -895,6 +910,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

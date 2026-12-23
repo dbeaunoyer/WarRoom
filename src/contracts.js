@@ -144,7 +144,7 @@ const Contrats = (() => {
     }
     if (bonis && (!bonisPermis(p, an) || bonis < 0 || bonis > MAX_BONIS)) return non('Bonis réservés aux contrats d’un an (35 ans et plus, ou retour de blessure grave), jusqu’à 2 M$.');
     // Une négociation a déjà tranché sur le prix ; sinon, l'agent compare à sa demande
-    const veut = demande(S, p, an, cl) - bonis * .6;
+    const veut = demande(S, p, an, cl) * Eng.attrait(S) - bonis * .6;
     if (nego) { if (!nego.accepte) return non('refus'); }
     else if (sal < veut) return non(sal < veut * .8 ? 'L’agent trouve l’offre insultante.' : 'L’agent veut un peu plus.');
     // Le 1er juillet, un joueur convoité répond à l'heure suivante, après avoir comparé
@@ -211,7 +211,7 @@ const Contrats = (() => {
   // Le joueur compare les offres des DG à la meilleure des autres clubs
   function trancher(S, i) {
     const p = S.P[i], o = S.jf.offres[i], rival = meilleur(S.jf.rivaux[i]?.filter(x => peutPayer(S, x.t, x.sal)));
-    const choix = Object.entries(o).map(([t, x]) => ({ ...x, t: +t, dg: true, n: poids(p, x) * 1.01 }));
+    const choix = Object.entries(o).map(([t, x]) => ({ ...x, t: +t, dg: true, n: poids(p, x) * 1.01 * Eng.chez(S, +t, () => 1 + (Eng.reput(S) - 50) * .002) }));
     if (rival) choix.push({ ...rival, n: poids(p, rival) });
     delete S.jf.offres[i];
     let gagnant = null;
@@ -266,6 +266,7 @@ const Contrats = (() => {
       return { ok: true, reclame: x };
     }
     const { sb, ...c } = rachat(S, p);
+    Eng.noterDg(S, -2, 'Contrats rachetés');
     S.frais.push({ t: S.me, lib: `Rachat : ${p.f} ${p.l}`, ...c });
     if (sb) S.frais.push({ t: S.me, lib: `Bonis à la signature : ${p.f} ${p.l}`, montant: sb, an: p.k.an });
     p.t = -1; p.k = { ...p.k, an: 0, ret: [] };
