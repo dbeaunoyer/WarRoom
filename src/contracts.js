@@ -13,7 +13,7 @@ const Contrats = (() => {
   const plancher = an => Math.round(plafond(an) * .7394 / 100) * 100;
   // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
   const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * 5 / 7)) ? MAX_CONTRATS : MAX_EFFECTIF;
-  const contrats = (S, t) => S.P.filter(p => p.k?.an > 0 && (p.t === t || (p.t === -4 && p.ferme === t))).length;
+  const contrats = (S, t) => S.P.filter(p => p.k?.an > 0 && p.k.type !== 'AHL' && (p.t === t || (p.t === -4 && p.ferme === t))).length;
 
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
   function marche(S, p) {
@@ -225,6 +225,7 @@ const Contrats = (() => {
       const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
       p.mj = mj(p) + joues; delete p.dern;
       p.age++; p.sais++; progresser(p); p.graveAn = !!p.grave;
+      if (p.k.type === 'AHL') { p.t = -2; delete p.lah; continue; }
       // Du temps de jeu au club-école fait progresser un jeune
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
@@ -283,7 +284,7 @@ const Contrats = (() => {
     for (const [c, besoin] of Object.entries(BESOINS)) {
       while (compte(S, t)[c] < besoin) {
         // D'abord un rappel du club-école
-        const rappel = S.P.filter(p => p.t === -4 && p.ferme === t && Eng.cat(p) === c && p.k.an > 0 && coup(p) - enfoui(S, p) <= espace(S, t)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+        const rappel = S.P.filter(p => p.t === -4 && p.ferme === t && p.k.type !== 'AHL' && Eng.cat(p) === c && p.k.an > 0 && coup(p) - enfoui(S, p) <= espace(S, t)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (rappel) { rappel.t = t; continue; }
         const reserve = minimum(S.yr) * 6, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && marche(S, p) <= Math.max(minimum(S.yr), espace(S, t) - reserve)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (dispo) { dispo.t = t; dispo.k = contrat(S, dispo, marche(S, dispo), Math.min(2, dureeVoulue(dispo)), null); }

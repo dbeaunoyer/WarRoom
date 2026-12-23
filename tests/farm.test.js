@@ -69,3 +69,16 @@ test('un joueur en congé de naissance ne joue pas et revient après', () => {
   E.finishDay(S);
   assert.ok(!S.P[i].conge || S.P[i].t !== S.me);
 });
+
+test('une organisation compte une soixantaine de joueurs, dont des contrats de la Ligue américaine', () => {
+  const E = require('../src/engine.js'), C = require('../src/contracts.js'), D = require('../src/draft.js'), F = require('../src/farm.js');
+  const S = D.assurer(F.assurer(C.assurer(E.newLeague(0))));
+  assert.ok(F.completer(S));
+  assert.strictEqual(F.completer(S), false);
+  const ahl = F.liste(S, 0).filter(p => p.k.type === 'AHL');
+  const total = E.roster(S, 0).length + F.liste(S, 0).length + D.espoirs(S, 0).length;
+  assert.ok(total >= 55 && total <= 65, String(total));
+  assert.strictEqual(ahl.length, 9);
+  assert.ok(C.contrats(S, 0) >= 38 && C.contrats(S, 0) <= C.MAX_CONTRATS);
+  assert.ok(F.rappeler(S, ahl[0].i, 0).ok || E.roster(S, 0).length >= C.limiteEffectif(S));
+});

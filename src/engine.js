@@ -43,7 +43,8 @@ const E = (() => {
   // Donne un nom et un pays au joueur ; `parmi` restreint les réservoirs (dépistage par région)
   function nommer(p, used, parmi) {
     const [code, , prenoms, familles] = NATIONS[wpick(parmi || Object.keys(NATIONS), k => NATIONS[k][1])], P1 = prenoms.split(','), P2 = familles.split(',');
-    let f, l; do { f = pick(P1); l = pick(P2); } while (used.has(l + f[0])); used.add(l + f[0]);
+    let f, l; let essais = 0; // après bien des essais, un homonyme vaut mieux qu'une recherche sans fin
+    do { f = pick(P1); l = pick(P2); } while (used.has(l + f[0]) && ++essais < 60); used.add(l + f[0]);
     p.f = f; p.l = l; p.pays = code;
     return p;
   }
@@ -150,8 +151,10 @@ const E = (() => {
   function autoLines(S, t, ok = p => !absent(S, p)) {
     let ros = roster(S, t).filter(ok); const all = roster(S, t);
     const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
-    const pool = need('F', 12), val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
-    const take = (s) => { pool.sort((a, b) => val(b, s) - val(a, s)); return pool.shift().i; };
+    const pool = need('F', 12);
+    if (pool.length < 12) pool.push(...all.filter(p => p.p !== 'G' && !pool.includes(p)).slice(0, 12 - pool.length));
+    const val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
+    const take = (s) => { pool.sort((a, b) => val(b, s) - val(a, s)); return pool.shift()?.i ?? all[0].i; };
     for (const L of F) { const c = take('C'), g = take('AG'), d = take('AD'); L.push(g, c, d); }
     const ds = need('D', 6).sort((a, b) => val(b, 'D') - val(a, 'D')).slice(0, 6).map(p => p.i), D = [[ds[0], ds[1]], [ds[2], ds[3]], [ds[4], ds[5]]];
     const G = need('G', 2).sort((a, b) => raw(b) - raw(a)).map(p => p.i);

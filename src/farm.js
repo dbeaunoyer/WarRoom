@@ -4,7 +4,7 @@ const Ferme = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
-  const MAX = 30, HABILLES = { F: 12, D: 6, G: 2 };
+  const MAX = 36, HABILLES = { F: 12, D: 6, G: 2 };
   const NOMS = ['Mississauga Talons', 'Laval Comets', 'Rockford Squalls', 'Wheeling Anvils', 'Loveland Trappers', 'Providence Anchors', 'Abbotsford Herons', 'Bakersfield Lodge'];
 
   const liste = (S, t) => S.P.filter(p => p.t === -4 && p.ferme === t);
@@ -24,7 +24,44 @@ const Ferme = (() => {
     return S;
   }
 
-  const ballottage = p => C.ballottage(p);
+  /* La profondeur d'une organisation : une vingtaine de contrats de la LNH au club-école, quelques
+     contrats propres à la Ligue américaine et des espoirs dans le junior. Complétée à chaque saison. */
+  const CIBLE = 19, CIBLE_AHL = 9, CIBLE_JUNIOR = 8;
+  const POSTES = ['C', 'AG', 'AD', 'D', 'D', 'G', 'C', 'AG', 'AD', 'D'];
+  function completer(S) {
+    if (S.ph !== 'season' || S.org === S.yr) return false;
+    S.org = S.yr;
+    const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+    const used = new Set(S.P.map(p => p.l + p.f[0]));
+    // Les joueurs de profondeur sans contrat sont repris avant qu'on en crée de nouveaux
+    const libres = S.P.filter(p => p.t === -1 && p.age <= 31 && Eng.ovr(p) < 62);
+    const ajouter = (t, n, ahl) => {
+      const repris = libres.pop();
+      if (repris) { repris.t = -4; repris.ferme = t; repris.k = ahl ? { sal: C.minimum(S.yr), an: 1, type: 'AHL', cl: null, ret: [] } : { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] }; return; }
+      const p = Eng.newPlayer(S.P.length, -4, POSTES[n % POSTES.length], (ahl ? 4 : 4.8) + R() * (ahl ? 2.4 : 3), used, new Set());
+      p.ferme = t; p.age = ri(20, ahl ? 31 : 27); p.sais = Math.max(0, p.age - 20);
+      p.k = ahl ? { sal: C.minimum(S.yr), an: 1, type: 'AHL', cl: null, ret: [] } : p.age <= 23 ? { ...C.entree(S, p), an: ri(1, 3) } : { sal: C.minimum(S.yr), an: ri(1, 2), type: 'STD', cl: null, ret: [] };
+      S.P.push(p);
+    };
+    // Les autres clubs ne gardent pas tout le monde : les moins bons en trop sont libérés
+    for (const t of S.teams) if (t.id !== S.me) {
+      const l = liste(S, t.id).filter(p => p.k.type !== 'AHL').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+      l.slice(CIBLE).forEach(p => p.t = -1);
+      for (let n = C.contrats(S, t.id) - (C.MAX_CONTRATS - 4); n > 0; n--) { const p = liste(S, t.id).filter(p => p.k.type !== 'AHL').sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0]; if (!p) break; p.t = -1; }
+      C.completer(S, t.id);
+    }
+    for (const t of S.teams) {
+      const l = liste(S, t.id), ahl = l.filter(p => p.k.type === 'AHL').length;
+      for (let n = l.length - ahl; n < CIBLE; n++) ajouter(t.id, n, false);
+      for (let n = ahl; n < CIBLE_AHL; n++) ajouter(t.id, n + 3, true);
+      D.juniors(S, t.id, CIBLE_JUNIOR);
+    }
+    // Ceux que personne n'a repris sortent du hockey
+    for (const p of libres) p.t = -2;
+    return true;
+  }
+
+  const ballottage = p => p.k.type !== 'AHL' && C.ballottage(p);
   // Retire un joueur des trios et des unités, et met le meilleur disponible à sa place
   function remplacer(S, t, i) {
     const L = S.teams[t].L, sort = S.P[i];
@@ -79,6 +116,11 @@ const Ferme = (() => {
     if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
     // Ce qu'il compte déjà au plafond comme joueur renvoyé est libéré
     if (C.coup(p) - C.enfoui(S, p) > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
+    // Un contrat de la Ligue américaine ne permet pas de jouer dans la LNH : il faut en signer un nouveau
+    if (p.k.type === 'AHL') {
+      if (C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Tu as déjà ${C.MAX_CONTRATS} contrats : libères-en un d’abord.`);
+      p.k = { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
+    }
     p.t = t;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
@@ -89,6 +131,7 @@ const Ferme = (() => {
   function jouer(S) {
     assurer(S);
     if (S.ph !== 'season') return;
+    completer(S);
     // Juniors : mes espoirs de 19 ans et moins jouent environ un jour sur deux
     for (const p of S.P) if (p.t === -3 && p.droits === S.me && p.age <= 19 && R() < .6) {
       p.lah ||= [0, 0, 0, 0]; p.lah[0]++;
@@ -115,6 +158,6 @@ const Ferme = (() => {
       }
     }
   }
-  return { MAX, liste, nomClub, assurer, ballottage, empeche, renvoyer, rappeler, jouer };
+  return { MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

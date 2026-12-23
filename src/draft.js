@@ -114,6 +114,13 @@ const Repechage = (() => {
     S.P.push(p);
     return p;
   }
+  // Les espoirs déjà repêchés qui jouent encore chez les juniors
+  function juniors(S, t, cible) {
+    for (let n = S.P.filter(p => p.t === -3 && p.droits === t).length; n < cible; n++) {
+      const p = espoir(S, 4.5 + R() * R() * 4.5);
+      p.age = ri(18, 20); p.droits = t;
+    }
+  }
   // Ce que les dépisteurs en pensent : une lettre, pas le chiffre exact
   const cote = p => p.pot >= 86 ? 'A' : p.pot >= 80 ? 'B' : p.pot >= 74 ? 'C' : p.pot >= 68 ? 'D' : 'E';
 
@@ -214,6 +221,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;
