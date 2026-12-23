@@ -257,10 +257,40 @@
   const eff = () => `<h2>Patineurs</h2>${rosterT(S.me)}`;
 
   const FIT = x => x > .5 ? ['Très bien adapté à ton équipe', 'V'] : x > .1 ? ['Convient à ton équipe', 'V'] : x > -.35 ? ['Correct pour ton équipe', 'P'] : ['Mal adapté à ton équipe', 'D'];
-  const opts = (k, t) => `<h2>${E.TAC[k].n}</h2><div class="opt">${Object.entries(E.TAC[k].o).map(([v, [n, d]]) => { const show = ['style', 'pp', 'pk'].includes(k) || (k === 'fore' && v !== 'eq'), f = show ? FIT(E.tacFit(S, S.me, k, v)) : null; return `<button data-a="tac:${k}:${v}" aria-pressed="${t[k] === v}"><b>${n}</b><span>${d}</span>${f ? `<em class="${f[1]}">${f[0]}</em>` : ''}</button>`; }).join('')}</div>`;
+  /* ---------- Tactique : le tableau de l'entraîneur ---------- */
+  const DEMI = `<rect x="2" y="2" width="196" height="166" rx="26" class="glace"/><path d="M2 118h196" class="bleue"/><path d="M14 20h172" class="rouge"/><path d="M88 20a12 12 0 0 0 24 0z" class="enclave"/><circle cx="52" cy="56" r="22" class="cercle"/><circle cx="148" cy="56" r="22" class="cercle"/>`;
+  const PLANS = {
+    fore: { trap: [[[100, 70, 'A'], [45, 108, 'A'], [155, 108, 'A'], [100, 108, 'D'], [100, 148, 'D']], ['M100 70 L100 44', 'M45 108 L68 92', 'M155 108 L132 92']],
+      eq: [[[100, 48, 'A'], [62, 88, 'A'], [138, 88, 'A'], [68, 134, 'D'], [132, 134, 'D']], ['M100 48 L130 28', 'M62 88 L52 62', 'M138 88 L148 62']],
+      agr: [[[74, 58, 'A'], [132, 54, 'A'], [100, 90, 'A'], [55, 110, 'D'], [145, 110, 'D']], ['M74 58 L46 30', 'M132 54 L156 30', 'M100 90 L100 58', 'M55 110 L44 86', 'M145 110 L156 86']] },
+    style: { ctrl: [[[60, 140, 'A'], [120, 134, 'A'], [160, 140, 'A'], [70, 160, 'D'], [130, 160, 'D']], ['M60 140 C62 108 76 90 96 76', 'M96 76 L130 58', 'M120 134 L128 66']],
+      dump: [[[50, 138, 'A'], [110, 140, 'A'], [160, 138, 'A'], [70, 158, 'D'], [130, 158, 'D']], ['M50 138 C20 100 16 40 40 26', 'M160 138 L150 40', 'M110 140 L60 44']],
+      vol: [[[55, 70, 'A'], [100, 44, 'A'], [145, 70, 'A'], [60, 126, 'D'], [140, 126, 'D']], ['M60 126 L96 30', 'M140 126 L104 30', 'M55 70 L90 28', 'M145 70 L110 28']] },
+    pp: { '131': [[[100, 122, 'D'], [48, 76, 'A'], [152, 76, 'A'], [100, 68, 'A'], [100, 36, 'A']], ['M48 76 L96 30', 'M100 122 L52 80', 'M100 122 L148 80']],
+      ovl: [[[60, 118, 'D'], [38, 72, 'A'], [46, 34, 'A'], [92, 62, 'A'], [130, 46, 'A']], ['M38 72 L46 38', 'M46 34 L90 60', 'M92 62 L42 72']],
+      umb: [[[48, 108, 'D'], [100, 126, 'D'], [152, 108, 'A'], [78, 42, 'A'], [122, 42, 'A']], ['M100 126 L100 34', 'M48 108 L96 122', 'M152 108 L104 122']] },
+    pk: { box: [[[72, 52, 'D'], [128, 52, 'D'], [72, 98, 'A'], [128, 98, 'A']], ['M72 52 L128 52 L128 98 L72 98 Z']],
+      dia: [[[100, 42, 'D'], [56, 74, 'D'], [144, 74, 'A'], [100, 108, 'A']], ['M100 42 L144 74 L100 108 L56 74 Z']],
+      agr: [[[78, 54, 'D'], [122, 58, 'D'], [64, 98, 'A'], [134, 108, 'A']], ['M64 98 L40 112', 'M134 108 L158 124', 'M78 54 L46 46', 'M122 58 L156 52']] },
+  };
+  const patinoire = (k, v) => { const [j, f] = PLANS[k][v]; return `<svg class="patin" viewBox="0 0 200 170" role="img" aria-label="${esc(E.TAC[k].o[v][0])}"><defs><marker id="fl-${k}" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L8 4L0 8z" class="tete-f"/></marker></defs>${DEMI}${f.map(d => `<path d="${d}" class="course" ${d.endsWith('Z') ? '' : `marker-end="url(#fl-${k})"`}/>`).join('')}${j.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="10" class="pion ${r}"/><text x="${x}" y="${y + 3.5}">${r}</text>`).join('')}</svg>`; };
+  const choix = (k, t) => `<div class="choix">${Object.entries(E.TAC[k].o).map(([v, [n, d]]) => { const note = ['style', 'pp', 'pk'].includes(k) || (k === 'fore' && v !== 'eq'), f = note ? FIT(E.tacFit(S, S.me, k, v)) : null; return `<button data-a="tac:${k}:${v}" aria-pressed="${t[k] === v}"><b>${n}</b><span>${d}</span>${f ? `<em class="${f[1]}">${f[0]}</em>` : ''}</button>`; }).join('')}</div>`;
+  const planche = (k, t, note) => `<h2>${E.TAC[k].n}</h2><div class="planche">${patinoire(k, t[k])}<div>${choix(k, t)}${note ? `<p class="mut">${note}</p>` : ''}</div></div>`;
   const MENT = ['Très défensive', 'Défensive', 'Équilibrée', 'Offensive', 'Tout à l\'attaque'], PHYS = ['Discipline avant tout', 'Prudent', 'Normal', 'Robuste', 'Frapper sans arrêt'], PULL = ['Jamais', '1 minute', '2 minutes', '3 minutes', '4 minutes'];
-  const rng = (k, n, names, min, max, d) => `<h2>${n}</h2><label for="t-${k}" id="l-${k}"><b>${names[me().T[k] - min]}</b></label><input type="range" id="t-${k}" data-k="${k}" min="${min}" max="${max}" value="${me().T[k]}"><p class="mut">${d}</p>`;
-  function tact() { const t = me().T; return opts('fore', t) + opts('style', t) + `<div class="cols"><section>${rng('ment', 'Mentalité', MENT, 1, 5, 'Plus offensive : plus de tirs pour toi, mais de meilleures chances contre toi.')}</section><section>${rng('phys', 'Jeu physique', PHYS, 1, 5, "Plus robuste : plus de mises en échec, l'adversaire tire un peu moins, mais tu prends plus de punitions.")}</section></div>` + opts('use', t) + opts('pp', t) + opts('pk', t) + opts('g', t) + rng('pull', 'Retirer le gardien', PULL, 0, 4, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.'); }
+  const crans = (k, n, noms, min, d) => { const v = me().T[k]; return `<div class="cran"><small>${n}</small><b>${noms[v - min]}</b><div>${noms.map((x, i) => `<button data-a="tacn:${k}:${i + min}" aria-pressed="${v === i + min}" aria-label="${n} : ${x}" title="${x}" class="${i + min <= v ? 'plein' : ''}">${k === 'pull' ? i : i + 1}</button>`).join('')}</div><p class="mut">${d}</p></div>`; };
+  function effetsPlan() {
+    const e = E.effets(S, S.me), c = (n, x, bon) => { const p = Math.round((x - 1) * 100), sens = !p ? '' : (p > 0) === (bon > 0) ? 'V' : 'D'; return `<div><small>${n}</small><b class="${sens}">${p > 0 ? '+' : ''}${p} %</b></div>`; };
+    return `<div class="effets">${c('Tes tirs', e.tirs, 1)}${c('Qualité de tes chances', e.chances, 1)}${c('Tirs contre', e.contreTirs, -1)}${c('Chances contre', e.contreChances, -1)}${c('Tes punitions', e.punitions, -1)}</div>`;
+  }
+  function tact() {
+    const t = me().T, usage = E.USE[t.use];
+    return `<h2>Ce que ton plan change</h2><p class="mut">À forces égales, comparé à un plan neutre, avec les joueurs de tes trios actuels.</p>${effetsPlan()}
+    ${planche('fore', t)}${planche('style', t)}
+    <h2>Mentalité et jeu physique</h2><div class="crans">${crans('ment', 'Mentalité', MENT, 1, 'Plus offensive : plus de tirs pour toi, mais de meilleures chances contre toi.')}${crans('phys', 'Jeu physique', PHYS, 1, 'Plus robuste : plus de mises en échec, l’adversaire tire un peu moins, mais tu prends plus de punitions.')}</div>
+    <h2>${E.TAC.use.n}</h2>${choix('use', t)}<div class="usage">${usage.map((w, i) => `<div><small>${i + 1}${i ? 'e' : 'er'} trio</small><b>${Math.round(w * 100)} %</b><i style="height:${Math.round(w * 160)}px"></i></div>`).join('')}</div>
+    ${planche('pp', t)}${planche('pk', t)}
+    <h2>${E.TAC.g.n}</h2>${choix('g', t)}<div class="crans">${crans('pull', 'Retirer le gardien', PULL, 0, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.')}</div>`;
+  }
 
   function cal() {
     let d = 0; const G = S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; });
@@ -1048,6 +1078,7 @@
     msup: id => { S.mail.find(x => x.id === +id).etat = 'supprime'; msel = null; save(); draw(); toast('Message supprimé.'); },
     mtoutlu: () => { S.mail.forEach(x => x.lu = true); save(); draw(); },
     entrevue: (id, n) => { const mot = Courrier.repondre(S, +id, +n); save(); draw(); if (mot) toast(mot); },
+    tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
     banc: () => { choisi = null; banc(); }, bsel: i => bsel(+i), clouer: i => clouer(+i), gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },

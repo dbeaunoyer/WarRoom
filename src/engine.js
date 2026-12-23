@@ -189,6 +189,19 @@ const E = (() => {
     const x = { fore: { trap: m(all, 8) - 11.9, agr: m(all, 4) - 12, eq: 0 }, style: { ctrl: (m(all, 1) + m(all, 2)) / 2 - 11.2, dump: (m(f, 6) + m(f, 7)) / 2 - 11.9, vol: m(f, 0) - 11.6 }, pp: { '131': m(u, 0) - 13.1, ovl: (m(u, 1) + m(u, 3)) / 2 - 13.2, umb: avg(L.PP.map(q => S.P[q[4]].a[0])) - 12.6 }, pk: { box: m(pk, 9) - 12.6, dia: m(pk, 8) - 13.6, agr: m(pk, 4) - 12.4 } }[k]?.[v] ?? 0;
     return clamp(x / 1.5, -1, 1);
   }
+  // Ce que le plan change à forces égales, avec les mêmes facteurs que la simulation : 1 = aucun effet
+  function effets(S, t) {
+    const T = S.teams[t].T, fit = k => tacFit(S, t, k, T[k]), fo = fit('fore'), st = fit('style');
+    let tirs = 1, chances = 1, contreTirs = 1, contreChances = 1;
+    if (T.fore === 'agr') { tirs *= 1.05 + .08 * fo; contreChances *= 1.06 - .06 * fo; }
+    if (T.fore === 'trap') { tirs *= .92; contreTirs *= .925 - .075 * fo; }
+    if (T.style === 'ctrl') { tirs *= .95; chances *= 1.055 + .09 * st; }
+    if (T.style === 'dump') tirs *= 1.01 + .09 * st;
+    if (T.style === 'vol') { tirs *= 1.13; chances *= .885 + .085 * st; }
+    tirs *= 1 + (T.ment - 3) * .045; contreChances *= 1 + (T.ment - 3) * .04; contreTirs *= 1 - (T.phys - 3) * .012;
+    const punitions = (1 + (T.phys - 3) * .13) * (T.fore === 'agr' ? 1.1 : 1);
+    return { tirs, chances, contreTirs, contreChances, punitions };
+  }
   function autoTactics(S, t) {
     const best = k => Object.keys(TAC[k].o).map(v => [tacFit(S, t, k, v) + N(0, .25), v]).sort((a, b) => b[0] - a[0])[0][1];
     return { fore: best('fore'), style: best('style'), ment: pick([2, 3, 3, 3, 4]), phys: pick([2, 3, 3, 4]), use: pick(['top', 'eq', 'eq', 'roll']), pp: best('pp'), pk: best('pk'), g: pick(['b2b', 'b2b', 'alt']), pull: pick([1, 2, 2, 3]) };
@@ -513,6 +526,6 @@ const E = (() => {
     S.majeurs = []; S.P.forEach(p => { delete p.serie; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
