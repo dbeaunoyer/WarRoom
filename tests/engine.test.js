@@ -78,3 +78,13 @@ test('événements de match : le banc est respecté, le pointage reste cohérent
   }
   assert.deepStrictEqual([...vus].sort(), ['arret', 'dm', 'refus', 'retour', 'tp']);
 });
+
+test('records et jalons annoncés pendant le match', () => {
+  const S = E.newLeague(0);
+  S.records = { matchButs: { v: 1 }, matchPts: { v: 1 } };
+  S.P.forEach(p => { if (p.p !== 'G') p.serie = 6; });
+  const m = E.mk(S, E.myGame(S)).run(), textes = m.log.filter(e => e.ty === 'record').map(e => e.x);
+  assert.ok(textes.some(x => /séquence à 7 matchs/.test(x)));
+  for (let k = 0; k < 30 && S.ph === 'season'; k++) E.finishDay(S);
+  assert.ok(S.records.seriePts.v >= 5);
+});

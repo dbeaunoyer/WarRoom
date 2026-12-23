@@ -250,6 +250,22 @@ const Contrats = (() => {
         else { const p = ajouterRecrue(S, t, c === 'F' ? pick(['C', 'AG', 'AD']) : c); p.k = { sal: minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] }; }
       }
     }
+    atteindrePlancher(S, t);
+  }
+  // Sous le plancher, un club doit dépenser : il embauche le meilleur agent libre, quitte à le surpayer
+  function atteindrePlancher(S, t) {
+    for (let n = 0; n < 8 && masse(S, t) < plancher(S.yr); n++) {
+      const libre = S.P.filter(p => p.t === -1 && p.k).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+      if (!libre) return;
+      if (Eng.roster(S, t).length >= MAX_EFFECTIF) {
+        // La formation est pleine : le moins bien payé de la même position cède sa place
+        const sort = Eng.roster(S, t).filter(p => Eng.cat(p) === Eng.cat(libre)).sort((a, b) => coup(a) - coup(b))[0];
+        if (!sort) return;
+        sort.t = -4; sort.ferme = t;
+      }
+      const sal = borne(arrondi(Math.max(marche(S, libre), plancher(S.yr) - masse(S, t) + 25)), minimum(S.yr), Math.min(maximum(S.yr), Math.max(minimum(S.yr), espace(S, t))));
+      libre.t = t; libre.k = contrat(S, libre, sal, 1, null);
+    }
   }
   // Libère les joueurs les plus faibles au-delà de la limite, sans dégarnir une position
   function reduire(S, t) {

@@ -253,7 +253,7 @@
   function ligue(TB) { return subs('ligue', [['class', 'Classement'], ['men', 'Meneurs'], ['eq', 'Équipes'], ['ser', 'Séries'], ['pal', 'Palmarès'], ['hist', 'Histoire']]) + { hist: histoire, class: () => classement(TB), men: meneurs, eq: equipes, ser: series, pal: palm }[sub.ligue](); }
 
   /* ---------- Histoire ---------- */
-  const LIBELLES = { saisonPts: 'Points en une saison', saisonButs: 'Buts en une saison', saisonVict: 'Victoires d’un gardien', saisonBl: 'Blanchissages en une saison', matchPts: 'Points en un match', matchButs: 'Buts en un match' };
+  const LIBELLES = { saisonPts: 'Points en une saison', saisonButs: 'Buts en une saison', saisonVict: 'Victoires d’un gardien', saisonBl: 'Blanchissages en une saison', matchPts: 'Points en un match', matchButs: 'Buts en un match', seriePts: 'Matchs d’affilée avec un point' };
   function histoire() {
     Recits.assurer(S);
     const rec = Object.entries(LIBELLES).filter(([k]) => S.records[k]);

@@ -36,6 +36,7 @@ test('une entente à trois déplace les actifs ; un refus coûte de la patience'
 test('une équipe intermédiaire peut retenir une partie du salaire', () => {
   const { S, d } = partie(), [b, c] = d.t;
   const p = E.roster(S, b).filter(x => x.p !== 'G' && !x.k.cl && !x.k.ret.length).sort((x, y) => E.ovr(x) - E.ovr(y))[0];
+  p.a = p.a.map(() => 9); p.age = 29; // un joueur de soutien, pour que le prix offert suffise
   T3.ajouter(S, 'j', p.i, b, S.me);
   T3.regler(S, 0, 'pct', 50);
   T3.regler(S, 0, 'par', c);

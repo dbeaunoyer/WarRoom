@@ -301,6 +301,27 @@ const E = (() => {
       this.shots.push({ k, x, y, r: goal ? 'g' : 's', per: this.per, t: this.t, i: sh });
       if (goal) this.goal(k, sh, pass, helpers, u, n, o.pulled, z); return goal;
     }
+    // Ce qu'un but change dans les livres : premier but, jalons, séquences et records
+    annonce(k, i, texte, record) { this.pushLog('record', k, texte); (this.faits ||= []).push([i, texte, !!record]); }
+    jalons(k, sh, as) {
+      const s = this.sd[k], records = this.S.records || {}, ord = x => x === 1 ? '1er' : x + 'e';
+      const avant = (i, x) => (this.p(i).car || []).reduce((t, c) => t + c.s[x], 0) + (this.po ? 0 : this.p(i).s[x]);
+      // Un record n'est annoncé qu'au moment où il tombe
+      const tombe = (cle, v, i, quoi) => { const r = records[cle]?.v; if (r && v === r + 1) this.annonce(k, i, `Record battu ! ${this.nm(i)} ${quoi} (ancienne marque : ${r}).`, true); };
+      for (const i of [sh, ...as]) {
+        const p = this.p(i), b = s.b[i], buts = i === sh, pts = b[1] + b[2], saison = p.s[1] + p.s[2] + pts;
+        if (buts && b[1] === 1 && !avant(i, 1) && p.age <= 22 && (p.sais || 0) <= 1 && !this.po) this.annonce(k, i, `Premier but dans la LNH pour ${this.nm(i)} ! On récupère la rondelle pour lui.`);
+        if (pts === 1 && (p.serie || 0) >= 4) { this.annonce(k, i, `${this.nm(i)} porte sa séquence à ${p.serie + 1} matchs avec au moins un point.`); tombe('seriePts', p.serie + 1, i, `établit la plus longue séquence avec ${p.serie + 1} matchs`); }
+        tombe('matchPts', pts, i, `récolte ${pts} points dans un match`);
+        if (buts) tombe('matchButs', b[1], i, `marque ${b[1]} buts dans un match`);
+        if (this.po) continue;
+        tombe('saisonPts', saison, i, `atteint ${saison} points cette saison`);
+        if (buts) { const n = p.s[1] + b[1]; tombe('saisonButs', n, i, `marque son ${ord(n)} but de la saison`); if (n && n % 10 === 0 && n >= 20) this.annonce(k, i, `${this.nm(i)} atteint le plateau des ${n} buts cette saison.`); }
+        if (saison === 50 || saison === 100) this.annonce(k, i, `${saison}e point de la saison pour ${this.nm(i)}.`);
+        const carriere = avant(i, 1) + avant(i, 2) + pts;
+        if (p.car?.length && carriere % 100 === 0) this.annonce(k, i, `${carriere}e point en carrière pour ${this.nm(i)}. L’aréna se lève.`);
+      }
+    }
     goal(k, sh, a1, helpers, u, n, en, z) {
       const s = this.sd[k], o = this.sd[1 - k]; s.sc++; s.b[sh][1]++;
       const as = []; if (a1 !== null && R() < .93) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .76) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, 1.4))); } as.forEach(i => s.b[i][2]++);
@@ -313,6 +334,7 @@ const E = (() => {
       const action = R(), how = en ? 'dans un filet désert' : action < .02 ? 'avec l’aide d’un adversaire qui marque contre son camp' : action < .08 ? 'sur une échappée' : action < .17 ? 'à la conclusion d’un surnombre' : z === 0 ? pick(["de l'enclave", 'sur un retour de lancer', "d'une déviation devant le filet"]) : z === 1 ? pick(["d'un tir sur réception", "d'un tir des poignets du cercle", 'du haut du cercle']) : pick(["d'un tir de la pointe", "d'un tir de loin à travers la circulation"]);
       this.pushLog('goal', k, `But de ${this.nm(sh)} (${s.b[sh][1]}e du match), ${how}${pp ? ', en avantage numérique' : shd ? ', en désavantage numérique' : ''}.${as.length ? ' Aide' + (as.length > 1 ? 's' : '') + ' : ' + as.map(i => this.nm(i)).join(', ') + '.' : ' Sans aide.'}`.replace(' (1e du match)', ''), true);
       if (s.b[sh][1] === 3) this.pushLog('info', k, `Tour du chapeau pour ${this.nm(sh)} ! Les casquettes pleuvent sur la glace.`);
+      this.jalons(k, sh, as);
     }
     extras(u, n) {
       this.sd.forEach((s, k) => {
@@ -356,6 +378,7 @@ const E = (() => {
       s.sc++; s.b[sh][1]++; o.b[o.g][5]++;
       this.goals.push([k, this.per, this.t + 1, sh, -1, -1, 'TP', this.p(sh)[this.po ? 'q' : 's'][1] + s.b[sh][1]]);
       this.pushLog('goal', k, `But de ${this.nm(sh)} sur le tir de pénalité.`, true);
+      this.jalons(k, sh, []);
     }
     // Les arrêts de jeu qui font la couleur d'un match, et le banc adverse qui réagit
     arrets() {
@@ -385,6 +408,7 @@ const E = (() => {
       this.sd.forEach((s, k) => { [...s.L.F.flat(), ...s.L.D.flat()].forEach(i => s.b[i][0] = 1); s.used.forEach(i => { if (s.b[i][7] > 0) s.b[i][0] = 1; }); const g = s.b[s.g]; if (k === w) g[1] = 1; else if (x && !this.po) g[3] = 1; else g[2] = 1; if (this.sd[1 - k].sc - (x === 'TB' && k !== w ? 1 : 0) === 0 && s.used.length === 1) g[6] = 1; });
       const v = []; this.sd.forEach((s, k) => { for (const i in s.b) { const p = this.p(i), b = s.b[i]; if (p.p === 'G') { if (b[7]) v.push([+i, (b[4] - b[5]) * .1 - b[5] * .75 + (k === w ? .8 : 0) + (b[6] ? 1.2 : 0)]); } else v.push([+i, b[1] * 1.5 + b[2] + b[3] * .15 + b[5] * .06 + b[9] * .5 + (k === w ? .3 : 0)]); } });
       this.st = v.sort((a, b) => b[1] - a[1]).slice(0, 3).map(z => z[0]);
+      if (!this.po) { const g = this.p(W.g), b = W.b[W.g]; for (const [cle, col, quoi] of [['saisonVict', 1, 'victoires'], ['saisonBl', 6, 'blanchissages']]) { const r = this.S.records?.[cle]?.v, v = g.s[col] + b[col]; if (r && b[col] && v === r + 1) this.annonce(w, W.g, `Record battu ! ${this.nm(W.g)} atteint ${v} ${quoi} en une saison.`, true); } }
       this.pushLog('per', null, `Fin du match${x === 'P' ? ' en prolongation' : x === 'TB' ? ' en tirs de barrage' : ''}. Étoiles : ${this.st.map(i => this.nm(i)).join(', ')}.`);
     }
     run() { while (!this.over) this.step(); return this; }
@@ -434,6 +458,10 @@ const E = (() => {
       S.lastG[s.t] = s.g;
       for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .2 : p.p === 'D' ? .5 : .62) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
+    // Séquences : matchs d'affilée avec au moins un point
+    m.sd.forEach(s => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p === 'G' || !v[14]) continue; if (v[1] + v[2]) p.serie = (p.serie || 0) + 1; else delete p.serie;
+      if (!m.po && p.serie >= 5 && p.serie > ((S.records ||= {}).seriePts?.v ?? 0)) S.records.seriePts = { v: p.serie, i: p.i, qui: `${p.f} ${p.l}`, t: p.t, detail: `saison ${2025 + S.yr}-${String(26 + S.yr).slice(-2)}` }; } });
+    (m.faits || []).forEach(([i, texte, record]) => { const p = S.P[i]; if (p.t !== S.me) return; if (record) { news(S, texte); majeur(S, 'Record', i, texte); } });
     // Un match de suspension purgé pour chaque suspendu des deux équipes
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; if (p.t === S.me) news(S, `${p.f} ${p.l} a purgé sa suspension.`); } }));
     (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (p.t === S.me) { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }); } });
@@ -482,7 +510,7 @@ const E = (() => {
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {};
-    S.majeurs = []; S.P.forEach(p => { p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
