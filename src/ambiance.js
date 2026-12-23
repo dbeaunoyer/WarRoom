@@ -41,7 +41,7 @@ const Ambiance = (() => {
 
   /* Un dépisteur ne se déplace jamais pour rien : rumeur, joueur qui veut partir, contrat qui finit ou besoin à une position. */
   function gradins(S) {
-    if (S.ph !== 'season' || S.r >= 40 || !prochain(S)) return [];
+    if (S.ph !== 'season' || S.r >= Math.round(S.sched.length * 5 / 7) || !prochain(S)) return [];
     const R = soir(S, 11), autres = S.teams.map(t => t.id).filter(t => t !== S.me), miens = Eng.roster(S, S.me).filter(p => !p.inj), pistes = [];
     const meilleur = liste => [...liste].sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
     for (const a of (S.art || []).filter(a => a.joueur !== undefined && a.equipe !== undefined && a.equipe !== S.me && a.id > (S.nArt || 0) - 12)) {

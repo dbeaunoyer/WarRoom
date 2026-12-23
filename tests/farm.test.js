@@ -12,13 +12,13 @@ const dansTrios = S => { const L = S.teams[S.me].L; return [...L.F.flat(), ...L.
 test('chaque équipe a un club-école hors de l’effectif et du plafond', () => {
   const S = partie(0);
   for (const t of S.teams) assert.strictEqual(F.liste(S, t.id).length, 10);
-  assert.strictEqual(E.roster(S, S.me).length, 25);
+  assert.strictEqual(E.roster(S, S.me).length, 22);
 });
 
 test('renvoi et rappel : trios corrigés, plafond allégé', () => {
   const S = partie(0);
   const p = S.P[S.teams[S.me].L.F[0][0]];
-  p.age = 22; p.k = { sal: 3000, an: 2, type: 'STD', cl: null, ret: [] };
+  p.age = 22; p.sais = 2; p.mj = 0; p.k = { sal: 3000, an: 2, type: 'STD', cl: null, ret: [] };
   const avant = C.masse(S, S.me);
   assert.ok(F.renvoyer(S, p.i).ok);
   assert.strictEqual(p.t, -4);

@@ -12,9 +12,9 @@ const playSeason = () => {
 test('une saison complète mène à un champion', () => {
   const S = playSeason();
   assert.strictEqual(S.ph, 'done');
-  assert.strictEqual(S.res.length, 56);
+  assert.strictEqual(S.res.length, 84);
   assert.ok(S.teams[S.champ]);
-  for (const t of E.table(S)) assert.strictEqual(t.gp, 56);
+  for (const t of E.table(S)) assert.strictEqual(t.gp, 84);
 });
 
 test('les sommaires concordent avec les statistiques', () => {

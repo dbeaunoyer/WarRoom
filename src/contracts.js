@@ -9,7 +9,11 @@ const Contrats = (() => {
   const plafond = an => PLAFONDS[an - 1] ?? Math.round(PLAFONDS[1] * Math.pow(1.05, an - 2) / 500) * 500;
   const minimum = an => MINIMUMS[Math.min(an, MINIMUMS.length) - 1];
   const maximum = an => Math.round(plafond(an) * .2);
-  const MAX_ELC = 1000, MAX_EFFECTIF = 27;
+  const MAX_ELC = 1000, MAX_EFFECTIF = 23, MAX_CONTRATS = 50;
+  const plancher = an => Math.round(plafond(an) * .7394 / 100) * 100;
+  // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
+  const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * 5 / 7)) ? MAX_CONTRATS : MAX_EFFECTIF;
+  const contrats = (S, t) => S.P.filter(p => p.k?.an > 0 && (p.t === t || (p.t === -4 && p.ferme === t))).length;
 
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
   function marche(S, p) {
@@ -17,7 +21,10 @@ const Contrats = (() => {
     return arrondi(borne((minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 62), 2.05)) * age * (plafond(S.yr) / 104000), minimum(S.yr), maximum(S.yr)));
   }
   const dureeElc = age => age <= 21 ? 3 : age <= 23 ? 2 : 1;
-  const autonome = p => p.age >= 27 || (p.sais || 0) >= 7;
+  // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
+  const mj = p => p.mj ?? Math.max(0, (p.sais || 0) - 1) * (Eng.ovr(p) >= 68 ? 60 : 10);
+  const groupe6 = p => p.age >= 25 && (p.sais || 0) >= 3 && mj(p) < (p.p === 'G' ? 28 : 80);
+  const autonome = p => p.age >= 27 || (p.sais || 0) >= 7 || groupe6(p);
   const statut = p => autonome(p) ? 'UFA' : 'RFA';
 
   function clause(p, sal) {
@@ -31,7 +38,8 @@ const Contrats = (() => {
     if (p.age >= 35) k.c35 = true;
     return k;
   }
-  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), Math.max(MAX_ELC, minimum(S.yr)))), an: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
+  const maxEntree = an => an === 1 ? MAX_ELC : minimum(an) + 175;
+  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
 
   /* Donne un contrat à chaque joueur d'une partie qui n'en a pas encore. */
   function assurer(S) {
@@ -56,7 +64,10 @@ const Contrats = (() => {
   // Un contrat renvoyé au club-école compte seulement pour ce qui dépasse le minimum + 375 000 $
   const enfoui = (S, p) => Math.max(0, coup(p) - (minimum(S.yr) + 375));
   // Les jeunes et les contrats d'entrée passent sans ballottage
-  const ballottage = p => p.age >= 25 && p.k.type !== 'ELC';
+  // Exemption selon l'âge à la signature : [années, matchs] pour un patineur, puis pour un gardien
+  const EXEMPTION = { 18: [5, 160, 6, 80], 19: [4, 160, 5, 80], 20: [3, 160, 4, 80], 21: [3, 80, 4, 60], 22: [3, 70, 4, 60], 23: [3, 60, 3, 60], 24: [2, 60, 2, 60], 25: [1, Infinity, 1, Infinity] };
+  const ageSignature = p => borne(p.age - (p.sais || 0), 18, 25);
+  const ballottage = p => { const e = EXEMPTION[ageSignature(p)], g = p.p === 'G' ? 2 : 0; return (p.sais || 0) >= e[g] || mj(p) >= e[g + 1]; };
   const sousContrat = p => p.t >= -1 || p.t === -4;
   function frais(S, t) {
     const l = (S.frais || []).filter(f => f.t === t).map(f => ({ lib: f.lib, montant: f.montant, an: f.an }));
@@ -98,7 +109,8 @@ const Contrats = (() => {
     if (cl && !autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
     if (!prolongeable(S, p)) {
       const eff = Eng.roster(S, S.me).length;
-      if (libre(S, p) && eff >= MAX_EFFECTIF) return non(`Ton équipe a déjà ${MAX_EFFECTIF} joueurs.`);
+      if (libre(S, p) && eff >= limiteEffectif(S)) return non(`La formation active est limitée à ${MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
+      if (contrats(S, S.me) >= MAX_CONTRATS) return non(`Limite de ${MAX_CONTRATS} contrats par organisation atteinte.`);
       // Le joueur dont le contrat est fini compte déjà pour zéro dans la masse
       if (sal > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     }
@@ -115,7 +127,7 @@ const Contrats = (() => {
     return { ok: true };
   }
   // Offre qualificative : garde les droits d'un joueur avec restriction pour un an
-  const qualificative = (S, p) => arrondi(Math.max(minimum(S.yr), (p.ancien || minimum(S.yr)) * 1.05));
+  const qualificative = (S, p) => { const s = p.ancien || minimum(S.yr); return arrondi(Math.max(minimum(S.yr), s * (s <= 1250 ? 1.1 : s < 1750 ? 1.05 : 1))); };
   function qualifier(S, i) {
     const p = S.P[i];
     if (!enSuspens(S, p) || autonome(p)) return { ok: false, raison: 'Ce joueur n’est pas un agent libre avec restriction.' };
@@ -169,12 +181,15 @@ const Contrats = (() => {
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
       delete p.ltir; delete p.arb; delete p.reclame;
+      const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
+      p.mj = mj(p) + joues; delete p.dern;
       p.age++; p.sais++; progresser(p); p.graveAn = !!p.grave;
       // Du temps de jeu au club-école fait progresser un jeune
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.sal;
-      if (p.k.an > 0) p.k.an--;
+      // Contrat d'entrée d'un joueur de 18 ou 19 ans : sous 10 matchs, il glisse d'un an
+      if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
       if (p.age >= 40 || (p.t === -1 && p.age >= 33) || (p.age >= 35 && R() < (p.age - 34) * .14)) {
         // Contrat signé à 35 ans ou plus : le salaire compte même après la retraite
@@ -214,7 +229,9 @@ const Contrats = (() => {
     if (attente) l.push(`${attente} joueur${attente > 1 ? 's' : ''} sans contrat : signe-les ou laisse-les partir.`);
     for (const [c, nom] of [['F', 'attaquants'], ['D', 'défenseurs'], ['G', 'gardiens']]) if (n[c] < BESOINS[c]) l.push(`Il te manque des ${nom} (${n[c]} sur ${BESOINS[c]}).`);
     const eff = Eng.roster(S, S.me).length;
-    if (eff > MAX_EFFECTIF) l.push(`Tu as ${eff} joueurs : le maximum est de ${MAX_EFFECTIF}. Rachète ou échange après les signatures.`);
+    if (eff > MAX_EFFECTIF) l.push(`Tu as ${eff} joueurs : la formation active est limitée à ${MAX_EFFECTIF}. Renvoie au club-école, échange ou rachète.`);
+    if (contrats(S, S.me) > MAX_CONTRATS) l.push(`Tu dépasses la limite de ${MAX_CONTRATS} contrats.`);
+    if (masse(S, S.me) < plancher(S.yr)) l.push('Ta masse salariale est sous le plancher : mets sous contrat ou rappelle des joueurs.');
     if (espace(S, S.me) < 0) l.push('Ta masse salariale dépasse le plafond.');
     return l;
   }
@@ -260,6 +277,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
+  return { plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

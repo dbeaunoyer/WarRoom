@@ -12,7 +12,7 @@ const Trade = (() => {
   const Rec = typeof Recits !== 'undefined' ? Recits : require('./recits.js');
   const G = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
-  const DUREE = 12, MAX = 3, LIMITE = 40, REPOS = 30;
+  const DUREE = 12, MAX = 3, REPOS = 30;
 
   const talent = p => Math.exp((Eng.ovr(p) - 60) / 9) * (p.age <= 23 ? 1.2 : p.age <= 29 ? 1 : p.age <= 32 ? .85 : .65)
     * (p.age < 28 ? 1 + Math.max(0, (p.pot || 0) - Eng.ovr(p)) * .02 : 1); // un jeune avec de la marge vaut plus
@@ -23,13 +23,15 @@ const Trade = (() => {
     return talent(p) * Math.min(1.3, Math.max(.7, Math.sqrt(C.marche(S, p) / Math.max(1, paie))));
   };
   const nom = p => `${p.f} ${p.l}`;
-  const ouvert = S => S.ph === 'season' && S.r < LIMITE;
+  // La date limite tombe aux cinq septièmes du calendrier
+  const limite = S => Math.round(S.sched.length * 5 / 7);
+  const ouvert = S => S.ph === 'season' && S.r < limite(S);
   const offres = S => (S.offres ||= []);
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   const viable = (S, t, sort, entre) => {
     const r = Eng.roster(S, t).filter(p => p !== sort).concat(entre || []), n = c => r.filter(p => Eng.cat(p) === c).length;
-    return (!sort || (n('F') >= 13 && n('D') >= 7 && n('G') >= 2)) && (!entre || r.length <= C.MAX_EFFECTIF);
+    return (!sort || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || r.length <= C.limiteEffectif(S));
   };
   const echangeable = (S, p) => p.ech === undefined || S.d - p.ech >= REPOS;
   const J = (S, i) => i === null || i === undefined ? null : S.P[i];
@@ -226,7 +228,7 @@ const Trade = (() => {
     const suite = vus.map(x => proposer(S, x.joueur, x.equipe)).find(Boolean);
     // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
     let appel = null;
-    if (ouvert(S) && S.r >= LIMITE - 5 && R() < .6) { appel = proposer(S); if (appel) appel.appel = true; }
+    if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6) { appel = proposer(S); if (appel) appel.appel = true; }
     return { matchs, offre: appel || offre || suite || null };
   }
   function marche(S, avant) {
@@ -238,6 +240,6 @@ const Trade = (() => {
     if (rumeur && R() < .65) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 ? proposer(S) : null;
   }
-  return { remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, LIMITE };
+  return { remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

@@ -90,8 +90,8 @@ const Trois = (() => {
       if (pars && S.P.filter(p => p.k && p.t >= -1 && p.k.ret.some(x => x.t === t)).length + pars > 3) return `${ville} retient déjà du salaire sur trop de contrats (trois au plus).`;
       const sort = new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), entre = d.actifs.filter(a => a.vers === t && a.k === 'j').map(a => S.P[a.id]);
       const r = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
-      if (sort.size && (n('F') < 13 || n('D') < 7 || n('G') < 2)) return `${ville} n’aurait plus assez de joueurs.`;
-      if (entre.length && r.length > C.MAX_EFFECTIF) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
+      if (sort.size && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return `${ville} n’aurait plus assez de joueurs.`;
+      if (entre.length && r.length > C.limiteEffectif(S)) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
       if (entre.length && plafond(S, d, t).apres < 0) return `${ville} dépasserait le plafond salarial.`;
     }
     for (const a of d.actifs) if (a.k === 'j') {

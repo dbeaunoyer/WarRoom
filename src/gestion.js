@@ -40,10 +40,10 @@ const Gestion = (() => {
   }
 
   /* ---------- Ballottage ---------- */
-  const DUREE = 9, MAX = 5, GARDE = { F: 13, D: 7, G: 2 };
+  const DUREE = 9, MAX = 5, GARDE = { F: 12, D: 6, G: 2 };
   // Un club ne se dégarnit jamais sous ce qu'il lui faut pour jouer
   const enTrop = (S, t, p) => Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).length > GARDE[Eng.cat(p)];
-  const interesse = (S, t, p) => Eng.roster(S, t).length < C.MAX_EFFECTIF && C.coup(p) <= C.espace(S, t)
+  const interesse = (S, t, p) => Eng.roster(S, t).length < C.limiteEffectif(S) && C.coup(p) <= C.espace(S, t)
     && Eng.ovr(p) > Math.min(...Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).map(q => Eng.ovr(q))) + 2;
   const rang = (S, t) => Eng.table(S).findIndex(x => x.t === t);
   function transferer(S, p, t) {
@@ -67,7 +67,7 @@ const Gestion = (() => {
   function reclamer(S, i) {
     const b = S.bal.find(b => b.i === i), p = S.P[i];
     if (!b || p.t !== b.de) return non('Ce joueur n’est plus au ballottage.');
-    if (Eng.roster(S, S.me).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
+    if (Eng.roster(S, S.me).length >= C.limiteEffectif(S)) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
     if (C.coup(p) > C.espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     b.reclame = !b.reclame;
     return { ok: true, reclame: b.reclame };
@@ -83,7 +83,7 @@ const Gestion = (() => {
         // La priorité va au club le moins bien classé
         const devant = S.teams.map(t => t.id).filter(t => t !== S.me && t !== b.de && rang(S, t) > rang(S, S.me) && interesse(S, t, p) && R() < .35).sort((x, y) => rang(S, y) - rang(S, x))[0];
         if (devant !== undefined) { transferer(S, p, devant); note(S, `${nom(p)} réclamé par ${S.teams[devant].city}, qui avait priorité sur toi.`); }
-        else if (C.coup(p) <= C.espace(S, S.me) && Eng.roster(S, S.me).length < C.MAX_EFFECTIF) { transferer(S, p, S.me); note(S, `${nom(p)} réclamé au ballottage : il se joint à ton équipe.`); }
+        else if (C.coup(p) <= C.espace(S, S.me) && Eng.roster(S, S.me).length < C.limiteEffectif(S)) { transferer(S, p, S.me); note(S, `${nom(p)} réclamé au ballottage : il se joint à ton équipe.`); }
         else note(S, `Réclamation de ${nom(p)} annulée : plus de place sous le plafond.`);
         return false;
       }
@@ -101,7 +101,8 @@ const Gestion = (() => {
   /* ---------- Arbitrage salarial ---------- */
   // Agent libre avec restriction comptant au moins trois saisons
   const SEUIL_DESISTEMENT = 4850;
-  const arbitrable = (S, p) => C.enSuspens(S, p) && !C.autonome(p) && p.sais >= 3;
+  const annees = p => { const a = p.age - (p.sais || 0); return a <= 20 ? 4 : a === 21 ? 3 : a <= 23 ? 2 : 1; };
+  const arbitrable = (S, p) => C.enSuspens(S, p) && !C.autonome(p) && p.sais >= annees(p);
   function audience(S, i, an) {
     const p = S.P[i];
     if (!arbitrable(S, p) || p.arb) return non('Ce joueur n’est pas admissible à l’arbitrage.');

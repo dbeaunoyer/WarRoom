@@ -32,7 +32,7 @@ const Coulisses = (() => {
       if (S.fans < 25) S.confiance = borne(S.confiance - .5);
     }
     // La date limite approche : la machine à rumeurs s'emballe
-    if (ph === 'season' && S.r >= 34 && S.r < 40 && R() < .35 * marche.f) {
+    if (ph === 'season' && S.r >= Math.round(S.sched.length * .6) && S.r < Math.round(S.sched.length * 5 / 7) && R() < .35 * marche.f) {
       const autres = S.teams.filter(t => t.id !== S.me), t = pick(autres), miens = Eng.roster(S, S.me).filter(p => p.k.an === 1 && Eng.ovr(p) >= 72);
       if (miens.length) { const p = pick(miens); Presse.publier(S, { genre: 'Date limite', titre: `${p.l} pourrait partir avant la date limite`, corps: [`${nom(p)} écoule la dernière année de son contrat et ${t.city} serait intéressé.`, `À ${40 - S.r} match${40 - S.r > 1 ? 's' : ''} de la date limite, le téléphone ne dérougit pas.`] }); }
     }

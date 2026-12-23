@@ -49,7 +49,7 @@ const Negociation = (() => {
     const tr = traits(S, p);
     let f = 1;
     if (p.t === S.me) f *= 1 - (tr.rester - 55) / 100 * .1;
-    f *= 1 - borne(off.sb, 0, 50) / 50 * (tr.argent / 100) * .05;
+    f *= 1 - borne(off.sb, 0, 60) / 60 * (tr.argent / 100) * .05;
     const manque = attendu(S, p) - off.role;
     f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
     return arrondi(borne(C.demande(S, p, off.an, off.cl || null) * f - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
@@ -72,7 +72,7 @@ const Negociation = (() => {
     if (bloque(S, p, d)) return non(S.ph === 'season' ? `L’agent ne prend plus tes appels avant ${d.rompu - S.d} jours.` : 'L’agent ne veut plus rien entendre avant la prochaine saison.');
     if (d.rompu !== null) { d.rompu = null; d.patience = 2; }
     const max = C.dureeMax(S, p);
-    if (off.sb < 0 || off.sb > 50) return non('Les bonis à la signature vont de 0 à 50 % du contrat.');
+    if (off.sb < 0 || off.sb > 60) return non('Les bonis à la signature vont de 0 à 60 % du contrat.');
     if (off.cl && !C.autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
     if (off.role && p.p === 'G') off.role = 0;
     const s = seuil(S, p, d, off), accepte = off.sal >= s && off.an >= 1 && off.an <= max;

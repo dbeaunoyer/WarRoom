@@ -185,7 +185,8 @@ const Repechage = (() => {
     if (p.t !== -3 || p.droits !== t) return non('Tu ne détiens pas les droits de ce joueur.');
     const k = C.entree(S, p);
     if (ecole) { p.t = -4; p.ferme = t; p.k = k; delete p.droits; return { ok: true }; }
-    if (Eng.roster(S, t).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
+    if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
+    if (C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Limite de ${C.MAX_CONTRATS} contrats atteinte.`);
     if (k.sal > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
     if (p.pot >= 86) k.bonis = 500;
     p.t = t; p.k = k; delete p.droits;

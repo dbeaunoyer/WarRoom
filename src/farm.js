@@ -63,7 +63,7 @@ const Ferme = (() => {
       for (const x of Eng.table(S).map(r => r.t).reverse()) {
         if (x === t) continue;
         const pareils = Eng.roster(S, x).filter(q => Eng.cat(q) === c), pire = Math.min(...pareils.map(q => Eng.ovr(q)));
-        if (Eng.ovr(p) > pire + 2 && C.coup(p) <= C.espace(S, x) && Eng.roster(S, x).length < C.MAX_EFFECTIF && R() < .6) {
+        if (Eng.ovr(p) > pire + 2 && C.coup(p) <= C.espace(S, x) && Eng.roster(S, x).length < C.limiteEffectif(S) && R() < .6) {
           p.t = x; remplacer(S, t, i); S.teams[x].L = Eng.autoLines(S, x);
           return { ok: true, reclame: x };
         }
@@ -76,7 +76,7 @@ const Ferme = (() => {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
     if (p.t !== -4 || p.ferme !== t) return non('Ce joueur n’est pas dans ton club-école.');
-    if (Eng.roster(S, t).length >= C.MAX_EFFECTIF) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
+    if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
     // Ce qu'il compte déjà au plafond comme joueur renvoyé est libéré
     if (C.coup(p) - C.enfoui(S, p) > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
     p.t = t;

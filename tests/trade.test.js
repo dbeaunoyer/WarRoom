@@ -8,7 +8,7 @@ const D = require('../src/draft.js');
 function verifier(S) {
   for (const t of S.teams) {
     const r = E.roster(S, t.id), miens = new Set(r.map(p => p.i)), L = t.L;
-    assert.ok(r.length >= 22 && r.length <= 27, `effectif ${r.length}`);
+    assert.ok(r.length >= 20 && r.length <= 23, `effectif ${r.length}`);
     const habilles = [...L.F.flat(), ...L.D.flat()];
     assert.strictEqual(new Set(habilles).size, 18, 'aucun doublon');
     for (const i of [...habilles, ...L.G, ...L.PP.flat(), ...L.PK.flat()]) assert.ok(miens.has(i), 'joueur d’une autre équipe dans l’alignement');
@@ -47,7 +47,7 @@ test('les offres sont comparables, limitées à trois et cessent à la date limi
   }
   Trade.refuser(S, S.offres[0].id);
   assert.strictEqual(S.offres.length, 2);
-  while (S.r < Trade.LIMITE) Trade.jouer(S);
+  while (S.r < Trade.limite(S)) Trade.jouer(S);
   assert.strictEqual(S.offres.length, 0);
   assert.strictEqual(Trade.proposer(S), null);
 });
@@ -57,7 +57,7 @@ test('mes propositions : acceptées à bon prix, refusées sinon, sans échange 
   for (let essai = 0; essai < 10; essai++) {
     const S = D.assurer(C.assurer(E.newLeague(essai % 8))); // les potentiels comptent dans la valeur
     for (const leur of S.P.filter(p => p.t !== S.me)) {
-      const mien = E.roster(S, S.me)[(leur.i * 7) % 25];
+      const mien = E.roster(S, S.me)[(leur.i * 7) % 22];
       const rapport = Trade.valeur(mien, S) / Trade.valeur(leur, S), de = leur.t, avant = (S.offres || []).length;
       const r = Trade.soumettre(S, mien.i, leur.i);
       vus[r.reponse]++;

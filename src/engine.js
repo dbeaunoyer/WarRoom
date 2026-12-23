@@ -106,9 +106,9 @@ const E = (() => {
     const mid = str.findIndex(x => Math.abs(x) < .1); [str[me], str[mid]] = [str[mid], str[me]];
     const teams = TEAMS.map((t, i) => {
       const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o + N(0, .55), used, nums));
-      [14.4, 12.8, 11.2, 10, 9].forEach(x => add('C', x));
-      [14.1, 12.6, 11.1, 9.9, 9].forEach(x => add('AG', x)); [14, 12.6, 11, 9.8, 8.9].forEach(x => add('AD', x));
-      [14.2, 13.3, 12.3, 11.5, 10.7, 10.1, 9.3, 8.7].forEach(x => add('D', x));
+      [14.4, 12.8, 11.2, 10].forEach(x => add('C', x));
+      [14.1, 12.6, 11.1, 9.9, 9].forEach(x => add('AG', x)); [14, 12.6, 11, 9.8].forEach(x => add('AD', x));
+      [14.2, 13.3, 12.3, 11.5, 10.7, 10.1, 9.3].forEach(x => add('D', x));
       add('G', 14.1); add('G', 11.2);
       return { ...t, id: i };
     });
@@ -259,7 +259,7 @@ const E = (() => {
       const blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = (z === 2 ? .34 : .2) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && n[k] > n[1 - k] ? 1.15 : 1);
       if (R() < pb) { o.b[blk][11]++; return false; }
       const post = R() < .018;
-      if (post || R() < .235 - .004 * p.a[0]) { if (post) { this.pushLog('post', k, `${this.nm(sh)} atteint le poteau!`); this.shots.push({ k, x, y, r: 'm', per: this.per }); } return false; }
+      if (post || R() < .235 - .004 * p.a[0]) { if (post) { this.pushLog('post', k, `${this.nm(sh)} atteint le poteau!`); this.shots.push({ k, x, y, r: 'm', per: this.per, t: this.t }); } return false; }
       s.b[sh][5]++; s.sog[this.per - 1] = (s.sog[this.per - 1] || 0) + 1;
       let goal;
       const helpers = u[k].filter(i => i !== sh), pass = helpers.length ? wpick(helpers, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 1.6) * (this.p(i).p === 'D' ? .75 : 1)) : null;
@@ -270,7 +270,7 @@ const E = (() => {
         goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
         if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
       }
-      this.shots.push({ k, x, y, r: goal ? 'g' : 's', per: this.per, i: sh });
+      this.shots.push({ k, x, y, r: goal ? 'g' : 's', per: this.per, t: this.t, i: sh });
       if (goal) this.goal(k, sh, pass, helpers, u, n, o.pulled, z); return goal;
     }
     goal(k, sh, a1, helpers, u, n, en, z) {
@@ -337,7 +337,7 @@ const E = (() => {
   const GAP = [2, 3, 1, 4, 3, 2, 5, 3];
   function schedule() {
     const out = []; let ids = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - .5);
-    for (let c = 0; c < 8; c++) { let a = [...ids]; const rs = []; for (let r = 0; r < 7; r++) { rs.push([0, 1, 2, 3].map(i => { const x = a[i], y = a[7 - i]; return (r + i + c) % 2 ? [x, y] : [y, x]; })); a = [a[0], a[7], ...a.slice(1, 7)]; } if (c % 2) rs.sort(() => 0); out.push(...rs); }
+    for (let c = 0; c < 12; c++) { let a = [...ids]; const rs = []; for (let r = 0; r < 7; r++) { rs.push([0, 1, 2, 3].map(i => { const x = a[i], y = a[7 - i]; return (r + i + c) % 2 ? [x, y] : [y, x]; })); a = [a[0], a[7], ...a.slice(1, 7)]; } if (c % 2) rs.sort(() => 0); out.push(...rs); }
     // Équilibre domicile/visiteur par paire : 4 de chaque
     const cnt = {}; out.forEach(r => r.forEach(g => { const k = Math.min(...g) + '-' + Math.max(...g), lo = Math.min(...g), n = cnt[k] = (cnt[k] || 0) + 1, hi = Math.max(...g); const flip = (n + lo + hi) % 2; g[0] = flip ? lo : hi; g[1] = flip ? hi : lo; }));
     return out;
@@ -424,7 +424,7 @@ const E = (() => {
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   return { BLESSURES, duree, SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
