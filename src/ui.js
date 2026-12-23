@@ -38,6 +38,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
+  const VERSION = 6;
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;
@@ -55,7 +56,7 @@
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
     $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = ''; if (dlg.open) dlg.close();
-    app.innerHTML = `<div class="porte" data-ab="WR"><small>Coupe du Continent</small><h1>War Room</h1><p>Connecte-toi pour commencer. Ta partie te suit sur tous tes appareils.</p>${panne ? '<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>' : compte === null ? `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>` : '<p class="mut">Vérification de ton compte…</p>'}${essai && !panne ? `<p class="mut" role="alert">${esc(essai)}</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>` : ''}</div>`;
+    app.innerHTML = `<div class="porte" data-ab="WR"><small>Coupe du Continent</small><h1>War Room</h1><p>Connecte-toi pour commencer. Ta partie te suit sur tous tes appareils.</p>${panne ? '<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>' : compte === null ? `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>` : '<p class="mut">Vérification de ton compte…</p>'}${essai && !panne ? `<p class="mut" role="alert">${esc(essai)}</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>` : ''}<p class="mut">Version ${VERSION}</p></div>`;
   }
   const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button></div>`;
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
@@ -1314,7 +1315,7 @@
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     connecter: () => {
-      const rate = e => { essai = `La connexion n’a pas abouti (${e.code || e.message}).`; if (enPorte()) porte(); else toast(essai); };
+      const rate = e => { essai = `La connexion n’a pas abouti (${e.code || e.message}).` + (e.code === 'auth/popup-blocked' ? ' Autorise les fenêtres pop-up pour ce site, puis réessaie.' : '') + (/native code/.test(String(window.open)) ? '' : ' Fonction d’ouverture remplacée.'); if (enPorte()) porte(); else toast(essai); };
       Nuage.connecter().catch(rate);
       essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée? Tu peux jouer sur cet appareil et te connecter plus tard.'; if (enPorte()) porte();
     },
