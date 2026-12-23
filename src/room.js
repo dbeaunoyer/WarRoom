@@ -28,6 +28,58 @@ const Vestiaire = (() => {
   const cle = u => [...u].sort((a, b) => a - b).join('-');
   // De 0 à 100 : les matchs joués ensemble et le moral du groupe
   const chimie = (S, u) => Math.round(borne(Math.min(20, S.chim?.[cle(u)] || 0) * 3.5 + (u.reduce((s, i) => s + moral(S.P[i]), 0) / u.length - 70) + 20));
+  /* ---------- Les jours sans match : pratiques et congés, réglés d'avance au calendrier ---------- */
+  // c : forme, chim : matchs de rodage des trios, prep : unités spéciales ou système, risque : blessure par joueur
+  const SEANCES = {
+    repos: { n: 'Congé', effet: 'La forme remonte, le moral aussi.', c: 3, moral: .4 },
+    leger: { n: 'Patinage léger', effet: 'Garde les jambes et un peu de cohésion.', c: 1, chim: .4, risque: .0002 },
+    trios: { n: 'Trios', effet: 'Rode les trios et les paires.', c: -2, chim: 1.5, risque: .0008 },
+    speciales: { n: 'Unités spéciales', effet: 'Avantage et désavantage numérique plus efficaces.', c: -2, prep: 'spe', risque: .0008 },
+    systeme: { n: 'Système défensif', effet: 'L’adversaire obtient moins de bonnes chances.', c: -2, prep: 'sys', risque: .0008 },
+    intense: { n: 'Intense', effet: 'Les jeunes progressent. Fatigue, grogne et risque de blessure.', c: -6, moral: -.8, risque: .003, jeunes: .02 },
+  };
+  // Les plans de saison : ce qu'on fait le 1er, 2e… jour de chaque pause
+  const PLANS = {
+    mixte: { n: 'Trios, puis congé', jour: (rang) => (rang ? 'repos' : 'trios') },
+    equilibre: { n: 'Équilibré (trios, unités, système)', jour: (rang, d) => (rang ? 'repos' : ['trios', 'speciales', 'systeme'][d % 3]) },
+    leger: { n: 'Saison au ménagement', jour: rang => (rang ? 'repos' : 'leger') },
+    repos: { n: 'Toujours en congé', jour: () => 'repos' },
+  };
+  function plan(S) {
+    if (!S.prat || S.prat.an !== S.yr) S.prat = { an: S.yr, def: PLANS[S.prat?.def] ? S.prat.def : 'mixte', j: {} };
+    const p = S.prat;
+    // auj : la prochaine journée pas encore vécue ; dern : le jour du dernier match
+    if (p.auj === undefined) { p.auj = S.d; p.dern = S.d - 1; }
+    return p;
+  }
+  const typeJour = (S, d, rang) => { const p = plan(S), x = p.j[d]; return SEANCES[x] ? x : PLANS[p.def].jour(rang, d); };
+  const preparation = (t, k) => t.prep?.[k] || 0;
+  // Une journée sans match
+  function vivre(S, d) {
+    const p9 = plan(S), x = SEANCES[typeJour(S, d, d - p9.dern - 1)], club = S.teams[S.me];
+    for (const p of Eng.roster(S, S.me)) {
+      if (p.inj) continue;
+      p.c = borne(p.c + x.c);
+      if (x.moral) p.moral = borne(moral(p) + x.moral);
+      if (x.jeunes && p.age <= 23 && (p.pot || 0) > Eng.ovr(p) && R() < x.jeunes) { const k = ri(0, p.a.length - 1); if (p.a[k] < 20) p.a[k]++; }
+      if (x.risque && R() < x.risque) {
+        p.inj = ri(3, 12); p.iw = 'Blessure à l’entraînement';
+        const texte = `${nom(p)} s’est blessé à l’entraînement.`;
+        Presse.note(S, texte); Eng.majeur(S, 'Blessure', p.i, texte, `Absent environ ${p.inj} jours.`);
+      }
+    }
+    if (x.chim) { S.chim ||= {}; for (const u of unites(S)) S.chim[cle(u)] = (S.chim[cle(u)] || 0) + x.chim; }
+    if (x.prep) { club.prep ||= {}; club.prep[x.prep] = Math.min(1, preparation(club, x.prep) + .4); }
+    p9.auj = d + 1;
+  }
+  // Toutes les journées libres avant le prochain match
+  function pauses(S) { for (let d = plan(S).auj; d < S.d; d++) vivre(S, d); }
+  // Après le match du jour d0 : la préparation s'estompe et le calendrier avance
+  function apresMatch(S, d0) {
+    const p = plan(S), t = S.teams[S.me];
+    p.dern = d0; p.auj = Math.min(d0 + 1, S.d);
+    for (const k in t.prep || {}) t.prep[k] = +(t.prep[k] * .75).toFixed(3);
+  }
   function appliquer(S) {
     for (const p of S.P) if (p.chim) p.chim = 0;
     for (const u of unites(S)) for (const i of u) S.P[i].chim = (chimie(S, u) - 40) * .0004;
@@ -274,6 +326,6 @@ const Vestiaire = (() => {
     }
     appliquer(S);
   }
-  return { ecrire, texter, repliques, texto, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

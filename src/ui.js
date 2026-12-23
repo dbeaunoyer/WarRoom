@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.25.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.26.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.26.0', ['Calendrier : règle d’avance tes pratiques et tes congés, avec de vrais effets (trios, unités spéciales, système, jeunes, forme, blessures)', 'Simuler aujourd’hui ou jusqu’au prochain match', 'Boîte courriel : le menu des dossiers s’affiche correctement']],
     ['2.25.0', ['Fatigue plus réaliste : les joueurs récupèrent entre les matchs et la forme ne s’affiche que si elle compte', 'Avant de simuler une semaine ou plus, un résumé de ce qui attend une décision', 'Table d’échange : ajoute d’un toucher, jusqu’à trois joueurs ou choix par côté', 'L’intérêt de l’autre DG en direct, avec ce qu’il demande de plus', 'Potentiel sur chaque joueur et dans la comparaison']],
     ['2.24.0', ['Dépistage refait : Cuvée, Mes suivis, Dépisteurs, une ligne par joueur', 'Ton adjoint peut proposer les trajets (✓ / ✗)']],
     ['2.23.0', ['Fiche joueur : son style (« Tireur d’élite », « Patineur explosif »)', 'En cas d’erreur, un message et un bouton recharger', 'Corrige un gel rare à la création d’un gardien']],
@@ -378,7 +379,7 @@
     const etroit = matchMedia('(max-width:860px)').matches, tous = S.mail.filter(m => dans(m, mdos) && m.etat !== 'supprime');
     const l = etroit && mdos === 'recu' ? tous.filter(m => prioritaire(m) === (mfil === 'p')) : tous, m = S.mail.find(x => x.id === msel && x.etat !== 'supprime');
     let jour = null;
-    return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'menu' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Dossiers">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b><button data-a="mtoutlu" aria-label="Tout marquer comme lu">${ico('lu')}</button></div>
+    return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'tiroir' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Dossiers">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b><button data-a="mtoutlu" aria-label="Tout marquer comme lu">${ico('lu')}</button></div>
     ${mdos === 'recu' ? `<div class="ol ol-onglets">${[['p', 'Prioritaire'], ['a', 'Autres']].map(([v, n]) => { const c = tous.filter(x => !x.lu && prioritaire(x) === (v === 'p')).length; return `<button data-a="mfil:${v}" aria-pressed="${mfil === v}">${n}${c ? ` <em>${c}</em>` : ''}</button>`; }).join('')}</div>` : ''}
     ${Trade.ouvert(S) ? `<button class="ol ol-ecrire" data-a="voir:ech">${ico('plume')}<span>Proposer un échange</span></button>` : ''}<div class="outils-haut">${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Proposer un échange</button>' : ''}<button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
     <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
@@ -444,7 +445,17 @@
     return `<div class="forme">${l.map(x => `<i class="${x[1]}" title="${x[2]}">${x[0]}</i>`).join('')}</div>`;
   }
   // La grande affiche du prochain match : ton équipe à gauche
+  // Entre deux matchs : la journée d'aujourd'hui
+  const jourLibre = () => !lg && S.ph !== 'done' && E.myGame(S) && Vestiaire.plan(S).auj < S.d;
+  function journee() {
+    const p = Vestiaire.plan(S), d = p.auj, g = E.myGame(S), adv = g.h === S.me ? g.a : g.h, t = Vestiaire.typeJour(S, d, d - p.dern - 1), x = Vestiaire.SEANCES[t], reste = S.d - d;
+    return `<section class="affiche libre" style="--a:${T(S.me).c1};--b:${T(adv).c1}">
+    <div class="k"><span>${day(d, { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>Match ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)} ${reste === 1 ? 'demain' : `dans ${reste} jours`}</span></div>
+    <label class="seance9">Aujourd’hui<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label><p>${x.effet}</p>
+    <div class="go"><button class="prim" data-a="sim:jour">Simuler aujourd’hui</button><button data-a="sim:match">Jusqu’au prochain match</button><button data-a="sim:7">1 semaine</button><button data-a="sim:ev">Prochain événement</button><button data-a="sim:end">Fin de saison</button></div></section>`;
+  }
   function affiche(TB) {
+    if (jourLibre()) return journee();
     const g = E.myGame(S), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
     const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
     const bb = S.ph === 'season' && S.gap === 1 && S.r > 0;
@@ -678,9 +689,21 @@
   }
 
   function cal() {
+    const P9 = Vestiaire.plan(S);
+    const reglagePrat = () => `<label class="prat9">Plan des journées libres<select data-prat="def">${Object.entries(Vestiaire.PLANS).map(([v, x]) => `<option value="${v}" ${P9.def === v ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label><p class="mut">Choisis un plan, puis change une journée au besoin.</p><details class="autres-scores"><summary>Effet de chaque séance</summary><ul class="ls">${Object.values(Vestiaire.SEANCES).map(x => `<li><span class="g"><b>${x.n}</b><br><span class="mut">${x.effet}</span></span></li>`).join('')}</ul></details>`;
+    // Les journées libres qui précèdent un match
+    const conges = x => {
+      if (!x.i) return '';
+      const debut = x.d - E.GAP[(x.i - 1) % 8], l = [];
+      for (let j = debut + 1; j < x.d; j++) {
+        const t = Vestiaire.typeJour(S, j, j - debut - 1), passe = j < P9.auj;
+        l.push(`<label class="${t === 'repos' ? '' : 'pratique'}">${day(j, { weekday: 'short', day: 'numeric' })}<select data-jour="${j}" ${passe ? 'disabled' : ''}>${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>`);
+      }
+      return l.length ? `<li class="conges9">${l.join('')}</li>` : '';
+    };
     let d = 0; const G = S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; });
     const mk = x => day(x.d, { month: 'long' }), M = [...new Set(G.map(mk))], cur = month && M.includes(month) ? month : mk(G[Math.min(S.r, 55)]);
-    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${esc(T(x.o).city)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>${reglagePrat()}<ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `${conges(x)}<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${esc(T(x.o).city)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
   }
 
   // Une table de classement ; `coupe` trace la ligne sous ce rang
@@ -1675,13 +1698,16 @@
   }
   function sim(n, force) {
     if (lg) return toast('En ligue, la semaine avance avec le bouton « Prêt ».');
-    if (!force && n !== '1' && avantSim(n)) return;
+    if (!force && !['1', 'jour', 'match'].includes(n) && avantSim(n)) return;
     if (!force && n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
     armeFin = 0;
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0, connus = new Set(S.majeurs || []); let c = 0;
     // Blessure sérieuse, suspension ou autre nouvelle grave touchant ton club
     const grave = () => (S.majeurs || []).some(e => !e.discret && !connus.has(e)); const my0 = E.myGame(S); let res;
-    let o; do { ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false));
+    // Journée par journée jusqu'au prochain match : une blessure à l'entraînement arrête tout
+    const pratiques = un => { const p = Vestiaire.plan(S); while (p.auj < S.d) { Vestiaire.vivre(S, p.auj); if (un || (n !== 'end' && grave())) return true; } return false; };
+    if (n === 'jour' || n === 'match') { pratiques(n === 'jour'); save(); draw(true); if (grave()) toast('Blessure à l’entraînement : regarde ton alignement.'); return annoncer(avant); }
+    let o, halte = false; do { if (pratiques() && n !== '1') { halte = true; break; } ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while ((!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false));
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
     if ((n === '7' || n === 'ev') && (o || grave())) toast(o ? 'Simulation arrêtée : nouvelle offre d’échange.' : 'Simulation arrêtée : il se passe quelque chose dans ton club.');
     annoncer(avant, o);
@@ -1815,7 +1841,7 @@
     tab = e.state.tab; Object.assign(sub, e.state.sub); if (S) draw(true); history.replaceState(vue(), '');
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = tableVide(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = tableVide(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
   // Une page restée ouverte garde l'ancien code : on le dit, et on recharge sans rien perdre
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
