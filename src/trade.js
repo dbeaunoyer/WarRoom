@@ -140,11 +140,16 @@ const Trade = (() => {
   /* Ce que l'équipe `t` exige en retour de son joueur : un rapport de valeur.
      Sans hasard, pour qu'on ne puisse pas redemander jusqu'à ce que ça passe. */
   function exigence(S, leur, mien) {
+    const seul = !mien;
     if (!mien) mien = leur;
     const eux = Eng.roster(S, leur.t), meilleurs = [...eux].sort((a, b) => talent(b) - talent(a)).slice(0, 3);
     const moyenne = a => a.reduce((s, p) => s + Eng.ovr(p), 0) / a.length;
     const besoin = Eng.cat(mien) !== 'G' && Eng.cat(mien) !== Eng.cat(leur) && moyenne(eux.filter(p => Eng.cat(p) === Eng.cat(mien))) < moyenne(eux.filter(p => Eng.cat(p) === Eng.cat(leur)));
-    return (besoin ? .98 : 1.03) + (meilleurs.includes(leur) ? .12 : 0);
+    // Un club ne s'affaiblit pas sur la glace sans une grosse prime. Une équipe en reconstruction
+    // accepte plus facilement de céder du présent pour un espoir.
+    const rebatit = S.r > 15 && Eng.table(S).findIndex(x => x.t === leur.t) >= 22 && mien.age <= 24 && (mien.pot || 0) - Eng.ovr(mien) >= 8;
+    const recul = seul ? (Eng.ovr(leur) >= 70 ? .1 : 0) : Math.max(0, Eng.ovr(leur) - Eng.ovr(mien) - 1) * .07 * (rebatit ? .4 : 1);
+    return (besoin ? .98 : 1.03) + (meilleurs.includes(leur) ? .12 : 0) + recul;
   }
   // Pourquoi l'échange est impossible, ou null s'il est permis. mien / leur peuvent être nuls (choix seulement)
   function empechement(S, de, mien, leur, cm, cl, ret = SANS) {
@@ -218,12 +223,40 @@ const Trade = (() => {
     return contre(autre.i, choix.mien ?? null);
   }
 
+  /* Les autres DG bougent aussi : des échanges entre eux, plus nombreux à l'approche de la date limite. */
+  function entreClubs(S) {
+    if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3)) return null;
+    const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => t !== S.me);
+    const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p));
+    const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
+    for (let essai = 0; essai < 12; essai++) {
+      const a = pick(autres), b = pick(autres.filter(t => t !== a)), pa = pick(offerts(a));
+      if (!pa || refuseClause(S, pa, b)) continue;
+      let pb = null, choix = null;
+      // Un vendeur laisse partir un joueur en fin de contrat à un aspirant, contre un choix
+      if (S.r > 15 && pa.k.an <= 1 && rangs.indexOf(a) >= 20 && rangs.indexOf(b) < 12) choix = D.choixDe(S, b).find(c => D.valeur(S, c) <= valeur(pa, S) * 1.3);
+      if (!choix) pb = pick(offerts(b).filter(p => (p.p === 'G') === (pa.p === 'G') && p.p !== pa.p && !refuseClause(S, p, a) && Math.abs(valeur(p, S) / valeur(pa, S) - 1) < .15));
+      if ((!pb && !choix) || !tient(a, pa, pb) || !tient(b, pb || { k: { sal: 0, an: 0, ret: [] } }, pa)) continue;
+      changer(S, pa, b); if (pb) changer(S, pb, a); else choix.t = a;
+      for (const t of [a, b]) S.teams[t].L = Eng.autoLines(S, t);
+      S.offres = offres(S).filter(o => valide(S, o));
+      S.nIA = (S.nIA || 0) + 1;
+      if (Math.max(Eng.ovr(pa), pb ? Eng.ovr(pb) : 0) >= 72) {
+        const club = t => S.teams[t].city, contre = pb ? nom(pb) : `un ${D.nomChoix(S, choix).replace('Choix', 'choix')}`;
+        Presse.publier(S, { genre: 'Transaction', titre: `${club(b)} obtient ${pa.l} de ${club(a)}`, corps: [`${club(a)} cède ${nom(pa)} à ${club(b)} en retour de ${contre}.`] });
+      }
+      return { a, b, pa, pb, choix };
+    }
+    return null;
+  }
+
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
     const avant = S.nArt || 0;
     D.depister(S); F.jouer(S);
     V.assurer(S); G.assurer(S);
     const presents = A.gradins(S), ph = S.ph, matchs = Presse.jouer(S, live);
+    entreClubs(S);
     V.apres(S, matchs, ph);
     G.jour(S);
     B.apres(S, matchs, ph);

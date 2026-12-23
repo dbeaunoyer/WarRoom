@@ -168,7 +168,7 @@ const Contrats = (() => {
   function progresser(p) {
     // Un jeune avec du potentiel monte vite
     const marge = p.pot && Eng.ovr(p) < p.pot;
-    const d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : -ri(0, 2);
+    const d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
     // Quelques carrières bifurquent : éclosion tardive ou déclin brutal
     p.courbe ??= R() < .08 ? 'eclosion' : R() < .08 ? 'declin' : 'normale';
@@ -320,6 +320,7 @@ const Contrats = (() => {
     }
   }
   /* Commence la saison suivante. Les équipes repassent sous le plafond et complètent leur effectif. */
+  const LIBRES_MAX = 220;
   function commencer(S) {
     if (S.ph !== 'intersaison' || obstacles(S).length) return false;
     for (const t of S.teams) {
@@ -335,6 +336,8 @@ const Contrats = (() => {
       if (t.id !== S.me) reduire(S, t.id);
       S.teams[t.id].L = Eng.autoLines(S, t.id);
     }
+    // Les agents libres dont personne ne veut finissent par quitter la ligue
+    S.P.filter(p => p.t === -1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.age - b.age).slice(LIBRES_MAX).forEach(p => p.t = -2);
     S.ph = 'season'; S.bilan = null;
     return true;
   }

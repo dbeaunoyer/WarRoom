@@ -68,9 +68,11 @@ test('le dépistage resserre les évaluations au fil de la saison', () => {
   assert.ok(D.suivre(S, cible.i).ok);
   finir(S);
   assert.ok(D.rapport(S, cible).connu > .5, 'joueur suivi mieux connu');
-  const couvert = S.classe.map(i => S.P[i]).find(p => p.region === 0 && p !== cible);
-  const ignore = S.classe.map(i => S.P[i]).find(p => p.region === 3 && p !== cible);
-  assert.ok(D.rapport(S, couvert).connu > D.rapport(S, ignore).connu);
+  // En moyenne : un espoir isolé peut être vu par hasard pendant une tournée
+  const region = r => S.classe.map(i => S.P[i]).filter(p => p.region === r && p !== cible);
+  const moyen = r => region(r).reduce((s, p) => s + D.rapport(S, p).connu, 0) / region(r).length;
+  assert.ok(moyen(0) > moyen(3));
+  const couvert = region(0)[0];
   couvert.vu = 100;
   const r = D.rapport(S, couvert);
   assert.ok(!r.potentiel.includes(' à ') || r.potentiel.startsWith('à peine'), r.potentiel);

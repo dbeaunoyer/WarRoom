@@ -23,12 +23,13 @@
   const KEY = 'hockey-simule.dg.v2'; // v1 : la ligue à huit clubs, qu'on ne touche pas
   const actuelle = g => g && g.teams && g.teams.length === E.TEAMS.length; let db = null, cloudOK = false, dirty = false, hold = false, tmr, stat = '', writing = false;
   const pack = async s => { try { const b = await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let o = ''; new Uint8Array(b).forEach(c => o += String.fromCharCode(c)); return { gz: btoa(o) }; } catch { return { raw: s }; } };
-  const unpack = async d => { if (d.raw) return JSON.parse(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
+  const ecrire = g => JSON.stringify(E.compacter(g)), lire = x => E.etendre(JSON.parse(x));
+  const unpack = async d => { if (d.raw) return lire(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return lire(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
-  function save() { if (!S) return; S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
+  function save() { if (!S) return; S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, ecrire(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
   async function cloud() {
     if (!cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; } writing = true; const ts = S.ts;
-    try { await db.doc('saves/main').set({ ts, v: 1, ...(await pack(JSON.stringify(S))) }); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
+    try { await db.doc('saves/main').set({ ts, v: 1, ...(await pack(ecrire(S))) }); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
   }
   async function link() {
     try {
@@ -38,7 +39,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.3.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.4.0'; // majeure.mineure.correctif, comme dans package.json
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;
@@ -57,11 +58,11 @@
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
     $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = ''; if (dlg.open) dlg.close();
-    app.innerHTML = `<div class="porte" data-ab="WR"><small>Coupe du Continent</small><h1>War Room</h1><p>Connecte-toi pour commencer. Ta partie te suit sur tous tes appareils.</p>${panne ? '<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>' : compte === null ? `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>` : '<p class="mut">Vérification de ton compte…</p>'}${essai && !panne ? `<p class="mut" role="alert">${esc(essai)}</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>` : ''}${pied()}</div>`;
+    app.innerHTML = `<div class="porte" data-ab="WR"><small>Simulation de gérant de hockey</small><h1>War Room</h1><p>Connecte-toi pour commencer. Ta partie te suit sur tous tes appareils.</p>${panne ? '<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>' : compte === null ? `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>` : '<p class="mut">Vérification de ton compte…</p>'}${essai && !panne ? `<p class="mut" role="alert">${esc(essai)}</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>` : ''}${pied()}</div>`;
   }
   const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button></div>`;
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+  const keep = () => { try { localStorage.setItem(KEY, ecrire(S)); } catch { } };
   let bootTs = 0;
 
   let tt; function toast(x) {
@@ -97,7 +98,7 @@
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
       fin: ['Sous le plafond', 'Finances', [['Masse', M$(Contrats.masse(S, S.me))], ['Espace', M$(Contrats.espace(S, S.me))]]],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
-      ligue: ['Coupe du Continent', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
+      ligue: ['Coupe Stanford', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
     }[tab];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
   }
@@ -138,7 +139,7 @@
   function start() {
     $('top').hidden = $('nav').hidden = true; colors(E.TEAMS[pickMe]); const t = E.TEAMS[pickMe];
     app.innerHTML = `<section class="affiche entree" style="--a:${t.c1};--b:${t.c1}" data-b1="${esc(t.ab)}">
-      <small>War Room · Coupe du Continent</small>
+      <small>War Room · Simulation de gérant de hockey</small>
       <h1>Prends les commandes</h1>
       <p>Trente-deux clubs, 84 matchs, seize places en séries. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p>
       <div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
@@ -274,8 +275,9 @@
   }
   function champion() {
     const c = T(S.champ), mineW = S.champ === S.me;
-    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe du Continent est à toi!' : `${esc(c.city)} gagne la Coupe du Continent`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
-    <h2>Trophées</h2><ul class="ls">${S.aw.map(a => `<li><span class="g">${esc(a[0])}<br>${lk(P(a[1]), full(P(a[1])))} <span class="mut">${T(P(a[1]).t).ab}</span></span><b>${esc(a[2])}</b></li>`).join('')}</ul>
+    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe Stanford est à toi!' : `${esc(c.city)} gagne la Coupe Stanford`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
+    <h2>Trophées d’équipe et de direction</h2><ul class="ls">${(S.awc || []).map(a => `<li><span class="g">${esc(a[0])}<br><b>${esc(a[1])}</b> <span class="mut">${esc(a[3])}</span></span><b>${esc(a[2])}</b></li>`).join('')}</ul>
+    <h2>Trophées individuels</h2><ul class="ls">${S.aw.map(a => `<li><span class="g">${esc(a[0])}<br>${lk(P(a[1]), full(P(a[1])))} <span class="mut">${T(P(a[1]).t)?.ab || ''}${a[3] ? ' · ' + esc(a[3]) : ''}</span></span><b>${esc(a[2])}</b></li>`).join('')}</ul>
     <div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>`;
   }
   // Fond aux couleurs d'un club, avec son abréviation en filigrane
@@ -1364,7 +1366,7 @@
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
-  try { const x = localStorage.getItem(KEY); if (x) { const g = JSON.parse(x); if (actuelle(g)) S = g; } } catch { }
+  try { const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
   Nuage.demarrer(relier).catch(enPanne);
   if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
   try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
