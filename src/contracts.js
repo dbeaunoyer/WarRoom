@@ -50,10 +50,13 @@ const Contrats = (() => {
       if (p.age <= 23 && Eng.ovr(p) < 80) p.k = { ...entree(S, p), an: ri(1, dureeElc(p.age)) };
       else { const sal = borne(marche(S, p) * (.82 + R() * .3), minimum(S.yr), maximum(S.yr)); p.k = contrat(S, p, sal, ri(1, p.age < 30 ? 6 : 3), clause(p, sal)); }
     }
-    // Chaque équipe commence sous le plafond, avec un peu de marge
+    // Chaque équipe commence sous le plafond, avec un peu de marge, et au-dessus du plancher
     for (const t of S.teams) {
       const cible = plafond(S.yr) * (.9 + R() * .06), r = Eng.roster(S, t.id), total = masse(S, t.id);
       if (total > cible) { const base = r.length * minimum(S.yr), f = (cible - base) / (total - base); r.forEach(p => { if (p.k.type !== 'ELC') p.k.sal = arrondi(minimum(S.yr) + (p.k.sal - minimum(S.yr)) * f); }); }
+      // Trop bas : on relève les salaires des contrats réguliers
+      const bas = plancher(S.yr) * 1.03, somme = masse(S, t.id);
+      if (somme < bas) { const reg = r.filter(p => p.k.type !== 'ELC'), dus = reg.reduce((s, p) => s + p.k.sal, 0); reg.forEach(p => { p.k.sal = borne(arrondi(p.k.sal * (1 + (bas - somme) / dus)), minimum(S.yr), maximum(S.yr)); }); }
     }
     return S;
   }

@@ -733,11 +733,24 @@
   // Après une simulation : le dernier compte rendu, puis la dernière nouvelle entre les matchs
   const montrer = x => { const [f, id] = x.split(':'); (f === 'maj' ? majeurs : f === 'art' ? article : voirOffre)(+id); };
   // Fenêtre d'après-match : blessures, expulsions et suspensions de mon club
+  // Le bilan de l'équipe médicale, façon communiqué
+  function bilanBlessure(e) {
+    const p = P(e.i), { w, d, per, t } = e.bilan, semaines = d < 7 ? 'Au jour le jour' : `${Math.max(1, Math.floor(d * .85 / 7))} à ${Math.ceil(d * 1.15 / 7)} semaines`;
+    const gravite = d < 10 ? 'Mineure' : d < 28 ? 'Modérée' : d < 90 ? 'Sérieuse' : 'Grave';
+    const soins = w.includes('opéré') || w.includes('réparation') || w.includes('ablation') ? 'Intervention chirurgicale puis réadaptation' : w.includes('commotion') ? 'Protocole des commotions : repos, puis reprise par étapes' : w.includes('fractur') ? 'Immobilisation, imagerie de contrôle' : 'Physiothérapie et réévaluation quotidienne';
+    const releve = S.P.filter(x => !x.inj && !x.sus && x.i !== p.i && E.cat(x) === E.cat(p) && ((x.t === S.me && ![...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].includes(x.i)) || (x.t === -4 && x.ferme === S.me))).sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+    const moment = per === undefined ? '' : `${per > 3 ? 'En prolongation' : `${per === 1 ? '1re' : per + 'e'} période`}, ${mmss(Math.max(0, (per <= 3 ? 1200 : 300) - t))} à faire`;
+    const ligne = (n, v) => v ? `<div><dt>${n}</dt><dd>${v}</dd></div>` : '';
+    return `<article class="bilan"><header><small>Bilan de blessure · équipe médicale</small><p>${lk(p, full(p))} <span>n° ${p.n} · ${PN[p.p]} · ${p.age} ans</span></p></header>
+      <p class="diag">${esc(w[0].toUpperCase() + w.slice(1))}</p>
+      <div class="absence"><b>${semaines}</b><span>absence prévue · retour vers le ${day(e.d + d, { day: 'numeric', month: 'long' })}</span></div>
+      <dl>${ligne('Gravité', `<span class="g${gravite[0]}">${gravite}</span>`)}${ligne('Survenue', moment)}${ligne('Traitement', soins)}${ligne('Relève suggérée', releve ? `${lk(releve)} (cote ${E.ovr(releve)}${releve.t === -4 ? ', à rappeler' : ''})` : 'Personne de disponible')}${ligne('Plafond', d >= Contrats.LTIR_JOURS ? `Admissible à la liste des blessés à long terme : ${M$(Contrats.coup(p))}` : '')}</dl></article>`;
+  }
   function majeurs() {
     const l = S.majeurs || []; if (!l.length) return;
     S.majeurs = []; save();
     file = file.filter(x => x !== 'maj:0');
-    open('Après le match', l.map(e => `<div class="majeur"><small>${e.genre}</small><p>${lk(P(e.i), full(P(e.i)))}</p><p>${esc(e.texte)}</p></div>`).join('') + `<div class="acts"><button class="btn" data-a="${file[0] || 'close'}">${file.length ? 'Suivant' : 'Compris'}</button></div>`);
+    open('Après le match', l.map(e => e.bilan ? bilanBlessure(e) : `<div class="majeur"><small>${e.genre}</small><p>${lk(P(e.i), full(P(e.i)))}</p><p>${esc(e.texte)}</p></div>`).join('') + `<div class="acts"><button class="btn" data-a="${file[0] || 'close'}">${file.length ? 'Suivant' : 'Compris'}</button></div>`);
   }
   function annoncer(depuis, o) {
     if (S.nopop) return;
@@ -858,8 +871,42 @@
     const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     live.innerHTML = `<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em><small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em><small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
     <div class="elan" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><p><b id="el1"></b><span>Élan des 4 dernières minutes</span><b id="el0"></b></p><div class="pousse" role="img" id="elb" aria-label="Élan"><i></i></div><div class="frise" id="frise"></div></div>
-    <div class="lv"><div class="lg"><div>${rink('<g id="dots"></g>')}<p class="mut" id="ice" style="min-height:3em"></p><h3 style="margin:8px 0">Derrière le banc</h3><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed"></ul></div></div>
+    <div class="lv"><div class="lg"><div>${rink('<g id="dots"></g>')}<p class="mut" id="ice" style="min-height:3em"></p><h3 style="margin:8px 0">Derrière le banc</h3><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="banc" style="grid-column:1/-1">Trios et banc</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed"></ul></div></div>
     <div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
+  }
+  /* Derrière le banc : changer les trios et clouer un joueur, pour ce match seulement */
+  let choisi = null;
+  function banc() {
+    if (!M || M.over) return;
+    if (clock) { clearTimeout(clock); clock = null; ctl(); }
+    const s = M.sd[my], L = s.L;
+    const etat = i => s.hurt.has(i) ? 'blessé' : s.bench.has(i) ? 'cloué au banc' : s.pen.some(x => x.i === i) ? 'au cachot' : s.sit[i] ? 'absent' : '';
+    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)} · ${mmss(b[14])} · ${b[1]} B ${b[2]} A · ${b[3] > 0 ? '+' : ''}${b[3]}</small>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
+    const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>`;
+    const x = choisi !== null ? P(choisi) : null;
+    open('Derrière le banc', `<p class="mut">Touche deux joueurs pour les échanger. Les changements valent pour ce match.</p>
+      ${x ? `<div class="offre"><p><b>${esc(full(x))}</b></p><button class="btn ${s.bench.has(choisi) ? '' : 'alt'}" data-a="clouer:${choisi}">${s.bench.has(choisi) ? 'Le renvoyer au jeu' : 'Le clouer au banc'}</button></div>` : ''}
+      ${L.F.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1er'} trio`, l)).join('')}${L.D.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1re'} paire`, l)).join('')}
+      <div class="acts"><button class="btn" data-a="close">Retour au match</button></div>`);
+  }
+  function bsel(i) {
+    const L = M.sd[my].L;
+    if (choisi === null || choisi === i) { choisi = choisi === i ? null : i; return banc(); }
+    const trouve = id => { for (const g of [L.F, L.D]) for (const l of g) { const j = l.indexOf(id); if (j >= 0) return [l, j]; } };
+    const a = trouve(choisi), b = trouve(i);
+    if (a && b) { a[0][a[1]] = i; b[0][b[1]] = choisi; M.pushLog('info', my, `Changement de trios : ${P(choisi).l} et ${P(i).l} échangent leurs places.`); }
+    choisi = null; paint(); banc();
+  }
+  function clouer(i) {
+    const s = M.sd[my], p = P(i);
+    if (s.bench.has(i)) { s.bench.delete(i); M.pushLog('info', my, `${p.l} revient dans la rotation.`); }
+    else {
+      if (s.bench.size >= 4) return toast('Quatre joueurs au banc, c’est le maximum.');
+      s.bench.add(i); M.pushLog('info', my, `${p.l} est cloué au banc.`);
+      // Le moral en prend un coup, une seule fois par match
+      s.puni ||= new Set(); if (!s.puni.has(i)) { s.puni.add(i); p.moral = Math.max(0, Vestiaire.moral(p) - 4); }
+    }
+    choisi = null; paint(); banc();
   }
   const ctl = () => { $('ct').innerHTML = M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button>`; };
   const run = () => { clearTimeout(clock); clock = setTimeout(tick, speed); ctl(); };
@@ -906,7 +953,7 @@
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
-    gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },
+    banc: () => { choisi = null; banc(); }, bsel: i => bsel(+i), clouer: i => clouer(+i), gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },
     liveend: () => { const avant = S.nArt || 0, o = Trade.jouer(S, M).offre; M = null; live.close(); save(); tab = 'bureau'; draw(true); annoncer(avant, o); },
     oui: id => { const r = Trade.accepter(S, +id); if (dlg.open) dlg.close(); if (!r) return toast('Cette offre n’est plus valide.'); undo = []; save(); draw(); toast(r.arrive ? `Échange conclu : ${r.arrive.l} se joint à ton équipe.` : 'Échange conclu.'); },
     non: id => { Trade.refuser(S, +id); if (dlg.open) dlg.close(); save(); draw(); toast('Offre refusée.'); },

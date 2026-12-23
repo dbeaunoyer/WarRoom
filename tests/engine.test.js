@@ -22,7 +22,7 @@ test('les sommaires concordent avec les statistiques', () => {
   const boxes = S.res.flat();
   const skaters = S.P.filter(p => p.p !== 'G');
   assert.strictEqual(sum(boxes, b => b.go.length), sum(skaters, p => p.s[1]));
-  assert.strictEqual(sum(boxes, b => sum(b.pn, x => x[5])), sum(skaters, p => p.s[4]));
+  assert.strictEqual(sum(boxes, b => sum(b.pn.filter(x => !x[4].startsWith('trop de joueurs')), x => x[5])), sum(skaters, p => p.s[4]));
   // Le dernier total affiché pour un joueur est son total de la saison.
   const goals = {}, assists = {};
   for (const b of boxes) {
@@ -65,4 +65,16 @@ test('expulsions et suspensions : le suspendu ne joue pas et purge ses matchs', 
     vus.sus += S.P.filter(p => p.sus > 0).length; vus.maj += (S.majeurs || []).length; S.majeurs = [];
   }
   assert.ok(vus.sus > 0 && vus.maj > 0);
+});
+
+test('événements de match : le banc est respecté, le pointage reste cohérent', () => {
+  const vus = new Set();
+  for (let k = 0; k < 120; k++) {
+    const S = E.newLeague(k % 8), m = E.mk(S, E.myGame(S)), s = m.sd[m.sd[0].t === S.me ? 0 : 1], puni = s.L.F[0][0];
+    s.bench.add(puni); m.run();
+    assert.strictEqual(s.b[puni][14], 0, 'un joueur cloué au banc ne joue pas');
+    m.sd.forEach((x, j) => { assert.strictEqual(x.sc, m.goals.filter(g => g[0] === j).length + (m.x === 'TB' && x.sc > m.sd[1 - j].sc ? 1 : 0)); });
+    for (const e of m.log) for (const [n, re] of [['arret', /./], ['refus', /Révision vidéo/], ['tp', /Tir de pénalité/], ['dm', /double mineure/], ['retour', /de retour au jeu/]]) if (n === 'arret' ? e.ty === 'arret' : re.test(e.x)) vus.add(n);
+  }
+  assert.deepStrictEqual([...vus].sort(), ['arret', 'dm', 'refus', 'retour', 'tp']);
 });

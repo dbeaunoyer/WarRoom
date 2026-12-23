@@ -13,6 +13,8 @@ Aucune dépendance à installer.
 
 ## Le jeu
 
+- Événements de match : arrêts de jeu, contestations, tirs de pénalité, doubles mineures, inconduites, retours au jeu
+- Derrière le banc : trios modifiables et joueurs cloués au banc pendant le match ; bilan de blessure après le match
 - Expulsions et suspensions (gestes sur la glace, dopage, paris sportifs), et une fenêtre d’après-match pour les événements majeurs
 - Actions de DG : liste des blessés à long terme, ballottage (réclamations par priorité) et arbitrage salarial
 - Un descriptif en phrases sur la fiche de chaque joueur : forces, point faible, tempérament et priorités au contrat
