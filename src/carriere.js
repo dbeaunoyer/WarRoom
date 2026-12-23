@@ -74,7 +74,7 @@ const Carriere = (() => {
     S.hostiles = [];
     for (const p of Eng.roster(S, S.me)) {
       if (p.k.an !== 0 || C.autonome(p) || Eng.ovr(p) < 72 || R() > .3) continue;
-      const sal = Math.round(C.marche(S, p) * (1.1 + R() * .2) / 25) * 25;
+      const sal = Math.round(C.marche(S, p) * (1.04 + R() * .12) / 25) * 25;
       const t = S.teams.map(x => x.id).filter(t => t !== S.me && C.espace(S, t) >= sal && choixRequis(S, t, sal)).sort(() => R() - .5)[0];
       if (t !== undefined) S.hostiles.push({ i: p.i, t, sal, an: ri(3, 5) });
     }
@@ -96,7 +96,7 @@ const Carriere = (() => {
   }
   // Mes cibles : les jeunes avec restriction qui viennent de signer chez les autres
   const cibles = S => S.P.filter(p => p.rfaAn === S.yr && p.t >= 0 && p.t !== S.me && Eng.ovr(p) >= 72).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
-  const prixHostile = (S, p) => Math.round(C.marche(S, p) * 1.25 / 25) * 25;
+  const prixHostile = (S, p) => Math.round(C.marche(S, p) * 1.18 / 25) * 25;
   function offrir(S, i) {
     const p = S.P[i];
     if (S.ph !== 'intersaison' || p.rfaAn !== S.yr) return { ok: false, raison: 'Ce joueur ne peut pas recevoir d’offre hostile.' };

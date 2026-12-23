@@ -39,7 +39,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.4.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.4.1'; // majeure.mineure.correctif, comme dans package.json
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;

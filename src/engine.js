@@ -344,7 +344,10 @@ const E = (() => {
         q *= 1 + .13 * f.pp; if (V.pk === 'agr') { r *= .86; q *= 1.12; } if (V.pk === 'dia') r *= .97; q *= 1 - .11 * g.pk;
       } else { r *= V.pp === 'umb' ? .17 : .21; q *= 1.15; }
       if (s.pulled) { r *= 1.42; q *= 1.05; } if (o.pulled) r *= .62;
-      const ds = o.sc - s.sc; if (this.per === 3 && ds > 0) r *= 1.05; if (this.per === 3 && ds < -1) r *= .95; // effet de pointage
+      const ds = o.sc - s.sc;
+      // À égalité en troisième, personne ne veut perdre le point : on joue serré
+      if (this.per === 3 && !ds && !this.po) r *= .72;
+      if (this.per === 3 && ds > 0) r *= 1.05; if (this.per === 3 && ds < -1) r *= .95; // effet de pointage
       if (R() > r) return false;
       const sh = wpick(u[k], i => { const p = this.p(i); return Math.pow(this.ef(s, i, 0) + 1.5, 1.25) * (p.p === 'D' ? .56 : 1); }), p = this.p(sh), D = p.p === 'D';
       const umb = n[k] > n[1 - k] && T.pp === 'umb', z = wpick([0, 1, 2], x => D ? [.07, .28, .65][x] : (n[k] > n[1 - k] && T.pp === '131' ? [.36, .5, .14] : umb ? [.44, .32, .24] : [.37, .43, .2])[x]);

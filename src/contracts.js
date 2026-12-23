@@ -18,7 +18,11 @@ const Contrats = (() => {
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
   function marche(S, p) {
     const age = p.age <= 24 ? .85 : p.age <= 31 ? 1 : p.age <= 34 ? .8 : .55;
-    return arrondi(borne((minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 60), 2.05)) * age * (plafond(S.yr) / 104000), minimum(S.yr), maximum(S.yr)));
+    let v = (minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 60), 2.05)) * age * (plafond(S.yr) / 104000);
+    // Au-dessus de 11 % du plafond, chaque palier coûte plus cher à obtenir : le sommet reste près de 15 %
+    const haut = plafond(S.yr) * .11;
+    if (v > haut) v = haut + (v - haut) * .55;
+    return arrondi(borne(v, minimum(S.yr), maximum(S.yr)));
   }
   const dureeElc = age => age <= 21 ? 3 : age <= 23 ? 2 : 1;
   // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
@@ -168,7 +172,10 @@ const Contrats = (() => {
   function progresser(p) {
     // Un jeune avec du potentiel monte vite
     const marge = p.pot && Eng.ovr(p) < p.pot;
-    const d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? ri(0, 2) : p.age <= 24 ? ri(0, 1) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
+    let d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
+    // Près du sommet, chaque pas de plus est rare : sinon la ligue se remplit de supervedettes
+    const cote = Eng.ovr(p);
+    if (d > 0 && cote >= 85) d = R() < (cote >= 92 ? .05 : cote >= 89 ? .15 : .35) ? 1 : 0;
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
     // Quelques carrières bifurquent : éclosion tardive ou déclin brutal
     p.courbe ??= R() < .08 ? 'eclosion' : R() < .08 ? 'declin' : 'normale';
