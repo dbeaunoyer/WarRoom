@@ -38,7 +38,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = 8;
+  const VERSION = 9;
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;
@@ -143,7 +143,7 @@
       <div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
       <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
       <p><b>Par où veux-tu commencer?</b> Pour changer de club, touche-le plus bas.</p>
-      <div class="row"><button class="btn" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
+      <div class="row"><button class="btn alt" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
       <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres.</p>
     </section>
     ${blocCompte()}
