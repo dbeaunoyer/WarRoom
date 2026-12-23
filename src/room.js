@@ -3,7 +3,7 @@ const Vestiaire = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   // Intensité de chaque marché : elle grossit la pression médiatique et les réactions
-  const MARCHES = [['Moyen', 1], ['Intense', 1.5], ['Intense', 1.4], ['Modeste', .9], ['Moyen', 1], ['Modeste', .8], ['Petit', .7], ['Expansion', .6]].map(([nom, f]) => ({ nom, f }));
+  const MARCHES = [['Intense', 1.4], ['Intense', 1.5], ['Intense', 1.3], ['Moyen', 1], ['Modeste', .9], ['Intense', 1.3], ['Moyen', 1.1], ['Moyen', 1.1]].map(([nom, f]) => ({ nom, f }));
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   const borne = x => Math.max(0, Math.min(100, x));
   const moral = p => p.moral ?? 70;

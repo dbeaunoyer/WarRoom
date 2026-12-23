@@ -10,7 +10,7 @@ const Repechage = (() => {
   const POSITIONS = ['C', 'C', 'AG', 'AG', 'AD', 'AD', 'D', 'D', 'D', 'D', 'G'];
 
   const REGIONS = ['Québec', 'Ontario et Ouest', 'États-Unis', 'Europe'];
-  const DEPISTEURS = ['Rosaire Tanguay', 'Ginette Ouellet', 'Pekka Lahtinen'];
+  const DEPISTEURS = ['Rosaire Tanguay', 'Doug Whitfield', 'Pekka Lahtinen'];
   const MAX_SUIVIS = 5, TAILLE = RONDES * 8 + 12;
 
   /* La cuvée du prochain repêchage existe dès le début de la saison, pour pouvoir la dépister. */
@@ -108,6 +108,8 @@ const Repechage = (() => {
     // Le potentiel est la cote qu'il peut atteindre
     p.pot = Math.min(97, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 24 + (talent - 8) * 1.5)));
     p.region = ri(0, REGIONS.length - 1); p.vu = 0;
+    // Le nom suit la région d'origine
+    Eng.nommer(p, used, [['qc'], ['ca'], ['us'], ['se', 'fi', 'ru', 'cz', 'ch', 'de', 'sk']][p.region]);
     p.err = (R() - R()) * 20; p.cen = (R() - R()) * 12; // erreurs de tes dépisteurs et de la centrale
     S.P.push(p);
     return p;

@@ -70,7 +70,7 @@
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
       fin: ['Sous le plafond', 'Finances', [['Masse', M$(Contrats.masse(S, S.me))], ['Espace', M$(Contrats.espace(S, S.me))]]],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
-      ligue: ['Coupe du Fleuve', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
+      ligue: ['Coupe du Continent', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
     }[tab];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
   }
@@ -79,7 +79,7 @@
   function start() {
     $('top').hidden = $('nav').hidden = true; colors(E.TEAMS[pickMe]); const t = E.TEAMS[pickMe];
     app.innerHTML = `<section class="affiche entree" style="--a:${t.c1};--b:${t.c1}" data-b1="${esc(t.ab)}">
-      <small>War Room · Coupe du Fleuve</small>
+      <small>War Room · Coupe du Continent</small>
       <h1>Prends les commandes</h1>
       <p>Huit clubs, 84 matchs, quatre places en séries. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p>
       <div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
@@ -188,7 +188,7 @@
   }
   function champion() {
     const c = T(S.champ), mineW = S.champ === S.me;
-    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe du Fleuve est à toi!' : `${esc(c.city)} gagne la Coupe du Fleuve`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
+    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe du Continent est à toi!' : `${esc(c.city)} gagne la Coupe du Continent`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
     <h2>Trophées</h2><ul class="ls">${S.aw.map(a => `<li><span class="g">${esc(a[0])}<br>${lk(P(a[1]), full(P(a[1])))} <span class="mut">${T(P(a[1]).t).ab}</span></span><b>${esc(a[2])}</b></li>`).join('')}</ul>
     <div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>`;
   }
@@ -535,7 +535,7 @@
   // Rapport de dépistage affiché à la place des attributs d'un espoir
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
-    open(`${full(p)}`, `<p>${PN[p.p]}. ${p.age} ans, ${p.p === 'G' ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.region !== undefined ? Repechage.REGIONS[p.region] + '. ' : ''}${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
+    open(`${full(p)}`, `<p>${PN[p.p]}. ${p.pays ? E.PAYS[p.pays] + '. ' : ''}${p.age} ans, ${p.p === 'G' ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.region !== undefined ? Repechage.REGIONS[p.region] + '. ' : ''}${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
     <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p>${r.avis.map(a => `<p>« ${esc(a.texte)} »<br><span class="mut">${esc(a.nom)}</span></p>`).join('')}
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
@@ -754,7 +754,7 @@
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
-    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `${dossier(p)}<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
+    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `${dossier(p)}<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.pays ? E.PAYS[p.pays] + '. ' : ''}${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${p.t >= 0 ? esc(T(p.t).city) : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : 'Sans équipe'}.</p><p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
     <p class="portrait">${esc(Recits.portrait(S, p))}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}

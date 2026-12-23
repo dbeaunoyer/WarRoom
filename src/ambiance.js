@@ -3,7 +3,7 @@
 const Ambiance = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
-  const ARENAS = [['Centre des Grands-Ducs', 4800], ['Colisée du Sud-Ouest', 9800], ['Amphithéâtre de la Basse-Ville', 8600], ['Aréna des Forges', 5100], ['Centre du Fjord', 6200], ['Colisée du Bas-du-Fleuve', 5600], ['Aréna de la Pointe', 3900], ['Centre de l’Outaouais', 5900]];
+  const ARENAS = [['Centre Harbourfront', 18800], ['Centre Saint-Laurent', 21100], ['Lakeshore Arena', 19700], ['Three Rivers Center', 18400], ['Mile High Center', 18000], ['Harbor Garden', 17900], ['Pacific Coliseum', 18900], ['Northlands Place', 18300]];
 
   // Hasard stable : la même soirée donne toujours le même portrait
   const des = graine => { let a = (graine >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };

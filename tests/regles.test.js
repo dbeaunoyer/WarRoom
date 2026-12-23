@@ -24,3 +24,11 @@ test('autonomie, offre qualificative, plancher et formation', () => {
   assert.strictEqual(C.limiteEffectif(S), 23);
   for (const t of S.teams) assert.strictEqual(E.roster(S, t.id).length, 22);
 });
+
+test('ligue nord-américaine : huit villes, plusieurs nationalités, espoirs selon la région', () => {
+  const D = require('../src/draft.js'), S = D.assurer(C.assurer(E.newLeague(0)));
+  assert.ok(new Set(S.P.map(p => p.pays)).size >= 5);
+  assert.ok(S.P.every(p => p.f && p.l && E.PAYS[p.pays]));
+  assert.strictEqual(S.teams[1].city, 'Montréal');
+  for (const p of S.P.filter(p => p.t === -3 && p.region === 2)) assert.strictEqual(p.pays, 'USA');
+});

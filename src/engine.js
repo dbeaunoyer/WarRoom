@@ -1,4 +1,4 @@
-/* Moteur de la Ligue du Fleuve : génération, matchs, calendrier, séries.
+/* Moteur de la ligue War Room : génération, matchs, calendrier, séries.
    Aucun accès à la page : tout passe par l'objet S (la partie), qui est du JSON simple. */
 const E = (() => {
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
@@ -26,17 +26,37 @@ const E = (() => {
     },
     G: { 'Style papillon': [0, 2, 0, 0, 1, 0, 0], 'Style hybride': [0, 0, 0, 0, 0, 1, 1], 'Style athlétique': [2, -2, 1, 1, -1, -1, 0] }
   };
-  const FN = 'Alexis,Antoine,Benoît,Cédric,Charles,Christophe,Damien,David,Édouard,Émile,Étienne,Fabrice,Félix,Francis,Frédéric,Gabriel,Guillaume,Hugo,Isaac,Jacob,Jérémie,Jérôme,Joël,Justin,Laurent,Léo,Loïc,Louis,Lucas,Marc,Mathis,Maxime,Mikaël,Nathan,Nicolas,Noah,Olivier,Philippe,Raphaël,Rémi,Samuel,Sébastien,Simon,Thomas,Tristan,Vincent,Xavier,Zachary,Erik,Anton,Mikko,Jonas,Tomas,Pavel,Ivan,Dylan,Connor,Owen,Tyler,Ryan'.split(',');
-  const LN = 'Allaire,Arcand,Aubin,Babineau,Beaulac,Beauregard,Bélair,Bellerose,Bissonnette,Blanchette,Boisclair,Bourassa,Brisebois,Cadorette,Charlebois,Chartrand,Chevrette,Corriveau,Courchesne,Dagenais,Dansereau,Descôteaux,Desrosiers,Dionne-Roy,Doucet,Dubuc,Dufresne,Durivage,Falardeau,Fecteau,Fournelle,Gadbois,Galarneau,Gariépy,Gervais,Gingras,Gladu,Grandmaison,Guertin,Hamelin,Hénault,Jolicoeur,Joyal,Labonté,Lachapelle,Laframboise,Lajeunesse,Lamontagne,Lanctôt,Laplante,Larivière,Latendresse-Côté,Laverdure,Lebrasseur,Legault,Lespérance,Létourneau,Loiselle,Lussier,Mailloux,Marcil,Masson,Migneault,Miron,Monfette,Morissette,Nadon,Normandeau,Ostiguy,Ouimet,Painchaud,Paquette-Roy,Patenaude,Pelchat,Pinsonneault,Poitras,Prud\'homme,Quesnel,Racicot,Rainville,Raymond-Gauthier,Rivest,Robitaille-Cyr,Sansregret,Sauriol,Senécal,Simoneau,Sylvain,Tessier,Thibodeau-Roy,Tranchemontagne,Trépanier,Vadnais,Vaillancourt,Verreault,Viens,Vigneux,Villemaire,Lindqvist,Haapala,Novotny,Hrubec,Volkanov,Sandberg,Whitcombe,Harlow,Penfield,Ashdown'.split(',');
+  // Noms inventés par combinaison, selon la nationalité : [code, poids, prénoms, noms de famille]
+  const NATIONS = {
+    qc: ['CAN', 11, 'Alexis,Antoine,Cédric,Charles,David,Émile,Félix,Francis,Gabriel,Guillaume,Hugo,Jérémie,Justin,Louis,Mathis,Maxime,Olivier,Raphaël,Samuel,Xavier,Zachary,Mikaël', 'Arcand,Aubin,Beauregard,Bélair,Blanchette,Boisclair,Brisebois,Charlebois,Chartrand,Corriveau,Desrosiers,Dubuc,Dufresne,Falardeau,Gervais,Gingras,Hamelin,Joyal,Lachapelle,Lamontagne,Lussier,Mailloux,Fecteau,Lespérance'],
+    ca: ['CAN', 30, 'Liam,Carter,Brayden,Nolan,Tanner,Cole,Dawson,Riley,Mason,Kyle,Brett,Shane,Jordan,Connor,Tyson,Easton,Reid,Gavin,Logan,Ty,Keaton,Brody', 'MacKenzie,Sutherland,Kowalchuk,Fraser,Bergstrom,McAllister,Thiessen,Hollingsworth,Dunlop,Pruden,Wiebe,Carmichael,Lindgren,Radchuk,Osborne,Gillis,Penner,Kerr,Whitlock,Drummond,Sawatzky,Boyd,Langille,Hartwell'],
+    us: ['USA', 27, 'Jack,Tyler,Ryan,Matt,Brock,Cutter,Zach,Trevor,Casey,Dylan,Hunter,Blake,Austin,Cody,Chase,Luke,Owen,Brady,Jake,Tanner,Wyatt,Colin', 'Sullivan,Kowalski,Brennan,Halverson,Mercer,Donovan,Lindquist,Pratt,Vanderberg,Callahan,Novak,Ostrowski,Gallagher,Whitman,Reinholt,Delaney,Schaefer,Kincaid,Maguire,Thorsen,Bradshaw,Ferraro,Stanwick,Corbett'],
+    se: ['SWE', 10, 'Erik,Anton,Linus,Oskar,Viktor,Rasmus,Filip,Elias,Hampus,Jonas,Albin,Nils,Axel,Ludvig,Gustav,Isak', 'Lindahl,Bergqvist,Ekström,Sandqvist,Holmberg,Nyström,Wallin,Sjöberg,Åkerlund,Dahlgren,Engvall,Strömberg,Hedlund,Norberg,Lundell,Sundin'],
+    fi: ['FIN', 7, 'Mikko,Juho,Aleksi,Eetu,Joonas,Teemu,Ville,Lauri,Niko,Sami,Antti,Kasper,Roope,Topi', 'Korhonen,Virtanen,Lahtinen,Niemelä,Heikkinen,Rantala,Mäkinen,Salminen,Kettunen,Peltonen,Hakala,Laaksonen,Ahonen,Jokinen'],
+    ru: ['RUS', 6, 'Ivan,Dmitri,Nikita,Kirill,Maxim,Artem,Yegor,Pavel,Andrei,Matvei,Daniil,Vasili', 'Volkov,Sokolov,Morozov,Orlov,Zaitsev,Belov,Karpov,Gusev,Tarasov,Vinogradov,Frolov,Komarov,Nesterov,Zhukov'],
+    cz: ['CZE', 5, 'Tomáš,Jakub,Ondřej,Martin,David,Filip,Lukáš,Radek,Vojtěch,Michal,Adam,Matěj', 'Novotný,Svoboda,Dvořák,Černý,Procházka,Kučera,Veselý,Horák,Němec,Pokorný,Hájek,Král,Beneš'],
+    ch: ['SUI', 2, 'Nico,Timo,Kevin,Romain,Janis,Sven,Luca,Yannick,Dario', 'Ammann,Bühler,Fischbacher,Gerber,Zurbriggen,Kessler,Wyss,Fontana,Aebischer,Steiner'],
+    de: ['GER', 1, 'Moritz,Lukas,Leon,Tim,Jan,Florian,Niklas', 'Becker,Hoffmann,Wagner,Schreiber,Brandt,Vogel,Krämer,Sturm'],
+    sk: ['SVK', 1, 'Juraj,Šimon,Marek,Samuel,Martin,Erik,Peter', 'Kováč,Horváth,Baláž,Molnár,Tóth,Šutor,Hudec,Gajdoš'],
+  };
+  const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SUI: 'Suisse', GER: 'Allemagne', SVK: 'Slovaquie' };
+  // Donne un nom et un pays au joueur ; `parmi` restreint les réservoirs (dépistage par région)
+  function nommer(p, used, parmi) {
+    const [code, , prenoms, familles] = NATIONS[wpick(parmi || Object.keys(NATIONS), k => NATIONS[k][1])], P1 = prenoms.split(','), P2 = familles.split(',');
+    let f, l; do { f = pick(P1); l = pick(P2); } while (used.has(l + f[0])); used.add(l + f[0]);
+    p.f = f; p.l = l; p.pays = code;
+    return p;
+  }
+
   const TEAMS = [
-    { city: 'Sainte-Julie', nick: 'Grands-Ducs', ab: 'STJ', c1: '#0c4f57', c2: '#ffb14a', em: 'owl' },
-    { city: 'Montréal', nick: 'Tramways', ab: 'MTL', c1: '#a3202b', c2: '#f7ead0', em: 'tram' },
-    { city: 'Québec', nick: 'Bourrasque', ab: 'QUE', c1: '#1b3f9c', c2: '#bfe3ff', em: 'wind' },
-    { city: 'Drummondville', nick: 'Forgerons', ab: 'DRU', c1: '#2b2b30', c2: '#ff7a33', em: 'anvil' },
-    { city: 'Saguenay', nick: 'Carcajous', ab: 'SAG', c1: '#5a3417', c2: '#ffd27a', em: 'claw' },
-    { city: 'Rimouski', nick: 'Brise-Glace', ab: 'RIM', c1: '#006f9e', c2: '#ffffff', em: 'ship' },
-    { city: 'Gaspé', nick: 'Fous de Bassan', ab: 'GAS', c1: '#4a2a73', c2: '#ffe08a', em: 'gannet' },
-    { city: 'Gatineau', nick: 'Castors', ab: 'GAT', c1: '#1f5b34', c2: '#f3d9ae', em: 'beaver' }
+    { city: 'Toronto', nick: 'Night Owls', ab: 'TOR', c1: '#0c4f57', c2: '#ffb14a', em: 'owl' },
+    { city: 'Montréal', nick: 'Métros', ab: 'MTL', c1: '#a3202b', c2: '#f7ead0', em: 'tram' },
+    { city: 'Chicago', nick: 'Gales', ab: 'CHI', c1: '#1b3f9c', c2: '#bfe3ff', em: 'wind' },
+    { city: 'Pittsburgh', nick: 'Forge', ab: 'PIT', c1: '#2b2b30', c2: '#ff7a33', em: 'anvil' },
+    { city: 'Denver', nick: 'Timberclaws', ab: 'DEN', c1: '#5a3417', c2: '#ffd27a', em: 'claw' },
+    { city: 'Boston', nick: 'Clippers', ab: 'BOS', c1: '#006f9e', c2: '#ffffff', em: 'ship' },
+    { city: 'Vancouver', nick: 'Tides', ab: 'VAN', c1: '#4a2a73', c2: '#ffe08a', em: 'gannet' },
+    { city: 'Edmonton', nick: 'Beavers', ab: 'EDM', c1: '#1f5b34', c2: '#f3d9ae', em: 'beaver' }
   ];
 
   /* ---------- Joueurs ---------- */
@@ -95,9 +115,8 @@ const E = (() => {
     const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(["Joueur d'énergie", 'Spécialiste défensif', 'Attaquant complet', "Joueur d'énergie"]) : k === 'F' && talent > 13 ? pick(['Franc-tireur', 'Fabricant de jeu', 'Attaquant de puissance', 'Attaquant complet']) : pick(Object.keys(ROLES[k]));
     const a = ROLES[k][role].map(o => clamp(Math.round(talent + o + N(0, 1.35)), 1, 20));
     if (k !== 'G') { a[10] = pos === 'C' ? clamp(Math.round(N(13, 2.2)), 7, 20) : k === 'F' ? ri(3, 9) : ri(1, 4); a[11] = clamp(Math.round(N(12, 3) + ROLES[k][role][11]), 2, 20); a[12] = clamp(Math.round(N(8, 3.2) + ROLES[k][role][12]), 1, 20); }
-    let f, l; do { f = pick(FN); l = pick(LN); } while (used.has(l + f[0]) ); used.add(l + f[0]);
     let n; do n = k === 'G' ? pick([1, 29, 30, 31, 33, 35, 37, 40]) : ri(2, 98); while (nums.has(n)); nums.add(n);
-    return { i: id, t, f, l, n, p: pos, r: role, age: clamp(Math.round(N(26.5, 4)), 18, 38), h: R() < .62 ? 'G' : 'D', a, c: 100, fo: +N(0, 1).toFixed(2), inj: 0, s: k === 'G' ? gStat() : sStat(), q: k === 'G' ? gStat() : sStat() };
+    return nommer({ i: id, t, n, p: pos, r: role, age: clamp(Math.round(N(26.5, 4)), 18, 38), h: R() < .62 ? 'G' : 'D', a, c: 100, fo: +N(0, 1).toFixed(2), inj: 0, s: k === 'G' ? gStat() : sStat(), q: k === 'G' ? gStat() : sStat() }, used);
   }
 
   function newLeague(me, city, nick) {
@@ -419,7 +438,7 @@ const E = (() => {
     S.ph = 'done'; S.champ = c; S.aw.push(['Joueur par excellence des séries', mvp.i, mvp.p === 'G' ? `${sv(mvp.q).toFixed(3).replace('0.', ',')} d'efficacité` : `${pts(mvp.q)} points en ${mvp.q[0]} matchs`]);
     const nm = i => S.P[i].f + ' ' + S.P[i].l;
     S.hist.unshift({ yr: S.yr, champ: S.teams[c].city + ' ' + S.teams[c].nick, ct: c, my: my + 1, rec: `${r.w}-${r.l}-${r.o}`, pts: r.pts, top: nm(S.aw[0][1]) + ', ' + S.aw[0][2], mvp: nm(mvp.i) });
-    news(S, `Les ${S.teams[c].nick} de ${S.teams[c].city} remportent la Coupe du Fleuve!`, c);
+    news(S, `Les ${S.teams[c].nick} de ${S.teams[c].city} remportent la Coupe du Continent!`, c);
   }
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
@@ -427,6 +446,6 @@ const E = (() => {
     S.majeurs = []; S.P.forEach(p => { p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { BLESSURES, duree, SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

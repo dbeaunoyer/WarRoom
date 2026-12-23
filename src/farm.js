@@ -5,7 +5,7 @@ const Ferme = (() => {
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   const MAX = 30, HABILLES = { F: 12, D: 6, G: 2 };
-  const NOMS = ['Sainte-Foy Harfangs', 'Laval Comètes', 'Lévis Traversiers', 'Victoriaville Érables', 'Alma Dynamos', 'Matane Crevettiers', 'Percé Goélands', 'Hull Draveurs'];
+  const NOMS = ['Mississauga Talons', 'Laval Comets', 'Rockford Squalls', 'Wheeling Anvils', 'Loveland Trappers', 'Providence Anchors', 'Abbotsford Herons', 'Bakersfield Lodge'];
 
   const liste = (S, t) => S.P.filter(p => p.t === -4 && p.ferme === t);
   const nomClub = (S, t) => NOMS[t % NOMS.length];
