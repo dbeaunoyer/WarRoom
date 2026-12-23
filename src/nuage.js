@@ -46,6 +46,15 @@ const Nuage = (() => {
   const connecter = () => outils.signInWithPopup(auth, new outils.GoogleAuthProvider());
   const deconnecter = () => outils.signOut(auth);
 
-  return { actif, base, demarrer, connecter, deconnecter, MORCEAU };
+  /* Que faire entre la partie de cet appareil et celle en ligne ? `vu` : la dernière version
+     que cet appareil a envoyée ou reçue. Si les deux ont avancé depuis, c'est au joueur de choisir. */
+  function decider(ici, enLigne, vu) {
+    if (!enLigne || ici === enLigne) return ici && !enLigne ? 'envoyer' : 'rien';
+    if (!ici) return 'charger';
+    if (vu && enLigne !== vu && ici !== vu) return 'choisir';
+    return enLigne > ici ? 'charger' : 'envoyer';
+  }
+
+  return { actif, base, demarrer, connecter, deconnecter, decider, MORCEAU };
 })();
 if (typeof module !== 'undefined') module.exports = Nuage;

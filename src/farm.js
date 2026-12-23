@@ -14,7 +14,7 @@ const Ferme = (() => {
   function assurer(S) {
     if (S.lah) return S;
     S.lah = { v: 0, d: 0, dp: 0 };
-    const used = new Set(S.P.map(p => p.l + p.f[0]));
+    const used = Eng.pris(S.P);
     for (const t of S.teams) for (const pos of ['C', 'C', 'AG', 'AD', 'AD', 'D', 'D', 'D', 'G', 'G']) {
       const p = Eng.newPlayer(S.P.length, -4, pos, 4.5 + R() * 3.5, used, new Set());
       p.ferme = t.id; p.age = ri(19, 27); p.sais = Math.max(0, p.age - 20);
@@ -34,7 +34,7 @@ const Ferme = (() => {
     if (S.ph !== 'season' || S.org === S.yr) return false;
     S.org = S.yr;
     const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
-    const used = new Set(S.P.map(p => p.l + p.f[0]));
+    const used = Eng.pris(S.P);
     // Les joueurs de profondeur sans contrat sont repris avant qu'on en crée de nouveaux
     const libres = S.P.filter(p => p.t === -1 && p.age <= 31 && Eng.ovr(p) < 62);
     const ajouter = (t, n, ahl) => {

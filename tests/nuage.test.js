@@ -12,3 +12,13 @@ test('une grosse partie est découpée puis relue au complet', async () => {
   await assert.rejects(db.doc('saves/main').get());
   assert.strictEqual((await db.doc('saves/autre').get()).exists, false);
 });
+
+test('deux appareils : on choisit seulement quand les deux ont avancé', () => {
+  assert.strictEqual(N.decider(10, undefined, 0), 'envoyer');
+  assert.strictEqual(N.decider(undefined, 10, 0), 'charger');
+  assert.strictEqual(N.decider(10, 10, 10), 'rien');
+  assert.strictEqual(N.decider(10, 20, 10), 'charger');  // joué ailleurs seulement
+  assert.strictEqual(N.decider(20, 10, 10), 'envoyer');  // joué ici seulement
+  assert.strictEqual(N.decider(20, 30, 10), 'choisir');
+  assert.strictEqual(N.decider(30, 20, 10), 'choisir');
+});

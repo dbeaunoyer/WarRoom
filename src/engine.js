@@ -31,22 +31,48 @@ const E = (() => {
     qc: ['CAN', 11, 'Alexis,Antoine,Cédric,Charles,David,Émile,Félix,Francis,Gabriel,Guillaume,Hugo,Jérémie,Justin,Louis,Mathis,Maxime,Olivier,Raphaël,Samuel,Xavier,Zachary,Mikaël', 'Arcand,Aubin,Beauregard,Bélair,Blanchette,Boisclair,Brisebois,Charlebois,Chartrand,Corriveau,Desrosiers,Dubuc,Dufresne,Falardeau,Gervais,Gingras,Hamelin,Joyal,Lachapelle,Lamontagne,Lussier,Mailloux,Fecteau,Lespérance'],
     ca: ['CAN', 30, 'Liam,Carter,Brayden,Nolan,Tanner,Cole,Dawson,Riley,Mason,Kyle,Brett,Shane,Jordan,Connor,Tyson,Easton,Reid,Gavin,Logan,Ty,Keaton,Brody', 'MacKenzie,Sutherland,Kowalchuk,Fraser,Bergstrom,McAllister,Thiessen,Hollingsworth,Dunlop,Pruden,Wiebe,Carmichael,Lindgren,Radchuk,Osborne,Gillis,Penner,Kerr,Whitlock,Drummond,Sawatzky,Boyd,Langille,Hartwell'],
     us: ['USA', 27, 'Jack,Tyler,Ryan,Matt,Brock,Cutter,Zach,Trevor,Casey,Dylan,Hunter,Blake,Austin,Cody,Chase,Luke,Owen,Brady,Jake,Tanner,Wyatt,Colin', 'Sullivan,Kowalski,Brennan,Halverson,Mercer,Donovan,Lindquist,Pratt,Vanderberg,Callahan,Novak,Ostrowski,Gallagher,Whitman,Reinholt,Delaney,Schaefer,Kincaid,Maguire,Thorsen,Bradshaw,Ferraro,Stanwick,Corbett'],
-    se: ['SWE', 10, 'Erik,Anton,Linus,Oskar,Viktor,Rasmus,Filip,Elias,Hampus,Jonas,Albin,Nils,Axel,Ludvig,Gustav,Isak', 'Lindahl,Bergqvist,Ekström,Sandqvist,Holmberg,Nyström,Wallin,Sjöberg,Åkerlund,Dahlgren,Engvall,Strömberg,Hedlund,Norberg,Lundell,Sundin'],
-    fi: ['FIN', 7, 'Mikko,Juho,Aleksi,Eetu,Joonas,Teemu,Ville,Lauri,Niko,Sami,Antti,Kasper,Roope,Topi', 'Korhonen,Virtanen,Lahtinen,Niemelä,Heikkinen,Rantala,Mäkinen,Salminen,Kettunen,Peltonen,Hakala,Laaksonen,Ahonen,Jokinen'],
-    ru: ['RUS', 6, 'Ivan,Dmitri,Nikita,Kirill,Maxim,Artem,Yegor,Pavel,Andrei,Matvei,Daniil,Vasili', 'Volkov,Sokolov,Morozov,Orlov,Zaitsev,Belov,Karpov,Gusev,Tarasov,Vinogradov,Frolov,Komarov,Nesterov,Zhukov'],
-    cz: ['CZE', 5, 'Tomáš,Jakub,Ondřej,Martin,David,Filip,Lukáš,Radek,Vojtěch,Michal,Adam,Matěj', 'Novotný,Svoboda,Dvořák,Černý,Procházka,Kučera,Veselý,Horák,Němec,Pokorný,Hájek,Král,Beneš'],
-    ch: ['SUI', 2, 'Nico,Timo,Kevin,Romain,Janis,Sven,Luca,Yannick,Dario', 'Ammann,Bühler,Fischbacher,Gerber,Zurbriggen,Kessler,Wyss,Fontana,Aebischer,Steiner'],
+    se: ['SWE', 10.5, 'Erik,Anton,Linus,Oskar,Viktor,Rasmus,Filip,Elias,Hampus,Jonas,Albin,Nils,Axel,Ludvig,Gustav,Isak', 'Lindahl,Bergqvist,Ekström,Sandqvist,Holmberg,Nyström,Wallin,Sjöberg,Åkerlund,Dahlgren,Engvall,Strömberg,Hedlund,Norberg,Lundell,Sundin'],
+    fi: ['FIN', 5, 'Mikko,Juho,Aleksi,Eetu,Joonas,Teemu,Ville,Lauri,Niko,Sami,Antti,Kasper,Roope,Topi', 'Korhonen,Virtanen,Lahtinen,Niemelä,Heikkinen,Rantala,Mäkinen,Salminen,Kettunen,Peltonen,Hakala,Laaksonen,Ahonen,Jokinen'],
+    ru: ['RUS', 7, 'Ivan,Dmitri,Nikita,Kirill,Maxim,Artem,Yegor,Pavel,Andrei,Matvei,Daniil,Vasili', 'Volkov,Sokolov,Morozov,Orlov,Zaitsev,Belov,Karpov,Gusev,Tarasov,Vinogradov,Frolov,Komarov,Nesterov,Zhukov'],
+    cz: ['CZE', 2.5, 'Tomáš,Jakub,Ondřej,Martin,David,Filip,Lukáš,Radek,Vojtěch,Michal,Adam,Matěj', 'Novotný,Svoboda,Dvořák,Černý,Procházka,Kučera,Veselý,Horák,Němec,Pokorný,Hájek,Král,Beneš'],
+    ch: ['SUI', 1.5, 'Nico,Timo,Kevin,Romain,Janis,Sven,Luca,Yannick,Dario', 'Ammann,Bühler,Fischbacher,Gerber,Zurbriggen,Kessler,Wyss,Fontana,Aebischer,Steiner'],
     de: ['GER', 1, 'Moritz,Lukas,Leon,Tim,Jan,Florian,Niklas', 'Becker,Hoffmann,Wagner,Schreiber,Brandt,Vogel,Krämer,Sturm'],
     sk: ['SVK', 1, 'Juraj,Šimon,Marek,Samuel,Martin,Erik,Peter', 'Kováč,Horváth,Baláž,Molnár,Tóth,Šutor,Hudec,Gajdoš'],
+    // Le reste du monde, environ 3 % de la ligue
+    lv: ['LAT', .7, 'Rihards,Kristers,Artūrs,Elvis,Teodors,Uvis', 'Bērziņš,Kalniņš,Ozoliņš,Liepiņš,Krūmiņš,Vītols'],
+    dk: ['DEN', .7, 'Mads,Frederik,Nikolaj,Oliver,Lars,Mikkel', 'Kjeldsen,Møller,Østergaard,Bruun,Toft,Vestergaard'],
+    at: ['AUT', .4, 'Marco,Vinzenz,David,Thimo,Benjamin', 'Huber,Pichler,Steiner,Moser,Leitner'],
+    no: ['NOR', .4, 'Emil,Mats,Tobias,Sondre,Håkon', 'Haugen,Bakken,Solberg,Lunde,Strand'],
+    fr: ['FRA', .4, 'Alexandre,Stéphane,Pierre,Valentin,Hugo', 'Perret,Guyot,Lecomte,Chauvet,Delorme'],
+    by: ['BLR', .4, 'Egor,Aliaksei,Ilya,Yahor,Vladislav', 'Hrytsuk,Zhuk,Shostak,Baranau,Lisouski'],
   };
-  const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SUI: 'Suisse', GER: 'Allemagne', SVK: 'Slovaquie' };
+  const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SUI: 'Suisse', GER: 'Allemagne', SVK: 'Slovaquie', LAT: 'Lettonie', DEN: 'Danemark', AUT: 'Autriche', NOR: 'Norvège', FRA: 'France', BLR: 'Biélorussie' };
   // Donne un nom et un pays au joueur ; `parmi` restreint les réservoirs (dépistage par région)
   function nommer(p, used, parmi) {
     const [code, , prenoms, familles] = NATIONS[wpick(parmi || Object.keys(NATIONS), k => NATIONS[k][1])], P1 = prenoms.split(','), P2 = familles.split(',');
     let f, l; let essais = 0; // après bien des essais, un homonyme vaut mieux qu'une recherche sans fin
-    do { f = pick(P1); l = pick(P2); } while (used.has(l + f[0]) && ++essais < 60); used.add(l + f[0]);
+    // Un nom de famille reste dans un seul pays : deux homonymes peuvent ainsi être parents
+    const ailleurs = () => used.has('@' + l) && !used.has(`@${l}|${code}`);
+    do { f = pick(P1); l = pick(P2); } while ((used.has(l + f[0]) || ailleurs()) && ++essais < 200); used.add(l + f[0]); used.add('@' + l); used.add(`@${l}|${code}`);
     p.f = f; p.l = l; p.pays = code;
     return p;
+  }
+
+  // Les noms déjà pris dans une ligue, pour en tirer de nouveaux
+  const pris = P => new Set(P.flatMap(p => [p.l + p.f[0], '@' + p.l, `@${p.l}|${p.pays}`]));
+  /* Les frères : p.frere pointe vers l'autre. Ils ont le même nom et le même pays. */
+  const jumeler = (a, b) => { b.pays = a.pays; a.frere = b.i; b.frere = a.i; };
+  // Dans un même club, deux homonymes partagent leur pays ; proches en âge, ce sont des frères
+  function lierFreres(S) {
+    const vus = new Map();
+    for (const p of [...S.P].sort((a, b) => ovr(b) - ovr(a))) {
+      if (p.t < 0) continue;
+      const cle = `${p.t}|${p.l}`, a = vus.get(cle);
+      if (!a) { vus.set(cle, p); continue; }
+      p.pays = a.pays;
+      if (a.frere === undefined && p.frere === undefined && Math.abs(a.age - p.age) <= 9) jumeler(a, p);
+    }
+    S.freres = 1;
   }
 
   // La ligue : deux associations de deux divisions de huit clubs
@@ -59,7 +85,7 @@ const E = (() => {
     ['Boston', 'Clippers', 'BOS', '#006f9e', '#ffffff', 42.36, -71.06, 0, 1.3, 'Harbor Garden', 17900, 'Providence Anchors', 'Patrick Doyle'],
     ['Buffalo', 'Blizzards', 'BUF', '#14376b', '#ffcf5c', 42.89, -78.88, 0, 1.1, 'Niagara Center', 19000, 'Rochester Gulls', 'Frank Wojcik'],
     ['Détroit', 'Ironclads', 'DET', '#8c1c24', '#e8e8e8', 42.33, -83.05, 0, 1.3, 'Motor City Arena', 19500, 'Grand Rapids Rivets', 'Rick Vander'],
-    ['Miami', 'Manatees', 'MIA', '#0b5c7a', '#ffb59e', 25.76, -80.19, 0, 0.8, 'Biscayne Center', 19200, 'Charlotte Herons', 'Elena Cruz'],
+    ['Miami', 'Flamingos', 'MIA', '#0b5c7a', '#ffb59e', 25.76, -80.19, 0, 0.8, 'Biscayne Center', 19200, 'Charlotte Herons', 'Elena Cruz'],
     ['Ottawa', 'Rapids', 'OTT', '#7a1f2b', '#d9b26a', 45.42, -75.7, 0, 1.1, 'Centre des Rapides', 18600, 'Belleville Loggers', 'Luc Charette'],
     ['Tampa Bay', 'Barracudas', 'TBB', '#1d2f6f', '#7fd4e8', 27.95, -82.46, 0, 0.9, 'Gulf Arena', 19100, 'Syracuse Reefs', 'Dana Ortiz'],
     ['Pittsburgh', 'Forge', 'PIT', '#2b2b30', '#ff7a33', 40.44, -80.0, 0, 1.0, 'Three Rivers Center', 18400, 'Wheeling Anvils', 'Dan Kowalski'],
@@ -162,6 +188,7 @@ const E = (() => {
     });
     if (city) teams[me].city = city; if (nick) teams[me].nick = nick;
     const S = { v: 1, me, teams, P, yr: 1, r: 0, d: 0, ph: 'season', sched: schedule(), res: [], po: null, pres: [], news: [], hist: [], ts: 0 };
+    lierFreres(S);
     teams.forEach(t => { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); });
     teams[me].T = { fore: 'eq', style: 'ctrl', ment: 3, phys: 3, use: 'eq', pp: '131', pk: 'box', g: 'b2b', pull: 2 };
     S.pred = power(S); news(S, `Les experts prédisent une ${S.pred.indexOf(me) + 1}e place aux ${teams[me].nick}.`);
@@ -193,11 +220,26 @@ const E = (() => {
     return { PP: [[...pf.slice(0, 4), pd[0]], [...pf.slice(4, 8), pd[1]]], PK: [[kf[0], kf[1], kd[0], kd[1]], [kf[2], kf[3], kd[2], kd[3]]] };
   }
   // Alignement réellement utilisable : remplace les blessés sans toucher à celui que le DG a choisi
+  // Quand il ne reste personne en santé, le club-école dépanne : un rappel d'urgence
+  const depanneurs = (S, t) => S.P.filter(p => p.t === -4 && p.ferme === t && !absent(S, p));
   function gameLines(S, t) {
     const L = JSON.parse(JSON.stringify(S.teams[t].L));
     const dressed = new Set([...L.F.flat(), ...L.D.flat()]), out = i => absent(S, S.P[i]);
-    const sub = (i, slot) => { if (!out(i)) return i; const k = slot === 'D' ? 'D' : 'F', c = roster(S, t).filter(p => cat(p) === k && !absent(S, p) && !dressed.has(p.i)).sort((a, b) => raw(b) * fit(b, slot) - raw(a) * fit(a, slot))[0]; if (!c) return i; dressed.add(c.i); return c.i; };
+    const sub = (i, slot) => {
+      if (!out(i)) return i;
+      const k = slot === 'D' ? 'D' : 'F', libre = p => cat(p) === k && !absent(S, p) && !dressed.has(p.i), mieux = (a, b) => raw(b) * fit(b, slot) - raw(a) * fit(a, slot);
+      const c = roster(S, t).filter(libre).sort(mieux)[0] || depanneurs(S, t).filter(libre).sort(mieux)[0]
+        || roster(S, t).filter(p => p.p !== 'G' && !absent(S, p) && !dressed.has(p.i)).sort(mieux)[0];
+      if (!c) return i; dressed.add(c.i); return c.i;
+    };
     L.F = L.F.map(l => l.map((i, k) => sub(i, ['AG', 'C', 'AD'][k]))); L.D = L.D.map(l => l.map(i => sub(i, 'D')));
+    const gardiens = new Set(L.G);
+    L.G = L.G.map(i => {
+      if (!out(i)) return i;
+      const libre = p => p.p === 'G' && !absent(S, p) && !gardiens.has(p.i), mieux = (a, b) => raw(b) - raw(a);
+      const c = roster(S, t).filter(libre).sort(mieux)[0] || depanneurs(S, t).filter(libre).sort(mieux)[0];
+      if (!c) return i; gardiens.add(c.i); return c.i;
+    });
     const now = [...L.F.flat(), ...L.D.flat()], inn = new Set(now);
     for (const [k, v] of [['PP', ppVal], ['PK', pkVal]]) { const usedU = new Set(L[k].flat().filter(i => inn.has(i))); L[k] = L[k].map(u => u.map(i => { if (inn.has(i)) return i; const d = cat(S.P[i]) === 'D', c = now.filter(x => !usedU.has(x) && (cat(S.P[x]) === 'D') === d).sort((a, b) => v(S.P[b]) - v(S.P[a]))[0] ?? now.find(x => !usedU.has(x)); usedU.add(c); return c; })); }
     if (out(L.G[0]) && !out(L.G[1])) L.G.reverse();
@@ -562,7 +604,8 @@ const E = (() => {
   const mk = (S, g) => new Match(S, g.h, g.a, S.ph === 'playoffs');
 
   // Les événements qui méritent d'interrompre le DG après le match
-  function majeur(S, genre, i, texte, bilan) { (S.majeurs ||= []).push({ genre, i, texte, bilan, d: S.d }); if (S.majeurs.length > 8) S.majeurs.shift(); }
+  // discret : au courrier seulement, sans fenêtre qui interrompt
+  function majeur(S, genre, i, texte, bilan, discret) { (S.majeurs ||= []).push({ genre, i, texte, bilan, d: S.d, ...(discret ? { discret: true } : {}) }); if (S.majeurs.length > 8) S.majeurs.shift(); }
   // Gestes qui mènent à l'expulsion : [motif, matchs min, matchs max, fréquence]
   const GESTES = [['un coup à la tête', 2, 4, 25], ['une mise en échec par-derrière', 2, 8, 18], ['un coup de bâton', 2, 6, 15], ['un double échec au visage', 2, 6, 12], ['un coup de coude', 2, 8, 10], ['un coup de genou', 2, 5, 10], ['un croc-en-jambe dangereux', 2, 5, 6], ['un coup de six-pouces', 2, 5, 3], ['avoir dardé un adversaire', 3, 6, 2], ['rudesse excessive', 1, 2, 4]];
   // Très rares, hors de la glace : [motif, matchs]
@@ -577,11 +620,18 @@ const E = (() => {
   // Ce que le joueur cache : on l'apprend seulement après les séries
   const CACHEES = ['un poignet fracturé', 'une déchirure à l’épaule', 'des côtes fêlées', 'une hernie sportive', 'un genou instable', 'un pouce cassé'];
   function reveler(S) {
+    const autres = [];
     for (const p of S.P) if (p.cache) {
-      news(S, `On l’apprend maintenant : ${p.f} ${p.l} a joué des semaines avec ${p.cache}.`, p.t);
-      if (p.t === S.me) majeur(S, 'Blessure cachée', p.i, `Il jouait avec ${p.cache} sans le dire. Son rendement en a souffert.`);
+      if (p.t === S.me) {
+        news(S, `On l’apprend maintenant : ${p.f} ${p.l} a joué des semaines avec ${p.cache}.`, p.t);
+        majeur(S, 'Blessure cachée', p.i, `Il jouait avec ${p.cache} sans le dire. Son rendement en a souffert.`);
+      } else if (p.t >= 0) autres.push(p);
       delete p.cache;
     }
+    if (!autres.length) return;
+    const noms = autres.sort((a, b) => ovr(b) - ovr(a)).slice(0, 3).map(p => `${p.f} ${p.l} (${S.teams[p.t].city})`);
+    news(S, autres.length === 1 ? `On l’apprend maintenant : ${noms[0]} a joué blessé une partie de la saison.`
+      : `La saison finie, les aveux tombent : ${autres.length} joueurs ont joué blessés, dont ${noms.join(', ')}.`);
   }
   // La vie hors de la glace
   function vie(S) {
@@ -623,7 +673,7 @@ const E = (() => {
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.conge) delete p.conge; }));
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; if (p.t === S.me) news(S, `${p.f} ${p.l} a purgé sa suspension.`); } }));
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
-    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); if (p.t === S.me) { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }); } });
+    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); if (p.t === S.me) { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); } });
     (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; if (p.t !== S.me) return;
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
       news(S, `${p.f} ${p.l} expulsé (${w}). ${suite}`); majeur(S, matchs ? 'Suspension' : 'Expulsion', i, `Expulsé pour ${w}. ${suite}`); });
@@ -680,7 +730,7 @@ const E = (() => {
   }
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
-    S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; S.champ = null; S.lastG = {}; S.lieu = {};
+    S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
@@ -704,10 +754,13 @@ const E = (() => {
     }) };
   }
   function etendre(S) {
+    // Surnom changé : les parties commencées suivent
+    for (const t of S?.teams || []) if (t.city === 'Miami' && t.nick === 'Manatees') t.nick = 'Flamingos';
     if (S?.P) S.P = S.P.map(p => p.g ? revenant(p) : p);
     for (const p of S?.P || []) if (p.z) { OMIS.forEach(([k, , defaut], i) => { if (p.z & 1 << i) p[k] = defaut(); }); if (p.z & 1 << OMIS.length) p.k.ret = []; delete p.z; }
+    if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

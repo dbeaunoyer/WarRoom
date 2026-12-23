@@ -183,7 +183,7 @@ const Contrats = (() => {
     if (virage) { p.a = p.a.map(x => borne(x + virage * ri(1, 3), 1, 20)); p.courbe = 'faite'; p.virage = virage; }
   }
   function ajouterRecrue(S, t, pos) {
-    const used = new Set(S.P.map(p => p.l + p.f[0])), nums = new Set(Eng.roster(S, t).map(p => p.n));
+    const used = Eng.pris(S.P), nums = new Set(Eng.roster(S, t).map(p => p.n));
     const p = Eng.newPlayer(S.P.length, t, pos, 9 + R() * 4, used, nums);
     p.age = ri(18, 21); p.sais = 0; S.P.push(p); p.k = entree(S, p);
     return p;
@@ -194,7 +194,7 @@ const Contrats = (() => {
   function garnirBassin(S) {
     if (S.bassin === S.yr) return false;
     S.bassin = S.yr;
-    const used = new Set(S.P.map(p => p.l + p.f[0])), moyens = S.P.filter(p => p.t === -1 && Eng.ovr(p) >= 62).length;
+    const used = Eng.pris(S.P), moyens = S.P.filter(p => p.t === -1 && Eng.ovr(p) >= 62).length;
     const postes = ['C', 'AG', 'D', 'AD', 'D', 'C', 'G', 'AG', 'D', 'AD'];
     for (let n = 0; n < BASSIN - moyens; n++) {
       const p = Eng.newPlayer(S.P.length, -1, postes[n % postes.length], 8.3 + R() * 1.9, used, new Set());

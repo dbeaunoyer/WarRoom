@@ -44,8 +44,8 @@ test('dossier stable, offres payées en choix et montée au classement', () => {
 
 test('je peux proposer un échange au repêchage : refusé s’il est trop faible, conclu s’il est généreux', () => {
   const S = ouverte(1), vers = S.teams.find(t => t.id !== S.me).id;
-  const leur = { choix: [S_.choixOfferts(S, vers).pop().id], joueurs: [] }, miens = S_.choixOfferts(S, S.me);
-  const faible = { choix: [miens.at(-1).id], joueurs: [] }, fort = { choix: miens.slice(0, 3).map(c => c.id), joueurs: [] };
+  const miens = S_.choixOfferts(S, S.me), leur = { choix: [S_.choixOfferts(S, vers).sort((a, b) => D.valeur(S, b) - D.valeur(S, a)).pop().id], joueurs: [] };
+  const faible = { choix: [miens.at(-1).id], joueurs: [] }, fort = { choix: miens.map(c => c.id), joueurs: [] };
   assert.strictEqual(S_.proposer(S, vers, { choix: [], joueurs: [] }, leur).ok, false);
   if (S_.interet(S, faible, leur) < 1) assert.strictEqual(S_.proposer(S, vers, faible, leur).ok, false);
   assert.ok(S_.proposer(S, vers, fort, leur).ok);

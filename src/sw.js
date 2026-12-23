@@ -1,0 +1,12 @@
+/* Le jeu reste jouable sans réseau : on prend la version en ligne quand elle répond, sinon la copie gardée. */
+const V = new URL(self.location).searchParams.get('v'), CACHE = `warroom-${V}`;
+const SCRIPTS = ['engine', 'trophees', 'coachs', 'contracts', 'depistage', 'draft', 'farm', 'gestion', 'news', 'room', 'backstage', 'ambiance', 'recits', 'trade', 'negotiation', 'draftroom', 'threeway', 'courrier', 'carriere', 'chronique', 'nuage', 'ui'];
+const DEHORS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com']; // Firebase et les polices
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icone-192.png', ...SCRIPTS.map(n => `${n}.js?v=${V}`)])).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith('warroom-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || (u.origin !== self.location.origin && !DEHORS.includes(u.hostname))) return;
+  e.respondWith(fetch(r).then(x => { if (x.ok || x.type === 'opaque') { const copie = x.clone(); caches.open(CACHE).then(c => c.put(r, copie)); } return x; })
+    .catch(async () => (await caches.match(r)) || (r.mode === 'navigate' && await caches.match('./')) || Response.error()));
+});

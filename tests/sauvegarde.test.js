@@ -17,3 +17,14 @@ test('la sauvegarde allégée redonne la même partie', () => {
   assert.strictEqual(relu.P[vieux.i].moral, undefined);
   assert.strictEqual(vieux.moral, 50); // la partie en mémoire n'est pas touchée
 });
+
+test('un nom de famille, un pays ; les frères se reconnaissent', () => {
+  const S = E.newLeague(0), pays = new Map();
+  for (const p of S.P) { if (pays.has(p.l)) assert.strictEqual(p.pays, pays.get(p.l), p.l); pays.set(p.l, p.pays); }
+  const [a, b] = E.roster(S, 0).filter(p => p.p === 'D');
+  b.l = a.l; b.pays = 'XXX'; a.age = 26; b.age = 24; delete a.frere; delete b.frere; delete S.freres;
+  const relu = E.etendre(JSON.parse(JSON.stringify(E.compacter(S))));
+  assert.strictEqual(relu.P[a.i].pays, relu.P[b.i].pays);
+  assert.strictEqual(relu.P[a.i].l, relu.P[b.i].l);
+  assert.ok(relu.P[a.i].frere !== undefined && relu.P[b.i].frere !== undefined);
+});

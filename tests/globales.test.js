@@ -13,3 +13,15 @@ test('le numéro de version affiché est celui du paquet', () => {
   assert.ok(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`VERSION = '${v}'`));
   assert.ok(fs.readFileSync(__dirname + '/../src/index.html', 'utf8').includes(`ui.js?v=${v}"`));
 });
+
+test('le jeu hors ligne garde tous les scripts de la page', () => {
+  const lire = f => require('node:fs').readFileSync(require('node:path').join(__dirname, '../src', f), 'utf8');
+  const page = [...lire('index.html').matchAll(/src="(\w+)\.js\?v=/g)].map(m => m[1]);
+  const gardes = lire('sw.js').match(/SCRIPTS = \[(.*?)\]/)[1].match(/\w+/g);
+  assert.deepStrictEqual(gardes.sort(), page.sort());
+});
+
+test('tous les scripts du jeu se lisent sans erreur de syntaxe', () => {
+  const { execFileSync } = require('node:child_process'), dossier = __dirname + '/../src/';
+  for (const f of fs.readdirSync(dossier).filter(n => n.endsWith('.js'))) execFileSync(process.execPath, ['--check', dossier + f], { stdio: 'pipe' });
+});
