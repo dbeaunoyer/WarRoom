@@ -357,6 +357,6 @@ const E = (() => {
     S.P.forEach(p => { p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; p.inj = 0; p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
-  return { SK, GK, ST, GS, TAC, TEAMS, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { SK, GK, ST, GS, TAC, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

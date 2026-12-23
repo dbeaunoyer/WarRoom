@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const E = require('../src/engine.js');
 const Trade = require('../src/trade.js');
+const C = require('../src/contracts.js');
 
 function verifier(S) {
   for (const t of S.teams) {
@@ -17,7 +18,7 @@ function verifier(S) {
 test('accepter toutes les offres garde les alignements valides', () => {
   let echanges = 0;
   for (let essai = 0; essai < 15; essai++) {
-    const S = E.newLeague(essai % 8);
+    const S = C.assurer(E.newLeague(essai % 8));
     for (let i = 0; i < 200 && S.ph !== 'done'; i++) {
       Trade.jouer(S);
       for (const o of [...(S.offres || [])]) {
@@ -35,11 +36,11 @@ test('accepter toutes les offres garde les alignements valides', () => {
 });
 
 test('les offres sont comparables, limitées à trois et cessent à la date limite', () => {
-  const S = E.newLeague(0);
+  const S = C.assurer(E.newLeague(0));
   for (let i = 0; i < 30; i++) Trade.proposer(S);
   assert.strictEqual(S.offres.length, 3);
   for (const o of S.offres) {
-    const rapport = Trade.valeur(S.P[o.donne]) / Trade.valeur(S.P[o.veut]);
+    const rapport = Trade.valeur(S.P[o.donne], S) / Trade.valeur(S.P[o.veut], S);
     assert.ok(rapport >= 0.82 && rapport <= 1.12);
   }
   Trade.refuser(S, S.offres[0].id);
@@ -52,10 +53,10 @@ test('les offres sont comparables, limitées à trois et cessent à la date limi
 test('mes propositions : acceptées à bon prix, refusées sinon, sans échange perdant pour l’autre équipe', () => {
   const vus = { oui: 0, contre: 0, non: 0 };
   for (let essai = 0; essai < 10; essai++) {
-    const S = E.newLeague(essai % 8);
+    const S = C.assurer(E.newLeague(essai % 8));
     for (const leur of S.P.filter(p => p.t !== S.me)) {
       const mien = E.roster(S, S.me)[(leur.i * 7) % 25];
-      const rapport = Trade.valeur(mien) / Trade.valeur(leur), de = leur.t, avant = (S.offres || []).length;
+      const rapport = Trade.valeur(mien, S) / Trade.valeur(leur, S), de = leur.t, avant = (S.offres || []).length;
       const r = Trade.soumettre(S, mien.i, leur.i);
       vus[r.reponse]++;
       if (r.reponse === 'oui') {
@@ -66,7 +67,7 @@ test('mes propositions : acceptées à bon prix, refusées sinon, sans échange 
       } else {
         assert.strictEqual(leur.t, de);
         if (r.reponse === 'non') assert.strictEqual((S.offres || []).length, avant);
-        else assert.ok(Trade.valeur(S.P[r.offre.veut]) >= Trade.valeur(leur) * 0.98);
+        else assert.ok(Trade.valeur(S.P[r.offre.veut], S) >= Trade.valeur(leur, S) * 0.98);
       }
     }
   }
