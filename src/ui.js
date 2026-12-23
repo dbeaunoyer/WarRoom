@@ -499,13 +499,25 @@
 
   /* ---------- Vestiaire, presse et propriétaire ---------- */
   const barre = v => `<div class="bar"><i class="${v < 45 ? 'lo' : ''}" style="width:${v}%"></i></div>`;
+  let vfiltre = 'tous';
+  const teinte = m => m < 45 ? 'var(--red)' : m < 70 ? 'var(--or)' : 'var(--ok)';
+  const thermo = (m, n = '') => `<div class="connu"><span>${n || Vestiaire.humeur(m)}</span><i><b style="width:${Math.round(m)}%;background:${teinte(m)}"></b></i></div>`;
+  function carteHumeur(p) {
+    const m = Math.round(Vestiaire.moral(p)), promis = S.promesses.find(x => x.i === p.i), mots = [p.i === S.capitaine ? 'Capitaine' : '', p.demande ? 'Veut partir' : '', promis ? 'Promesse en cours' : '', p.inj ? 'Blessé' : ''].filter(Boolean);
+    return `<article class="humeur" style="--h:${teinte(m)}"><button class="tete" data-a="player:${p.i}" data-ab="${p.p}"><small>${PN[p.p]} · ${p.age} ans · cote ${E.ovr(p)}</small><strong>${full(p)}</strong></button>
+      ${mots.length ? `<p class="etiq">${mots.map(x => `<em>${x}</em>`).join('')}</p>` : ''}${thermo(m, `${Vestiaire.humeur(m)} · ${m} %`)}<p class="trait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>
+      <footer>${Vestiaire.peutRencontrer(S, p) ? Vestiaire.approches(p).map(([g, n]) => `<button class="btn alt" data-a="parler:${p.i}:${g}">${n}</button>`).join('') : '<span class="mut">Tu l’as rencontré récemment.</span>'}</footer></article>`;
+  }
   function vest() {
-    const L = me().L, r = E.roster(S, S.me).sort((a, b) => Vestiaire.moral(a) - Vestiaire.moral(b)), noms = u => u.map(i => esc(P(i).l)).join(', ');
-    const unite = (u, n) => { const v = Vestiaire.chimie(S, u); return `<li><span class="g">${n}<br><span class="mut">${noms(u)}</span></span><span style="width:90px">${barre(v)}<span class="mut">${v} %</span></span></li>`; };
-    return `<p class="mut">Le moral et la chimie changent le rendement sur la glace. La chimie monte quand un trio reste ensemble.</p>
-    <div class="offre"><label for="cap">Capitaine<select id="cap" data-cap="1">${E.roster(S, S.me).sort((a, b) => a.l.localeCompare(b.l)).map(p => `<option value="${p.i}" ${p.i === S.capitaine ? 'selected' : ''}>${full(p)} (${Vestiaire.humeur(Vestiaire.moral(p)).toLowerCase()})</option>`).join('')}</select></label><p class="mut">Un capitaine heureux aide le groupe à garder le moral.</p></div>
-    <h2>Chimie des unités</h2><ul class="ls">${L.F.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 'er'} trio`)).join('')}${L.D.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 're'} paire`)).join('')}</ul>
-    <h2>Joueurs</h2><p class="mut">Touche un joueur pour le rencontrer.</p><ul class="ls">${r.map(p => `<li><span class="g">${lk(p)} <span class="mut">${p.p}${p.i === S.capitaine ? ' · capitaine' : ''}${S.promesses.some(x => x.i === p.i) ? ' · promesse en cours' : ''}${p.demande ? ' · veut partir' : ''}</span></span><span style="width:110px">${barre(Math.round(Vestiaire.moral(p)))}<span class="mut">${Vestiaire.humeur(Vestiaire.moral(p))}</span></span></li>`).join('')}</ul>`;
+    const L = me().L, r = E.roster(S, S.me).sort((a, b) => Vestiaire.moral(a) - Vestiaire.moral(b));
+    const moy = Math.round(r.reduce((t, p) => t + Vestiaire.moral(p), 0) / r.length), bas = r.filter(p => Vestiaire.moral(p) < 55 || p.demande), haut = r.filter(p => Vestiaire.moral(p) >= 70), cap = P(S.capitaine);
+    const unite = (u, n) => { const v = Vestiaire.chimie(S, u); return `<div class="unite" style="--h:${teinte(v)}"><small>${n}</small><p>${u.map(i => `<span>${lk(P(i))}</span>`).join('')}</p>${thermo(v, `Chimie ${v} %`)}</div>`; };
+    const filtres = { tous: r, regler: bas, content: haut, attaque: r.filter(p => E.cat(p) === 'F'), defense: r.filter(p => E.cat(p) !== 'F') }, liste = filtres[vfiltre] || r;
+    return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Climat du vestiaire</small><strong>${Vestiaire.humeur(moy)}</strong><span>${moy} % de moral en moyenne</span></div><div class="chiffres"><div><b>${haut.length}</b><small>Satisfaits</small></div><div><b>${bas.length}</b><small>À régler</small></div><div><b>${r.filter(p => p.demande).length}</b><small>Veulent partir</small></div></div></section>
+    <div class="offre capitaine"><label for="cap">Capitaine<select id="cap" data-cap="1">${E.roster(S, S.me).sort((a, b) => a.l.localeCompare(b.l)).map(p => `<option value="${p.i}" ${p.i === S.capitaine ? 'selected' : ''}>${full(p)} (${Vestiaire.humeur(Vestiaire.moral(p)).toLowerCase()})</option>`).join('')}</select></label><p class="mut">${cap ? (Vestiaire.moral(cap) >= 70 ? `${full(cap)} est heureux : il aide le groupe à garder le moral.` : Vestiaire.moral(cap) >= 55 ? `${full(cap)} est correct, sans plus : il faudrait un moral de 70 % pour qu’il entraîne le groupe.` : `${full(cap)} n’a pas le cœur à mener. Le groupe le sent.`) : ''}</p></div>
+    <h2>Chimie des unités</h2><p class="mut">Le moral et la chimie changent le rendement sur la glace. La chimie monte quand un trio reste ensemble.</p><div class="unites">${L.F.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 'er'} trio`)).join('')}${L.D.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 're'} paire`)).join('')}</div>
+    <h2>Les joueurs</h2><div class="puces filtres-v">${[['tous', 'Tous'], ['regler', `À régler (${bas.length})`], ['content', 'Satisfaits'], ['attaque', 'Attaquants'], ['defense', 'Défenseurs et gardiens']].map(([v, n]) => `<button data-a="vf:${v}" aria-pressed="${vfiltre === v}">${n}</button>`).join('')}</div>
+    <div class="humeurs">${liste.map(carteHumeur).join('') || '<p class="mut">Personne dans cette catégorie.</p>'}</div>`;
   }
   // Fiche : moral et rencontre
   function blocMoral(p) {
@@ -1051,6 +1063,8 @@
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
     presse: n => { const s = Vestiaire.repondre(S, +n); save(); draw(); if (s) toast(s); },
+    vf: v => { vfiltre = v; draw(); },
+    parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     renvoyer: i => renvoyer(+i), rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
     espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
