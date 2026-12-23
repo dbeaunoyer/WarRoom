@@ -116,6 +116,16 @@
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
     <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>`;
   }
+  // Avant-match, dépisteurs présents et réactions des partisans
+  function soiree() {
+    if (S.ph !== 'season' && S.ph !== 'playoffs') return '';
+    const a = Ambiance.avantMatch(S), vus = Ambiance.gradins(S);
+    const ligne = (n, v) => `<li><span class="mut">${n}</span><span>${v}</span></li>`;
+    const gk = p => `${lk(p)} <span class="mut">${p.s[0] && p.s[4] ? `${p.s[1]}-${p.s[2]}-${p.s[3]} · ${pct(E.sv(p.s))}` : `cote ${E.ovr(p)}`}</span>`;
+    const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
+    const gradins = vus.length ? `<h2>Dans les gradins</h2><ul class="ls">${vus.map(x => `<li><span class="g">${tm(T(x.t))} <b>Recruteur de ${esc(T(x.t).city)}</b><br><span class="mut">${esc(x.raison)}</span></span>${lk(P(x.joueur))}</li>`).join('')}</ul><p class="mut">Une bonne soirée de ton joueur peut mener à une offre.</p>` : '';
+    return `<div class="cols"><section>${avant}${gradins}</section><section><h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul></section></div>`;
+  }
   function apercu(TB) {
     const hero = S.ph === 'done' ? champion() : affiche(TB);
     const rang = TB.findIndex(x => x.t === S.me) + 1, m = Vestiaire.equipe(S), q = Vestiaire.question(S), esp = Contrats.espace(S, S.me);
@@ -131,7 +141,7 @@
     ].join('');
     const presse = q ? `<div class="micro"><div class="titre-bloc">Point de presse</div><p>« ${esc(q.texte)} »</p><div class="row">${q.choix.map((x, n) => `<button class="btn alt" data-a="presse:${n}">${esc(x)}</button>`).join('')}</div></div>` : '';
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
-    return strip + hero + `<div class="alertes">${alertes}</div>${presse}
+    return strip + hero + `<div class="alertes">${alertes}</div>${soiree()}${presse}
       <div class="cols"><section><h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
       <h2>Classement</h2>${classement(TB, 1)}</section>

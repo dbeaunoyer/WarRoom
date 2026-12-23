@@ -8,6 +8,7 @@ const Trade = (() => {
   const F = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+  const A = typeof Ambiance !== 'undefined' ? Ambiance : require('./ambiance.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
   const DUREE = 12, MAX = 3, LIMITE = 40, REPOS = 30;
 
@@ -213,10 +214,13 @@ const Trade = (() => {
     const avant = S.nArt || 0;
     D.depister(S); F.jouer(S);
     V.assurer(S);
-    const ph = S.ph, matchs = Presse.jouer(S, live);
+    const presents = A.gradins(S), ph = S.ph, matchs = Presse.jouer(S, live);
     V.apres(S, matchs, ph);
     B.apres(S, matchs, ph);
-    return { matchs, offre: marche(S, avant) };
+    const vus = A.apres(S, presents), offre = marche(S, avant);
+    // Un recruteur convaincu rapporte à son DG
+    const suite = vus.map(x => proposer(S, x.joueur, x.equipe)).find(Boolean);
+    return { matchs, offre: offre || suite || null };
   }
   function marche(S, avant) {
     C.assurer(S); D.assurer(S);
