@@ -33,7 +33,7 @@ test('une saison complète à deux se rend jusqu’à la coupe', () => {
   for (let k = 0; S.ph !== 'done' && k < 60; k++) L.avancer(S);
   assert.strictEqual(S.ph, 'done');
   assert.strictEqual(S.me, 0);
-  assert.strictEqual(L.peutAvancer(S, { 0: 1, 5: 1 }, 2).ok, false);
+  assert.strictEqual(L.etape(S), 'loterie');
 });
 
 test('prêt, délai de 48 heures et date limite', () => {
@@ -67,4 +67,38 @@ test('un DG écrit à l’autre', () => {
   const m = S.bureaux[5].mail[0];
   assert.strictEqual(m.vrai, 0);
   assert.deepStrictEqual(m.corps, ['Ton ailier m’intéresse.', '‹b›Appelle-moi‹/b›']);
+});
+
+test('la saison morte à deux : loterie, repêchage à tour de rôle, marché, départ', () => {
+  const S = L.creer(neuve(), [5]);
+  for (let k = 0; S.ph !== 'done' && k < 60; k++) L.avancer(S);
+  assert.strictEqual(L.etape(S), 'loterie');
+  assert.strictEqual(L.peutAvancer(S, { 0: 1 }, 1e12).ok, false, 'la saison morte attend les deux');
+  L.avancer(S);
+  assert.strictEqual(S.ph, 'repechage');
+  let miens = 0;
+  while (L.etape(S) === 'repechage') {
+    const t = L.auMicro(S);
+    assert.ok([0, 5].includes(t), 'l’ordinateur s’arrête au tour d’un DG');
+    assert.strictEqual(L.adjoint(S, t === 0 ? 5 : 0), false, 'pas à la place de l’autre');
+    assert.ok(L.adjoint(S, t)); miens++;
+  }
+  assert.ok(miens >= 2);
+  assert.strictEqual(L.etape(S), 'marche');
+  L.avancer(S);
+  assert.strictEqual(S.ph, 'intersaison');
+  assert.strictEqual(S.yr, 2);
+  assert.strictEqual(S.me, 0);
+  for (const t of [0, 5]) E.chez(S, t, () => {
+    assert.ok(S.bilan.retraites && S.bilan.partis);
+    for (const p of E.roster(S, t).filter(p => p.k.an === 0)) C.laisser(S, p.i);
+    S.hostiles = [];
+    C.completer(S, t);
+  });
+  for (const t of [0, 5]) assert.deepStrictEqual(L.obstacles(S, t), [], 'club ' + t);
+  assert.strictEqual(L.peutAvancer(S, { 0: 1, 5: 1 }, 2).ok, true);
+  L.avancer(S);
+  assert.strictEqual(S.ph, 'season');
+  L.avancer(S);
+  assert.ok(S.r > 0);
 });

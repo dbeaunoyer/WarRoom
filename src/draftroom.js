@@ -68,7 +68,7 @@ const Salle = (() => {
     if (r.offres?.n === r.n) return r.offres.liste;
     const mien = du(S, r.tours[r.n]), liste = [];
     const chance = r.tours[r.n].ronde === 1 ? .75 : r.tours[r.n].ronde === 2 ? .35 : .1;
-    for (const t of S.teams.map(x => x.id).filter(t => t !== S.me).sort(() => Math.random() - .5)) {
+    for (const t of S.teams.map(x => x.id).filter(t => !Eng.humain(S, t)).sort(() => Math.random() - .5)) {
       if (liste.length >= 2 || Math.random() > chance) continue;
       const ids = lot(S, t, cote(S, mien) * (1 + Math.random() * .15));
       if (ids) liste.push({ t, donne: ids, relance: false });
@@ -104,7 +104,7 @@ const Salle = (() => {
   /* Monter : acheter le choix de l'équipe au micro avec les tiens. null si c'est impossible. */
   function monter(S) {
     const r = S.rep;
-    if (D.termine(S) || D.auTour(S)) return null;
+    if (D.termine(S) || D.auTour(S) || (S.ligue && Eng.humain(S, r.tours[r.n].t))) return null;
     const tour = r.tours[r.n], cible = du(S, tour);
     // Certaines équipes tiennent à leur choix (stable pour un même tour)
     if (((r.n * 7919 + tour.t * 131 + r.an) % 10) < 3) return { refuse: true };
@@ -132,6 +132,7 @@ const Salle = (() => {
     const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
     const non = raison => ({ ok: false, raison });
     if (D.termine(S)) return non('Le repêchage est terminé.');
+    if (S.ligue && Eng.humain(S, vers)) return non('Au repêchage, les échanges entre DG ne sont pas encore offerts.');
     if (vers === S.me || !(mien.choix.length + mien.joueurs.length) || !(leur.choix.length + leur.joueurs.length)) return non('Chaque côté doit offrir un joueur ou un choix.');
     const aux = (c, t) => c.choix.every(id => libres(S, t).some(x => x.id === id)) && c.joueurs.every(i => S.P[i].t === t && S.P[i].k.an > 1);
     if (!aux(mien, S.me) || !aux(leur, vers)) return non('Un des éléments n’est plus disponible.');
@@ -167,7 +168,7 @@ const Salle = (() => {
   function rumeurs(S) {
     const r = S.rep;
     if (D.termine(S)) return [];
-    const suivants = r.tours.slice(r.n, r.n + 6).filter(t => t.t !== S.me), l = [];
+    const suivants = r.tours.slice(r.n, r.n + 6).filter(t => !Eng.humain(S, t.t)), l = [];
     const faible = t => ['F', 'D', 'G'].map(c => { const a = Eng.roster(S, t).filter(p => Eng.cat(p) === c).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(0, c === 'F' ? 9 : c === 'D' ? 6 : 1); return [c, a.reduce((s, p) => s + Eng.ovr(p), 0) / a.length]; }).sort((a, b) => a[1] - b[1])[0][0];
     if (suivants[0]) l.push(`${S.teams[suivants[0].t].city} cherche surtout ${POSTES[faible(suivants[0].t)]}.`);
     const monte = suivants[1 + r.n % 3];

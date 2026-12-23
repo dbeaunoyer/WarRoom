@@ -75,7 +75,7 @@ const Carriere = (() => {
     for (const p of Eng.roster(S, S.me)) {
       if (p.k.an !== 0 || C.autonome(p) || Eng.ovr(p) < 72 || R() > .3) continue;
       const sal = Math.round(C.marche(S, p) * (1.04 + R() * .12) / 25) * 25;
-      const t = S.teams.map(x => x.id).filter(t => t !== S.me && C.espace(S, t) >= sal && choixRequis(S, t, sal)).sort(() => R() - .5)[0];
+      const t = S.teams.map(x => x.id).filter(t => !Eng.humain(S, t) && C.espace(S, t) >= sal && choixRequis(S, t, sal)).sort(() => R() - .5)[0];
       if (t !== undefined) S.hostiles.push({ i: p.i, t, sal, an: ri(3, 5) });
     }
   }

@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.8.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.9.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.9.0', ['Ligue à deux : loterie, repêchage à tour de rôle, agents libres et saison suivante']],
     ['2.8.0', ['Ligue à deux : créer ou rejoindre avec un code, « Prêt » pour avancer, échanges et messages entre DG (saison et séries)']],
     ['2.7.2', ['Préparation de la ligue à deux DG']],
     ['2.7.1', ['Crédits']],
@@ -126,13 +127,15 @@
           else { lg.rev = rev; dernierTexte = texte; status('Ligue à jour'); }
         } catch { status('La ligue ne répond pas'); toast('La ligue ne répond pas : ton dernier geste n’est pas enregistré.'); }
       }
-      envoi = null;
+      envoi = null; avancerSiPret();
     })();
   }
   async function recharger() {
     const d = await salle2().etat(lg.code); if (!d || !lg) return;
     const g = await unpack(d); if (!actuelle(g)) return;
+    const avant = S?.ligue && Ligue.auMicro(S);
     S = g; lg.rev = d.rev; if (S.ligue) E.prendre(S, monClub(lg.fiche));
+    if (S.ligue && Ligue.auMicro(S) === S.me && avant !== S.me) toast('C’est à ton tour de repêcher.');
     dernierTexte = texteLigue(); aEnvoyer = false; undo = []; draw();
   }
   // La fiche de la ligue change : quelqu'un s'est joint, a joué ou a cliqué « Prêt »
@@ -150,11 +153,11 @@
     avance = true;
     try {
       // La semaine se joue sur une copie : si l'autre appareil l'a déjà jouée, la mienne est jetée
-      const moi = S.me, copie = lire(texteLigue()); Ligue.avancer(copie);
+      const moi = S.me, etape = Ligue.etape(S), copie = lire(texteLigue()); Ligue.avancer(copie);
       const texte = ecrire(copie), rev = await salle2().ecrire(lg.code, lg.rev, await pack(texte), { prets: {} });
       if (rev === null) await recharger();
-      else { S = copie; E.prendre(S, moi); lg.rev = rev; lg.fiche = { ...lg.fiche, prets: {}, rev }; dernierTexte = texte; undo = []; tab = 'bureau'; draw(true); toast('La semaine est jouée.'); }
-    } catch { toast('La semaine n’a pas pu être jouée. Réessaie.'); }
+      else { S = copie; E.prendre(S, moi); lg.rev = rev; lg.fiche = { ...lg.fiche, prets: {}, rev }; dernierTexte = texte; undo = []; tab = 'bureau'; draw(true); toast(ETAPES[etape][2]); }
+    } catch { toast('La ligue n’a pas pu avancer. Réessaie.'); }
     avance = false;
   }
   async function entrer(code) {
@@ -211,13 +214,22 @@
     const complet = lg.fiche.membres.length > 1;
     app.innerHTML = `<div class="porte" data-ab="WR"><small>Ligue à deux</small><h1>${esc(lg.code)}</h1><p>${complet ? 'Ton ami s’est joint : la ligue se prépare.' : 'Envoie ce code à ton ami. Il ouvre War Room, se connecte avec Google et choisit « Rejoindre avec un code ».'}</p>${complet && lg.fiche.membres[1] === salle2().uid ? '<button class="btn" data-a="lgfinir">Terminer l’inscription</button>' : ''}<button class="btn alt" data-a="lgsortir">Revenir à ma partie solo</button></div>${pied()}`;
   }
-  /* Le bandeau du Bureau : qui est prêt, et ce qui retient la semaine */
+  /* Le bandeau du Bureau : qui est prêt, et ce qui retient la suite */
+  const ETAPES = {
+    semaine: ['', 'Prêt pour la semaine', 'La semaine est jouée.'],
+    loterie: ['La saison est terminée. La saison morte commence.', 'Prêt pour la loterie', 'La loterie est tirée.'],
+    repechage: ['', '', ''],
+    marche: ['Le repêchage est terminé.', 'Prêt pour le marché', 'Le marché des agents libres est ouvert.'],
+    depart: ['Marché des agents libres : le premier qui signe un joueur l’obtient.', 'Prêt pour la saison', 'La nouvelle saison commence.']
+  };
+  const nomLigue = t => Object.values(lg.fiche.dg).find(d => d.club === t)?.nom || T(t).city;
   function blocSemaine() {
-    const prets = lg.fiche.prets || {}, r = Ligue.peutAvancer(S, prets, Date.now()), autre = autreDg();
-    const nom = t => Object.values(lg.fiche.dg).find(d => d.club === t)?.nom || T(t).city;
-    if (S.ph === 'done') return '<div class="ligue-semaine"><b>La saison est terminée.</b><p>La saison morte à deux (repêchage et agents libres) n’est pas encore offerte.</p></div>';
-    const quand = r.attente === 'delai' ? `La semaine avancera d’elle-même le ${new Date(r.fin).toLocaleString('fr-CA', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.` : Ligue.grandMoment(S) ? 'La date limite approche : la ligue attend les deux DG.' : '';
-    return `<div class="ligue-semaine"><p><b>Toi</b> : ${prets[S.me] ? 'prêt' : 'pas encore'} · <b>${esc(nom(autre))}</b> (${esc(T(autre).city)}) : ${prets[autre] ? 'prêt' : 'pas encore'}</p>${quand ? `<p class="mut">${quand}</p>` : ''}<div class="row"><button class="btn" data-a="lgpret" ${prets[S.me] ? 'disabled' : ''}>${prets[S.me] ? 'En attente de l’autre DG' : 'Prêt pour la semaine'}</button><button class="btn alt" data-a="lgecrire">Écrire à ${esc(nom(autre))}</button></div></div>`;
+    const prets = lg.fiche.prets || {}, r = Ligue.peutAvancer(S, prets, Date.now()), autre = autreDg(), e = Ligue.etape(S), qui = esc(nomLigue(autre));
+    const ecrireBtn = `<button class="btn alt" data-a="lgecrire">Écrire à ${qui}</button>`;
+    if (e === 'repechage') { const t = Ligue.auMicro(S); return `<div class="ligue-semaine"><p><b>${t === S.me ? 'C’est ton tour de repêcher.' : `${qui} est au micro (${esc(T(t).city)}).`}</b></p><p class="mut">La salle attend le DG au micro. L’ordinateur choisit pour les autres clubs.</p><div class="row">${ecrireBtn}</div></div>`; }
+    const manque = e === 'depart' ? Ligue.obstacles(S, S.me) : [];
+    const quand = r.attente === 'delai' ? `La semaine avancera d’elle-même le ${new Date(r.fin).toLocaleString('fr-CA', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.` : e === 'semaine' && Ligue.grandMoment(S) ? 'La date limite approche : la ligue attend les deux DG.' : manque.length ? 'Règle d’abord ce qui empêche ton club de commencer la saison.' : '';
+    return `<div class="ligue-semaine">${ETAPES[e][0] ? `<p><b>${ETAPES[e][0]}</b></p>` : ''}<p><b>Toi</b> : ${prets[S.me] ? 'prêt' : 'pas encore'} · <b>${qui}</b> (${esc(T(autre).city)}) : ${prets[autre] ? 'prêt' : 'pas encore'}</p>${quand ? `<p class="mut">${quand}</p>` : ''}<div class="row"><button class="btn" data-a="lgpret" ${prets[S.me] || manque.length ? 'disabled' : ''}>${prets[S.me] ? 'En attente de l’autre DG' : ETAPES[e][1]}</button>${ecrireBtn}</div></div>`;
   }
   function ecrireAuDg(sujet = '') {
     fenetre(`Message au DG de ${esc(T(autreDg()).city)}`, `<label for="lg-sujet">Sujet<input type="text" id="lg-sujet" maxlength="80" value="${esc(sujet)}"></label><label for="lg-texte">Message<textarea id="lg-texte" rows="5" maxlength="1000"></textarea></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgenvoyer">Envoyer</button></div>`);
@@ -482,7 +494,7 @@
     const c = T(S.champ), mineW = S.champ === S.me;
     return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe Stanford est à toi!' : `${esc(c.city)} gagne la Coupe Stanford`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
     ${trophees()}
-    <div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>`;
+    ${lg ? '' : `<div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>`}`;
   }
   // Fond aux couleurs d'un club, avec son abréviation en filigrane
   const bande = (t, plus = '') => `class="bande ${plus}" style="--eqc:${T(t).c1}" data-ab="${esc(T(t).ab)}"`;
@@ -983,13 +995,15 @@
   const nieme = n => n === 1 ? '1er' : n + 'e';
   const mmssBas = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   // La loterie, première soirée de la saison morte : les rangs sont dévoilés du dernier au premier
-  const loterieEnCours = () => S.rep && S.rep.dehors && !S.rep.n && !S.rep.lotVue;
+  const cleLot = () => `warroom.lot.${lg.code}.${S.rep.an}`;
+  const lotVue = () => { try { return !!localStorage.getItem(cleLot()); } catch { return true; } };
+  const loterieEnCours = () => !!S.rep?.dehors && (lg ? lg.lotPasse !== cleLot() && !lotVue() : !S.rep.n && !S.rep.lotVue);
   function loterie() {
-    const r = S.rep, n = r.dehors.length, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = r.lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
+    const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>La saison morte commence</small><b>Soirée de la loterie</b></div></section>
     <p class="mut">Les équipes exclues des séries se disputent les deux premiers choix. La dernière au classement a les meilleures chances, et un gagnant monte d’au plus dix rangs.</p>
-    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - r.lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `<b>${esc(t.city)} ${esc(t.nick)}</b><small>${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
-    <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Passer au repêchage</button>' : `<button class="btn" data-a="loterie:suite">${r.lot ? `Dévoiler le ${nieme(n - r.lot)} choix` : `Dévoiler du ${nieme(n)} au 4e choix`}</button><button class="btn alt" data-a="loterie:fin">Tout passer</button>`}</div>`;
+    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `<b>${esc(t.city)} ${esc(t.nick)}</b><small>${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
+    <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Passer au repêchage</button>' : `<button class="btn" data-a="loterie:suite">${lot ? `Dévoiler le ${nieme(n - lot)} choix` : `Dévoiler du ${nieme(n)} au 4e choix`}</button><button class="btn alt" data-a="loterie:fin">Tout passer</button>`}</div>`;
   }
   function repechage() {
     if (loterieEnCours()) return loterie();
@@ -999,11 +1013,11 @@
     const vise = liste.find(p => p.i === salle.vu) || liste[0];
     const miens = fin ? [] : r.tours.map((x, n) => [x, n]).filter(([x, n]) => x.t === S.me && n >= r.n).map(([, n]) => n + 1);
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`;
-    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, fin ? 'Terminé' : `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', fin ? '—' : moi ? 'Toi' : esc(T(t.t).city), moi ? 'V' : '')}${c(moi ? 'Temps restant' : 'Choix au total', moi ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes prochains choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
-    if (fin) return `${tete}<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me)))}${bloc('Tout le repêchage', '', tableChoix(r.faits))}`;
+    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, fin ? 'Terminé' : `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', fin ? '—' : moi ? 'Toi' : esc(T(t.t).city), moi ? 'V' : '')}${c(moi && !lg ? 'Temps restant' : 'Choix au total', moi && !lg ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes prochains choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
+    if (fin) return `${tete}${lg ? '' : '<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>'}${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me)))}${bloc('Tout le repêchage', '', tableChoix(r.faits))}`;
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
-    const commandes = `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}<button class="btn alt" data-a="toutrep">Simuler le reste</button></div>`;
+    const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
     const maListe = `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th><th>Centrale</th></tr>${liste.slice(0, 8).map(p => { const x = Salle.profil(p); return `<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td><td>${nieme(rangs.get(p.i))}</td></tr>`; }).join('')}</table></div>`;
     let dossier = '';
     const etroit = telephone();
@@ -1044,7 +1058,7 @@
     return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td></tr>`; }).join('')}</table></div>`;
   }
   // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
-  const enSalle = () => S && S.ph === 'repechage' && S.rep && !loterieEnCours() && tab === 'bureau' && !dlg.open && !document.hidden && !Repechage.termine(S);
+  const enSalle = () => S && !lg && S.ph === 'repechage' && S.rep && !loterieEnCours() && tab === 'bureau' && !dlg.open && !document.hidden && !Repechage.termine(S);
   function battement() {
     if (!enSalle()) { salle.dernier = Date.now(); return; }
     const passe = Date.now() - salle.dernier;
@@ -1078,7 +1092,7 @@
     if (quoi === 'soumettre') {
       const x = Salle.proposer(S, pex.t, pex.mien, pex.leur);
       if (!x.ok) return fenetreEchange(x.raison);
-      News.note(S, `Échange conclu au repêchage avec ${T(pex.t).city}.`); dlg.close(); salle.dernier = Date.now(); save(); draw(); return toast('Échange conclu.');
+      News.note(S, `Échange conclu au repêchage avec ${T(pex.t).city}.`); if (lg) Ligue.tourner(S); dlg.close(); salle.dernier = Date.now(); save(); draw(); return toast('Échange conclu.');
     }
     const [cote, type] = quoi.split('-'), l = pex[cote][type], i = l.indexOf(+k);
     if (i < 0) l.push(+k); else l.splice(i, 1);
@@ -1093,6 +1107,7 @@
     else if (quoi === 'non') Salle.refuser(S, +k);
     else if (quoi === 'plus') { const x = Salle.relancer(S, +k); if (x.ok) toast(x.ajoute ? 'Ils ajoutent un choix.' : 'Ils retirent leur offre.'); }
     else if (quoi === 'monter') { if (Salle.confirmerMontee(S)) toast('Tu montes : c’est à toi.'); }
+    if (lg) Ligue.tourner(S);
     salle.dernier = Date.now(); save(); draw();
   }
 
@@ -1118,7 +1133,7 @@
     ${attente.length ? `<h2>Contrats échus</h2><ul class="ls">${attente.map(p => `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${E.ovr(p)} · ${p.age} ans · ${Contrats.statut(p)}</span></span><button class="btn" data-a="player:${p.i}">Gérer</button></li>`).join('')}</ul>` : ''}
     <div class="row" style="margin-top:14px"><button class="btn alt" data-a="voir:ctr">Mes contrats et rachats</button><button class="btn alt" data-a="voir:lib">Agents libres</button><button class="btn alt" data-a="completer">Compléter l’effectif</button></div>
     ${non.length ? `<ul>${non.map(x => `<li class="neg">${esc(x)}</li>`).join('')}</ul>` : ''}
-    <button class="btn" data-a="commencer" style="width:100%;margin-top:10px;min-height:54px;font-size:18px" ${non.length ? 'disabled' : ''}>Commencer la saison ${S.yr}</button>`;
+    ${lg ? '' : `<button class="btn" data-a="commencer" style="width:100%;margin-top:10px;min-height:54px;font-size:18px" ${non.length ? 'disabled' : ''}>Commencer la saison ${S.yr}</button>`}`;
   }
 
   /* ---------- Cartes de meneurs ---------- */
@@ -1511,7 +1526,9 @@
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr), o.sal + +d)); save(); negocier(+i); },
     negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
     vc: k => { vueClass = k; draw(); },
-    loterie: q => { if (q === 'fin') { S.rep.lotVue = true; salle.dernier = Date.now(); } else S.rep.lot = Math.max(S.rep.lot + 1, S.rep.dehors.length - 3); save(); draw(q === 'fin'); },
+    loterie: q => {
+      if (lg) { if (q === 'fin') { lg.lotPasse = cleLot(); lg.lot = 0; try { localStorage.setItem(cleLot(), '1'); } catch { } } else lg.lot = Math.max((lg.lot || 0) + 1, S.rep.dehors.length - 3); return draw(q === 'fin'); }
+      if (q === 'fin') { S.rep.lotVue = true; salle.dernier = Date.now(); } else S.rep.lot = Math.max(S.rep.lot + 1, S.rep.dehors.length - 3); save(); draw(q === 'fin'); },
     fil: (id, n) => { const x = Chronique.reagir(S, +id, +n); if (x === null) return; save(); draw(); toast(x); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
     'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
@@ -1534,7 +1551,7 @@
     offre: id => voirOffre(+id), offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
-    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
+    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     connecter: () => {
       const rate = e => { essai = `La connexion n’a pas abouti (${e.code || e.message}).` + (e.code === 'auth/popup-blocked' ? ' Autorise les fenêtres pop-up pour ce site, puis réessaie.' : '') + (/native code/.test(String(window.open)) ? '' : ' Fonction d’ouverture remplacée.'); if (enPorte()) porte(); else toast(essai); };
