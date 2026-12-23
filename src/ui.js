@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.30.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.30.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.30.1', ['Sommaire du match : les abréviations ne se chevauchent plus']],
     ['2.30.0', ['Mon club : la liste des blessés n’est plus écrasée', 'Ligue → Équipes : chaque club sur un fond à ses couleurs', 'Bloc d’échange : tes choix au repêchage aussi, et ceux des autres équipes, une équipe à la fois']],
     ['2.29.0', ['Corrigé : la fenêtre d’une blessure à l’entraînement plantait', 'Consulte le bloc des autres équipes (et celui de ton ami en ligue) ; un joueur disponible coûte moins cher', 'Bloc d’échange : annonce des joueurs disponibles et reçois des offres selon l’intérêt réel']],
     ['2.28.0', ['La tuile Nouvelles du menu Plus est entourée de rouge quand il y a du neuf', 'Dix dépisteurs au lieu de trois, avec un budget à la hauteur', 'Tu peux confier tout le dépistage à ton adjoint']],
