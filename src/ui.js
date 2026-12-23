@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.35.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.36.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.36.0', ['Médias : une trentaine de nouvelles questions qui suivent ta saison, avec plus de journalistes']],
     ['2.35.0', ['Ligue à deux : la date limite se joue avec la même horloge, une heure à la fois quand les deux DG sont prêts']],
     ['2.34.0', ['Parle à tes joueurs : échange, clause, place dans l’équipe ; ils peuvent aussi t’écrire', 'La date limite paraît au calendrier, avec le compte à rebours sur le Bureau']],
     ['2.33.0', ['Journée de la date limite : de 8 h à 15 h, heure par heure, avec les joueurs recherchés et le fil en direct']],

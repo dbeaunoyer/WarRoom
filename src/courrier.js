@@ -9,7 +9,7 @@ const Courrier = (() => {
   const MEDECIN = 'Dre Karine Phaneuf';
   const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   const nomCoach = S => Entr.assurer(S) && Entr.coach(S).nom;
-  const JOURNALISTES = [['Julie Fontaine', 'Le Continent sportif'], ['Kevin Marsh', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey']];
+  const JOURNALISTES = [['Julie Fontaine', 'Le Continent sportif'], ['Martin Lacroix', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey'], ['Sam Okafor', 'Le Réseau des glaces'], ['Véronique Duval', 'Balado Mise au jeu'], ['Pierre-Luc Simard', 'Le Quotidien du Nord']];
   // [sujet, question, [ton, partisans, confiance du propriétaire, moral, ce qui en sort][]]
   const ENTREVUES = [
     ['Entrevue : ta première vision', 'Qu’est-ce que les partisans doivent attendre de toi cette saison ?', [['Ambitieux : on vise la Coupe.', 6, 2, 1, 'La ville s’emballe. Il faudra livrer.'], ['Prudent : on construit.', -2, 3, 0, 'Le propriétaire apprécie la mesure.'], ['Protecteur : je crois en mes joueurs.', 1, -1, 4, 'Le vestiaire retient la phrase.']]],
@@ -17,8 +17,40 @@ const Courrier = (() => {
     ['Entrevue : ton entraîneur', 'Gaétan Roy a-t-il toujours ta confiance ?', [['Entière et sans réserve.', 0, -1, 3, 'La question est close pour un temps.'], ['Tout le monde doit faire mieux.', 2, 3, -4, 'Le message passe, le vestiaire se raidit.'], ['On en parle à l’interne.', -2, 1, 0, 'Les journalistes restent sur leur faim.']]],
     ['Entrevue : la relève', 'Verra-t-on des jeunes bientôt ?', [['Ils auront leur chance.', 4, 0, -1, 'Les partisans guettent les rappels.'], ['Seulement quand ils seront prêts.', 0, 2, 1, 'Une réponse de gestionnaire.'], ['Les vétérans d’abord.', -3, 0, 3, 'Les anciens apprécient.']]],
     ['Entrevue : le prix des billets', 'Le spectacle vaut-il le prix demandé ?', [['On vous doit mieux.', 5, -3, 0, 'La franchise plaît dans les gradins.'], ['Venez voir, vous jugerez.', 1, 1, 0, 'Sobre et correct.'], ['La qualité a un coût.', -5, 3, 0, 'Grogne sur les tribunes téléphoniques.']]],
+    ['Entrevue : la mauvaise passe', 'Comment arrête-t-on l’hémorragie ?', [['En retournant à la base.', 0, 1, 2, 'Une réponse d’entraîneur.'], ['Il y aura des changements.', 2, 2, -4, 'Le vestiaire retient son souffle.'], ['En se serrant les coudes.', 1, -1, 4, 'Les joueurs apprécient.']], 'serie_noire'],
+    ['Entrevue : la responsabilité', 'Est-ce la faute de l’entraîneur, des joueurs ou la vôtre ?', [['La mienne.', 3, -2, 3, 'On salue votre courage.'], ['Celle de ceux qui sont sur la glace.', -3, 2, -5, 'La phrase fait mal.'], ['De tout le monde.', 0, 0, 0, 'Personne n’est satisfait.']], 'serie_noire'],
+    ['Entrevue : la bonne séquence', 'Qu’est-ce qui a changé ?', [['Le travail finit par payer.', 2, 1, 3, 'Les joueurs se reconnaissent.'], ['Nos décisions de l’été.', 1, 2, -2, 'Certains vous trouvent vite sur les félicitations.'], ['Rien, on a toujours cru en nous.', 3, 0, 2, 'La confiance est contagieuse.']], 'serie_chaude'],
+    ['Entrevue : {joueur} à l’écart', 'Sans {joueur}, peut-on encore viser les séries ?', [['Sans aucun doute.', 3, 1, 2, 'Le vestiaire relève le défi.'], ['Ce sera difficile.', -3, 0, -3, 'Les partisans s’inquiètent.'], ['On aura du renfort s’il le faut.', 2, -1, -1, 'La rumeur part.']], 'blesse'],
+    ['Entrevue : la situation devant le filet', '{joueur} est-il votre gardien numéro un pour de bon ?', [['Le filet est à lui.', 1, 0, 2, 'Il dort mieux.'], ['Le filet se mérite chaque soir.', 0, 2, -2, 'La compétition est ouverte.'], ['C’est la décision de l’entraîneur.', -1, -1, 0, 'On vous sent prudent.']], 'gardien'],
+    ['Entrevue : la recrue', '{joueur} fait tourner les têtes. Jusqu’où ira-t-il ?', [['Une future vedette.', 5, 0, -1, 'La pression monte sur le jeune.'], ['Laissons-le apprendre.', 0, 2, 2, 'Sage réponse.'], ['Il a encore tout à prouver.', -2, 1, -2, 'Le jeune encaisse.']], 'recrue'],
+    ['Entrevue : votre capitaine', '{joueur} est-il le bon meneur pour ce groupe ?', [['Je ne le changerais pour personne.', 2, 0, 3, 'Le capitaine vous remercie.'], ['Le leadership se partage.', 0, 0, 1, 'Réponse équilibrée.'], ['On attend plus de lui.', 1, 2, -4, 'Le vestiaire se range derrière lui.']], 'meneur'],
+    ['Entrevue : avant la date limite', 'Que cherchez-vous exactement ?', [['De l’aide tout de suite.', 4, 1, 1, 'Les attentes montent.'], ['Des choix et des jeunes.', -4, 2, -4, 'Les vétérans comprennent le message.'], ['Une bonne occasion, sans plus.', 0, 0, 0, 'Les journalistes haussent les épaules.']], 'limite'],
+    ['Entrevue : le plafond salarial', 'Avez-vous trop donné à certains joueurs ?', [['Le talent se paie.', 1, -2, 3, 'Les agents sourient.'], ['Il y a des contrats que je regrette.', 0, 1, -5, 'Des joueurs se sentent visés.'], ['On a de la marge de manœuvre.', 1, 1, 0, 'Personne ne vous croit tout à fait.']], 'plafond'],
+    ['Entrevue : la ville', 'Qu’est-ce que ce club représente pour la ville ?', [['Une fierté.', 4, 1, 1, 'Belle phrase pour les affiches.'], ['Une entreprise qui doit gagner.', -2, 3, 0, 'Le propriétaire approuve.'], ['Une famille.', 2, 0, 3, 'Les anciens vous écrivent.']], 'tout'],
+    ['Entrevue : votre méthode', 'Êtes-vous un DG de statistiques ou d’instinct ?', [['Les chiffres ne mentent pas.', 0, 2, -1, 'Les analystes applaudissent.'], ['Je fais confiance à mes yeux.', 2, 0, 1, 'La vieille école est ravie.'], ['Les deux, toujours.', 0, 1, 0, 'Difficile de vous contredire.']], 'tout'],
+    ['Entrevue : votre pression', 'Sentez-vous votre poste menacé ?', [['Jamais.', 2, -3, 1, 'Le propriétaire lève un sourcil.'], ['C’est le métier.', 0, 1, 0, 'Honnête.'], ['Je dors très peu.', 1, -1, 2, 'La confidence touche.']], 'tout'],
+    ['Entrevue : les rivaux', 'Quel club vous empêche de dormir ?', [['Aucun.', 3, 0, 1, 'Un adversaire prend des notes.'], ['Ceux de notre division.', 1, 1, 0, 'Raisonnable.'], ['Le nôtre, certains soirs.', 2, -2, -2, 'La salle rit, le vestiaire moins.']], 'tout'],
+    ['Entrevue : le développement', 'Votre club-école produit-il assez ?', [['La relève s’en vient.', 3, 1, 0, 'Les partisans suivent le club-école.'], ['Il faut faire mieux au repêchage.', 0, 2, 0, 'Les dépisteurs redoublent d’ardeur.'], ['On préfère les valeurs sûres.', -2, 0, 2, 'Les vétérans apprécient.']], 'tout'],
+    ['Entrevue : hors glace', 'Vos joueurs en font-ils assez dans la communauté ?', [['On va en faire plus.', 5, 1, -1, 'Des visites d’hôpital s’ajoutent.'], ['Leur travail, c’est le hockey.', -4, 0, 2, 'La réponse passe mal.'], ['Plusieurs le font sans le dire.', 2, 0, 2, 'Un reportage suit.']], 'tout'],
+    ['Entrevue : la suite', 'Où voyez-vous ce club dans trois ans ?', [['En finale.', 5, 2, 1, 'La barre est haute.'], ['Plus jeune et plus rapide.', 1, 1, -2, 'Les vétérans font leurs calculs.'], ['Posez-moi la question l’an prochain.', -1, 0, 0, 'Esquive remarquée.']], 'tout'],
   ];
   const nom = p => `${p.f} ${p.l}`;
+  // Ce qui est vrai en ce moment, et le joueur dont on parlerait
+  function actualite(S) {
+    const club = Eng.roster(S, S.me), fort = l => l.sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+    const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
+    const lim = Math.round(S.sched.length * 5 / 7) - S.r, masse = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+    return { tout: true, serie_noire: recents.length === 3 && recents.every(x => !x), serie_chaude: recents.length === 3 && recents.every(x => x), blesse: fort(club.filter(p => p.inj >= 7 && Eng.ovr(p) >= 75)), gardien: fort(club.filter(p => p.p === 'G' && !p.inj)), recrue: fort(club.filter(p => p.age <= 20 && !p.inj)), meneur: S.P[S.capitaine]?.t === S.me ? S.P[S.capitaine] : null, limite: lim > 0 && lim <= 8, plafond: masse.espace(S, S.me) < 2500 };
+  }
+  // L'entrevue la moins vue parmi celles qui collent à la situation
+  function choisirEntrevue(S) {
+    const a = actualite(S), vues = S.entVues ||= [], rang = n => vues.lastIndexOf(n);
+    const l = ENTREVUES.map((x, n) => n).filter(n => a[ENTREVUES[n][3] || 'tout']).sort((x, y) => rang(x) - rang(y));
+    const neuves = l.filter(n => rang(n) === rang(l[0])), urgentes = neuves.filter(n => (ENTREVUES[n][3] || 'tout') !== 'tout');
+    const n = pick(urgentes.length && R() < .65 ? urgentes : neuves), v = a[ENTREVUES[n][3] || 'tout'];
+    vues.push(n); if (vues.length > ENTREVUES.length) vues.shift();
+    return { n, joueur: v?.f ? v : null };
+  }
   const eff = S => Eng.roster(S, S.me);
 
   function poste(S, cle, m) {
@@ -112,8 +144,8 @@ const Courrier = (() => {
 
     if (S.ph === 'season' && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
       c.entrevue = S.d;
-      const n = (c.tour = (c.tour ?? -1) + 1) % ENTREVUES.length, [j, media] = pick(JOURNALISTES);
-      poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: ENTREVUES[n][0], corps: ['Aurais-tu cinq minutes pour moi ?', ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S))] });
+      const { n, joueur } = choisirEntrevue(S), [j, media] = pick(JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
+      poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });
     }
     for (const m of S.mail) if (m.entrevue != null && m.etat === 'recu' && (m.yr !== S.yr || S.d > m.fin)) m.etat = 'expire';
     return c.n !== avant;

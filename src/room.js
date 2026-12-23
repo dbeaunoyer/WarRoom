@@ -293,7 +293,36 @@ const Vestiaire = (() => {
     { si: 'victoire', q: 'Votre équipe roule. Jusqu’où peut-elle aller ?', choix: [['Jusqu’à la Coupe.', 3, 3, 'La ville s’emballe. Il faudra livrer.'], ['Un match à la fois.', 1, 1, 'Sobre et efficace.'], ['On n’a encore rien gagné.', -2, 2, 'Certains joueurs auraient aimé une fleur.']] },
     { si: 'tout', q: 'Des rumeurs d’échange circulent. Un commentaire ?', choix: [['Personne ne part, je crois en ce groupe.', 5, -1, 'Les joueurs respirent.'], ['Tout le monde est évalué.', -5, 2, 'Le vestiaire se crispe.'], ['Je ne commente pas les rumeurs.', 0, 0, 'Les journalistes restent sur leur faim.']] },
     { si: 'tout', q: 'Les partisans trouvent que les billets coûtent cher pour le spectacle offert. Votre réponse ?', choix: [['On leur doit un meilleur effort.', -1, 2, 'Le message passe bien à l’extérieur.'], ['Ils n’ont qu’à voir nos efforts à l’entraînement.', 2, -3, 'La sortie fait jaser, pas en bien.'], ['On les remercie de leur appui.', 0, 1, 'Rien pour faire les manchettes.']] },
+    { si: 'defaite', q: 'Trois revers de suite. Est-ce que votre entraîneur a perdu le vestiaire ?', choix: [['Absolument pas, il a mon appui.', 3, -2, 'Le banc apprécie le geste.'], ['On évalue tout, sans exception.', -4, 2, 'La rumeur part aussitôt.'], ['Posez la question aux joueurs.', -2, -1, 'Les joueurs n’ont pas aimé se faire renvoyer la rondelle.']] },
+    { si: 'defaite', q: 'Vos partisans ont hué hier soir. Vous les comprenez ?', choix: [['Ils ont raison, on a été mauvais.', -2, 2, 'La franchise plaît dans les gradins.'], ['J’aimerais les voir nous encourager.', 2, -4, 'La phrase tourne en boucle à la radio.'], ['Ça fait partie de la game.', 0, 0, 'Vite oublié.']] },
+    { si: 'victoire', q: 'Trois victoires de suite. Allez-vous ajouter un joueur pour pousser ?', choix: [['Si la bonne pièce passe, oui.', 0, 3, 'Les autres DG prennent note.'], ['Ce groupe mérite sa chance tel quel.', 5, -1, 'Le vestiaire gonfle le torse.'], ['Trop tôt pour en parler.', 0, 0, 'Réponse de gestionnaire.']] },
+    { si: 'victoire', q: 'Tout le monde parle de votre gardien. Est-ce lui qui cache vos problèmes ?', choix: [['Un gardien fait partie de l’équipe.', 1, 1, 'Sobre et juste.'], ['Sans lui, on serait ailleurs.', -3, 0, 'Les patineurs se sentent visés.'], ['On gagne à vingt-trois.', 3, 0, 'Le vestiaire aime ça.']] },
+    { si: 'blesse', q: '{joueur} est sur le carreau. Qui va prendre la relève ?', choix: [['Les jeunes vont saisir leur chance.', 3, -1, 'Au club-école, on se prépare.'], ['On regarde à l’extérieur.', -2, 2, 'Les téléphones sonnent.'], ['Personne ne le remplace, tout le monde en fait un peu plus.', 4, 0, 'Une belle réponse de chef.']] },
+    { si: 'blesse', q: 'Certains disent que {joueur} est revenu trop vite la dernière fois. Et cette fois ?', choix: [['La santé passe avant le classement.', 3, -1, 'L’équipe médicale est soulagée.'], ['C’est lui qui décide quand il est prêt.', 0, -2, 'On s’interroge sur la gestion.'], ['Notre équipe médicale est excellente.', 1, 1, 'Rien à ajouter.']] },
+    { si: 'limite', q: 'La date limite approche. Êtes-vous acheteur ?', choix: [['Oui, on veut gagner maintenant.', 4, 3, 'Les attentes montent.'], ['On ne sacrifiera pas l’avenir.', 0, 1, 'Les dépisteurs sont contents.'], ['Ça dépendra des prochains matchs.', -2, 0, 'Le vestiaire sait qu’il joue son sort.']] },
+    { si: 'limite', q: 'Plusieurs joueurs avouent mal dormir avec la date limite. Un mot pour eux ?', choix: [['Vous êtes mes gars.', 5, -2, 'Les épaules redescendent.'], ['C’est le métier.', -4, 1, 'Froid, mais honnête.'], ['Jouez bien et vous n’aurez rien à craindre.', -1, 2, 'Le message est entendu.']] },
+    { si: 'bas', q: 'Vous êtes dans le fond du classement. Est-ce une reconstruction ?', choix: [['Oui, et je l’assume.', -3, 2, 'Les partisans savent à quoi s’attendre.'], ['Jamais de la vie.', 3, -2, 'Il faudra le prouver.'], ['On se repositionne.', 0, -1, 'Personne n’est dupe.']] },
+    { si: 'haut', q: 'Vous êtes au sommet. La pression change-t-elle quelque chose ?', choix: [['La pression, c’est un privilège.', 3, 2, 'La formule fait la manchette.'], ['On reste humbles.', 1, 1, 'Sans histoire.'], ['Les autres devraient s’inquiéter.', 4, -1, 'Un adversaire la colle sur son babillard.']] },
+    { si: 'mecontent', q: 'On dit que {joueur} veut partir. Confirmez-vous ?', choix: [['Il reste un membre important du groupe.', 2, 0, 'La porte reste ouverte.'], ['Personne n’est plus grand que l’équipe.', -2, 3, 'La réplique fait du bruit.'], ['Ça se règle entre nous.', 3, 0, 'Le vestiaire apprécie la discrétion.']] },
+    { si: 'tout', q: 'Un ancien joueur dit que votre organisation traite mal ses hommes. Réaction ?', choix: [['Je vais l’appeler.', 3, 0, 'Geste remarqué.'], ['Il a ses raisons d’être amer.', -3, 0, 'La chicane dure une semaine.'], ['Notre porte est toujours ouverte.', 1, 1, 'Classique.']] },
+    { si: 'tout', q: 'Le calendrier est chargé. Les joueurs sont-ils trop poussés à l’entraînement ?', choix: [['On va lever le pied.', 4, -2, 'Les jambes vous remercient.'], ['On ne gagne pas en se reposant.', -4, 2, 'Les vétérans grincent.'], ['L’entraîneur gère ça très bien.', 1, 0, 'Rien de neuf.']] },
+    { si: 'tout', q: 'Êtes-vous satisfait de votre avantage numérique ?', choix: [['Non, et ça va changer.', -2, 2, 'L’entraîneur adjoint a une longue soirée.'], ['Les buts vont venir.', 2, 0, 'Patience demandée.'], ['J’ai vu pire.', 0, -2, 'La blague passe de travers.']] },
+    { si: 'tout', q: 'Que pensez-vous de l’arbitrage depuis quelques matchs ?', choix: [['Je n’ai pas les moyens de l’amende.', 2, 1, 'La salle rit.'], ['C’est inacceptable.', 4, -4, 'La ligue vous envoie une note.'], ['Contrôlons ce qu’on contrôle.', 1, 1, 'Sobre.']] },
+    { si: 'tout', q: 'Un jeune partisan vous demande : allez-vous gagner la Coupe un jour ?', choix: [['Promis, mon grand.', 3, 1, 'Le clip devient viral.'], ['On travaille fort pour ça.', 1, 1, 'Gentil et prudent.'], ['Demande à mes joueurs.', -1, 0, 'Petit malaise.']] },
   ];
+  // Qui fait parler de lui en ce moment : le blessé le plus fort, ou le mécontent
+  const vedette = (S, genre) => Eng.roster(S, S.me).filter(p => genre === 'blesse' ? p.inj >= 7 && Eng.ovr(p) >= 75 : p.demande).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+  // La question colle à la saison, et ne revient pas tant que les autres n'ont pas passé
+  function choisirQuestion(S, serie, victoires) {
+    const rang = Eng.table(S).findIndex(x => x.t === S.me), lim = Math.round(S.sched.length * 5 / 7) - S.r;
+    const vrai = { tout: true, defaite: serie && !victoires, victoire: serie && victoires, blesse: !!vedette(S, 'blesse'), mecontent: !!vedette(S, 'mecontent'), limite: lim > 0 && lim <= 8, bas: S.r > 12 && rang >= S.teams.length * .75, haut: S.r > 12 && rang < 6 };
+    const vues = S.confVues ||= [], rang9 = n => vues.lastIndexOf(n);
+    const l = QUESTIONS.map((q, n) => n).filter(n => vrai[QUESTIONS[n].si]).sort((a, b) => rang9(a) - rang9(b));
+    const neuves = l.filter(n => rang9(n) === rang9(l[0])), urgentes = neuves.filter(n => QUESTIONS[n].si !== 'tout');
+    const n = pick(urgentes.length && R() < .7 ? urgentes : neuves), v = vedette(S, QUESTIONS[n].si);
+    vues.push(n); if (vues.length > QUESTIONS.length) vues.shift();
+    return { n, d: S.d, i: v?.i };
+  }
   function repondre(S, n) {
     if (!S.conf) return null;
     const [texte, m, c, suite] = QUESTIONS[S.conf.n].choix[n];
@@ -302,7 +331,7 @@ const Vestiaire = (() => {
     Presse.publier(S, { genre: 'Conférence de presse', titre: `« ${texte.replace(/\.$/, '')} »`, corps: [`Rencontré par les journalistes, le directeur général n’a pas esquivé la question.`, suite] });
     return suite;
   }
-  const question = S => S.conf ? { texte: QUESTIONS[S.conf.n].q, choix: QUESTIONS[S.conf.n].choix.map(c => c[0]) } : null;
+  const question = S => S.conf ? { texte: QUESTIONS[S.conf.n].q.replace('{joueur}', S.conf.i != null ? `${S.P[S.conf.i].f} ${S.P[S.conf.i].l}` : 'Votre joueur'), choix: QUESTIONS[S.conf.n].choix.map(c => c[0]) } : null;
 
   /* ---------- Après chaque journée ---------- */
   function apres(S, matchs, ph) {
@@ -344,9 +373,7 @@ const Vestiaire = (() => {
         const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
         const serie = recents.length === 3 && recents.every(x => x === recents[0]);
         if (!S.conf && R() < (serie ? .45 : .1) * MARCHES[S.me].f * [.35, .7, 1.1][S.dose ?? 1]) {
-          const genre = serie ? (recents[0] ? 'victoire' : 'defaite') : 'tout';
-          const choix = QUESTIONS.map((q, n) => [q, n]).filter(([q]) => q.si === genre);
-          S.conf = { n: pick(choix)[1], d: S.d };
+          S.conf = choisirQuestion(S, serie, recents[0]);
         }
       }
     }
