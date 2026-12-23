@@ -33,13 +33,13 @@ const Contrats = (() => {
     return c;
   }
   function contrat(S, p, sal, an, cl) {
-    const k = { sal: arrondi(sal), an, type: 'STD', cl: cl || null, ret: [] };
+    const k = { sal: arrondi(sal), an, de: an, type: 'STD', cl: cl || null, ret: [] };
     if (cl === 'M-NTC') k.liste = S.teams.map(t => t.id).filter(t => t !== p.t).sort(() => R() - .5).slice(0, 3);
     if (p.age >= 35) k.c35 = true;
     return k;
   }
   const maxEntree = an => an === 1 ? MAX_ELC : minimum(an) + 175;
-  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
+  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), de: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
 
   /* Donne un contrat à chaque joueur d'une partie qui n'en a pas encore. */
   function assurer(S) {

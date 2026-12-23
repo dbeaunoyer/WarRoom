@@ -48,7 +48,7 @@
   const colors = t => { document.documentElement.style.setProperty('--c1', t.c1); document.documentElement.style.setProperty('--c2', t.c2); };
 
   /* ---------- Écrans ---------- */
-  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>']];
+  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
   function draw(top) {
     if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
@@ -221,7 +221,11 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li ${bande(b.h)}><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ferme', 'Club-école'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats'], ['dep', 'Dépistage'], ['esp', 'Espoirs et choix'], ['lib', 'Agents libres'], ['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`]]) + { trios, spe, eff, vest, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
+    const groupes = [['Alignement', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ferme', 'Club-école']]],
+      ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
+      ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
+    const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios, spe, eff, vest, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -429,7 +433,7 @@
   // Bloc « contrat » de la fiche d'un joueur
   function blocContrat(p) {
     if (p.t === -2) return '<p>Retraité.</p>';
-    let h = `<h2>Contrat</h2>${saisonsContrat(p)}<p>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée, à deux volets)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
+    let h = `<h2>Contrat</h2>${p.k.an ? phraseContrat(p) : ''}${saisonsContrat(p)}<p ${p.k.an && !p.k.cl && !p.k.prol ? 'hidden' : ''}>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée, à deux volets)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
     if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt" data-a="lever:${p.i}">Lui demander de lever sa clause</button> `;
     if (p.k.bonis) h += `<p class="mut">Bonis de performance : ${M$(p.k.bonis)} s’il joue ${Coulisses.SEUIL_BONIS} matchs.</p>`;
     if (p.t === S.me && p.ltir) h += `<p>Sur la liste des blessés à long terme. ${p.inj ? `Retour prévu dans ${E.duree(p.inj)}.` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`}</p>`;
@@ -836,6 +840,12 @@
     <div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}</div>`;
   }
   // Le contrat en cours, puis la prolongation, une ligne par saison
+  function phraseContrat(p) {
+    const k = p.k, club = p.t >= 0 ? `les ${esc(T(p.t).city)} ${esc(T(p.t).nick)}` : p.t === -4 ? `l’organisation des ${esc(T(p.ferme).nick)}` : 'son club', saison = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, gros = n => `${(n * 1000).toLocaleString('fr-CA')} $`;
+    const garanti = k.sb ? `, dont ${gros(k.sb * (k.de || k.an))} en bonis à la signature` : '';
+    const debut = k.de ? `${full(p)} a signé un contrat de ${ans(k.de)} d’une valeur de ${gros(k.sal * k.de)} avec ${club}${garanti}, pour un salaire annuel moyen de ${gros(k.sal)}.` : `${full(p)} est sous contrat avec ${club} pour encore ${ans(k.an)}, à un salaire annuel moyen de ${gros(k.sal)}${garanti}.`;
+    return `<p class="portrait">${debut} En ${saison}, il touche ${gros(k.sal)} et compte ${gros(Contrats.coup(p))} au plafond${Contrats.coup(p) < k.sal ? ' (une partie du salaire est retenue par un autre club)' : ''}.${k.cl ? ` Son contrat contient une clause ${k.cl}.` : ''}</p>`;
+  }
   function saisonsContrat(p) {
     if (!p.k || !p.k.an) return '';
     const saison = j => `${2025 + S.yr + j}-${String(26 + S.yr + j).slice(-2)}`, lignes = [];
