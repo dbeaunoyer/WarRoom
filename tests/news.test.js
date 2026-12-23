@@ -24,3 +24,9 @@ test('chaque match de mon équipe donne un article, sur plusieurs saisons', () =
     assert.ok(S.art.length <= 30);
   }
 });
+
+test('un article retient les joueurs qu’il nomme et leur équipe', () => {
+  const E2 = require('../src/engine.js'), N2 = require('../src/news.js'), S = E2.newLeague(0), p = E2.roster(S, 3)[0];
+  const a = N2.publier(S, { genre: 'Test', titre: 'x', corps: [`${p.f} ${p.l} a ouvert la marque.`] });
+  assert.deepStrictEqual(a.joueurs.find(j => j[0] === p.i), [p.i, 3]);
+});

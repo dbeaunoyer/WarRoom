@@ -1,0 +1,137 @@
+/* Négociation de contrat en plusieurs rondes : un agent, les priorités du joueur, des contre-offres.
+   Les montants sont en milliers de dollars. Aucun accès à la page. */
+const Negociation = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+  const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+  const borne = (x, a, b) => Math.max(a, Math.min(b, x)), arrondi = x => Math.round(x / 25) * 25;
+  const M = n => (n / 1000).toFixed(n % 100 ? 3 : 1).replace('.', ',') + ' M$';
+  const ans = n => `${n} an${n > 1 ? 's' : ''}`;
+
+  const AGENTS = [['Sylvie Caron', 'dure, mais fiable'], ['Marc Deslauriers', 'aime les longs contrats'], ['Josée Bédard', 'pragmatique'], ['Pierre-Luc Amyot', 'patient'], ['Nathalie Roux', 'négocie serré'], ['Kevin O’Connor', 'pressé de conclure']];
+  const ROLES = ['Aucune promesse', 'Rôle important (2 premiers trios ou duos)', 'Premier trio ou duo et avantage numérique'];
+  const CLAUSES = ['', 'M-NTC', 'NTC', 'NMC'];
+  const NOMS_CLAUSES = { '': 'aucune', 'M-NTC': 'non-échange modifiée', NTC: 'non-échange', NMC: 'non-mouvement' };
+  const PATIENCE = 6, PAUSE = 14, MAX_BOITE = 40;
+
+  // Hasard stable : mêmes traits pour le même joueur d'une visite à l'autre
+  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const agent = p => { const [nom, style] = AGENTS[Math.floor(alea(p, 'agent') * AGENTS.length)]; return { nom, style }; };
+
+  // Ce qui compte pour le joueur, de 0 à 100
+  function traits(S, p) {
+    const t = (sel, base, ecart) => Math.round(borne(base + (alea(p, sel) - .5) * ecart, 5, 98));
+    return {
+      rester: p.t === S.me ? Math.round(borne(t('rester', 60, 50) + (V.moral(p) - 70) * .8 - (p.demande ? 40 : 0), 3, 98)) : t('rester', 40, 40),
+      argent: t('argent', 60, 60), role: t('role', p.age <= 29 ? 65 : 45, 60), patience: t('patience', 55, 70)
+    };
+  }
+  const attendu = (S, p) => { const r = Eng.roster(S, S.me).filter(x => Eng.cat(x) === Eng.cat(p) && x !== p), mieux = r.filter(x => Eng.ovr(x) > Eng.ovr(p)).length; if (p.p === 'G') return 0; return mieux < (p.p === 'D' ? 2 : 3) ? 2 : mieux < (p.p === 'D' ? 4 : 6) ? 1 : 0; };
+
+  const cle = S => `${S.yr}:${S.ph}`;
+  function dossier(S, i) {
+    S.nego ||= {};
+    const p = S.P[i];
+    let d = S.nego[i];
+    if (!d || d.cle !== cle(S)) {
+      const tr = traits(S, p), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
+      d = S.nego[i] = { cle: cle(S), tours: 0, patience: PATIENCE - (tr.patience < 30 ? 2 : tr.patience < 55 ? 1 : 0), msgs: [], rompu: null };
+      const v = voulu(S, p, d);
+      d.off = { an, sal: arrondi(borne(C.marche(S, p) * .92, C.minimum(S.yr), C.maximum(S.yr))), sb: 0, cl: '', role: 0, bonis: 0 };
+      d.msgs.push([0, `« ${p.f} ${tr.rester >= 65 ? 'veut rester ici' : tr.rester >= 40 ? 'est ouvert à la discussion' : 'va écouter ce que le marché a à offrir'}. Nous voyons ${ans(v.an)} à environ ${M(v.sal)}${v.cl ? ', avec une clause de ' + NOMS_CLAUSES[v.cl] : ''}. »`]);
+    }
+    return d;
+  }
+  const marge = d => [.08, .055, .035, .025][Math.min(d.tours, 3)];
+
+  // Salaire réellement exigé pour ces conditions (sans la marge de négociation)
+  function exige(S, p, off) {
+    const tr = traits(S, p);
+    let f = 1;
+    if (p.t === S.me) f *= 1 - (tr.rester - 55) / 100 * .1;
+    f *= 1 - borne(off.sb, 0, 50) / 50 * (tr.argent / 100) * .05;
+    const manque = attendu(S, p) - off.role;
+    f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
+    return arrondi(borne(C.demande(S, p, off.an, off.cl || null) * f - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
+  }
+  // Ce que l'agent réclame à voix haute
+  function voulu(S, p, d) {
+    const tr = traits(S, p), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
+    const v = { an, sb: tr.argent >= 75 ? 40 : tr.argent >= 45 ? 25 : 10, cl: C.autonome(p) && C.marche(S, p) >= 5000 ? (tr.rester >= 60 ? 'NTC' : 'M-NTC') : '', role: attendu(S, p), bonis: 0 };
+    v.sal = arrondi(borne(exige(S, p, v) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr)));
+    return v;
+  }
+  const seuil = (S, p, d, off) => arrondi(Math.min(C.maximum(S.yr), exige(S, p, off) * (1 + marge(d) * .4)));
+
+  const dire = (d, qui, texte) => { d.msgs.push([qui, texte]); if (d.msgs.length > MAX_BOITE) d.msgs.shift(); };
+  const bloque = (S, p, d) => d.rompu !== null && (S.ph !== 'season' || S.d < d.rompu);
+
+  /* Envoie l'offre du dossier. L'agent accepte, fait une contre-offre ou claque la porte. */
+  function proposer(S, i) {
+    const p = S.P[i], d = dossier(S, i), off = d.off, non = raison => ({ ok: false, raison });
+    if (bloque(S, p, d)) return non(S.ph === 'season' ? `L’agent ne prend plus tes appels avant ${d.rompu - S.d} jours.` : 'L’agent ne veut plus rien entendre avant la prochaine saison.');
+    if (d.rompu !== null) { d.rompu = null; d.patience = 2; }
+    const max = C.dureeMax(S, p);
+    if (off.sb < 0 || off.sb > 50) return non('Les bonis à la signature vont de 0 à 50 % du contrat.');
+    if (off.cl && !C.autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
+    if (off.role && p.p === 'G') off.role = 0;
+    const s = seuil(S, p, d, off), accepte = off.sal >= s && off.an >= 1 && off.an <= max;
+    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte, sb: off.sb });
+    if (essai.ok) {
+      if (off.role && !S.promesses?.some(x => x.i === i) && p.t === S.me) (S.promesses ||= []).push({ i, reste: 8, tenus: 0 });
+      p.moral = Math.min(100, V.moral(p) + 6);
+      dire(d, 1, resume(p, off)); dire(d, 0, '« Marché conclu. Envoyez les papiers. »');
+      return { ok: true, accepte: true };
+    }
+    // Refus pour une raison de règle (plafond, durée, effectif) : la discussion continue
+    if (essai.raison !== 'refus') return essai;
+    dire(d, 1, resume(p, off));
+    d.tours++;
+    const insulte = off.sal < s * .8;
+    d.patience -= insulte ? 2 : 1;
+    if (d.patience <= 0) {
+      d.rompu = S.d + PAUSE; p.moral = Math.max(0, V.moral(p) - (p.t === S.me ? 6 : 0));
+      dire(d, 0, '« On arrête ici. Rappelez-nous quand vous serez sérieux. »');
+      return { ok: true, accepte: false, rompu: true };
+    }
+    const v = voulu(S, p, d), points = [];
+    if (insulte) points.push('cette offre n’est pas sérieuse');
+    else if (off.sal >= s * .95) points.push('on se rapproche');
+    if (attendu(S, p) > off.role && traits(S, p).role >= 55) points.push('il veut une garantie sur son rôle');
+    if (off.sb < v.sb && traits(S, p).argent >= 60) points.push('il veut plus d’argent garanti à la signature');
+    if (off.an !== v.an) points.push(off.an < v.an ? `à ${ans(off.an)}, le prix monte` : `${ans(off.an)}, c’est long pour lui`);
+    const contre = arrondi(borne(exige(S, p, off) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr)));
+    const phrase = points.length ? points.join(', et ') : 'il manque encore un peu';
+    dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''} »`);
+    return { ok: true, accepte: false, contre };
+  }
+  const resume = (p, o) => `« ${ans(o.an)} à ${M(o.sal)}${o.sb ? `, ${o.sb} % en bonis à la signature` : ''}${o.cl ? `, clause de ${NOMS_CLAUSES[o.cl]}` : ''}${o.role ? `, ${o.role === 2 ? 'premier trio' : 'un rôle important'} promis` : ''}. »`;
+
+  function rompre(S, i) {
+    const p = S.P[i], d = dossier(S, i);
+    d.rompu = S.d + PAUSE; if (p.t === S.me) p.moral = Math.max(0, V.moral(p) - 5);
+    dire(d, 1, 'Tu mets fin aux discussions.');
+  }
+
+  /* Joueurs comparables : même position, cote et âge voisins, contrat standard en cours */
+  function comparables(S, p, n = 4) {
+    const loin = x => Math.abs(Eng.ovr(x) - Eng.ovr(p)) + Math.abs(x.age - p.age) * .6 + (x.p === p.p ? 0 : 2);
+    return S.P.filter(x => x !== p && x.t >= 0 && x.k?.an > 0 && x.k.type !== 'ELC' && Eng.cat(x) === Eng.cat(p)).sort((a, b) => loin(a) - loin(b)).slice(0, n).sort((a, b) => a.k.sal - b.k.sal);
+  }
+  // Masse déjà engagée dans i saisons
+  function engage(S, i) {
+    const joueurs = S.P.filter(p => p.t === S.me && p.k).reduce((s, p) => s + (p.k.an > i ? C.coup(p) : p.k.prol && p.k.an + p.k.prol.an > i ? p.k.prol.sal : 0), 0);
+    return joueurs + C.frais(S, S.me).filter(f => f.an > i).reduce((s, f) => s + f.montant, 0);
+  }
+  // L'avis de l'adjoint : une estimation, pas la vérité exacte
+  function avis(S, i) {
+    const p = S.P[i], d = dossier(S, i), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
+    const idee = { ...d.off, an, role: attendu(S, p) };
+    const cible = arrondi(borne(seuil(S, p, d, idee) * (1 + (alea(p, 'adjoint') - .5) * .06), C.minimum(S.yr), C.maximum(S.yr)));
+    const r = d.off.sal / seuil(S, p, d, d.off);
+    return { an, cible, role: idee.role, chance: r >= 1.02 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
+  }
+
+  return { ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, seuil, voulu, proposer, rompre, bloque, comparables, engage, avis };
+})();
+if (typeof module !== 'undefined') module.exports = Negociation;

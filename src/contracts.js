@@ -85,7 +85,7 @@ const Contrats = (() => {
   // Les bonis de performance sont réservés aux contrats d'un an des 35 ans et plus ou d'un retour de blessure grave
   const bonisPermis = (p, an) => an === 1 && (p.age >= 35 || !!p.grave || !!p.graveAn);
   const MAX_BONIS = 2000;
-  function offrir(S, i, sal, an, cl, bonis = 0) {
+  function offrir(S, i, sal, an, cl, bonis = 0, nego = null) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     const sien = prolongeable(S, p) || enSuspens(S, p);
     if (!sien && !libre(S, p)) return non('Ce joueur n’est pas disponible.');
@@ -101,9 +101,12 @@ const Contrats = (() => {
       if (sal > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     }
     if (bonis && (!bonisPermis(p, an) || bonis < 0 || bonis > MAX_BONIS)) return non('Bonis réservés aux contrats d’un an (35 ans et plus, ou retour de blessure grave), jusqu’à 2 M$.');
+    // Une négociation a déjà tranché sur le prix ; sinon, l'agent compare à sa demande
     const veut = demande(S, p, an, cl) - bonis * .6;
-    if (sal < veut) return non(sal < veut * .8 ? 'L’agent trouve l’offre insultante.' : 'L’agent veut un peu plus.');
+    if (nego) { if (!nego.accepte) return non('refus'); }
+    else if (sal < veut) return non(sal < veut * .8 ? 'L’agent trouve l’offre insultante.' : 'L’agent veut un peu plus.');
     const k = contrat(S, p, sal, an, cl);
+    if (nego?.sb) k.sb = arrondi(k.sal * nego.sb / 100);
     if (bonis) k.bonis = bonis;
     if (prolongeable(S, p)) p.k.prol = k;
     else { if (libre(S, p)) p.t = S.me; p.k = k; }
@@ -123,7 +126,8 @@ const Contrats = (() => {
 
   /* ---------- Rachat ---------- */
   // Un tiers du salaire restant avant 26 ans, sinon deux tiers, étalé sur le double des années
-  function rachat(S, p) { const part = p.age < 26 ? 1 / 3 : 2 / 3, an = p.k.an * 2; return { an, montant: Math.round(coup(p) * p.k.an * part / an) }; }
+  // Les bonis à la signature (k.sb par saison) sont protégés : payés en entier, aux années prévues
+  function rachat(S, p) { const part = p.age < 26 ? 1 / 3 : 2 / 3, an = p.k.an * 2, sb = Math.round((p.k.sb || 0) * (100 - retenu(p)) / 100); return { an, montant: Math.round((coup(p) - sb) * p.k.an * part / an), ...(sb ? { sb } : {}) }; }
   function racheter(S, i) {
     const p = S.P[i];
     if (S.ph !== 'intersaison' || p.t !== S.me || p.k.an < 1) return { ok: false, raison: 'Les rachats se font à l’entre-saison.' };
@@ -134,8 +138,9 @@ const Contrats = (() => {
       p.t = x;
       return { ok: true, reclame: x };
     }
-    const c = rachat(S, p);
+    const { sb, ...c } = rachat(S, p);
     S.frais.push({ t: S.me, lib: `Rachat : ${p.f} ${p.l}`, ...c });
+    if (sb) S.frais.push({ t: S.me, lib: `Bonis à la signature : ${p.f} ${p.l}`, montant: sb, an: p.k.an });
     p.t = -1; p.k = { ...p.k, an: 0, ret: [] };
     return { ok: true };
   }

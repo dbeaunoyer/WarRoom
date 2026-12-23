@@ -24,6 +24,7 @@ Aucune dépendance à installer.
 - Dépistage : trois dépisteurs à répartir par région, cinq joueurs suivis, rapports qui se précisent et qui peuvent se tromper
 - Listes de dépistage en cartes et rachats de contrats (ballottage inconditionnel, entre-saison seulement)
 - Blessures précises avec grades et délais, rechutes de commotion, patin diminué après une rupture du tendon d’Achille ou du ligament croisé
+- Négociation de contrat en plusieurs rondes : agent, priorités du joueur, bonis à la signature, rôle promis, clauses, comparables et effet sur le plafond
 - Statistiques complètes de tes joueurs dans le Bureau, triables, saison et séries
 - Section Finances : masse et plafond, chiffres clés, mouvements, grille des choix et projection sur cinq saisons ; cartes de meneurs
 - Potentiel de A à E pour chaque joueur, qui guide sa progression

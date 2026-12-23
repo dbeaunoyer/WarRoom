@@ -79,7 +79,7 @@ tr.grp td{text-align:left;font-weight:700;background:var(--soft);padding-left:4p
 .art{display:block;width:100%;padding:12px 0;border-top:1px solid var(--ln)}.art b{display:block;font:700 21px/1.15 "IBM Plex Sans Condensed","Arial Narrow",sans-serif}.art small{color:var(--mut)}.art.neuf b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;background:var(--red);margin-right:8px;vertical-align:middle}
 .sub:has([data-a^="sub:equipe"]){flex-wrap:wrap}
 .genre{display:inline-block;font-size:12px;font-weight:600;text-transform:uppercase;color:var(--tc)}
-.texte h2{margin-top:8px}.texte p{margin:12px 0}
+.texte h2{font:700 24px/1.15 "IBM Plex Sans Condensed","Arial Narrow",sans-serif;letter-spacing:0;text-transform:none;color:var(--ink);background:none;border:0;padding:0;margin-top:8px}.texte .lk{font:inherit;font-weight:600}.texte p{margin:12px 0}
 .lieu{display:inline-block;width:3.9em}.ls .g:has(.lieu){white-space:nowrap}.ls .day{width:68px;flex:none}
 [data-p]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
 .slot.ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none;box-shadow:0 8px 24px #0007;outline:2px solid var(--tc)}
@@ -101,6 +101,13 @@ li.ghost{position:fixed;left:0;top:0;z-index:40;pointer-events:none;background:v
 .pickt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}@media(min-width:760px){.pickt{grid-template-columns:repeat(4,minmax(0,1fr))}}.pickt button{padding:14px 10px;border-radius:3px;color:#fff;text-align:center;border:4px solid transparent}.pickt button[aria-pressed=true]{border-color:var(--ink)}.pickt svg{width:76px;height:auto}.pickt b{display:block;font:700 20px/1.1 "IBM Plex Sans Condensed","Arial Narrow",sans-serif}.pickt span{font-size:14px}
 input[type=text]{background:var(--soft);border:1px solid var(--ln);border-radius:3px;padding:8px 12px;width:100%}
 </style>
+<style>
+dialog.large{width:min(1180px,100%);max-height:94dvh}.table-nego{display:grid;gap:0 14px}@media(max-width:480px){.termes th,.bloc .termes td{padding:4px 5px;white-space:normal}.termes select{max-width:88px}.termes input{width:66px}}@media(min-width:960px){.table-nego{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start}}
+.bloc{border:1px solid var(--ln);margin-top:12px}.bloc h2{display:flex;justify-content:space-between;gap:10px;margin:0;border-width:0 0 1px}.bloc h2 b{color:var(--ink)}.bloc table{font-size:13px}.bloc th,.bloc td{padding:5px 8px}.bloc td:first-child,.bloc th:first-child{padding-left:10px}.bloc .pad{padding:8px 10px}.bloc .lab{margin-top:6px}
+.termes select,.termes input{min-height:34px;width:auto;max-width:120px;font-size:13px;padding:2px 6px;background:var(--soft);border:1px solid var(--ln);border-radius:3px}.termes input{width:84px;text-align:right}
+.fil p{margin:0;padding:8px 10px;border-bottom:1px solid var(--ln);max-width:none}.fil b{display:block;font-size:12px}.fil .moi{color:var(--mut)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--ln);padding:10px 0;margin-top:12px}
+</style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
 <div id="toast" role="status"></div>
@@ -112,6 +119,7 @@ input[type=text]{background:var(--soft);border:1px solid var(--ln);border-radius
 <script src="room.js"></script>
 <script src="backstage.js"></script>
 <script src="trade.js"></script>
+<script src="negotiation.js"></script>
 <script src="ui.js"></script>
 </body>
 </html>

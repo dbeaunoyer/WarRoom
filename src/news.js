@@ -9,11 +9,14 @@ const News = (() => {
   const rangs = n => n === 1 ? '1er' : n + 'e';
   const quand = g => `à ${Math.floor(g[2] / 60)}:${String(g[2] % 60).padStart(2, '0')} ${g[1] > 3 ? 'de la prolongation' : `de la ${g[1] === 1 ? '1re' : g[1] + 'e'} période`}`;
 
+  // Les joueurs nommés dans un texte, avec leur équipe au moment de la parution (null : aucune)
+  const nommes = (S, texte) => S.P.filter(p => texte.includes(nom(p))).map(p => [p.i, p.t >= 0 ? p.t : p.t === -4 ? p.ferme : p.droits ?? null]);
+
   function publier(S, a) {
     const [by, media] = a.by || pick(PRESSE);
     S.art ||= [];
     S.nArt = (S.nArt || 0) + 1;
-    S.art.unshift({ ...a, id: S.nArt, d: S.d, by, media, lu: false });
+    S.art.unshift({ ...a, joueurs: nommes(S, (a.corps || []).join(' ')), id: S.nArt, d: S.d, by, media, lu: false });
     S.art.length = Math.min(S.art.length, 30);
     return S.art[0];
   }
@@ -115,6 +118,6 @@ const News = (() => {
     return out;
   }
   const note = (S, x) => { S.news.unshift([S.d, x, S.me]); S.news.length = Math.min(S.news.length, 40); };
-  return { jouer, match, entreMatchs, sujets, publier, note };
+  return { jouer, match, entreMatchs, sujets, publier, note, nommes };
 })();
 if (typeof module !== 'undefined') module.exports = News;
