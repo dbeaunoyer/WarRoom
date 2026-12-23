@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.39.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.40.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.40.0', ['Camp d’entraînement avant chaque nouvelle saison : trois jours de bataille pour les derniers postes, puis tes coupures', 'En ligue à deux, le camp avance avec « Prêt »']],
     ['2.39.0', ['Après un échange, les partisans et les médias réagissent : approbation, commentaires et effet sur l’appui du public', 'Réputation du DG (Bureau → Mon club) : elle change le prix des joueurs, l’accueil des autres DG et les offres d’emploi']],
     ['2.38.0', ['Matchs : l’élan change après un but, un gros arrêt ou une bagarre', 'Les gardiens traversent des séquences chaudes et des passages à vide']],
     ['2.37.0', ['1er juillet en direct : de midi à 18 h, les clubs se disputent les agents libres et ton offre est comparée aux leurs', 'En ligue à deux, même horloge : vous pouvez vous disputer le même joueur']],
@@ -254,6 +255,7 @@
   const ETAPES = {
     semaine: ['', 'Prêt pour la semaine', 'La semaine est jouée.'],
     limite: ['Date limite : vous partagez la même horloge.', 'Prêt pour l’heure suivante', 'Une heure a passé.'],
+    camp: ['Camp d’entraînement : faites vos choix avant de dire « Prêt ».', 'Prêt pour la suite du camp', 'Le camp avance.'],
     juillet: ['1er juillet : vous partagez la même horloge.', 'Prêt pour l’heure suivante', 'Une heure a passé.'],
     loterie: ['La saison est terminée. La saison morte commence.', 'Prêt pour la loterie', 'La loterie est tirée.'],
     repechage: ['', '', ''],
@@ -601,6 +603,7 @@
       <h2>Infirmerie et fatigue</h2><ul class="ls infirm9">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
     // Aujourd'hui : le match et ce qui attend une décision
+    if (Camp.actif(S)) return campJour();
     if (Trade.enCours(S)) return journeeLimite();
     return bilanLimite() + hero + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
   }
@@ -1837,6 +1840,21 @@
     const n = d.fil.filter(f => / obtient /.test(f.texte)).length, gros = d.recherches.filter(r => r.vers !== undefined).map(r => P(r.i)).sort((a, b) => E.ovr(b) - E.ovr(a))[0], moi = (S.journal?.length || 0) - (d.faits?.[S.me] ?? S.journal?.length ?? 0);
     return `<div class="micro"><div class="titre-bloc">Bilan de la date limite</div><p>${n} transaction${n > 1 ? 's' : ''} autour de la ligue. ${gros ? `Le gros coup : ${esc(gros.f)} ${esc(gros.l)} passe à ${esc(T(gros.t).city)}.` : 'Les gros noms sont restés chez eux.'} ${moi ? `Toi : ${moi} échange${moi > 1 ? 's' : ''}.` : 'Toi : aucun échange.'}</p></div>`;
   }
+  /* ---------- Camp d'entraînement ---------- */
+  function campJour() {
+    const c = S.camp, a = Camp.apercu(S), non = Camp.obstacles(S), garde = new Set(c.garde);
+    const carte = i => {
+      const p = P(i), note = Camp.moyenne(S, i), on = garde.has(i), ecole = p.t === -4;
+      return `<li ${on ? fond(S.me) : ''}><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${p.p} · ${p.age} ans · ${ecole ? 'club-école' : 'formation'}${p.inj ? ' · <span class="neg">blessé</span>' : ''}${!ecole && Ferme.ballottage(p) ? ' · ballottage' : ''}</small></div><span class="note9">${note === null ? '—' : String(note).replace('.', ',')}</span><button class="btn ${on ? '' : 'alt'}" data-a="campg:${i}" aria-pressed="${on}">${on ? 'Gardé' : 'Coupé'}</button></li>`;
+    };
+    const ordre = c.invites.slice().sort((x, y) => (Camp.moyenne(S, y) ?? 0) - (Camp.moyenne(S, x) ?? 0) || E.ovr(P(y)) - E.ovr(P(x)));
+    const bouton = lg ? '' : c.jour < Camp.JOURS ? `<button class="btn large-plein" data-a="campj">${c.jour ? `Jouer le jour ${c.jour + 1}` : 'Ouvrir le camp : jour 1'}</button>` : `<button class="btn large-plein" data-a="campfin" ${non.length ? 'disabled' : ''}>Confirmer la formation</button>`;
+    return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>Camp d’entraînement</small><div class="dlh"><b>${c.jour ? `Jour ${c.jour}` : 'Ouverture'}</b><span>${a.total} / ${Contrats.MAX_EFFECTIF} joueurs<br>${a.n.F} A · ${a.n.D} D · ${a.n.G} G</span></div><div class="dlb">${[1, 2, 3].map(j => `<i class="${j <= c.jour ? 'on' : ''}"></i>`).join('')}</div></section>
+      ${bouton}${non.map(x => `<p class="neg">${esc(x)}</p>`).join('')}
+      <h2>La bataille pour les postes</h2><p class="mut">La note est la moyenne du camp, sur 10. Touche « Gardé » ou « Coupé » pour changer ton choix.</p>${dll(ordre.map(carte).join(''))}
+      ${c.fil.length ? `<h2>Vu à la patinoire</h2>${dll(c.fil.slice(0, 6).map(f => `<li><span class="dlt">J${f.j}</span><div>${esc(f.texte)}</div></li>`).join(''))}` : ''}`;
+  }
+
   /* ---------- Le 1er juillet, heure par heure ---------- */
   const vueJF = { o: 'libres' };
   function journeeJuillet() {
@@ -1867,6 +1885,7 @@
   }
   function sim(n, force) {
     if (lg) return toast('En ligue, la semaine avance avec le bouton « Prêt ».');
+    if (Camp.actif(S)) { tab = 'bureau'; sub.bureau = 'auj'; draw(true); return toast('Termine d’abord le camp d’entraînement.'); }
     if (Trade.jourLimite(S)) return versLimite();
     if (!force && !['1', 'jour', 'match'].includes(n) && avantSim(n)) return;
     if (!force && n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
@@ -1935,7 +1954,7 @@
     qualifier: i => geste(Contrats.qualifier(S, +i), 'Offre qualificative acceptée.'), racheter: i => { const x = Contrats.racheter(S, +i); if (x.ok) News.note(S, x.reclame !== undefined ? `${full(P(+i))} réclamé au ballottage par ${T(x.reclame).city}.` : `Contrat de ${full(P(+i))} racheté.`); geste(x, x.ok && x.reclame !== undefined ? `${T(x.reclame).city} le réclame au ballottage : aucun frais.` : 'Contrat racheté.'); },
     laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, modifier: id => modifier(+id), voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
-    commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); undo = []; save(); draw(true); },
+    commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); Camp.ouvrir(S); tab = 'bureau'; sub.bureau = 'auj'; undo = []; save(); draw(true); },
     offre: id => voirOffre(+id), offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
@@ -1952,7 +1971,7 @@
     lgcode: () => fenetre('Rejoindre une ligue', '<label for="lg-code">Code de la ligue<input type="text" id="lg-code" maxlength="10" placeholder="WR-XXXXX" autocapitalize="characters"></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgchercher">Chercher</button></div>'),
     lgchercher: () => { chercherLigue().catch(rate2); }, lgjoindre: () => { toast('Inscription…'); joindreLigue().catch(rate2); },
     lgfinir: () => { terminerInscription(lg.code).catch(rate2); }, lgsortir: () => sortir(),
-    lgpret: force => { if (!force && !['limite', 'juillet'].includes(Ligue.etape(S)) && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
+    lgpret: force => { if (!force && !['limite', 'juillet', 'camp'].includes(Ligue.etape(S)) && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
     deconnecter: () => Nuage.deconnecter(),
@@ -1969,6 +1988,8 @@
     bloccote: k => { vueBloc.cote = k; draw(); }, blocchoix: id => { const r = Trade.annoncerChoix(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); }, viserchoix: (t, id) => { prop = { ...tableVide(+t), cl: [+id], cote: 'moi' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' }); },
     dlh: () => { const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) toast('15 h : le marché est fermé. Tu peux reprendre la saison.'); },
     reac: () => montrerReac(),
+    campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
+    campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
     dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },

@@ -102,6 +102,9 @@ test('la saison morte à deux : loterie, repêchage à tour de rôle, marché, d
   assert.strictEqual(L.peutAvancer(S, { 0: 1, 5: 1 }, 2).ok, true);
   L.avancer(S);
   assert.strictEqual(S.ph, 'season');
+  assert.strictEqual(L.etape(S), 'camp');
+  for (let n = 0; n < 4; n++) L.avancer(S);
+  assert.strictEqual(L.etape(S), 'semaine');
   L.avancer(S);
   assert.ok(S.r > 0);
 });

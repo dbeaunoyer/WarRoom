@@ -12,6 +12,7 @@ const Ligue = (() => {
   const Gest = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js');
   const Mail = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   const Back = typeof Coulisses !== 'undefined' ? Coulisses : require('./backstage.js');
+  const Cmp = typeof Camp !== 'undefined' ? Camp : require('./camp.js');
   const DELAIS = [24, 48, 72, 0]; // heures ; 0 : la ligue attend toujours tout le monde
   const HEURE = 3600000, DUREE_OFFRE = 7;
 
@@ -34,7 +35,8 @@ const Ligue = (() => {
   // Autour de la date limite, personne n'avance sans les autres
   const grandMoment = S => S.ph === 'season' && S.r >= Trad.limite(S) - 5 && S.r < Trad.limite(S);
   /* Où en est la ligue : la semaine à jouer, ou l'étape de la saison morte. */
-  const etape = S => Trad.jourLimite(S) ? 'limite' : Cont.enJuillet(S) ? 'juillet' : S.ph === 'done' ? 'loterie' : S.ph === 'intersaison' ? 'depart' : S.ph === 'repechage' ? (Dr.termine(S) ? 'marche' : 'repechage') : 'semaine';
+  const enCamp = S => S.ligue.humains.some(t => Eng.chez(S, t, () => Cmp.actif(S)));
+  const etape = S => enCamp(S) ? 'camp' : Trad.jourLimite(S) ? 'limite' : Cont.enJuillet(S) ? 'juillet' : S.ph === 'done' ? 'loterie' : S.ph === 'intersaison' ? 'depart' : S.ph === 'repechage' ? (Dr.termine(S) ? 'marche' : 'repechage') : 'semaine';
   const auMicro = S => S.ph === 'repechage' && !Dr.termine(S) ? S.rep.tours[S.rep.n].t : null;
   const humains = S => S.ligue.humains;
   // Ce qui empêche chaque DG de commencer la saison
@@ -105,7 +107,10 @@ const Ligue = (() => {
     return S;
   }
   function jouer(S, e) {
-    if (e === 'juillet') Cont.avancerJuillet(S);
+    if (e === 'camp') {
+      // Trois « Prêt » pour les journées, un dernier pour les coupures
+      for (const t of humains(S)) Eng.chez(S, t, () => { if (S.camp.jour < Cmp.JOURS) Cmp.avancer(S); else if (!Cmp.terminer(S).ok) { S.camp.garde = S.camp.invites.filter(i => S.P[i].t === S.me); Cmp.terminer(S); } });
+    } else if (e === 'juillet') Cont.avancerJuillet(S);
     else if (e === 'limite') { if (Trad.enCours(S)) Trad.avancerLimite(S); else Trad.ouvrirLimite(S); }
     else if (e === 'semaine') {
       const d0 = S.d, ph = S.ph;
@@ -114,7 +119,7 @@ const Ligue = (() => {
     else if (e === 'marche') fermer(S);
     else if (e === 'depart' && humains(S).every(t => !obstacles(S, t).length) && Cont.commencer(S)) {
       S.pred = Eng.table(S).map(x => x.t);
-      for (const t of humains(S)) Eng.chez(S, t, () => { S.bilan = null; });
+      for (const t of humains(S)) Eng.chez(S, t, () => { S.bilan = null; Cmp.ouvrir(S); });
     }
   }
 
