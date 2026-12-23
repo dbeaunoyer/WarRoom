@@ -230,6 +230,90 @@ const Trade = (() => {
     return contre(autre.i, choix.mien ?? null);
   }
 
+  /* ---------- La table : jusqu'à trois joueurs ou choix de chaque côté ---------- */
+  const MAX_LOT = 3;
+  // Trois joueurs moyens ne valent pas une vedette : le 2e et le 3e comptent moins
+  const somme = vals => vals.sort((a, b) => b - a).reduce((t, v, n) => t + v * [1, .85, .7][n], 0);
+  const meilleur = l => l.slice().sort((a, b) => talent(b) - talent(a))[0];
+  // T = { t: l'autre club, miens, leurs (ids de joueurs), cm, cl (ids de choix), ret: { idJoueur: % }, tiers: { t, pct } | null }
+  function evaluer(S, T) {
+    C.assurer(S); D.assurer(S);
+    const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null;
+    const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
+    const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => D.valeur(S, c))]);
+    const offert = somme([...miens.map(p => valeur(p, S, pct(p))), ...cm.map(c => D.valeur(S, c))]);
+    const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
+    const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
+    const base = { offert, demande, apres, interet: 0, accepte: false, raison: null, prix: null };
+    const non = raison => ({ ...base, raison });
+    if (!ouvert(S)) return non('La date limite des échanges est passée.');
+    if (!(miens.length + cm.length) || !(leurs.length + cl.length)) return non('Mets au moins un joueur ou un choix de chaque côté.');
+    if (miens.length + cm.length > MAX_LOT || leurs.length + cl.length > MAX_LOT) return non(`Trois éléments au plus par côté.`);
+    if (de === S.me || miens.some(p => p.t !== S.me) || leurs.some(p => p.t !== de) || cm.some(c => !c || c.t !== S.me) || cl.some(c => !c || c.t !== de)) return non('Un élément de l’échange n’est plus disponible.');
+    const tous = [...miens, ...leurs], g = l => l.some(p => p.p === 'G'), autre = l => l.some(p => p.p !== 'G');
+    if ((g(miens) && autre(leurs)) || (g(leurs) && autre(miens))) return non('Un gardien s’échange seulement contre un gardien ou des choix.');
+    if (tous.some(p => !p.k?.an)) return non('Un joueur sans contrat ne peut pas être échangé.');
+    if (tous.some(p => !echangeable(S, p))) return non('Un des joueurs vient d’être échangé. Il faut attendre.');
+    for (const [t, sort, entre] of [[S.me, miens, leurs], [de, leurs, miens]]) {
+      const r = Eng.roster(S, t).filter(p => !sort.includes(p)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
+      if (sort.length && !(S.ph === 'intersaison' && t === S.me) && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return non(t === S.me ? 'Il te resterait trop peu de joueurs.' : 'Cette équipe n’aurait pas l’effectif pour ça.');
+      if (entre.length > sort.length && r.length > C.limiteEffectif(S)) return non(t === S.me ? 'Tu dépasserais la limite de ton effectif.' : 'Cette équipe n’a pas la place.');
+    }
+    const clause = miens.find(p => refuseClause(S, p, de)) || leurs.find(p => refuseClause(S, p, S.me));
+    if (clause) return non(`${nom(clause)} refuse de lever sa clause.`);
+    for (const [l, t] of [[miens, S.me], [leurs, de]]) {
+      const r = l.filter(p => pct(p));
+      if (r.some(p => pct(p) > 50)) return non('La retenue de salaire est limitée à 50 %.');
+      if (r.some(p => p.k.ret.length)) return non('Ce salaire est déjà retenu par une autre équipe.');
+      if (r.length && retenus(S, t) + r.length > 3) return non('Une équipe ne peut retenir du salaire que sur trois contrats.');
+    }
+    if (tiers) {
+      const [leur] = leurs;
+      if (leurs.length !== 1) return non('La troisième équipe retient seulement quand tu reçois un seul joueur.');
+      if (tiers.t === S.me || tiers.t === de || pct(leur) || leur.k.ret.length || tiers.pct > 50 || retenus(S, tiers.t) >= 3) return non('La troisième équipe ne peut pas retenir ce salaire.');
+      const prix = prixTiers(S, leur, tiers.pct, null);
+      if (!prix || T.cm.includes(prix.id)) return non('Il te faut un autre choix assez haut pour payer la troisième équipe.');
+      base.prix = prix.id;
+    }
+    if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
+    const cible = meilleur(leurs), seuil = Math.max(.98, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length));
+    const ratio = demande ? offert / (demande * seuil) : 0;
+    return { ...base, seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
+  }
+  // Ce que l'autre DG ajouterait de ton côté pour dire oui : le moins précieux qui suffit
+  function manque(S, T) {
+    const x = evaluer(S, T);
+    if (x.raison || x.accepte || T.miens.length + T.cm.length >= MAX_LOT) return null;
+    const essais = [
+      ...D.choixDe(S, S.me).filter(c => !T.cm.includes(c.id)).map(c => ({ cm: c.id, v: D.valeur(S, c) })),
+      ...Eng.roster(S, S.me).filter(p => !T.miens.includes(p.i) && p.k?.an).map(p => ({ joueur: p.i, v: valeur(p, S) })),
+    ].sort((a, b) => a.v - b.v);
+    return essais.find(e => evaluer(S, e.cm !== undefined ? { ...T, cm: [...T.cm, e.cm] } : { ...T, miens: [...T.miens, e.joueur] }).accepte) || null;
+  }
+  function conclure(S, T) {
+    const x = evaluer(S, T);
+    if (x.raison) return { reponse: 'non', raison: x.raison };
+    if (!x.accepte) return { reponse: 'non', raison: x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
+    const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
+    DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande);
+    (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, meilleur(leurs) || null, meilleur(miens) || null, x.offert ? (x.demande - x.offert) / x.offert : 0);
+    for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }
+    for (const p of leurs) { retenir(S, p, T.tiers ? T.tiers.t : de, T.tiers ? T.tiers.pct : ret[p.i]); changer(S, p, S.me); }
+    if (T.tiers) D.parId(S, x.prix).t = T.tiers.t;
+    for (const c of cm) c.t = de;
+    for (const c of cl) c.t = S.me;
+    miens.forEach((p, n) => remplacer(S, p, leurs[n] || null));
+    eux.L = Eng.autoLines(S, de);
+    S.offres = offres(S).filter(o => valide(S, o));
+    const stats = p => p.p === 'G' ? `cote ${Eng.ovr(p)}` : `cote ${Eng.ovr(p)}, ${Eng.pts(p.s)} points en ${p.s[0]} matchs`;
+    const lot = (l, c) => [...l.map(p => `${nom(p)} (${stats(p)})`), ...c.map(x => `un ${D.nomChoix(S, x).replace('Choix', 'choix')}`)].join(' et ');
+    const juge = x.offert > x.demande * 1.06 ? `Plusieurs observateurs estiment que ${eux.city} a eu le meilleur sur ${moi.city}.` : x.demande > x.offert * 1.06 ? `À première vue, ${moi.city} sort gagnant de la transaction.` : 'Sur papier, les deux camps y trouvent leur compte.';
+    const vedette = meilleur(leurs), parti = meilleur(miens);
+    Presse.publier(S, { genre: 'Transaction', titre: vedette ? `C’est officiel : ${vedette.l} débarque à ${moi.city}` : parti ? `${parti.l} quitte ${moi.city}` : `${moi.city} brasse ses choix au repêchage`, corps: [`${moi.city} envoie ${lot(miens, cm)} à ${eux.city} en retour de ${lot(leurs, cl)}.`, juge, `« On pense à l’équipe d’aujourd’hui et à celle de demain », a indiqué le directeur général.`] });
+    Presse.note(S, `Échange avec ${eux.city} : ${lot(leurs, cl)} contre ${lot(miens, cm)}.`);
+    return { reponse: 'oui', miens, leurs };
+  }
+
   /* Réglages du joueur : « histoires » agit aussi sur le téléphone des DG. */
   const volume = S => [.45, 1, 1.6][S.dose ?? 1];
   /* Le DG appelle lui-même pour placer un joueur : retourne les offres obtenues. */
@@ -297,6 +381,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

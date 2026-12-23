@@ -768,7 +768,7 @@ const E = (() => {
     const key = m.po ? 'q' : 's', b = m.box(); S.lastG ||= {};
     m.sd.forEach((s, k) => {
       S.lastG[s.t] = s.g; (S.lieu ||= {})[s.t] = m.sd[0].t;
-      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .2 : p.p === 'D' ? .5 : .62) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
+      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
     // Séquences : matchs d'affilée avec au moins un point
     m.sd.forEach(s => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p === 'G' || !v[14]) continue; if (v[1] + v[2]) p.serie = (p.serie || 0) + 1; else delete p.serie;
