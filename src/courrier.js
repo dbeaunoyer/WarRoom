@@ -34,6 +34,33 @@ const Courrier = (() => {
     ['Entrevue : hors glace', 'Vos joueurs en font-ils assez dans la communauté ?', [['On va en faire plus.', 5, 1, -1, 'Des visites d’hôpital s’ajoutent.'], ['Leur travail, c’est le hockey.', -4, 0, 2, 'La réponse passe mal.'], ['Plusieurs le font sans le dire.', 2, 0, 2, 'Un reportage suit.']], 'tout'],
     ['Entrevue : la suite', 'Où voyez-vous ce club dans trois ans ?', [['En finale.', 5, 2, 1, 'La barre est haute.'], ['Plus jeune et plus rapide.', 1, 1, -2, 'Les vétérans font leurs calculs.'], ['Posez-moi la question l’an prochain.', -1, 0, 0, 'Esquive remarquée.']], 'tout'],
   ];
+  // [situation, sujet, lignes, [réponse, effet sur le moral, réplique]] ; {n} : le joueur dont on parle
+  const DES_JOUEURS = [
+    ['banc', 'Je peux avoir une chance ?', ['Ça fait plusieurs soirs que je regarde du haut des gradins.', 'Je ne demande pas un passe-droit, juste un match.'], [['Ton tour s’en vient, reste prêt.', 4, 'OK. Je vais être prêt.'], ['Force la main à l’entraîneur à l’entraînement.', 1, 'Compris. Vous allez me voir.'], ['Pour le moment, le groupe en avant de toi fait le travail.', -5, 'Correct. Au moins je le sais.']]],
+    ['chaud', 'Ça roule !', ['J’ai rarement vu aussi clair sur la glace.', 'Dites à l’entraîneur de ne pas toucher à mon trio.'], [['Continue, on te regarde aller.', 3, 'Merci. Ça fait du bien à entendre.'], ['Je passe le message.', 5, 'Vous êtes un chef.'], ['L’entraîneur décide des trios.', -2, 'Ouin. Je comprends.']]],
+    ['froid', 'Je cherche mes repères', ['La rondelle ne rentre pas et j’y pense trop.', 'Avez-vous un conseil, même un petit ?'], [['Simplifie ton jeu, le reste va suivre.', 4, 'Je vais essayer ça ce soir.'], ['J’ai pleinement confiance en toi.', 6, 'J’avais besoin de ça.'], ['Il faut produire, c’est aussi simple que ça.', -6, 'Message reçu.']]],
+    ['jeune', 'Premiers pas', ['Je voulais vous dire merci pour la chance.', 'Ma mère a gardé le billet de mon premier match.'], [['Tu l’as méritée.', 6, 'Je ne vous décevrai pas.'], ['Reste les pieds sur terre.', 1, 'Oui, monsieur.'], ['Rien n’est acquis.', -3, 'Je sais. Je travaille.']]],
+    ['veteran', 'Un mot sur les jeunes', ['Deux ou trois gars ont besoin d’encadrement.', 'Je peux les prendre sous mon aile, si vous voulez.'], [['Vas-y, c’est ton vestiaire aussi.', 5, 'Comptez sur moi.'], ['Concentre-toi sur ton jeu.', -3, 'Comme vous voulez.'], ['Parles-en à l’entraîneur.', 0, 'Je vais le voir demain.']]],
+    ['meneur', 'L’ambiance dans le vestiaire', ['Les gars sont fatigués mais ils tiennent.', 'Une soirée d’équipe ferait du bien.'], [['Organise ça, c’est moi qui paie.', 6, 'Les gars vont capoter.'], ['Après la prochaine victoire.', 2, 'On va aller la chercher.'], ['Ce n’est pas le moment.', -4, 'Très bien.']]],
+    ['gardien', 'Devant le filet', ['Je me sens d’attaque pour enchaîner les départs.', 'Je voulais que vous le sachiez.'], [['L’entraîneur le sait, je l’appuie.', 4, 'Merci de la confiance.'], ['Le repos fait partie du travail.', 0, 'D’accord, je me prépare pareil.'], ['Gagne, et le filet sera à toi.', 2, 'Ça me va.']]],
+    ['tout', 'Une question de famille', ['Ma conjointe accouche bientôt.', 'J’aimerais rester près du téléphone cette semaine.'], [['Ta famille passe avant tout.', 8, 'Je n’oublierai pas ça.'], ['Fais au mieux, on s’ajustera.', 3, 'Merci.'], ['La saison n’attend pas.', -9, 'Je vois.']]],
+    ['tout', 'La nouvelle routine', ['J’ai changé ma préparation d’avant-match.', 'Je dors mieux, je mange mieux. Juste vous le dire.'], [['Excellente nouvelle.', 3, 'Vous allez voir la différence.'], ['Parles-en aux plus jeunes.', 4, 'Bonne idée.'], ['Ce qui compte, c’est le pointage.', -2, 'Évidemment.']]],
+    ['tout', 'Les voyages', ['Trois matchs en quatre soirs, les jambes le sentent.', 'Est-ce qu’on peut partir la veille plus souvent ?'], [['Je vais regarder le budget.', 4, 'Les gars vont apprécier.'], ['Tout le monde a le même calendrier.', -3, 'Correct.'], ['Parle à l’entraîneur pour les séances.', 0, 'Je vais lui en glisser un mot.']]],
+    ['tout', 'Un don à l’hôpital', ['Quelques gars veulent amasser des fonds pour l’hôpital pour enfants.', 'Est-ce que le club embarque ?'], [['Le club double la mise.', 7, 'Wow. Merci.'], ['On vous prête la salle.', 3, 'Parfait, on s’occupe du reste.'], ['Pas cette année.', -4, 'Dommage.']]],
+  ];
+  const DU_COACH = [
+    ['serie_noire', 'On se parle franchement ?', ['Trois revers de suite. Le doute s’installe.', 'Je peux serrer la vis ou alléger. Tu préfères quoi ?'], [['Serre la vis.', -2, 'Entraînement d’une heure et demie demain.'], ['Allège, ils sont tendus.', 2, 'Congé de patins demain matin.'], ['C’est toi l’entraîneur.', 0, 'Je m’en occupe.']]],
+    ['serie_chaude', 'Le groupe est en feu', ['Je ne change rien tant que ça marche.', 'Je voulais seulement que tu en profites deux minutes.'], [['Beau travail à tout ton groupe.', 2, 'Je leur transmets.'], ['Reste vigilant.', 0, 'Toujours.'], ['Donne-leur une journée.', 2, 'Ils vont te remercier.']]],
+    ['blesse', 'Sans {n}, je brasse les cartes', ['J’ai trois combinaisons à essayer.', 'Laquelle te parle ?'], [['Monte un jeune et donne-lui de la glace.', 1, 'On va voir ce qu’il a dans le ventre.'], ['Donne plus de minutes aux vétérans.', -1, 'Ils vont le sentir en troisième.'], ['Fais à ta tête.', 0, 'Parfait.']]],
+    ['jeune', '{n} m’impressionne', ['Il arrive le premier et il repart le dernier.', 'Je songe à lui donner plus de responsabilités.'], [['Vas-y, lance-le.', 1, 'Il commence demain.'], ['Pas trop vite.', 0, 'Je le garde au chaud encore un peu.'], ['Demande aux vétérans de l’encadrer.', 2, 'Je jase avec le capitaine.']]],
+    ['veteran', 'La charge de {n}', ['À son âge, je dois doser ses minutes.', 'Il ne sera pas content, mais c’est pour son bien.'], [['Fais-le, et explique-lui.', 1, 'Je vais m’asseoir avec lui.'], ['Laisse-le jouer, il connaît son corps.', 0, 'Comme tu veux.'], ['Congé d’entraînement pour lui.', 1, 'Bonne idée.']]],
+    ['gardien', 'Mon plan devant le filet', ['{n} en prend beaucoup.', 'Je cherche le bon soir pour le reposer.'], [['Protège-le, on voit loin.', 1, 'L’adjoint aura son départ.'], ['Il joue tant qu’il gagne.', 0, 'Je le surveille de près.'], ['Demande-lui son avis.', 2, 'Il va apprécier.']]],
+    ['tout', 'Notes de la séance vidéo', ['La sortie de zone nous coûte des occasions.', 'Je veux y mettre une séance complète.'], [['Prends le temps qu’il faut.', 0, 'On commence demain.'], ['Pas plus de vingt minutes, ils décrochent.', 1, 'Courte et claire, promis.'], ['L’avantage numérique d’abord.', 0, 'Je réorganise ma semaine.']]],
+    ['tout', 'Des retards au vestiaire', ['Deux gars sont arrivés en retard ce matin.', 'Je sévis ou je laisse passer ?'], [['Amende au fonds d’équipe.', 0, 'Le fonds vient de grossir.'], ['Laisse le capitaine régler ça.', 2, 'Il s’en charge.'], ['Banc pour la première période.', -3, 'Le message va passer.']]],
+    ['tout', 'Une idée de trio', ['J’ai vu quelque chose à l’entraînement.', 'Je veux brasser un peu ma deuxième ligne.'], [['Essaie, on jugera après trois matchs.', 1, 'Trois matchs, pas un de plus.'], ['La chimie est fragile, attends.', 0, 'Je patiente.'], ['Carte blanche.', 0, 'Merci de la confiance.']]],
+    ['tout', 'Le moral des troupes', ['Ça rit moins qu’au camp d’entraînement.', 'Un petit quelque chose de ta part aiderait.'], [['Je passe souper avec eux.', 3, 'Ça va compter pour eux.'], ['Des billets pour leurs familles.', 2, 'Bien pensé.'], ['Ce sont des professionnels.', -2, 'C’est noté.']]],
+    ['tout', 'Ton avis sur la discipline', ['On prend trop de punitions.', 'Je veux couper le temps de glace des fautifs.'], [['Fais-le, sans exception.', -1, 'Ça va calmer les bâtons.'], ['Avertis-les d’abord.', 1, 'Une dernière chance.'], ['On ne veut pas d’une équipe molle.', 1, 'Intense, mais intelligent.']]],
+  ];
   const nom = p => `${p.f} ${p.l}`;
   // Ce qui est vrai en ce moment, et le joueur dont on parlerait
   function actualite(S) {
@@ -41,6 +68,46 @@ const Courrier = (() => {
     const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
     const lim = Math.round(S.sched.length * 5 / 7) - S.r, masse = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
     return { tout: true, serie_noire: recents.length === 3 && recents.every(x => !x), serie_chaude: recents.length === 3 && recents.every(x => x), blesse: fort(club.filter(p => p.inj >= 7 && Eng.ovr(p) >= 75)), gardien: fort(club.filter(p => p.p === 'G' && !p.inj)), recrue: fort(club.filter(p => p.age <= 20 && !p.inj)), meneur: S.P[S.capitaine]?.t === S.me ? S.P[S.capitaine] : null, limite: lim > 0 && lim <= 8, plafond: masse.espace(S, S.me) < 2500 };
+  }
+  // Qui aurait une raison d'écrire, selon la situation
+  function auteur(S, si) {
+    const club = Eng.roster(S, S.me).filter(p => !p.inj), L = S.teams[S.me].L, habilles = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), pj = p => p.s?.[0] || 0;
+    const parMatch = p => Eng.pts(p.s) / pj(p), patineurs = club.filter(p => p.p !== 'G' && pj(p) >= 5);
+    const l = { banc: club.filter(p => !habilles.has(p.i) && Eng.ovr(p) >= 62), chaud: patineurs.filter(p => parMatch(p) >= .9), froid: patineurs.filter(p => Eng.ovr(p) >= 75 && parMatch(p) < .3),
+      jeune: club.filter(p => p.age <= 21), veteran: club.filter(p => p.age >= 33), meneur: club.filter(p => p.i === S.capitaine), gardien: club.filter(p => p.p === 'G' && L.G[0] === p.i), tout: club.filter(p => habilles.has(p.i)) }[si] || [];
+    return l.length ? pick(l) : null;
+  }
+  // La formule la moins vue parmi celles qui ont un sujet en ce moment
+  function choisirTexte(S, banque, qui, memoire) {
+    const vues = S.courrier[memoire] ||= [], rang = n => vues.lastIndexOf(n);
+    const l = banque.map((x, n) => ({ n, v: qui(x[0]) })).filter(x => x.v).sort((a, b) => rang(a.n) - rang(b.n));
+    // Plutôt ne rien écrire que de redire la même chose trop tôt
+    const recents = vues.slice(-8);
+    while (l.length && recents.includes(l[l.length - 1].n)) l.pop();
+    if (!l.length) return null;
+    const x = pick(l.filter(y => rang(y.n) === rang(l[0].n)));
+    vues.push(x.n); if (vues.length > banque.length) vues.shift();
+    return x;
+  }
+  function textes(S) {
+    const c = S.courrier, an = S.yr, rythme = [28, 18, 12][S.dose ?? 1];
+    if (S.ph !== 'season' || !S.r) return;
+    if (S.d - (c.joueur9 ?? -99) >= rythme) {
+      const x = choisirTexte(S, DES_JOUEURS, si => auteur(S, si), 'vuJ');
+      if (x) {
+        c.joueur9 = S.d;
+        const [, suj, corps, options] = DES_JOUEURS[x.n], p = x.v;
+        poste(S, `joueur:${an}:${S.d}`, { dos: 'direction', de: nom(p), role: 'Joueur', joueur: p.i, pour: p.i, options, suj, corps });
+      }
+    }
+    if (S.d - (c.coach9 ?? -99) >= rythme + 5) {
+      const a = actualite(S), x = choisirTexte(S, DU_COACH, si => ['jeune', 'veteran'].includes(si) ? auteur(S, si) : a[si], 'vuC');
+      if (x) {
+        c.coach9 = S.d;
+        const [, suj, corps, options] = DU_COACH[x.n], p = x.v?.i != null ? x.v : null, dit = t => t.replaceAll('{n}', p ? p.l : 'lui');
+        poste(S, `banc:${an}:${S.d}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p?.i, options, suj: dit(suj), corps: corps.map(dit) });
+      }
+    }
   }
   // L'entrevue la moins vue parmi celles qui collent à la situation
   function choisirEntrevue(S) {
@@ -147,6 +214,7 @@ const Courrier = (() => {
       const { n, joueur } = choisirEntrevue(S), [j, media] = pick(JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });
     }
+    textes(S);
     for (const m of S.mail) if (m.entrevue != null && m.etat === 'recu' && (m.yr !== S.yr || S.d > m.fin)) m.etat = 'expire';
     return c.n !== avant;
   }
@@ -155,6 +223,13 @@ const Courrier = (() => {
   // Répond à une demande d'entrevue ; n = -1 la décline
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
+    if (m?.options && m.etat === 'recu' && m.options[n]) {
+      // Un joueur : son moral à lui. L'entraîneur : celui du groupe
+      const [ton, moral, suite] = m.options[n];
+      for (const p of eff(S)) if (m.pour == null || p.i === m.pour) p.moral = borne((p.moral ?? 70) + moral);
+      m.etat = 'repondu'; m.reponse = ton; m.suite = `« ${suite} »`;
+      return m.suite;
+    }
     if (!m || m.entrevue == null || m.etat !== 'recu') return null;
     if (n < 0) { m.etat = 'decline'; m.suite = 'Demande déclinée.'; return m.suite; }
     const [ton, fans, conf, moral, suite] = ENTREVUES[m.entrevue][2][n];
