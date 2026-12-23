@@ -511,7 +511,7 @@
     const clauses = Trois.clauses(S, d).map(a => `<p>${lk(P(a.id))} refuse d’aller à ${ville(a.vers)}. <button class="btn alt" data-a="trois:lever:${a.id}-${a.vers}">Lui demander de lever sa clause</button></p>`).join('');
     const non = Trois.obstacle(S, d);
     const impact = `<div class="scroll"><table><tr><th>Équipe</th><th>Reçoit (valeur)</th><th>Cède</th><th>Espace avant</th><th>Espace après</th></tr>${eq.map(t => { const b = Trois.bilan(S, d, t), c = Trois.plafond(S, d, t); return `<tr class="${t === S.me ? 'me' : ''}"><td>${ville(t)}</td><td>${b.recu.toFixed(1).replace('.', ',')}</td><td>${b.cede.toFixed(1).replace('.', ',')}</td><td>${M$(c.avant)}</td><td><b class="${c.apres < 0 ? 'neg' : ''}">${M$(c.apres)}</b></td></tr>`; }).join('')}</table></div>`;
-    open('Échange à trois équipes', `<div class="regl">${d.t.map((t, k) => `<label>Équipe ${k + 2}<select data-tri="eq:${k}">${S.teams.filter(x => x.id !== S.me && x.id !== d.t[1 - k]).map(x => opt(x.id, `${esc(x.city)} ${esc(x.nick)}`, t)).join('')}</select></label>`).join('')}</div>
+    fenetre('Échange à trois équipes', `<div class="regl">${d.t.map((t, k) => `<label>Équipe ${k + 2}<select data-tri="eq:${k}">${S.teams.filter(x => x.id !== S.me && x.id !== d.t[1 - k]).map(x => opt(x.id, `${esc(x.city)} ${esc(x.nick)}`, t)).join('')}</select></label>`).join('')}</div>
     <div class="table-nego"><div>${eq.map(envoie).join('')}${bloc('Effet sur les trois équipes', '', impact)}</div>
     <div>${bloc('Intérêt des directeurs généraux', `patience ${d.patience} sur ${Trois.PATIENCE}`, `<div class="pad">${jauges}${clauses}</div>`)}
     ${bloc('Conversation', '', `<div class="fil">${d.msgs.slice(-7).map(([t, m]) => `<p><b>${t === S.me ? 'Toi' : esc(Trois.dg(t))}</b><br>${esc(m)}</p>`).join('') || '<p class="mut">Monte l’échange, puis soumets-le aux deux autres équipes.</p>'}${d.demande ? `<p><button class="btn alt" data-a="trois:ajout:0">Ajouter ce qu’il demande</button></p>` : ''}</div>`)}</div></div>
@@ -539,7 +539,7 @@
   let appel = null;
   function sonner(o) {
     appel = { id: o.id, reste: 45, quand: Date.now() };
-    open(`Appel du DG : ${esc(T(o.de).city)}`, `<p class="decompte"><b id="decompte">45</b> secondes pour répondre</p><p><b>${esc(Trois.dg(o.de))}</b> : « J’ai une offre sur la table et deux autres appels à faire. C’est oui ou c’est non ? »</p>${offre(o)}`);
+    fenetre(`Appel du DG : ${esc(T(o.de).city)}`, `<p class="decompte"><b id="decompte">45</b> secondes pour répondre</p><p><b>${esc(Trois.dg(o.de))}</b> : « J’ai une offre sur la table et deux autres appels à faire. C’est oui ou c’est non ? »</p>${offre(o)}`);
   }
   function sonnerie() {
     if (!appel) return;
@@ -553,7 +553,7 @@
     const o = (S.offres || []).find(o => o.id === id); if (!o) return;
     file = file.filter(x => x !== 'offre:' + id);
     if (o.appel) { delete o.appel; save(); return sonner(o); }
-    open('Offre d’échange', offre(o) + `<button class="btn alt" data-a="${file[0] || 'close'}">${file.length ? 'Article suivant' : 'Décider plus tard'}</button>`);
+    fenetre('Offre d’échange', offre(o) + `<button class="btn alt" data-a="${file[0] || 'close'}">${file.length ? 'Article suivant' : 'Décider plus tard'}</button>`);
   }
 
   /* ---------- Contrats ---------- */
@@ -615,7 +615,7 @@
     const jauge_ = (n, x) => `<div class="lab"><span>${n}</span><b>${x} %</b></div>${barre(x)}`;
     const comp = Negociation.comparables(S, p), moy = x => x.s[0] && x.p !== 'G' ? dec(E.pts(x.s) / x.s[0]) : '—';
     const rangee = (x, moi) => `<tr class="${moi ? 'me' : ''}"><td>${lk(x)}</td><td>${x.age}</td><td>${E.ovr(x)}</td><td>${moy(x)}</td><td>${moi ? '—' : x.k.an}</td><td>${moi ? '—' : dec(x.k.sal / 1000)}</td><td>${moi ? '—' : (x.k.sal / Contrats.plafond(S.yr) * 100).toFixed(1).replace('.', ',') + ' %'}</td></tr>`;
-    open(`Négociation · ${full(p)}`, `<p class="mut">${PN[p.p]} · ${p.age} ans · cote ${E.ovr(p)} · autonome ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction · ronde ${d.tours + 1} · espace actuel ${M$(Contrats.espace(S, S.me))}</p>
+    fenetre(`Négociation · ${full(p)}`, `<p class="mut">${PN[p.p]} · ${p.age} ans · cote ${E.ovr(p)} · autonome ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction · ronde ${d.tours + 1} · espace actuel ${M$(Contrats.espace(S, S.me))}</p>
     <div class="table-nego"><div>
     ${bloc('Offres sur la table', '', `<div class="scroll"><table class="termes"><tr><th>Terme</th><th>Ton offre</th><th>Demande</th><th>Écart</th></tr>
       ${ligne('Durée', champ('an', 'Durée', o.an, Array.from({ length: Contrats.dureeMax(S, p) }, (_, n) => [n + 1, ans(n + 1)])), ans(v.an), 'an')}
@@ -752,7 +752,7 @@
   // Rapport de dépistage affiché à la place des attributs d'un espoir
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
-    open('Dossier d’espoir', `${identite(p)}<p>${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
+    fenetre('Dossier d’espoir', `${identite(p)}<p>${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
     <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
@@ -851,7 +851,7 @@
     const t = T(pex.t), r = Salle.interet(S, pex.mien, pex.leur);
     const lot = (cote, club) => `<div class="lot-rep">${Salle.choixOfferts(S, club).map(c => `<button data-a="pex:${cote}-choix:${c.id}" aria-pressed="${pex[cote].choix.includes(c.id)}">${esc(Salle.nom(S, c))}</button>`).join('')}</div><details ${pex[cote].joueurs.length ? 'open' : ''} data-d="${cote}"><summary>Ajouter des joueurs</summary><div class="lot-rep">${Salle.joueursOfferts(S, club).map(p => `<button data-a="pex:${cote}-joueurs:${p.i}" aria-pressed="${pex[cote].joueurs.includes(p.i)}">${esc(p.f[0])}. ${esc(p.l)} <small>${p.p} ${E.ovr(p)} · ${M$(Contrats.coup(p))}</small></button>`).join('')}</div></details>`;
     const ouverts = [...dlg.querySelectorAll('details[open]')].map(d => d.dataset.d), haut = dlg.scrollTop;
-    open('Proposer un échange', `<div class="sub">${S.teams.filter(x => x.id !== S.me).map(x => `<button data-a="pex:club:${x.id}" aria-pressed="${x.id === pex.t}">${esc(x.ab)}</button>`).join('')}</div>
+    fenetre('Proposer un échange', `<div class="sub">${S.teams.filter(x => x.id !== S.me).map(x => `<button data-a="pex:club:${x.id}" aria-pressed="${x.id === pex.t}">${esc(x.ab)}</button>`).join('')}</div>
       <h2>Tu cèdes</h2>${lot('mien', S.me)}<h2>${esc(t.city)} cède</h2>${lot('leur', pex.t)}
       <div class="jg"><div><span>Intérêt de ${esc(t.city)}</span><b>${Math.min(100, Math.round(r * 100))} %</b></div><i><u style="width:${Math.min(100, Math.round(r * 100))}%"></u></i></div>
       ${msg ? `<p role="status"><b>${esc(msg)}</b></p>` : ''}<div class="acts"><button class="btn" data-a="pex:soumettre:0">Soumettre l’offre</button></div>`);
@@ -985,7 +985,7 @@
   function article(id) {
     const a = S.art.find(a => a.id === id); if (!a) return;
     a.lu = true; file = file.filter(x => x !== 'art:' + id); save(); draw();
-    open(esc(a.media), `<article class="texte"><span class="genre">${esc(a.genre)}</span><h2>${esc(a.titre)}</h2><p class="mut">Par ${esc(a.by)} · ${day(a.d, { day: 'numeric', month: 'long' })}</p>${lier(a).map(p => `<p>${p}</p>`).join('')}</article>
+    fenetre(esc(a.media), `<article class="texte"><span class="genre">${esc(a.genre)}</span><h2>${esc(a.titre)}</h2><p class="mut">Par ${esc(a.by)} · ${day(a.d, { day: 'numeric', month: 'long' })}</p>${lier(a).map(p => `<p>${p}</p>`).join('')}</article>
     <div class="row">${a.ref ? `<button class="btn alt" data-a="box:${a.ref[0]}:${a.ref[1]}:${a.ref[2]}">Voir le sommaire</button>` : ''}<button class="btn" data-a="${file[0] || 'close'}">${file.length ? (file[0].startsWith('offre') ? 'Voir l’offre' : 'Article suivant') : 'Fermer'}</button></div>`);
   }
   // Après une simulation : le dernier compte rendu, puis la dernière nouvelle entre les matchs
@@ -1008,7 +1008,7 @@
     const l = S.majeurs || []; if (!l.length) return;
     S.majeurs = []; save();
     file = file.filter(x => x !== 'maj:0');
-    open('Après le match', l.map(e => e.bilan ? bilanBlessure(e) : `<div class="majeur"><small>${e.genre}</small><p>${lk(P(e.i), full(P(e.i)))}</p><p>${esc(e.texte)}</p></div>`).join('') + `<div class="acts"><button class="btn" data-a="${file[0] || 'close'}">${file.length ? 'Suivant' : 'Compris'}</button></div>`);
+    fenetre('Après le match', l.map(e => e.bilan ? bilanBlessure(e) : `<div class="majeur"><small>${e.genre}</small><p>${lk(P(e.i), full(P(e.i)))}</p><p>${esc(e.texte)}</p></div>`).join('') + `<div class="acts"><button class="btn" data-a="${file[0] || 'close'}">${file.length ? 'Suivant' : 'Compris'}</button></div>`);
   }
   function annoncer(depuis, o) {
     if (S.nopop) return;
@@ -1020,7 +1020,7 @@
   }
 
   /* ---------- Fenêtres ---------- */
-  function open(title, body) { dlg.classList.remove('large'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  function fenetre(title, body) { dlg.classList.remove('large'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   // Tête de fiche : le club en fond, puis qui est le joueur
   function identite(p) {
     const g = p.p === 'G', zone = p.t === -3 && p.region !== undefined ? ZONES[p.region] : null, t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : zone ? zone[1] : '#3b4656', ab = t ? t.ab : zone ? zone[0] : 'AL';
@@ -1048,7 +1048,7 @@
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
-    open('Fiche de joueur', `${identite(p)}${dossier(p)}<p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
+    fenetre('Fiche de joueur', `${identite(p)}${dossier(p)}<p>Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
     <p class="portrait">${esc(Recits.portrait(S, p))}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
     ${blocContrat(p)}
@@ -1092,7 +1092,7 @@
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
     return `<div class="bandeau" style="--n:${sous ? 5 : 3}">${c('Cote', E.ovr(p))}${c('Potentiel', Repechage.lettre(p))}${sous ? c('Cap', M$(Contrats.coup(p))) + c('Contrat', ans(p.k.an)) : ''}${c('Statut', p.inj ? `Blessé, ${E.duree(p.inj)}` : p.sus ? `Suspendu, ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'En santé', p.inj || p.sus ? 'D' : '')}</div>`;
   }
-  function team(t) { const x = T(t), o = x.T; open(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
+  function team(t) { const x = T(t), o = x.T; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
   let shownBox = null;
   function box(b, view = 'but') {
     shownBox = b;
@@ -1107,7 +1107,7 @@
     const TB = E.table(S), pointe = (t, k, cls) => { const x = TB.find(z => z.t === t); return `<div class="eq ${cls}"><small>${esc(T(t).city)} · ${x.w}-${x.l}-${x.o}</small><b>${esc(T(t).nick)}</b><div class="score ${b.s[k] > b.s[1 - k] ? '' : 'perd'}">${b.s[k]}</div></div>`; };
     const marque = `<section class="affiche sommaire" style="--a:${T(b.a).c1};--b:${T(b.h).c1}" data-a1="${esc(T(b.a).ab)}" data-b1="${esc(T(b.h).ab)}"><div class="duel">${pointe(b.a, 1, '')}<div class="vs">Final<span>${b.x === 'P' ? 'en prolongation' : b.x === 'TB' ? 'tirs de barrage' : 'temps réglementaire'}</span></div>${pointe(b.h, 0, 'd')}</div></section>`;
     const etoiles = `<div class="etoiles">${b.st.map((i, n) => { const p = P(i), t = b.stt?.[n] ?? p.t, buts = goals.filter(g => g.sh === i).length, aides = goals.filter(g => g.as.includes(i)).length; return `<button data-a="player:${i}" style="--eqc:${T(t).c1}"><i>${'★'.repeat(3 - n)}</i><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><span>${esc(T(t).ab)} · ${p.p === 'G' ? 'gardien' : `${buts} B, ${aides} A`}</span></button>`; }).join('')}</div>`;
-    open('Sommaire', `${marque}<h2>Étoiles du match</h2>${etoiles}
+    fenetre('Sommaire', `${marque}<h2>Étoiles du match</h2>${etoiles}
     <div class="sub">${[['but', 'Buts'], ['pun', 'Punitions']].map(([v, t]) => `<button data-a="bx:${v}" aria-pressed="${view === v}">${t}</button>`).join('')}</div>
     <div class="scroll">${table}</div>${list || `<p class="mut">${view === 'but' ? 'Aucun but.' : 'Aucune punition.'}</p>`}
     <p class="mut">Gardiens : ${lk(P(b.g[1]))} (${T(b.a).ab}), ${lk(P(b.g[0]))} (${T(b.h).ab}).</p>`);
@@ -1116,7 +1116,7 @@
     const L = me().L, cur = L[k][k === 'G' ? b : a], id = k === 'G' ? cur : cur[b], s = k === 'F' ? ['AG', 'C', 'AD'][b] : k === 'D' ? 'D' : '*', where = {};
     ['F', 'D'].forEach(q => L[q].forEach((l, i) => l.forEach(x => where[x] = q === 'F' ? `trio ${i + 1}` : `paire ${i + 1}`))); const uw = {}; if (k[0] === 'P') L[k].forEach((l, i) => l.forEach(x => uw[x] = `unité ${i + 1}`));
     const c = E.roster(S, S.me).filter(p => k[0] === 'P' ? where[p.i] : E.cat(p) === k).sort((x, y) => (k === 'PP' ? y.a[0] + y.a[1] + y.a[2] - x.a[0] - x.a[1] - x.a[2] : k === 'PK' ? y.a[8] * 2 + y.a[9] - x.a[8] * 2 - x.a[9] : E.raw(y) * E.fit(y, s) - E.raw(x) * E.fit(x, s)));
-    open(`Remplacer ${nm(P(id))}`, `<ul class="ls">${c.map(p => `<li><button class="g" data-a="set:${k}:${a}:${b}:${p.i}" ${p.i === id ? 'disabled' : ''}><b>${full(p)}</b><br><span class="mut">${p.p} · cote ${E.ovr(p)} · condition ${Math.round(p.c)} %${k === 'PP' ? ` · tir ${p.a[0]}, passe ${p.a[1]}` : k === 'PK' ? ` · défensif ${p.a[8]}, blocage ${p.a[9]}` : ''}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></button><span class="mut">${p.i === id ? 'ici' : (k[0] === 'P' ? uw[p.i] : where[p.i]) || 'libre'}</span><button class="btn alt" data-a="player:${p.i}" aria-label="Fiche de ${full(p)}">Fiche</button></li>`).join('')}</ul>`);
+    fenetre(`Remplacer ${nm(P(id))}`, `<ul class="ls">${c.map(p => `<li><button class="g" data-a="set:${k}:${a}:${b}:${p.i}" ${p.i === id ? 'disabled' : ''}><b>${full(p)}</b><br><span class="mut">${p.p} · cote ${E.ovr(p)} · condition ${Math.round(p.c)} %${k === 'PP' ? ` · tir ${p.a[0]}, passe ${p.a[1]}` : k === 'PK' ? ` · défensif ${p.a[8]}, blocage ${p.a[9]}` : ''}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></button><span class="mut">${p.i === id ? 'ici' : (k[0] === 'P' ? uw[p.i] : where[p.i]) || 'libre'}</span><button class="btn alt" data-a="player:${p.i}" aria-label="Fiche de ${full(p)}">Fiche</button></li>`).join('')}</ul>`);
   }
   function setSlot(k, a, b, i) {
     const L = me().L; undo.push(JSON.stringify(L)); if (undo.length > 20) undo.shift(); i = +i;
@@ -1196,7 +1196,7 @@
     const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)} · ${mmss(b[14])} · ${b[1]} B ${b[2]} A · ${b[3] > 0 ? '+' : ''}${b[3]}</small>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
     const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>`;
     const x = choisi !== null ? P(choisi) : null;
-    open('Derrière le banc', `<p class="mut">Touche deux joueurs pour les échanger. Les changements valent pour ce match.</p>
+    fenetre('Derrière le banc', `<p class="mut">Touche deux joueurs pour les échanger. Les changements valent pour ce match.</p>
       ${x ? `<div class="offre"><p><b>${esc(full(x))}</b></p><button class="btn ${s.bench.has(choisi) ? '' : 'alt'}" data-a="clouer:${choisi}">${s.bench.has(choisi) ? 'Le renvoyer au jeu' : 'Le clouer au banc'}</button></div>` : ''}
       ${L.F.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1er'} trio`, l)).join('')}${L.D.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1re'} paire`, l)).join('')}
       <div class="acts"><button class="btn" data-a="close">Retour au match</button></div>`);
@@ -1266,7 +1266,7 @@
     S.mail.forEach(m => m.lu = true);
     act.replay();
   }
-  const ask = (q, yes, a) => open(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+  const ask = (q, yes, a) => fenetre(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   const act = {
     tab: t => { tab = t; draw(true); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), vuefin: v => { vueFin = v; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
