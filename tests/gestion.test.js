@@ -52,3 +52,11 @@ test('arbitrage : la décision reste entre l’offre et la demande', () => {
     else { assert.ok(G.desister(S, p.i).ok); assert.strictEqual(p.t, -1); }
   }
 });
+
+test('arbitrage : sous le seuil, le contrat est signé et le montant est rendu', () => {
+  const S = partie(3), p = entraineur(S);
+  S.ph = 'intersaison'; p.k.an = 0; p.age = 24; p.sais = 4; p.ancien = 850; p.a = p.a.map(() => 8);
+  const x = G.audience(S, p.i, 1);
+  assert.ok(x.ok && x.signe && Number.isFinite(x.sal));
+  assert.strictEqual(p.k.sal, x.sal);
+});

@@ -4,7 +4,7 @@ const Gestion = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const F = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
-  const R = Math.random, arrondi = x => Math.round(x / 25) * 25;
+  const R = () => Math.random(), arrondi = x => Math.round(x / 25) * 25;
   const nom = p => `${p.f} ${p.l}`, non = raison => ({ ok: false, raison });
   const note = (S, x) => { S.news.unshift([S.d, x, S.me]); S.news.length = Math.min(S.news.length, 40); };
 
@@ -40,7 +40,7 @@ const Gestion = (() => {
   }
 
   /* ---------- Ballottage ---------- */
-  const DUREE = 6, MAX = 4, GARDE = { F: 13, D: 7, G: 2 };
+  const DUREE = 9, MAX = 5, GARDE = { F: 13, D: 7, G: 2 };
   // Un club ne se dégarnit jamais sous ce qu'il lui faut pour jouer
   const enTrop = (S, t, p) => Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).length > GARDE[Eng.cat(p)];
   const interesse = (S, t, p) => Eng.roster(S, t).length < C.MAX_EFFECTIF && C.coup(p) <= C.espace(S, t)
@@ -94,7 +94,7 @@ const Gestion = (() => {
       else { p.t = -4; p.ferme = b.de; S.teams[b.de].L = Eng.autoLines(S, b.de); }
       return false;
     });
-    if (S.bal.length < MAX && R() < .25) placerAutre(S);
+    if (S.bal.length < MAX && R() < .45) placerAutre(S);
     return S;
   }
 
@@ -109,9 +109,10 @@ const Gestion = (() => {
     const juste = C.marche(S, p), borne = x => Math.max(C.minimum(S.yr), Math.min(C.maximum(S.yr), arrondi(x)));
     const offre = borne(Math.max(C.qualificative(S, p), juste * .82)), demande = borne(Math.max(offre, juste * 1.18));
     const sal = borne(Math.max(offre, Math.min(demande, juste * (.9 + R() * .22))));
-    p.arb = { an, offre, demande, sal };
-    if (sal < SEUIL_DESISTEMENT) accepter(S, i);
-    return { ok: true, ...p.arb, signe: sal < SEUIL_DESISTEMENT };
+    const decision = { an, offre, demande, sal }, signe = sal < SEUIL_DESISTEMENT;
+    p.arb = decision;
+    if (signe) accepter(S, i);
+    return { ok: true, ...decision, signe };
   }
   function accepter(S, i) {
     const p = S.P[i];
