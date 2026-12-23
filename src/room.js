@@ -43,6 +43,28 @@ const Vestiaire = (() => {
 
   /* ---------- Rencontres ---------- */
   const peutRencontrer = (S, p) => p.t === S.me && (p.vuDG === undefined || S.d - p.vuDG >= 10 || S.d < p.vuDG);
+  // Le caractère découle des attributs et de l'âge ; il décide de ce qui porte
+  const caractere = p => { const c = p.a[p.p === 'G' ? 5 : 12]; return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
+  const PORTRAITS = {
+    competiteur: 'Compétiteur orgueilleux : il carbure aux défis, les fleurs le touchent peu.',
+    sensible: 'Sensible : il a besoin de se sentir appuyé et se braque sous la pression.',
+    veteran: 'Vétéran posé : il aime qu’on lui fasse confiance comme meneur.',
+    jeune: 'Jeune et impressionnable : un bon mot compte beaucoup.',
+    egal: 'D’humeur égale : il prend les choses comme elles viennent.',
+  };
+  const EFFETS = {
+    ecoute: { competiteur: 4, sensible: 11, veteran: 9, jeune: 7, egal: 7 },
+    confiance: { competiteur: 3, sensible: 13, veteran: 4, jeune: 11, egal: 6 },
+    felicite: { competiteur: 1, sensible: 8, veteran: 3, jeune: 9, egal: 5 },
+    defi: { competiteur: 11, sensible: -10, veteran: 2, jeune: -4, egal: 3 },
+    meneur: { competiteur: 4, sensible: -4, veteran: 9, jeune: -5, egal: 3 },
+  };
+  const LIBELLES = { ecoute: 'Écouter ce qui ne va pas', confiance: 'Lui redire ta confiance', felicite: 'Le féliciter', defi: 'Le mettre au défi', meneur: 'Lui demander d’épauler les autres', promesse: 'Lui promettre un grand rôle' };
+  // Les approches offertes dépendent de son moral
+  function approches(p) {
+    const m = moral(p), l = m < 45 ? ['ecoute', 'confiance', 'promesse'] : m < 80 ? ['felicite', 'defi', 'promesse'] : ['felicite', 'meneur', 'defi'];
+    return l.filter(g => g !== 'promesse' || p.p !== 'G').map(g => [g, LIBELLES[g]]);
+  }
   function rencontrer(S, i, genre) {
     const p = S.P[i];
     if (!peutRencontrer(S, p)) return { ok: false, raison: 'Tu l’as rencontré récemment. Laisse-lui du temps.' };
@@ -50,10 +72,13 @@ const Vestiaire = (() => {
     if (genre === 'promesse') {
       if (p.p === 'G' || S.promesses.some(x => x.i === i)) return { ok: false, raison: 'Pas de promesse possible pour ce joueur en ce moment.' };
       S.promesses.push({ i, reste: 8, tenus: 0 }); d = 12; mot = '« Parfait. Je vais te le prouver sur la glace. »';
-    } else if (genre === 'felicite') {
-      const bon = p.fo > 0 || moral(p) < 60; d = bon ? 6 : -2; mot = bon ? '« Merci, ça fait du bien à entendre. »' : '« Si tu le dis… » Il ne semble pas te croire.';
     } else {
-      const fier = R() < p.a[p.p === 'G' ? 5 : 12] / 22; d = fier ? 9 : -9; mot = fier ? '« Regarde-moi bien aller. »' : '« J’en fais déjà assez. » La rencontre tourne court.';
+      d = EFFETS[genre]?.[caractere(p)];
+      if (d === undefined) return { ok: false, raison: 'Approche inconnue.' };
+      if (genre === 'felicite' && !(p.fo > 0)) d -= 4; // des fleurs sans les résultats sonnent faux
+      mot = d >= 7 ? '« Merci. J’avais besoin de l’entendre. »' : d > 0 ? '« Correct. On continue. »' : d === 0 ? 'Il hausse les épaules.' : '« J’en fais déjà assez. » La rencontre tourne court.';
+      // Un meneur qui accepte le mandat tire le groupe avec lui
+      if (genre === 'meneur' && d > 0) Eng.roster(S, S.me).forEach(x => { if (x !== p) x.moral = borne(moral(x) + 1); });
     }
     p.vuDG = S.d; p.moral = borne(moral(p) + d);
     return { ok: true, mot, effet: d };
@@ -126,6 +151,6 @@ const Vestiaire = (() => {
     }
     appliquer(S);
   }
-  return { MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

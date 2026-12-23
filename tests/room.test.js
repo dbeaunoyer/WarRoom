@@ -50,3 +50,11 @@ test('les blessures ont un nom et une durée', () => {
   const b = S.P.filter(p => p.inj);
   assert.ok(b.every(p => p.iw && p.inj <= 380));
 });
+
+test('les approches suivent le moral, et le caractère décide de leur effet', () => {
+  const p = { p: 'C', age: 27, a: Array(14).fill(11), fo: 1, moral: 30 };
+  assert.deepStrictEqual(V.approches(p).map(x => x[0]), ['ecoute', 'confiance', 'promesse']);
+  assert.deepStrictEqual(V.approches({ ...p, moral: 90 }).map(x => x[0]), ['felicite', 'meneur', 'defi']);
+  p.a[12] = 16; assert.strictEqual(V.caractere(p), 'competiteur');
+  p.a[12] = 6; assert.strictEqual(V.caractere(p), 'sensible');
+});

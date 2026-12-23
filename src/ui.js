@@ -485,7 +485,7 @@
   function blocMoral(p) {
     if (p.t !== S.me) return '';
     const m = Math.round(Vestiaire.moral(p));
-    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}${Vestiaire.peutRencontrer(S, p) ? `<div class="row" style="margin-top:8px"><button class="btn alt" data-a="rencontre:${p.i}:felicite">Le féliciter</button><button class="btn alt" data-a="rencontre:${p.i}:defi">Le mettre au défi</button>${p.p !== 'G' ? `<button class="btn alt" data-a="rencontre:${p.i}:promesse">Lui promettre un grand rôle</button>` : ''}</div>` : '<p class="mut">Rencontré récemment.</p>'}`;
+    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>${Vestiaire.peutRencontrer(S, p) ? `<div class="row" style="margin-top:8px">${Vestiaire.approches(p).map(([g, n]) => `<button class="btn alt" data-a="rencontre:${p.i}:${g}">${n}</button>`).join('')}</div>` : '<p class="mut">Rencontré récemment.</p>'}`;
   }
 
   /* ---------- Club-école ---------- */
