@@ -48,3 +48,24 @@ test('le club-école joue pendant la saison', () => {
   assert.strictEqual(S.lah.v + S.lah.d + S.lah.dp, 20);
   assert.ok(F.liste(S, S.me).some(p => p.lah[0] === 20));
 });
+
+test('le bassin d’agents libres est garni et les autres DG y pigent', () => {
+  const S = partie(0);
+  assert.ok(C.garnirBassin(S));
+  const libres = () => S.P.filter(p => p.t === -1).length, avant = libres();
+  assert.ok(avant >= 26);
+  assert.strictEqual(C.garnirBassin(S), false);
+  let signes = 0;
+  for (let n = 0; n < 200; n++) signes += C.magasiner(S).length;
+  assert.ok(signes > 0 && libres() === avant - signes);
+  assert.strictEqual(E.roster(S, S.me).length, 22);
+  for (const t of S.teams) assert.ok(E.roster(S, t.id).length <= C.MAX_EFFECTIF && C.espace(S, t.id) >= 0);
+});
+
+test('un joueur en congé de naissance ne joue pas et revient après', () => {
+  const S = partie(0), i = S.teams[S.me].L.F[0][0];
+  S.P[i].conge = 1;
+  assert.ok(!E.gameLines(S, S.me).F.flat().includes(i));
+  E.finishDay(S);
+  assert.ok(!S.P[i].conge || S.P[i].t !== S.me);
+});

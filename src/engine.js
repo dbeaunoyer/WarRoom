@@ -146,7 +146,7 @@ const E = (() => {
   /* ---------- Alignement ---------- */
   const ppVal = p => p.a[0] * .3 + p.a[1] * .3 + p.a[2] * .2 + p.a[3] * .2, pkVal = p => p.a[8] * .5 + p.a[9] * .2 + p.a[4] * .2 + p.a[5] * .1;
   // Blessé, ou encore inscrit sur la liste des blessés à long terme de mon club
-  const absent = (S, p) => p.inj > 0 || p.sus > 0 || (!!p.ltir && p.t === S.me);
+  const absent = (S, p) => p.inj > 0 || p.sus > 0 || p.conge > 0 || (!!p.ltir && p.t === S.me);
   function autoLines(S, t, ok = p => !absent(S, p)) {
     let ros = roster(S, t).filter(ok); const all = roster(S, t);
     const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
@@ -218,6 +218,8 @@ const E = (() => {
         if (!playoff && !absent(S, S.P[L.G[1]]) && ((T.g === 'b2b' && S.gap === 1 && prev === g) || (T.g === 'alt' && S.r % 3 === 2))) g = L.G[1];
         const s = { k, t, L, T, g, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06), used: [g], hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
+        // Deuxième match en deux soirs : les jambes sont lourdes, surtout pour les visiteurs
+        if (S.gap === 1) s.vide = k ? .965 : .985;
         this.refit(s); return s;
       });
       this.goals = []; this.pens = []; this.pushLog('per', null, 'Mise au jeu initiale.');
@@ -228,7 +230,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     ice(s, n, foe) {
       const L = s.L, ok = i => !s.pen.some(p => p.i === i) && !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]; let u;
@@ -465,6 +467,14 @@ const E = (() => {
     news(S, `${p.f} ${p.l} suspendu ${matchs} matchs pour ${w}.`, p.t);
     if (p.t === S.me) majeur(S, 'Suspension', p.i, `Suspendu ${matchs} matchs pour ${w}.`);
   }
+  // Grippe et naissances, tirées pour la prochaine journée de matchs
+  function imprevus(S, gap) {
+    S.P.forEach(p => { if (p.grippe && (p.grippe -= gap) <= 0) delete p.grippe; });
+    if (S.ph !== 'season' && S.ph !== 'playoffs') return;
+    for (const p of S.P) if (p.t >= 0 && !p.inj && !p.grippe && R() < .0012) { p.grippe = ri(3, 6); if (p.t === S.me) news(S, `${p.f} ${p.l} a la grippe : il jouerait diminué pendant ${p.grippe} jours.`); }
+    // Une naissance par saison environ dans toute la ligue
+    if (R() < .012) { const c = S.P.filter(p => p.t >= 0 && p.age >= 23 && p.age <= 36 && !absent(S, p)); if (!c.length) return; const p = pick(c); p.conge = 1; p.moral = Math.min(100, (p.moral ?? 70) + 8); news(S, `${p.f} ${p.l} attend un enfant d'une heure à l'autre : congé pour le prochain match.`, p.t); }
+  }
   function commit(S, m, ser) {
     const key = m.po ? 'q' : 's', b = m.box(); S.lastG ||= {};
     m.sd.forEach((s, k) => {
@@ -476,6 +486,7 @@ const E = (() => {
       if (!m.po && p.serie >= 5 && p.serie > ((S.records ||= {}).seriePts?.v ?? 0)) S.records.seriePts = { v: p.serie, i: p.i, qui: `${p.f} ${p.l}`, t: p.t, detail: `saison ${2025 + S.yr}-${String(26 + S.yr).slice(-2)}` }; } });
     (m.faits || []).forEach(([i, texte, record]) => { const p = S.P[i]; if (p.t !== S.me) return; if (record) { news(S, texte); majeur(S, 'Record', i, texte); } });
     // Un match de suspension purgé pour chaque suspendu des deux équipes
+    m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.conge) delete p.conge; }));
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; if (p.t === S.me) news(S, `${p.f} ${p.l} a purgé sa suspension.`); } }));
     (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (p.t === S.me) { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }); } });
     (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; if (p.t !== S.me) return;
@@ -492,6 +503,7 @@ const E = (() => {
     if (S.ph === 'season') { S.res[S.r] = out; gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
     S.gap = gap; S.d += gap;
+    imprevus(S, gap);
     S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); soigner(p, gap); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
         if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; if (p.t === S.me) news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`); return; }
@@ -523,7 +535,7 @@ const E = (() => {
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.serie; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   return { nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };

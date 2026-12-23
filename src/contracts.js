@@ -176,6 +176,40 @@ const Contrats = (() => {
     return p;
   }
 
+  // Bassin d'agents libres moyens, regarni au début de chaque saison
+  const BASSIN = 26;
+  function garnirBassin(S) {
+    if (S.bassin === S.yr) return false;
+    S.bassin = S.yr;
+    const used = new Set(S.P.map(p => p.l + p.f[0])), moyens = S.P.filter(p => p.t === -1 && Eng.ovr(p) >= 62).length;
+    const postes = ['C', 'AG', 'D', 'AD', 'D', 'C', 'G', 'AG', 'D', 'AD'];
+    for (let n = 0; n < BASSIN - moyens; n++) {
+      const p = Eng.newPlayer(S.P.length, -1, postes[n % postes.length], 8.3 + R() * 1.9, used, new Set());
+      p.age = ri(22, 34); p.sais = p.age - 21; S.P.push(p);
+      p.k = { sal: marche(S, p), an: 0, type: 'STD', cl: null, ret: [] };
+    }
+    return true;
+  }
+  // Les autres DG pigent dans le bassin : pour boucher un trou, ou pour s'améliorer
+  function magasiner(S) {
+    const signes = [];
+    if (S.ph !== 'season' || !S.plafonne) return signes;
+    garnirBassin(S);
+    const voulu = { F: 12, D: 6, G: 2 };
+    for (const t of S.teams) {
+      if (t.id === S.me || R() > .08) continue;
+      const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
+      for (const [c, n] of Object.entries(voulu)) {
+        const ici = sains.filter(p => Eng.cat(p) === c), dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= espace(S, t.id)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+        if (!dispo || club.length >= MAX_EFFECTIF || contrats(S, t.id) >= MAX_CONTRATS) continue;
+        if (ici.length < n || Eng.ovr(dispo) > Math.min(...ici.map(Eng.ovr)) + 3) {
+          const sal = marche(S, dispo); dispo.t = t.id; dispo.k = contrat(S, dispo, sal, 1, null); signes.push(dispo); break;
+        }
+      }
+    }
+    return signes;
+  }
+
   /* Ouvre l'entre-saison : un an de plus, retraites, fins de contrat. Appeler après E.replay. */
   function ouvrir(S) {
     const bilan = { retraites: [], partis: [] };
@@ -296,6 +330,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
+  return { plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

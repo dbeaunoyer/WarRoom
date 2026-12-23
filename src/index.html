@@ -259,6 +259,9 @@ nav button{font-size:9px;letter-spacing:-.01em}
 #app .scroll:not(.classement) th:first-child,#app .scroll:not(.classement) td:first-child{position:sticky;left:0;z-index:2;background:#141920;box-shadow:1px 0 var(--ln)}
 }
 @media(pointer:coarse){#app .lk{position:relative}#app .lk:before{content:'';position:absolute;inset:-9px -4px}}
+.cotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:6px 0 14px}@media(max-width:700px){.cotes{grid-template-columns:minmax(0,1fr)}}
+.cote{background:var(--soft);min-width:0}.cote header{position:relative;overflow:hidden;padding:12px 14px;color:#fff;background:linear-gradient(104deg,var(--eqc),color-mix(in srgb,var(--eqc) 40%,#141920) 75%);border-top:3px solid var(--or)}.cote header:after{content:attr(data-ab);position:absolute;right:6px;top:50%;transform:translateY(-50%);font:700 56px/1 'IBM Plex Sans Condensed',sans-serif;opacity:.12}.cote header small{display:block;font-size:12px;letter-spacing:.16em;text-transform:uppercase}.cote header b{font:700 24px 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase}.cote>div{padding:12px}.cote select{width:100%}
+.afaire ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.afaire li{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--soft);border-left:4px solid var(--or);padding:8px 12px}.afaire li.urgent{border-left-color:var(--red)}.afaire li b{display:block}.afaire li span{display:block;font-size:13px;color:var(--mut)}.afaire li .btn{flex:none}@media(max-width:500px){.afaire li{flex-direction:column;align-items:stretch}}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>

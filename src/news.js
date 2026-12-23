@@ -2,6 +2,7 @@
    Aucun accès à la page. Les journalistes et les médias sont inventés. */
 const News = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const Cont = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)], sum = a => a.reduce((x, y) => x + (y || 0), 0);
   const PRESSE = [['Marie-Ève Desbiens', 'Le Continent sportif'], ['Réjean Castonguay', 'La Mise au jeu'], ['Karine Phaneuf', 'Radio Zone Bleue'], ['Alexandre Vézina', 'Le Banc des pénalités']];
   const de = x => (/^[aeiouhâàéèêîôû]/i.test(x) ? 'd’' : 'de ') + x;
@@ -113,6 +114,7 @@ const News = (() => {
       if (ph === 'season') match(S, b, ['s', r, b.h]);
       else { const i = S.po.flat().findIndex(s => s.g.includes(b)); match(S, b, ['p', i, S.po.flat()[i].g.indexOf(b)]); }
     }
+    if (ph === 'season') for (const p of Cont.magasiner(S)) note(S, `${S.teams[p.t].city} met sous contrat l’agent libre ${p.f} ${p.l}.`);
     if (S.ph === 'season' && R() < .4) entreMatchs(S);
     if (ph !== 'done' && S.ph === 'done') { const c = S.teams[S.champ]; publier(S, { genre: 'Séries', titre: `${c.city} soulève la Coupe du Continent`, corps: [`La saison est terminée : ${c.city} trône au sommet de la ligue.`, `La fête risque de durer une bonne partie de l’été.`] }); }
     return out;
