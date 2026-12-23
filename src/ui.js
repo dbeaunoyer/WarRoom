@@ -61,10 +61,11 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.13.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.14.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.13.0', ['Bureau en quatre volets : Aujourd’hui, Hier soir, La ligue, Mon club', 'En-tête d’équipe compact sur le téléphone', 'Sauvegarde en ligne et ligue à deux : maintenant dans Réglages', 'Un avis rouge annonce les nouvelles versions ; toucher pour recharger']],
+    ['2.14.0', ['Un joueur veut partir : texte-le pour le retenir, cherche un échange ou ignore-le', 'Les promesses faites par texto sont vérifiées']],
+    ['2.13.0', ['Bureau en quatre volets : Aujourd’hui, Hier soir, La ligue, Mon club', 'En-tête d’équipe compact sur le téléphone', 'Sauvegarde en ligne et ligue à deux : maintenant dans Réglages', 'Un avis rouge annonce les mises à jour importantes ; toucher pour recharger']],
     ['2.12.0', ['Réglages (dans Plus) : icône sur le téléphone, niveau d’histoires et de blessures : faible, réaliste ou élevé']],
     ['2.11.0', ['Négociation : le joueur juge l’ensemble de l’offre', 'Coups salauds : riposte, match robuste et rancune au prochain duel', 'Entraîneurs-chefs plus conformes à la LNH', 'Plus de texte coupé ; « Jouer le match » visible dès l’ouverture', 'Banc : menus lisibles au téléphone, éteints après le match']],
     ['2.10.1', ['Corrigé : le bouton « Voir les trios »']],
@@ -331,6 +332,14 @@
   const dans = (m, d) => d === 'archive' ? m.etat === 'archive' : Courrier.ouvert(m) && (d === 'recu' || (d === 'drap' ? m.drap : m.dos === d));
   const quand = m => m.yr !== S.yr ? 'Saison passée' : m.d === S.d ? 'Aujourd’hui' : m.d === S.d - 1 ? 'Hier' : day(m.d);
   const pastille = m => m.eq != null ? `<span class="av" style="--c:${T(m.eq).c1}">${esc(T(m.eq).ab)}</span>` : `<span class="av">${m.dos === 'medical' ? '✚' : esc(m.de.split(' ').filter(x => /^\p{Lu}/u.test(x)).slice(-2).map(x => x[0]).join(''))}</span>`;
+  const gestesDepart = p => `<div class="tons"><button class="btn" data-a="texto:${p.i}">${Vestiaire.texto(S, p)?.fini ? 'Relire la conversation' : 'Le convaincre de rester'}</button>${p.demande ? `<button class="btn alt" data-a="chercher:${p.i}">Chercher un échange</button><button class="btn alt" data-a="ignorer:${p.i}" ${p.ignore === S.yr ? 'disabled' : ''}>${p.ignore === S.yr ? 'Ignoré' : 'Ignorer'}</button>` : ''}</div>`;
+  function textos(i) {
+    const p = P(i), t = Vestiaire.texto(S, p), choix = Vestiaire.repliques(S, p);
+    fenetre(full(p), `<div class="textos">${t.fil.map(([q, m]) => `<p class="${q}">${esc(m)}</p>`).join('')}</div>
+      ${choix.length ? `<div class="tons">${choix.map(([k, m]) => `<button class="btn alt" data-a="texter:${i}:${k}">${esc(m)}</button>`).join('')}</div>`
+        : `<p class="mut">${t.reste ? 'Il reste. Tiens ta parole : le jeu la vérifie.' : 'Il veut toujours partir.'}</p>${p.demande ? `<p><button class="btn" data-a="chercher:${i}">Chercher un échange</button></p>` : ''}`}`);
+    dlg.querySelector('.textos').lastElementChild?.scrollIntoView({ block: 'nearest' });
+  }
   function lecture(m) {
     if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
     const p = m.joueur != null ? P(m.joueur) : null, o = m.offre != null ? (S.offres || []).find(o => o.id === m.offre) : null;
@@ -339,6 +348,7 @@
     else if (m.offre != null) geste = o ? offre(o) : '<p class="mut">Cette offre n’est plus sur la table.</p>';
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
     else if (m.choix) geste = m.etat === 'recu' ? `<div class="tons">${m.choix.map((c, n) => `<button class="btn alt" data-a="histoire:${m.id}:${n}">${esc(c)}</button>`).join('')}</div>` : `<p class="rep">Tu as répondu : « ${esc(m.reponse)} » ${esc(m.suite)}</p>`;
+    else if (m.role === 'Joueur' && p && p.t === S.me && (p.demande || Vestiaire.texto(S, p))) geste = gestesDepart(p);
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
     return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
   }
@@ -1620,6 +1630,10 @@
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
     presse: n => { const s = Vestiaire.repondre(S, +n); save(); draw(); if (s) toast(s); },
     vf: v => { vfiltre = v; draw(); },
+    texto: i => { const r = Vestiaire.ecrire(S, +i); if (!r.ok) return toast(r.raison); save(); textos(+i); },
+    texter: (i, k) => { if (!Vestiaire.texter(S, +i, k)) return; save(); draw(); textos(+i); },
+    chercher: i => { const l = Trade.chercher(S, +i); save(); if (dlg.open) dlg.close(); draw(); if (!l.length) return toast(Trade.ouvert(S) ? 'Aucun club ne mord pour l’instant. Réessaie dans quelques jours.' : 'Le marché des échanges est fermé pour le moment.'); toast(`${l.length} club${l.length > 1 ? 's' : ''} répond${l.length > 1 ? 'ent' : ''}.`); act.offres(); },
+    ignorer: i => { const r = Vestiaire.ignorer(S, +i); if (!r) return; save(); draw(); toast(r.fuite ? 'Ça sort dans les médias.' : 'Il encaisse. Son moral baisse.'); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     renvoyer: i => renvoyer(+i), rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
@@ -1660,7 +1674,7 @@
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
   async function nouvelleVersion() {
     if (!/^https?:/.test(location.protocol) || !$('maj').hidden) return;
-    const page = await (await fetch('index.html', { cache: 'no-store' })).text(), v = page.match(/ui\.js\?v=([\d.]+)/)?.[1];
+    const page = await (await fetch('index.html', { cache: 'no-store' })).text(), v = page.match(/name="maj-importante" content="([\d.]+)"/)?.[1];
     if (v && rang(v) > rang(VERSION)) $('maj').hidden = false;
   }
   async function rechargerVersion() {

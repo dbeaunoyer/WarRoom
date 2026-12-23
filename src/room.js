@@ -84,6 +84,84 @@ const Vestiaire = (() => {
     return { ok: true, mot, effet: d };
   }
 
+  /* ---------- Le texto : retenir un joueur qui veut partir ---------- */
+  // La vraie raison du malaise sort de sa situation, pas du hasard
+  function raison(S, p) {
+    const role = grandRole(S);
+    if (!role.has(p.i) && attentes(S).has(p.i)) return 'role';
+    if (Eng.table(S).findIndex(x => x.t === S.me) >= S.teams.length / 2) return 'gagner';
+    if (p.k?.an <= 1 && !p.k.prol) return 'contrat';
+    return 'confiance';
+  }
+  const AVEUX = {
+    role: 'Honnêtement ? Je me vois dans les deux premiers trios, et ce n’est pas là que tu me mets.',
+    gagner: 'Je veux gagner. Là, on perd, et je ne vois pas où on s’en va.',
+    contrat: 'Mon contrat achève et personne ne m’en parle. J’en conclus quoi ?',
+    confiance: 'J’ai l’impression de ne plus compter pour vous autres.',
+  };
+  const OUVERTURES = {
+    ecoute: { dit: 'Qu’est-ce qui se passe ? Je t’écoute.', pts: { competiteur: 2, sensible: 4, veteran: 3, jeune: 3, egal: 3 } },
+    besoin: { dit: 'On a besoin de toi ici. Je ne veux pas te perdre.', pts: { competiteur: 1, sensible: 3, veteran: 1, jeune: 3, egal: 2 } },
+    ferme: { dit: 'Tu as un contrat. J’attends que tu l’honores.', pts: { competiteur: 1, sensible: -5, veteran: -2, jeune: -3, egal: -1 } },
+  };
+  const REPONSES = {
+    role: 'Je te donne une place dans les deux premiers trios.',
+    gagner: 'Je vais renforcer l’équipe. Donne-moi 20 matchs.',
+    contrat: 'On règle ta prolongation dans les prochaines semaines.',
+    confiance: 'Tu fais partie du noyau. Je vais m’occuper de toi.',
+    franc: 'Je ne te promettrai rien que je ne peux pas tenir.',
+  };
+  const texto = (S, p) => p.texto && p.texto.yr === S.yr ? p.texto : null;
+  function ecrire(S, i) {
+    const p = S.P[i];
+    if (p.t !== S.me || !p.demande) return { ok: false, raison: 'Il n’a pas demandé à partir.' };
+    if (texto(S, p)) return { ok: true, t: p.texto };
+    if (!peutRencontrer(S, p)) return { ok: false, raison: 'Vous venez de vous parler. Laisse-lui quelques jours.' };
+    p.texto = { yr: S.yr, tour: 0, pts: 0, fil: [['lui', 'Je ne suis plus heureux ici. Je voulais te le dire en face.']] };
+    return { ok: true, t: p.texto };
+  }
+  // Les choix offerts au tour en cours
+  function repliques(S, p) {
+    const t = texto(S, p);
+    if (!t || t.fini) return [];
+    if (t.tour === 0) return Object.entries(OUVERTURES).map(([k, x]) => [k, x.dit]);
+    return Object.entries(REPONSES).filter(([k]) => k !== 'role' || p.p !== 'G');
+  }
+  function texter(S, i, choix) {
+    const p = S.P[i], t = texto(S, p);
+    if (!t || !repliques(S, p).some(([k]) => k === choix)) return null;
+    const c = caractere(p);
+    if (t.tour === 0) {
+      t.pts += OUVERTURES[choix].pts[c]; t.tour = 1; t.cause = raison(S, p);
+      t.fil.push(['moi', OUVERTURES[choix].dit], ['lui', (choix === 'ferme' ? 'Si tu le prends comme ça… ' : '') + AVEUX[t.cause]]);
+      return t;
+    }
+    // Répondre à la vraie raison porte ; à côté, ça sonne creux
+    const juste = choix === t.cause, franc = choix === 'franc';
+    t.pts += juste ? 8 : franc ? { competiteur: 2, sensible: -2, veteran: 6, jeune: -1, egal: 3 }[c] : 0;
+    t.fil.push(['moi', REPONSES[choix]]);
+    t.fini = true; t.reste = t.pts >= 8; p.vuDG = S.d;
+    if (!franc && choix !== 'confiance') {
+      const type = choix === 'role' ? undefined : choix;
+      S.promesses = S.promesses.filter(x => x.i !== i);
+      S.promesses.push({ i, type, reste: { role: 8, gagner: 20, contrat: 15 }[choix], tenus: 0 });
+    }
+    if (t.reste) { p.demande = false; p.moral = borne(Math.max(62, moral(p) + 14)); }
+    else p.moral = borne(moral(p) + (franc ? 1 : 3));
+    t.fil.push(['lui', t.reste
+      ? (juste ? 'OK. Si tu tiens parole, je reste, et je vais tout donner.' : 'Au moins, tu es franc. Je vais finir ce que j’ai commencé ici.')
+      : (juste || franc ? 'J’ai besoin de plus que ça. Ma demande tient toujours.' : 'Ce n’est pas de ça que je te parlais. Ma demande tient toujours.')]);
+    return t;
+  }
+  function ignorer(S, i) {
+    const p = S.P[i];
+    if (p.t !== S.me || !p.demande || p.ignore === S.yr) return null;
+    p.ignore = S.yr; p.moral = borne(moral(p) - 8);
+    const fuite = R() < .5;
+    if (fuite) Presse.publier(S, { genre: 'Vestiaire', titre: `${p.l} attend toujours une réponse`, corps: [`${nom(p)} a demandé un échange et la direction n’aurait pas donné suite, selon son entourage.`] });
+    return { fuite };
+  }
+
   /* ---------- Conférences de presse ---------- */
   const QUESTIONS = [
     { si: 'defaite', q: 'Les revers s’accumulent. Qu’est-ce qui ne va pas ?', choix: [['Je prends le blâme.', 4, -3, 'Le vestiaire apprécie. En haut, on fronce les sourcils.'], ['Les gars doivent en donner plus.', -5, 3, 'Le propriétaire aime la fermeté, les joueurs moins.'], ['On reste calmes, la saison est longue.', 1, 0, 'Une réponse prudente, vite oubliée.']] },
@@ -124,10 +202,14 @@ const Vestiaire = (() => {
         const p = S.P[x.i];
         if (p.t !== S.me) return false;
         if (p.inj) return true;
-        x.reste--; if (role.has(x.i)) x.tenus++;
-        if (x.reste > 0) return true;
-        const tenue = x.tenus >= 6; p.moral = borne(moral(p) + (tenue ? 8 : -25));
-        Presse.note(S, tenue ? `Promesse tenue envers ${nom(p)}.` : `${nom(p)} : la promesse de temps de glace n’a pas été tenue.`);
+        x.reste--; if (x.type === 'gagner' ? gagne : role.has(x.i)) x.tenus++;
+        // Une prolongation signée règle la promesse sur-le-champ
+        const signe = x.type === 'contrat' && (p.k?.prol || p.k?.an > 1);
+        if (x.reste > 0 && !signe) return true;
+        const tenue = x.type === 'contrat' ? signe : x.type === 'gagner' ? x.tenus >= 10 : x.tenus >= 6;
+        if (!tenue && x.type !== undefined) p.demande = true;
+        p.moral = borne(moral(p) + (tenue ? 8 : -25));
+        Presse.note(S, tenue ? `Promesse tenue envers ${nom(p)}.` : `${nom(p)} : la promesse ${x.type === 'gagner' ? 'd’une équipe gagnante' : x.type === 'contrat' ? 'de prolongation' : 'de temps de glace'} n’a pas été tenue.`);
         return false;
       });
       if (ph === 'season') {
@@ -151,6 +233,6 @@ const Vestiaire = (() => {
     }
     appliquer(S);
   }
-  return { caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { ecrire, texter, repliques, texto, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

@@ -66,17 +66,18 @@ const Trade = (() => {
   function retenir(S, p, t, pct) { if (pct) p.k.ret.push({ t, pct }); }
 
   /* L'équipe `de` offre des joueurs ou des choix contre `veut`, de valeur comparable (de 82 % à 112 %). */
-  function proposer(S, veut, de) {
+  function proposer(S, veut, de, encore) {
     C.assurer(S); D.assurer(S);
     if (!ouvert(S) || offres(S).filter(o => !o.contre).length >= MAX) return null;
     const pris = new Set(offres(S).flatMap(o => [o.veut, o.donne])), prisChoix = new Set(offres(S).map(o => o.cl));
-    const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && !pris.has(p.i) && Eng.ovr(p) >= 62);
+    const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && (!pris.has(p.i) || (encore && p.i === veut)) && (Eng.ovr(p) >= 62 || p.i === veut));
+    if (encore) offres(S).filter(o => o.veut === veut).forEach(o => pris.add(o.donne));
     const cible = veut !== undefined ? miens.find(p => p.i === veut) : miens.length ? pick(miens) : null;
     if (!cible) return null;
     const vaut = valeur(cible, S), juste = x => x / vaut >= .82 && x / vaut <= 1.12;
     const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).sort(() => R() - .5);
     for (const t of equipes) {
-      if (refuseClause(S, cible, t)) continue;
+      if (refuseClause(S, cible, t) || (encore && offres(S).some(o => o.veut === veut && o.de === t))) continue;
       const libres = Eng.roster(S, t).filter(p => (p.p === 'G') === (cible.p === 'G') && !p.inj && !pris.has(p.i) && echangeable(S, p) && !refuseClause(S, p, S.me));
       const choix = D.choixDe(S, t).filter(c => !prisChoix.has(c.id));
       const unPourUn = libres.filter(p => juste(valeur(p, S))).map(p => [p.i, null]);
@@ -231,6 +232,11 @@ const Trade = (() => {
 
   /* Réglages du joueur : « histoires » agit aussi sur le téléphone des DG. */
   const volume = S => [.45, 1, 1.6][S.dose ?? 1];
+  /* Le DG appelle lui-même pour placer un joueur : retourne les offres obtenues. */
+  function chercher(S, i) {
+    for (let k = 0; k < 3; k++) if (!proposer(S, i, undefined, true)) break;
+    return offres(S).filter(o => o.veut === i);
+  }
   /* Les autres DG bougent aussi : des échanges entre eux, plus nombreux à l'approche de la date limite. */
   function entreClubs(S) {
     if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3) * volume(S)) return null;
@@ -291,6 +297,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
