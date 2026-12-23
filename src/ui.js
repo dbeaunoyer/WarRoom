@@ -38,7 +38,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = 6;
+  const VERSION = 7;
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     db = base; cloudOK = false; hold = false; panne = false;
@@ -1340,6 +1340,27 @@
     try { sessionStorage.setItem('warroom.vue', JSON.stringify({ tab, sub })); } catch { }
     if (!b.isConnected && !dlg.open) app.querySelector(`[data-a="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
   addEventListener('beforeunload', e => { if (M && !M.over) e.preventDefault(); });
+  /* Le bouton retour du téléphone : ferme la fiche ouverte, sinon revient à l'écran précédent.
+     Chaque écran visité ajoute une entrée à l'historique du navigateur. */
+  const vue = () => ({ tab, sub: { ...sub }, d: dlg.open }), memeVue = (a, b) => a && a.tab === b.tab && JSON.stringify(a.sub) === JSON.stringify(b.sub);
+  let ignorer = false;
+  history.replaceState(vue(), '');
+  function suivreVue() {
+    // Un match ouvert compte comme une fiche : une entrée de plus, pour que retour reste dans le jeu
+    const avant = history.state, ici = vue(); ici.d ||= live.open;
+    if (ici.d && !avant?.d) history.pushState(ici, '');
+    else if (!ici.d && avant?.d) { if (memeVue(avant, ici)) { ignorer = true; history.back(); } else history.replaceState(ici, ''); }
+    else if (!memeVue(avant, ici)) history[ici.d ? 'replaceState' : 'pushState'](ici, '');
+  }
+  document.addEventListener('click', suivreVue);
+  addEventListener('popstate', e => {
+    if (ignorer) { ignorer = false; return; }
+    // Pendant un match, on ne perd rien : retour met le match en pause
+    if (live.open) { if (M?.over) act.liveend(); else { if (clock) act.pause(); history.pushState({ ...vue(), d: true }, ''); toast('Match en pause. Touche « Finir » pour le quitter.'); } return; }
+    if (dlg.open) { dlg.close(); if (!e.state?.d && memeVue(e.state, vue())) return; }
+    if (!e.state) return;
+    tab = e.state.tab; Object.assign(sub, e.state.sub); if (S) draw(true); history.replaceState(vue(), '');
+  });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) { const g = JSON.parse(x); if (actuelle(g)) S = g; } } catch { }
