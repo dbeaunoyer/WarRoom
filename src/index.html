@@ -46,6 +46,39 @@ button,input,select{font:inherit;color:inherit;min-height:44px}button{cursor:poi
 @media(max-width:700px){.affiche{padding:14px}.eq small{font-size:10px}.eq .rec{font-size:16px}.forme i{width:18px}.duel{gap:8px}.go .prim{flex:1 0 100%;padding:0}.go button{flex:1;padding:0 4px;font-size:13px}}
 .faits li>span:first-child{flex:0 0 130px}.faits li>span:last-child{flex:1;text-align:right;min-width:0}
 .fil-fans{list-style:none;margin:0;padding:0}.fil-fans li{border-bottom:1px solid var(--ln);padding:10px 2px}.fil-fans p{margin:0 0 4px}.fil-fans p:last-child{margin:0;font-size:12px}
+.affiche.banniere{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:20px 28px;background:linear-gradient(104deg,var(--a) 0%,color-mix(in srgb,var(--a) 55%,#000) 40%,#12161c 100%)}
+.banniere:before{content:none}.banniere small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#d5dde2}.banniere>div>b{display:block;font:700 clamp(30px,6vw,52px)/1 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase}
+.chiffres{display:flex;gap:22px}.chiffres>div{text-align:right}.chiffres b{display:block;font:700 clamp(20px,4vw,30px)/1.05 'IBM Plex Sans Condensed',sans-serif}
+#app h2,dialog h2{font:700 19px/1.15 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;color:var(--ink);background:none;border:0;border-bottom:2px solid var(--ln);padding:0 0 6px;position:relative;margin:22px 0 10px}
+#app h2:after,dialog h2:after{content:'';position:absolute;left:0;bottom:-2px;width:46px;height:2px;background:var(--or)}
+#app h2 .mut,dialog h2 .mut{font:500 12px 'IBM Plex Sans',sans-serif;letter-spacing:0;text-transform:none;margin-left:6px}
+.bloc h2{padding:8px 12px!important;margin:0!important;font-size:15px!important;background:linear-gradient(100deg,color-mix(in srgb,var(--c1) 55%,var(--head)),var(--head) 70%)!important}.bloc h2:after{content:none!important}
+.texte h2{border:0!important;font-size:26px!important;letter-spacing:0!important}.texte h2:after{content:none!important}
+.btn:not(.alt){background:var(--or);border-color:var(--or);color:#14171c;font-weight:700}
+.sub button{font:600 15px 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase;letter-spacing:.05em;background:none;border-bottom:3px solid transparent;border-radius:0}.sub button[aria-pressed=true]{background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--c1) 70%,transparent));border-bottom-color:var(--or);color:#fff}
+.bandeau b,.cap b{font-size:28px!important}.bandeau>div,.cap div{border-top:3px solid color-mix(in srgb,var(--c1) 80%,#fff 10%)}
+.dh{background:linear-gradient(104deg,var(--c1),color-mix(in srgb,var(--c1) 45%,#000) 45%,var(--head))}.dh h3{font:700 22px 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase}
+td b,.ls li>b{font-family:'IBM Plex Sans Condensed',sans-serif;font-size:1.12em}
+.carte header{font-family:'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase}
+.micro.vestiaire{border-left-color:var(--or)}.dit{margin:0 0 10px;color:var(--mut)}
+.citations{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}.citations figure{margin:0;background:var(--soft);border-top:3px solid var(--or);padding:14px}.citations blockquote{margin:0 0 8px;font:600 19px/1.25 'IBM Plex Sans Condensed',sans-serif}.citations figcaption{font-size:12px;color:var(--mut)}
+.limite{display:flex;align-items:center;gap:14px;margin-top:12px;padding:10px 16px;background:color-mix(in srgb,var(--red) 22%,var(--soft));border-left:4px solid var(--red)}.limite b,.decompte b{font:700 40px/1 'IBM Plex Sans Condensed',sans-serif}.decompte{color:var(--red);margin:0}
+.chandails{display:flex;gap:10px;flex-wrap:wrap}.chandails>div{min-width:150px;text-align:center;padding:12px;background:linear-gradient(180deg,var(--c1),#141920);border-top:3px solid var(--or)}.chandails b{display:block;font:700 54px/1 'IBM Plex Sans Condensed',sans-serif}.chandails strong{display:block}.chandails span{font-size:12px;color:#d5dde2}.gros{font-size:28px!important}
+@media(max-width:700px){.affiche.banniere{padding:14px}.chiffres{width:100%;justify-content:space-between}.chiffres>div{text-align:left}}
+/* Contenu des sections : même langage que l'affiche du match */
+#app .slot,dialog .slot{position:relative;background:linear-gradient(160deg,color-mix(in srgb,var(--c1) 70%,#141920),#141920 75%)!important;border-top:3px solid var(--or)!important;padding-right:40px}
+.slot b{font:700 17px 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase}.slot em{position:absolute;right:8px;top:6px;font:700 28px/1 'IBM Plex Sans Condensed',sans-serif;font-style:normal;color:#fff}
+#app th,dialog th{background:color-mix(in srgb,var(--c1) 38%,var(--head));color:#dfe6ea;font:600 13px 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.08em;text-transform:uppercase}
+#app .scroll,dialog .scroll{border:1px solid var(--ln);border-radius:4px}
+#app tr:nth-child(even) td{background-color:#ffffff05}
+#app .ls:not(.faits)>li{background:linear-gradient(90deg,var(--soft),transparent);border-left:3px solid color-mix(in srgb,var(--c1) 80%,#fff 12%);border-bottom:1px solid var(--ln);padding:10px 12px;margin-bottom:4px}
+#app .bandeau>div,#app .cap>div,dialog .bandeau>div{background:linear-gradient(165deg,color-mix(in srgb,var(--c1) 55%,#141920),#141920 80%)!important;border-top:3px solid var(--or)!important}
+#app .carte,#app .offre{background:linear-gradient(165deg,color-mix(in srgb,var(--c1) 30%,var(--soft)),var(--soft) 60%);border-top:3px solid var(--or)}
+dialog .dh{background:linear-gradient(104deg,var(--c1),color-mix(in srgb,var(--c1) 45%,#000) 55%,var(--head))!important;border-left:0!important;padding-block:14px}
+dialog .dh h3{font:700 26px 'IBM Plex Sans Condensed',sans-serif!important;text-transform:uppercase;color:#fff;background:none}
+@media(max-width:460px){.eq b{font-size:21px!important;overflow-wrap:normal}.duel{gap:6px}.vs{font-size:22px}}
+#app .art,dialog .art{display:block;width:100%;text-align:left;margin-bottom:6px;padding:12px 14px;border:0;border-left:3px solid var(--or);background:linear-gradient(90deg,color-mix(in srgb,var(--c1) 34%,var(--soft)),var(--soft) 55%,transparent)}
+.decompte~.offre p.mut{display:none}
 </style>
 </head>
 <body>
@@ -146,6 +179,7 @@ dialog.large{width:min(1180px,100%);max-height:94dvh}.table-nego{display:grid;ga
 <script src="room.js"></script>
 <script src="backstage.js"></script>
 <script src="ambiance.js"></script>
+<script src="recits.js"></script>
 <script src="trade.js"></script>
 <script src="negotiation.js"></script>
 <script src="draftroom.js"></script>

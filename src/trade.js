@@ -9,6 +9,7 @@ const Trade = (() => {
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const A = typeof Ambiance !== 'undefined' ? Ambiance : require('./ambiance.js');
+  const Rec = typeof Recits !== 'undefined' ? Recits : require('./recits.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
   const DUREE = 12, MAX = 3, LIMITE = 40, REPOS = 30;
 
@@ -217,10 +218,14 @@ const Trade = (() => {
     const presents = A.gradins(S), ph = S.ph, matchs = Presse.jouer(S, live);
     V.apres(S, matchs, ph);
     B.apres(S, matchs, ph);
+    Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
     // Un recruteur convaincu rapporte à son DG
     const suite = vus.map(x => proposer(S, x.joueur, x.equipe)).find(Boolean);
-    return { matchs, offre: offre || suite || null };
+    // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
+    let appel = null;
+    if (ouvert(S) && S.r >= LIMITE - 5 && R() < .6) { appel = proposer(S); if (appel) appel.appel = true; }
+    return { matchs, offre: appel || offre || suite || null };
   }
   function marche(S, avant) {
     C.assurer(S); D.assurer(S);
