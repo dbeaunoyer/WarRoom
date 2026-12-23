@@ -24,7 +24,7 @@ test('une offre trop basse reçoit une réponse, et l’agent finit par rompre',
 
 test('une offre à la hauteur de la demande est signée, avec bonis et promesse', () => {
   const S = partie(), p = cible(S), d = N.dossier(S, p.i), v = N.voulu(S, p, d);
-  Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: '', role: v.role });
+  Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role });
   const r = N.proposer(S, p.i);
   assert.ok(r.accepte, JSON.stringify(r));
   assert.strictEqual(p.k.prol.sal, v.sal);

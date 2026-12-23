@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const E = require('../src/engine.js');
+const C = require('../src/contracts.js');
+const D = require('../src/draft.js');
+const Trade = require('../src/trade.js');
+const S_ = require('../src/draftroom.js');
+
+const ouverte = i => { const S = D.assurer(C.assurer(E.newLeague(i % 8))); for (let k = 0; k < 200 && S.ph !== 'done'; k++) Trade.jouer(S); D.ouvrir(S, true); return S; };
+
+test('en direct, les choix se font un à un jusqu’au dernier', () => {
+  const S = ouverte(0);
+  assert.strictEqual(S.rep.n, 0);
+  for (let k = 0; k < 100 && !D.termine(S); k++) if (D.auTour(S)) assert.ok(D.repecher(S, D.disponibles(S)[0].i, true)); else assert.ok(D.pas(S));
+  assert.strictEqual(S.rep.faits.length, 56);
+  assert.ok(D.fermer(S));
+});
+
+test('dossier stable, offres payées en choix et montée au classement', () => {
+  let vuOffre = 0, vuMontee = 0;
+  for (let n = 0; n < 12; n++) {
+    const S = ouverte(n);
+    while (!D.termine(S)) {
+      if (D.auTour(S)) {
+        const p = D.disponibles(S)[0];
+        assert.deepStrictEqual(S_.profil(p), S_.profil(p));
+        assert.ok(S_.fourchettes(S, p).every(f => f.bas >= 1 && f.haut <= 20 && f.bas <= f.haut));
+        const o = S_.offres(S)[0];
+        if (o) {
+          const n0 = S.rep.n;
+          assert.ok(S_.accepter(S, 0));
+          assert.strictEqual(S.rep.tours[n0].t, o.t);
+          assert.ok(o.donne.every(id => D.parId(S, id).t === S.me));
+          vuOffre++;
+        } else D.repecher(S, p.i, true);
+      } else {
+        const m = S_.monter(S);
+        if (m?.donne && !vuMontee) { const eux = S.rep.tours[S.rep.n].t; assert.ok(S_.confirmerMontee(S)); assert.ok(D.auTour(S)); assert.ok(m.donne.every(id => D.parId(S, id).t === eux)); vuMontee++; } else D.pas(S);
+      }
+    }
+  }
+  assert.ok(vuOffre > 0 && vuMontee > 0, `${vuOffre} ${vuMontee}`);
+});

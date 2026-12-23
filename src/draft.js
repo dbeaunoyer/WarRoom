@@ -57,7 +57,7 @@ const Repechage = (() => {
     const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
     const avis = k < .15 ? [] : (S.scouts || []).map((s, n) => {
       const vu = pot + (fige(p.i, n) - .5) * 14 * Math.max(.3, flou);
-      return { nom: s.nom, texte: `${PHRASES[Math.floor(fige(p.i + 9, n) * PHRASES.length)]} Je le vois ${mot(table, vu) === 'à peine la grande ligue' ? 'avoir de la misère à percer' : 'comme ' + mot(table, vu)}.` };
+      return { nom: s.nom, vu, texte: `${PHRASES[Math.floor(fige(p.i + 9, n) * PHRASES.length)]} Je le vois ${mot(table, vu) === 'à peine la grande ligue' ? 'avoir de la misère à percer' : 'comme ' + mot(table, vu)}.` };
     });
     return {
       connu: k, estime: pot + niveau * .5, avis,
@@ -133,7 +133,7 @@ const Repechage = (() => {
   }
 
   /* Ouvre le repêchage à la fin des séries. */
-  function ouvrir(S) {
+  function ouvrir(S, direct = false) {
     assurer(S);
     if (S.ph !== 'done') return false;
     const o = ordre(S), tours = [];
@@ -143,7 +143,7 @@ const Repechage = (() => {
     preparer(S);
     S.rep = { an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
-    avancer(S);
+    if (!direct) avancer(S);
     return true;
   }
   const restants = S => S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined);
@@ -159,10 +159,12 @@ const Repechage = (() => {
   // Les autres équipes choisissent parmi les trois meilleurs, sans toujours prendre le premier
   const choisirAuto = S => { const d = auTour(S) ? disponibles(S) : restants(S).sort((a, b) => central(b) - central(a)); selection(S, d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
-  function repecher(S, i) {
+  // Une seule sélection des autres équipes
+  const pas = S => { if (S.ph !== 'repechage' || termine(S) || auTour(S)) return false; choisirAuto(S); return true; };
+  function repecher(S, i, direct = false) {
     const p = S.P[i];
     if (S.ph !== 'repechage' || !auTour(S) || !S.rep.classe.includes(i) || p.droits !== undefined) return false;
-    selection(S, p); avancer(S);
+    selection(S, p); if (!direct) avancer(S);
     return true;
   }
   function finir(S) { while (!termine(S)) choisirAuto(S); }
@@ -205,6 +207,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (t.id !== S.me) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

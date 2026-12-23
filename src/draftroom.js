@@ -1,0 +1,150 @@
+/* La salle de repêchage en direct : dossiers des espoirs, offres pour les choix, rumeurs. Aucun accès à la page. */
+const Salle = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+
+  // Hasard stable : le même joueur garde la même taille et les mêmes statistiques
+  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const entre = (p, sel, a, b) => Math.floor(a + alea(p, sel) * (b - a + 1));
+  const CLUBS = [['Rouyn', 'Sherbrooke', 'Chicoutimi', 'Blainville', 'Victoriaville', 'Baie-Comeau'], ['London', 'Kitchener', 'Saskatoon', 'Kelowna', 'Oshawa'], ['Boston (univ.)', 'Michigan (univ.)', 'Fargo', 'Dubuque'], ['Tampere', 'Luleå', 'Plzeň', 'Zoug', 'Mannheim']];
+  const BONS = ['Sérieux, parle peu.', 'Leader naturel, capitaine de son club.', 'Très mature en entrevue.', 'Il connaît tous les joueurs de ton club.', 'Travailleur, premier arrivé au gymnase.'];
+  const MOINS = ['Confiant, un peu trop au goût de certains.', 'Nerveux, réponses courtes.', 'Ses entraîneurs parlent d’un caractère à encadrer.', 'Il n’avait pas l’air de vouloir être là.'];
+  const PEPINS = ['Commotion en février : 5 semaines.', 'Opéré à l’épaule l’été dernier.', 'Une entorse au genou en novembre.', 'Aucune blessure notable.', 'Aucune blessure notable.', 'Aucune blessure notable.'];
+
+  function profil(p) {
+    const pouces = p.p === 'D' ? entre(p, 'taille', 71, 77) : p.p === 'G' ? entre(p, 'taille', 72, 78) : entre(p, 'taille', 69, 76);
+    const clubs = CLUBS[p.region ?? 0], pj = entre(p, 'pj', 40, 66);
+    const note = i => p.a[i] / 20;
+    let saison;
+    if (p.p === 'G') saison = `${(0.884 + (p.a[0] - 8) * .004 + alea(p, 'sv') * .012).toFixed(3).replace('0.', '.')}, ${(3.6 - (p.a[0] - 8) * .12 - alea(p, 'moy') * .3).toFixed(2).replace('.', ',')} de moyenne`;
+    else {
+      const rythme = Math.max(.15, (note(0) + note(1) + note(2) + note(3)) / 4 * 2.4 - .35) * (p.p === 'D' ? .7 : 1) * (.8 + alea(p, 'r') * .45), pts = Math.round(pj * rythme), b = Math.round(pts * (p.p === 'D' ? .25 : .3 + note(0) * .25));
+      saison = `${pj}-${b}-${pts - b}-${pts}`;
+    }
+    return { taille: `${Math.floor(pouces / 12)}-${pouces % 12}`, poids: Math.round(pouces * 2.55 + entre(p, 'poids', -4, 22) - 5), club: clubs[entre(p, 'club', 0, clubs.length - 1)], saison, entrevue: (alea(p, 'car') < .68 ? BONS : MOINS)[entre(p, 'mot', 0, 3)], sante: PEPINS[entre(p, 'pepin', 0, PEPINS.length - 1)] };
+  }
+  // Évaluation en fourchettes : plus le joueur a été vu, plus la fourchette est étroite
+  function fourchettes(S, p) {
+    const k = D.connu(S, p), flou = 1 - k, noms = p.p === 'G' ? Eng.GK : Eng.SK;
+    const choisis = p.p === 'G' ? [0, 1, 2, 3, 4] : p.p === 'D' ? [4, 1, 3, 8, 6] : [0, 1, 2, 4, 8];
+    return choisis.filter(i => noms[i]).map(i => {
+      const centre = p.a[i] + (alea(p, 'f' + i) - .5) * 5 * flou + (p.err || 0) * .1, demi = .5 + flou * 3;
+      return { nom: noms[i], bas: Math.max(1, Math.round(centre - demi)), haut: Math.min(20, Math.round(centre + demi)) };
+    });
+  }
+  const visionnements = (S, p) => Math.round(D.connu(S, p) * 18);
+
+  /* ---------- Échanger des choix pendant le repêchage ---------- */
+  const rang = c => c === 1 ? '1er' : c + 'e';
+  const du = (S, tour) => S.choix.find(c => c.an === S.rep.an && c.ronde === tour.ronde && c.orig === tour.orig);
+  const position = (S, c) => c.an === S.rep.an ? S.rep.tours.findIndex(t => t.ronde === c.ronde && t.orig === c.orig) : -1;
+  // Barème : un choix vaut moins à mesure qu'on descend ; les choix futurs sont escomptés
+  function cote(S, c) {
+    const n = position(S, c);
+    return n >= 0 ? 30 * Math.exp(-n / 13) + .4 : [13, 4.5, 2.2, 1.3, .9, .7, .5][c.ronde - 1] * Math.pow(.85, Math.max(0, c.an - S.rep.an - 1));
+  }
+  const nom = (S, c) => { const n = position(S, c); return n >= 0 ? `${rang(n + 1)} choix au total` : D.nomChoix(S, c).replace('Choix', 'choix'); };
+  const somme = (S, ids) => ids.reduce((s, id) => s + cote(S, D.parId(S, id)), 0);
+  // Les choix de l'équipe t encore à venir, sans celui qu'on convoite
+  const libres = (S, t) => S.choix.filter(c => c.t === t && (position(S, c) > S.rep.n || c.an > S.rep.an));
+  // Le plus petit lot (au plus trois choix, dont le premier disponible cette année) qui atteint la cible
+  function lot(S, t, cible) {
+    const a = libres(S, t).sort((x, y) => cote(S, y) - cote(S, x));
+    const premier = a.filter(c => position(S, c) >= 0).sort((x, y) => position(S, x) - position(S, y))[0];
+    if (!premier) return null;
+    const ids = [premier.id];
+    while (somme(S, ids) < cible && ids.length < 3) {
+      const reste = a.filter(c => !ids.includes(c.id)), manque = cible - somme(S, ids);
+      const x = reste.filter(c => cote(S, c) >= manque).pop() || reste[0];
+      if (!x) break;
+      ids.push(x.id);
+    }
+    return somme(S, ids) >= cible && somme(S, ids) <= cible * 1.6 ? ids : null;
+  }
+  /* Les offres reçues quand c'est à toi : au plus deux, tirées une seule fois par tour. */
+  function offres(S) {
+    const r = S.rep;
+    if (!D.auTour(S)) return [];
+    if (r.offres?.n === r.n) return r.offres.liste;
+    const mien = du(S, r.tours[r.n]), liste = [];
+    const chance = r.tours[r.n].ronde === 1 ? .75 : r.tours[r.n].ronde === 2 ? .35 : .1;
+    for (const t of S.teams.map(x => x.id).filter(t => t !== S.me).sort(() => Math.random() - .5)) {
+      if (liste.length >= 2 || Math.random() > chance) continue;
+      const ids = lot(S, t, cote(S, mien) * (1 + Math.random() * .15));
+      if (ids) liste.push({ t, donne: ids, relance: false });
+    }
+    r.offres = { n: r.n, liste };
+    return liste;
+  }
+  function ceder(S, tour, vers) { const c = du(S, tour); c.t = vers; tour.t = vers; }
+  function prendre(S, ids) {
+    for (const id of ids) {
+      const c = D.parId(S, id), n = position(S, c);
+      c.t = S.me;
+      if (n >= 0) S.rep.tours[n].t = S.me;
+    }
+  }
+  function donner(S, ids, vers) { for (const id of ids) { const c = D.parId(S, id), n = position(S, c); c.t = vers; if (n >= 0) S.rep.tours[n].t = vers; } }
+  function accepter(S, k) {
+    const o = offres(S)[k];
+    if (!o || o.donne.some(id => D.parId(S, id).t !== o.t)) return false;
+    ceder(S, S.rep.tours[S.rep.n], o.t); prendre(S, o.donne); S.rep.offres = null;
+    return true;
+  }
+  // Exiger un choix de plus : une seule fois, et l'autre équipe peut se retirer
+  function relancer(S, k) {
+    const o = offres(S)[k];
+    if (!o || o.relance) return { ok: false };
+    const plus = libres(S, o.t).filter(c => !o.donne.includes(c.id)).sort((a, b) => cote(S, a) - cote(S, b)).find(c => cote(S, c) >= .5);
+    if (plus && Math.random() < .55) { o.donne.push(plus.id); o.relance = true; return { ok: true, ajoute: true }; }
+    offres(S).splice(k, 1);
+    return { ok: true, ajoute: false };
+  }
+  const refuser = (S, k) => { offres(S).splice(k, 1); };
+  /* Monter : acheter le choix de l'équipe au micro avec les tiens. null si c'est impossible. */
+  function monter(S) {
+    const r = S.rep;
+    if (D.termine(S) || D.auTour(S)) return null;
+    const tour = r.tours[r.n], cible = du(S, tour);
+    // Certaines équipes tiennent à leur choix (stable pour un même tour)
+    if (((r.n * 7919 + tour.t * 131 + r.an) % 10) < 3) return { refuse: true };
+    const ids = lot(S, S.me, cote(S, cible) * 1.1);
+    return ids ? { donne: ids } : null;
+  }
+  function confirmerMontee(S) {
+    const m = monter(S);
+    if (!m?.donne) return false;
+    const tour = S.rep.tours[S.rep.n], eux = tour.t;
+    donner(S, m.donne, eux); ceder(S, tour, S.me);
+    return true;
+  }
+
+  /* ---------- Ambiance ---------- */
+  // Chaque dépisteur défend son favori parmi les dix premiers de ta liste
+  function table(S) {
+    const top = D.disponibles(S).slice(0, 10);
+    if (!top.length) return [];
+    const avis = [['Directeur du recrutement', `« Sur ma liste, ${top[0].f} ${top[0].l} sort en tête. »`, top[0].i]];
+    (S.scouts || []).forEach((s, n) => {
+      const choix = top.map(p => [p, D.rapport(S, p).avis[n]]).filter(x => x[1]).sort((a, b) => b[1].vu - a[1].vu)[0];
+      if (choix) avis.push([s.nom, `« ${choix[0].f} ${choix[0].l}. ${choix[1].texte} »`, choix[0].i]);
+    });
+    return avis;
+  }
+  const POSTES = { F: 'des attaquants', D: 'des défenseurs', G: 'un gardien' };
+  function rumeurs(S) {
+    const r = S.rep;
+    if (D.termine(S)) return [];
+    const suivants = r.tours.slice(r.n, r.n + 6).filter(t => t.t !== S.me), l = [];
+    const faible = t => ['F', 'D', 'G'].map(c => { const a = Eng.roster(S, t).filter(p => Eng.cat(p) === c).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(0, c === 'F' ? 9 : c === 'D' ? 6 : 1); return [c, a.reduce((s, p) => s + Eng.ovr(p), 0) / a.length]; }).sort((a, b) => a[1] - b[1])[0][0];
+    if (suivants[0]) l.push(`${S.teams[suivants[0].t].city} cherche surtout ${POSTES[faible(suivants[0].t)]}.`);
+    const monte = suivants[1 + r.n % 3];
+    if (monte) l.push(`${S.teams[monte.t].city} voudrait remonter de quelques rangs.`);
+    const vise = D.disponibles(S)[r.n % 3];
+    if (vise) l.push(`Au moins deux équipes ont ${vise.l} très haut sur leur liste.`);
+    return l;
+  }
+
+  return { profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
+})();
+if (typeof module !== 'undefined') module.exports = Salle;

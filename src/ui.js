@@ -397,13 +397,71 @@
     return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le pour l’ajouter à ton effectif. Ses droits tombent à 23 ans.</p>${a.length ? `<ul class="ls">${a.map(p => ligneEspoir(p, `<span class="row"><button class="btn alt" data-a="espoir:${p.i}">Signer</button><button class="btn alt" data-a="ecole:${p.i}">Club-école</button></span>`)).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
     <h2>Mes choix</h2><ul class="ls">${c.map(x => `<li><span class="g">${esc(Repechage.nomChoix(S, x))}</span></li>`).join('')}</ul>`;
   }
+  /* ---------- Repêchage en direct ---------- */
+  const DELAI = [2600, 900], TEMPS = 180;
+  let salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: 0 };
+  const nieme = n => n === 1 ? '1er' : n + 'e';
+  const mmssBas = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function repechage() {
-    const r = S.rep, fin = Repechage.termine(S), t = !fin && r.tours[r.n];
-    const rangs = Repechage.rangs(S), faits = r.faits.filter(f => fin ? f.t === S.me : true).slice(fin ? 0 : -8).reverse();
-    return `<h2>Repêchage ${2026 + r.an}</h2><p class="mut">Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}.</p>
-    ${fin ? `<p>Le repêchage est terminé.</p><button class="btn" data-a="fermer" style="width:100%;min-height:54px;font-size:18px">Passer à l’entre-saison</button>` : `<p><b>${r.n + 1}e choix au total, ${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde : c’est à toi.</b></p><div class="row"><button class="btn alt" data-a="adjoint">Laisser le DG adjoint choisir</button><button class="btn alt" data-a="toutrep">Finir le repêchage</button></div>
-    <ul class="ls">${Repechage.disponibles(S).slice(0, 15).map(p => ligneEspoir(p, `<button class="btn" data-a="repecher:${p.i}">Choisir</button>`, rangs.get(p.i))).join('')}</ul>`}
-    <h2>${fin ? 'Tes sélections' : 'Derniers choix'}</h2><ul class="ls">${faits.map(f => `<li><span style="width:34px" class="mut">${f.n}</span><span class="g">${tm(T(f.t))} ${lk(P(f.i))} <span class="mut">${P(f.i).p} · ${Repechage.rapport(S, P(f.i)).potentiel}</span></span></li>`).join('') || '<li>Aucun.</li>'}</ul>`;
+    const r = S.rep, fin = Repechage.termine(S), t = !fin && r.tours[r.n], moi = !fin && Repechage.auTour(S);
+    if (r.n !== salle.tour) { salle.tour = r.n; salle.reste = TEMPS; salle.dernier = Date.now(); if (moi) salle.vu = null; }
+    const liste = fin ? [] : Repechage.disponibles(S), rangs = Repechage.rangs(S);
+    const vise = liste.find(p => p.i === salle.vu) || liste[0];
+    const miens = fin ? [] : r.tours.map((x, n) => [x, n]).filter(([x, n]) => x.t === S.me && n >= r.n).map(([, n]) => n + 1);
+    const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`;
+    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, fin ? 'Terminé' : `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', fin ? '—' : moi ? 'Toi' : esc(T(t.t).city), moi ? 'V' : '')}${c(moi ? 'Temps restant' : 'Choix au total', moi ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes prochains choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
+    if (fin) return `${tete}<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me)))}${bloc('Tout le repêchage', '', tableChoix(r.faits))}`;
+    const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
+    const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
+    const commandes = `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}<button class="btn alt" data-a="toutrep">Simuler le reste</button></div>`;
+    const maListe = `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th><th>Centrale</th></tr>${liste.slice(0, 8).map(p => { const x = Salle.profil(p); return `<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td><td>${nieme(rangs.get(p.i))}</td></tr>`; }).join('')}</table></div>`;
+    let dossier = '';
+    if (vise) {
+      const x = Salle.profil(vise), rap = Repechage.rapport(S, vise);
+      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${Salle.fourchettes(S, vise).map(f => `<div class="fourchette"><span>${f.nom}</span><div><i style="left:${(f.bas - 1) / 20 * 100}%;width:${(f.haut - f.bas + 1) / 20 * 100}%"></i></div><b>${f.bas === f.haut ? f.bas : `${f.bas} à ${f.haut}`}</b></div>`).join('')}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
+    }
+    const faits = tableChoix(r.faits.slice(-8).reverse());
+    return `${tete}${commandes}<div class="table-nego"><div>
+    ${moi ? bloc('Ta liste', 'touche un nom pour voir son dossier', maListe) + dossier : bloc('Choix précédents', '', faits) + bloc('Ta liste', 'encore disponibles', maListe) + dossier}
+    </div><div>
+    ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
+    ${monte?.donne ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p>${esc(T(t.t).city)} céderait ce choix contre ton ${esc(noms(monte.donne))}.</p><button class="btn alt" data-a="salle:monter">Monter au ${nieme(r.n + 1)} rang</button></div>`) : monte?.refuse ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p class="mut">${esc(T(t.t).city)} garde son choix.</p></div>`) : ''}
+    ${bloc('Table des dépisteurs', '', `<div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}</div>`)}
+    ${bloc('Rumeurs de la salle', '', `<div class="fil">${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}</div>`)}
+    ${moi ? bloc('Choix précédents', '', faits) : ''}
+    ${bloc('Loterie', '', `<div class="pad">${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</div>`)}
+    </div></div>`;
+  }
+  function tableChoix(faits) {
+    if (!faits.length) return '<div class="pad">Aucun choix pour le moment.</div>';
+    return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td></tr>`; }).join('')}</table></div>`;
+  }
+  // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
+  const enSalle = () => S && S.ph === 'repechage' && S.rep && tab === 'bureau' && !dlg.open && !document.hidden && !Repechage.termine(S);
+  function battement() {
+    if (!enSalle()) { salle.dernier = Date.now(); return; }
+    const passe = Date.now() - salle.dernier;
+    if (Repechage.auTour(S)) {
+      if (passe < 1000) return;
+      salle.dernier = Date.now(); salle.reste--;
+      if (salle.reste <= 0) { act.adjoint(); return toast('Temps écoulé : ton adjoint a choisi.'); }
+      const h = $('horloge'); if (h) h.textContent = mmssBas(salle.reste);
+    } else if (!salle.pause && passe >= DELAI[salle.vite]) {
+      salle.dernier = Date.now(); Repechage.pas(S); save(); draw();
+      if (Repechage.auTour(S)) toast('C’est à ton tour.');
+    }
+  }
+  setInterval(battement, 300);
+  function gesteSalle(quoi, k) {
+    if (quoi === 'pause') salle.pause = !salle.pause;
+    else if (quoi === 'vite') salle.vite = 1 - salle.vite;
+    else if (quoi === 'voir') salle.vu = +k;
+    else if (quoi === 'montour') Repechage.avancer(S);
+    else if (quoi === 'oui') { if (Salle.accepter(S, +k)) toast('Échange de choix conclu.'); }
+    else if (quoi === 'non') Salle.refuser(S, +k);
+    else if (quoi === 'plus') { const x = Salle.relancer(S, +k); if (x.ok) toast(x.ajoute ? 'Ils ajoutent un choix.' : 'Ils retirent leur offre.'); }
+    else if (quoi === 'monter') { if (Salle.confirmerMontee(S)) toast('Tu montes : c’est à toi.'); }
+    salle.dernier = Date.now(); save(); draw();
   }
 
   /* ---------- Entre-saison ---------- */
@@ -660,8 +718,8 @@
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); undo = []; save(); draw(true); },
     offre: id => voirOffre(+id), offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
-    replay: () => { Repechage.ouvrir(S); tab = 'bureau'; save(); draw(true); },
-    repecher: i => { Repechage.repecher(S, +i); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); while (!Repechage.termine(S) && !Repechage.auTour(S)) Repechage.choisirAuto(S); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
+    replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
+    salle: (q, k) => gesteSalle(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
