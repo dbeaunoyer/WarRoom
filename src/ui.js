@@ -64,7 +64,7 @@
   const VERSION = '2.39.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.39.0', ['Réputation du DG (Bureau → Mon club) : elle change le prix des joueurs, l’accueil des autres DG et les offres d’emploi']],
+    ['2.39.0', ['Après un échange, les partisans et les médias réagissent : approbation, commentaires et effet sur l’appui du public', 'Réputation du DG (Bureau → Mon club) : elle change le prix des joueurs, l’accueil des autres DG et les offres d’emploi']],
     ['2.38.0', ['Matchs : l’élan change après un but, un gros arrêt ou une bagarre', 'Les gardiens traversent des séquences chaudes et des passages à vide']],
     ['2.37.0', ['1er juillet en direct : de midi à 18 h, les clubs se disputent les agents libres et ton offre est comparée aux leurs', 'En ligue à deux, même horloge : vous pouvez vous disputer le même joueur']],
     ['2.36.0', ['Médias : une trentaine de nouvelles questions qui suivent ta saison, avec plus de journalistes', 'L’entraîneur et les joueurs t’écrivent, et tu leur réponds']],
@@ -326,6 +326,7 @@
   const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'reg'];
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}</button>`).join('')}</div>`);
   function draw(top) {
+    if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu) montrerReac(); }, 450);
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
     if (lg?.attente) return salleAttente();
@@ -1359,13 +1360,27 @@
     salle.dernier = Date.now(); save(); draw();
   }
 
+  // Le verdict du public après un échange : la jauge, le titre et les voix
+  function montrerReac() {
+    const r = S?.reac;
+    if (!r || dlg.open) return;
+    r.vu = true; save();
+    const pos = (r.score + 100) / 2, ton = r.score >= 20 ? 'oui' : r.score <= -20 ? 'non' : 'moyen';
+    fenetre('Réaction des partisans', `<div class="reac9 ${ton}"><p class="mut">Tu reçois : ${esc(r.resume.recu)}<br>Tu cèdes : ${esc(r.resume.donne)}</p>
+      <div class="verdict"><b>${r.pct} %</b><span>${esc(r.titre)}</span></div>
+      <div class="jauge9" role="img" aria-label="${r.pct} % d’approbation"><i style="--p:${pos}%"></i></div><div class="lab9"><span>Tollé</span><span>Partagé</span><span>Euphorie</span></div>
+      <p class="effet9">Appui des partisans <b class="${r.effet < 0 ? 'neg' : ''}">${r.effet > 0 ? '+' : r.effet < 0 ? '−' : ''}${Math.abs(r.effet)}</b></p>
+      <blockquote>${esc(r.media.texte)}<cite>${esc(r.media.qui)} · ${esc(r.media.media)}</cite></blockquote>
+      <ul>${r.com.map(c => `<li class="${c.ton > 0 ? 'oui' : 'non'}"><b>@${esc(c.qui)}</b><p>${esc(c.texte)}</p><small>♥ ${c.j}</small></li>`).join('')}</ul></div>`);
+  }
   // La réputation du DG : la note, ce qu'elle change et ce qui l'a fait bouger
   function carteDg() {
     const r = E.reput(S), nom = r >= 80 ? 'Légende' : r >= 65 ? 'Respecté' : r >= 45 ? 'Établi' : r >= 30 ? 'Contesté' : 'Mal vu';
     const prix = Math.round((E.attrait(S) - 1) * 1000) / 10;
+    const dern = S.reac ? `<div class="row"><button class="btn alt" data-a="reac">Revoir la réaction au dernier échange</button></div>` : '';
     return `<h2>Ta réputation</h2><div class="rep9"><b>${Math.round(r)}</b><div><strong>${nom}</strong><i><em style="width:${r}%"></em></i></div></div>
       <p class="mut">${prix < 0 ? `Les joueurs acceptent ${String(-prix).replace('.', ',')} % de moins pour venir chez toi, et les autres DG sont plus ouverts.` : prix > 0 ? `Les joueurs demandent ${String(prix).replace('.', ',')} % de plus, et les autres DG se méfient.` : 'Les joueurs et les autres DG te traitent comme n’importe quel DG.'}</p>
-      <ul class="ls">${(S.reputFil || []).slice(0, 5).map(x => `<li><span class="g">${esc(x.motif)}<br><span class="mut">${2025 + x.yr}-${String(26 + x.yr).slice(-2)}</span></span><b class="${x.v < 0 ? 'neg' : ''}">${x.v > 0 ? '+' : '−'}${String(Math.abs(x.v)).replace('.', ',')}</b></li>`).join('') || '<li class="mut">Objectifs, promesses, échanges et championnats la font bouger.</li>'}</ul>`;
+      <ul class="ls">${(S.reputFil || []).slice(0, 5).map(x => `<li><span class="g">${esc(x.motif)}<br><span class="mut">${2025 + x.yr}-${String(26 + x.yr).slice(-2)}</span></span><b class="${x.v < 0 ? 'neg' : ''}">${x.v > 0 ? '+' : '−'}${String(Math.abs(x.v)).replace('.', ',')}</b></li>`).join('') || '<li class="mut">Objectifs, promesses, échanges et championnats la font bouger.</li>'}</ul>${dern}`;
   }
   /* ---------- Entre-saison ---------- */
   function congedie() {
@@ -1953,6 +1968,7 @@
     bloc: i => { const r = Trade.annoncer(S, +i); if (!r.ok) return toast(r.raison); save(); const fiche = dlg.open; draw(); if (fiche) player(+i); toast(r.retire ? 'Retiré du bloc.' : `${P(+i).l} est annoncé disponible.`); },
     bloccote: k => { vueBloc.cote = k; draw(); }, blocchoix: id => { const r = Trade.annoncerChoix(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); }, viserchoix: (t, id) => { prop = { ...tableVide(+t), cl: [+id], cote: 'moi' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' }); },
     dlh: () => { const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) toast('15 h : le marché est fermé. Tu peux reprendre la saison.'); },
+    reac: () => montrerReac(),
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
     dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },

@@ -147,6 +147,8 @@ const Salle = (() => {
     }
     const r = interet(S, mien, leur);
     if (r < 1) return non(r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');
+    const Re = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), choix = (c, t) => c.choix.map(id => libres(S, t).find(x => x.id === id));
+    Re.echange(S, { de: vers, donnes: mien.joueurs.map(i => S.P[i]), recus: leur.joueurs.map(i => S.P[i]), choixDonnes: choix(mien, S.me), choixRecus: choix(leur, vers) });
     donner(S, mien.choix, vers); prendre(S, leur.choix);
     for (const i of mien.joueurs) M().changer(S, S.P[i], vers);
     for (const i of leur.joueurs) M().changer(S, S.P[i], S.me);

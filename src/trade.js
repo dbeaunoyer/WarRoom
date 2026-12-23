@@ -132,6 +132,9 @@ const Trade = (() => {
     const donneVaut = cote(S, o.veut, o.cm), recuVaut = cote(S, o.donne, o.cl);
     const ret = o.ret || SANS;
     DG().noter(S, o, donneVaut, recuVaut);
+    const l = x => x ? [x] : [], moiId = S.me;
+    Re().echange(S, { de: o.de, donnes: l(part), recus: l(arrive), choixDonnes: l(cm), choixRecus: l(cl) });
+    if (Eng.humain(S, o.de)) Eng.chez(S, o.de, () => Re().echange(S, { de: moiId, donnes: l(arrive), recus: l(part), choixDonnes: l(cl), choixRecus: l(cm) }));
     (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, arrive, part, donneVaut ? (recuVaut - donneVaut) / donneVaut : 0);
     if (part) { retenir(S, part, S.me, ret.mien); changer(S, part, o.de); }
     if (arrive) { retenir(S, arrive, o.tiers ? o.tiers.t : o.de, ret.leur); changer(S, arrive, S.me); }
@@ -213,6 +216,7 @@ const Trade = (() => {
     offres(S).push(o);
     return o;
   }
+  const Re = () => typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js');
   // Un DG de l'ordinateur en demande moins à un collègue réputé, plus à un DG mal vu (±4 %)
   const mefiance = (S, de) => Eng.humain(S, de) ? 0 : (Eng.reput(S) - 50) * .0008;
   /* Ma proposition : mon joueur `i` et mon choix `cm` contre leur joueur `j` et leur choix `cl` (chacun facultatif). */
@@ -319,6 +323,8 @@ const Trade = (() => {
     }
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
     Eng.noterDg(S, 1, 'Échanges conclus');
+    Re().echange(S, { de, donnes: miens, recus: leurs, choixDonnes: cm, choixRecus: cl });
+    if (Eng.humain(S, de)) { const moiId = S.me; Eng.chez(S, de, () => Re().echange(S, { de: moiId, donnes: leurs, recus: miens, choixDonnes: cl, choixRecus: cm })); }
     DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande, T.miens);
     (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, meilleur(leurs) || null, meilleur(miens) || null, x.offert ? (x.demande - x.offert) / x.offert : 0);
     for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }

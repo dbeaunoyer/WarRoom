@@ -144,6 +144,8 @@ const Trois = (() => {
   function executer(S, d) {
     const moi = S.teams[S.me], sortis = [], entres = [], resume = equipes(S, d).map(t => `${S.teams[t].city} obtient ${d.actifs.filter(a => a.vers === t).map(a => nom(S, a)).join(', ') || 'de l’espace pour l’avenir'}.`);
     const retenues = d.actifs.filter(a => a.pct).map(a => `${S.teams[a.par].city} retient ${String(Math.round(a.pct * 10) / 10).replace('.', ',')} % du salaire de ${nom(S, a)}.`);
+    const lot = (sens, k) => d.actifs.filter(a => a[sens] === S.me && (a.k === 'c') === (k === 'c')).map(a => objet(S, a));
+    (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).echange(S, { de: d.t[0], donnes: lot('de', 'j'), recus: lot('vers', 'j'), choixDonnes: lot('de', 'c'), choixRecus: lot('vers', 'c') });
     for (const a of d.actifs) {
       const x = objet(S, a);
       if (a.k === 'c') { x.t = a.vers; continue; }

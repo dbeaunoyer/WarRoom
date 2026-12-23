@@ -1,0 +1,132 @@
+/* La réaction des partisans et des médias après un échange. Tout part des faits : qui part, qui
+   arrive, l'âge, le salaire, la place au classement. Aucun accès à la page ni au réseau. */
+const Reaction = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const Room = () => typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+  const Cont = () => typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+  const Dr = () => typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+  const R = Math.random, borne = (x, a, b) => Math.max(a, Math.min(b, x)), pick = a => a[Math.floor(R() * a.length)];
+  const nom = p => `${p.f} ${p.l}`;
+
+  const PSEUDOS = ['BancDesPunitions', 'La_Zamboni', 'TuqueAuCoin', 'Section_312', 'MononcHockey', 'PoteauRentrant', 'Ginette_PP', 'LigneBleue77', 'AbonneDepuis92', 'LeGerantDeSalon', 'Mise_au_jeu', 'CasqueVintage', 'SoirDeGame', 'Stats_et_Poutine', 'LaGrandeSamantha', 'TiGuy_Defense', 'Filet_Desert', 'RondelleLibre'];
+  const MEDIAS = [['Julie Fontaine', 'Le Continent sportif'], ['Martin Lacroix', 'Ligne bleue'], ['Isabelle Côté', 'La Tribune du hockey'], ['Sam Okafor', 'Le Réseau des glaces'], ['Véronique Duval', 'Mise au jeu'], ['Pierre-Luc Simard', 'Le Quotidien du Nord']];
+
+  /* Chaque fait a ses phrases : [ton, texte]. ton 1 : content ; -1 : fâché. {p} : parti, {a} : arrivé, {v} : l'autre ville. */
+  const FANS = {
+    capitaine: [[-1, 'On échange le capitaine?! Je range mon chandail.'], [-1, '{p} portait le C. Qui va parler dans cette chambre-là?'], [1, 'Un C sur le chandail ne marque pas de buts. Bonne décision.']],
+    favori: [[-1, 'Ma fille a son affiche de {p} au-dessus du lit. Merci pour la soirée.'], [-1, '{p} était la seule raison de regarder les mardis soirs.'], [-1, 'On vient d’échanger le cœur de l’équipe.'], [1, 'J’aimais {p}, mais il fallait bouger. Sans rancune.']],
+    vedette: [[1, '{a} CHEZ NOUS. J’appelle au travail demain : malade.'], [1, 'Enfin un DG qui va chercher une vraie vedette.'], [1, 'Je viens d’acheter deux billets. {a}, mesdames et messieurs.'], [-1, '{a} est bon, mais à quel prix? J’attends de voir.']],
+    perte: [[-1, 'Donner {p} pour ça? Qui a approuvé ça?'], [-1, '{v} doit encore rire. On s’est fait avoir.'], [-1, 'Je veux revoir la transaction. Il doit manquer une page.'], [1, 'Tout le monde capote, mais {p} avait plafonné.']],
+    jeune: [[1, '{a}, retenez ce nom. Dans trois ans vous allez me remercier.'], [1, 'Du sang neuf! On en avait besoin.'], [-1, 'Encore un projet. Moi, je veux gagner maintenant.']],
+    vieux: [[-1, '{a} a l’âge de mon divan. Et il est aussi rapide.'], [-1, 'On rajeunit pas, là. On collectionne.'], [1, 'L’expérience de {a}, ça ne s’achète pas. Bien, là, oui.']],
+    contrat: [[1, 'Se débarrasser du contrat de {p}, c’est de la magie.'], [1, 'De l’espace sous le plafond! Je verse une larme.'], [-1, 'On a payé pour le faire partir. Qui l’avait signé, ce contrat-là?']],
+    cher: [[-1, 'Le salaire de {a}, sérieux? Le plafond vient de crier.'], [-1, 'On a hérité du problème des autres.']],
+    choix: [[1, 'Des choix! La reconstruction, je signe où?'], [-1, 'Des choix de repêchage, ça ne compte pas de buts en mars.'], [1, 'Patience. C’est comme ça qu’on bâtit.']],
+    rival: [[-1, 'On renforce {v}?! Dans NOTRE division?'], [-1, 'Il va nous marquer un tour du chapeau en avril, c’est écrit.']],
+    demandait: [[1, '{p} voulait partir. Qu’il parte.'], [1, 'La chambre va respirer.']],
+    blesse: [[-1, 'On va chercher un gars sur la liste des blessés. Original.']],
+    pousse: [[1, 'Le DG y croit cette année. Moi aussi!'], [1, 'Sortez les drapeaux, on s’en va en séries.']],
+    neutre: [[1, 'Pas pire. Pas pire pantoute.'], [-1, 'Un échange pour dire qu’on a fait un échange.'], [1, 'Attendons de voir sur la glace.'], [-1, 'Je ne comprends pas le plan. Y en a-t-il un?'], [1, 'Le DG fait ses devoirs, je lui laisse la chance.'], [1, 'Ça bouge au moins. J’aime ça quand ça bouge.'], [1, 'Mon beau-frère chiale déjà, ça doit être un bon coup.'], [-1, 'J’ai relu trois fois. Je cherche encore le gain.'], [-1, 'On brasse les chaises sur le pont, les boys.'], [-1, 'Ça, c’est le genre de move qu’on regrette en janvier.']]
+  };
+  const MEDIA = {
+    capitaine: ['Échanger son capitaine, c’est tourner une page au complet. Le vestiaire le saura avant le classement.'],
+    favori: ['On n’échange pas {p} sans conséquences. Le DG a choisi la tête contre le cœur.'],
+    vedette: ['L’arrivée de {a} change la conversation autour de ce club. Les attentes aussi.', 'Avec {a}, plus d’excuses : il faut gagner.'],
+    perte: ['Sur papier, {v} sort gagnant. Le DG devra avoir raison contre tout le monde.'],
+    jeune: ['{a} ne réglera rien ce soir. Jugez cet échange dans trois ans.'],
+    vieux: ['{a} apporte du métier, pas des jambes. Le pari a une date d’expiration.'],
+    contrat: ['Le vrai gain ne porte pas de chandail : c’est la marge sous le plafond.'],
+    cher: ['Le DG absorbe un salaire lourd. Il faudra couper ailleurs.'],
+    choix: ['Le message est clair : ce club regarde plus loin que cette saison.'],
+    rival: ['Faire affaire avec {v}, un rival direct, demande du cran. Ou de l’inconscience.'],
+    demandait: ['La situation était devenue intenable. Le DG a tourné la page proprement.'],
+    blesse: ['Acquérir un joueur blessé, c’est acheter les yeux fermés.'],
+    pousse: ['En position de force, le DG ajoute. C’est le moment ou jamais.'],
+    neutre: ['Un échange d’équilibre, sans gagnant évident pour l’instant.', 'Rien pour renverser le classement, mais la logique se défend.']
+  };
+
+  // Ce qu'un partisan voit dans un joueur : le talent d'abord, la jeunesse ensuite
+  const aura = p => Math.pow(Math.max(1, Eng.ovr(p) - 55), 1.7) * (p.age <= 23 ? 1.2 : p.age >= 34 ? .6 : p.age >= 31 ? .85 : 1);
+  const auraChoix = c => [0, 130, 45, 20, 10, 6, 4, 3][c.ronde] || 3;
+
+  /* À appeler avant que les joueurs changent de club. `donnes` partent, `recus` arrivent. */
+  function juger(S, { de, donnes, recus, choixDonnes = [], choixRecus = [] }) {
+    const C = Cont(), rang = Eng.table(S).findIndex(x => x.t === S.me), n = S.teams.length, joue = S.r > 12;
+    const haut = joue && rang < n * .28, bas = joue && rang >= n * .72;
+    const top = l => l.slice().sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+    const meneur = top(Eng.roster(S, S.me).filter(p => p.p !== 'G').sort((a, b) => Eng.pts(b.s) - Eng.pts(a.s)).slice(0, 1));
+    const p = top(donnes), a = top(recus), faits = [];
+    let recu = choixRecus.reduce((s, c) => s + auraChoix(c), 0), donne = choixDonnes.reduce((s, c) => s + auraChoix(c), 0), bonus = 0;
+    for (const x of donnes) {
+      let v = aura(x);
+      const demandait = x.demande || x.trahi === S.yr, contrat = x.k.sal > C.marche(S, x) * 1.2 && x.k.an > 1;
+      if (x.i === S.capitaine) { v *= 1.45; faits.push('capitaine'); }
+      else if ((meneur && x.i === meneur.i && Eng.pts(x.s) > 10) || (x.car?.length >= 4 && Eng.ovr(x) >= 76)) { v *= 1.3; faits.push('favori'); }
+      if (demandait) { v *= .65; faits.push('demandait'); }
+      if (contrat) { v *= .6; faits.push('contrat'); }
+      donne += v;
+    }
+    for (const x of recus) {
+      let v = aura(x);
+      if (x.k.sal > C.marche(S, x) * 1.2 && x.k.an > 1) { v *= .7; faits.push('cher'); }
+      if (x.inj > 7) { v *= .75; faits.push('blesse'); }
+      recu += v;
+    }
+    if (a && Eng.ovr(a) >= 82) faits.push('vedette');
+    if (a && a.age <= 23) faits.push('jeune');
+    if (a && a.age >= 33) faits.push('vieux');
+    if (choixRecus.some(c => c.ronde <= 2) || choixRecus.length >= 2) faits.push('choix');
+    // Le contexte : un club de tête doit ajouter, un club de fond a le droit de bâtir pour plus tard
+    if (haut && a && Eng.ovr(a) >= 76 && a.age >= 25) { bonus += 18; faits.push('pousse'); }
+    if (haut && !recus.length) bonus -= 20;
+    if (bas && (choixRecus.length || (a && a.age <= 23))) bonus += 24;
+    if (bas && a && a.age >= 32) bonus -= 15;
+    const eux = S.teams[de], moi = S.teams[S.me];
+    if (eux.conf === moi.conf && eux.div === moi.div && p && Eng.ovr(p) >= 72) { bonus -= 10; faits.push('rival'); }
+    const score = Math.round(borne((recu - donne) / Math.max(recu, donne, 60) * 115 + bonus + (R() - .5) * 14, -100, 100));
+    if (score <= -30 && p) faits.push('perte');
+    return { score, faits: [...new Set(faits)], p, a, ville: eux.city };
+  }
+
+  // La formule la moins vue d'une banque
+  function neuve(S, cle, liste) {
+    const vues = S.reacVues ||= [], rang = x => vues.lastIndexOf(x), l = liste.map((x, i) => ({ x, id: `${cle}${i}` })).sort((a, b) => rang(a.id) - rang(b.id));
+    const c = pick(l.filter(y => rang(y.id) === rang(l[0].id)));
+    vues.push(c.id); if (vues.length > 60) vues.shift();
+    return c.x;
+  }
+  const TITRES = [[55, 'Euphorie en ville'], [20, 'Les partisans applaudissent'], [-19, 'La ville est partagée'], [-54, 'La grogne monte'], [-101, 'C’est le tollé']];
+  function publier(S, j, resume) {
+    const { score, faits, p, a, ville } = j, dire = x => x.replaceAll('{p}', p?.l || 'ce joueur').replaceAll('{a}', a?.l || 'le nouveau').replaceAll('{v}', ville);
+    const pct = Math.round(borne(50 + score * .46, 3, 97)), pression = Room().MARCHES[S.me].f;
+    const effet = Math.round(borne(score / 13 * pression, -9, 9));
+    S.fans = borne((S.fans ?? 55) + effet, 0, 100);
+    // Trois ou quatre voix : la majorité suit le sentiment, une s'en écarte
+    const humeur = score >= 0 ? 1 : -1, pris = new Set(), com = [];
+    const sujets = [...faits.sort(() => R() - .5), 'neutre', 'neutre', 'neutre', 'neutre'];
+    const voulu = score > 55 || score < -55 ? [humeur, humeur, humeur, -humeur] : Math.abs(score) < 20 ? [1, -1, 1, -1] : [humeur, humeur, -humeur, humeur];
+    for (const ton of voulu) {
+      for (const f of sujets) {
+        const l = FANS[f].filter(x => x[0] === ton && !pris.has(x[1]));
+        if (!l.length || (f !== 'neutre' && com.some(c => c.fait === f))) continue;
+        const [, texte] = neuve(S, `${f}${ton}:`, l);
+        pris.add(texte);
+        let qui; do qui = pick(PSEUDOS); while (com.some(c => c.qui === qui));
+        com.push({ qui, texte: dire(texte), ton, fait: f, j: Math.round(20 + R() * R() * 900 * (ton === humeur ? 1.6 : .5)) });
+        break;
+      }
+    }
+    const sujet = ['capitaine', 'favori', 'vedette', 'perte', 'pousse', 'contrat', 'rival', 'demandait', 'cher', 'vieux', 'blesse', 'choix', 'jeune'].find(f => faits.includes(f)) || 'neutre';
+    const [auteur, media] = pick(MEDIAS);
+    S.reac = { yr: S.yr, d: S.d, score, pct, effet, resume, titre: TITRES.find(t => score >= t[0])[1], media: { qui: auteur, media, texte: dire(neuve(S, `m:${sujet}:`, MEDIA[sujet])) }, com: com.sort((x, y) => y.j - x.j), vu: false };
+    return S.reac;
+  }
+
+  // Juge et publie d'un coup, pour le club dont le bureau est ouvert
+  function echange(S, t) {
+    const j = juger(S, t), court = (l, c) => [...l.map(x => x.l), ...c.map(x => `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';
+    return publier(S, j, { recu: court(t.recus, t.choixRecus || []), donne: court(t.donnes, t.choixDonnes || []) });
+  }
+  return { juger, publier, echange, FANS, MEDIA };
+})();
+if (typeof module !== 'undefined') module.exports = Reaction;
