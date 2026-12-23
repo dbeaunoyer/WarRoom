@@ -9,6 +9,7 @@ npm install
 npm run dev      # serveur local
 npm test         # tests du moteur
 npm run build    # version de production dans dist/
+npm run build:page   # jeu complet en un seul fichier : dist/hockey-simule.html
 ```
 
 ## Ce que fait la version 1

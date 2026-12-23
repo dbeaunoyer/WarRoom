@@ -15,6 +15,8 @@ export function App() {
   const [league, setLeague] = useState<League | null>(load);
   const [tab, setTab] = useState<Tab>('Accueil');
   const [saveFailed, setSaveFailed] = useState(false);
+  // Confirmation dans la page : window.confirm est ignoré dans un cadre isolé.
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const commit = (next: League | null) => {
     setSaveFailed(!save(next));
@@ -34,16 +36,23 @@ export function App() {
     <>
       <header>
         <h1>Hockey simulé</h1>
-        <button
-          onClick={() => {
-            if (window.confirm('Effacer la partie en cours et recommencer ?')) {
-              commit(null);
-              setTab('Accueil');
-            }
-          }}
-        >
-          Nouvelle partie
-        </button>
+        {confirmReset ? (
+          <div className="row">
+            <span>Effacer la partie ?</span>
+            <button
+              onClick={() => {
+                commit(null);
+                setTab('Accueil');
+                setConfirmReset(false);
+              }}
+            >
+              Oui, effacer
+            </button>
+            <button onClick={() => setConfirmReset(false)}>Annuler</button>
+          </div>
+        ) : (
+          <button onClick={() => setConfirmReset(true)}>Nouvelle partie</button>
+        )}
       </header>
       <nav>
         {TABS.map((t) => (
