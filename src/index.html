@@ -349,10 +349,13 @@ details.avant{margin-top:14px}details.avant summary{cursor:pointer;min-height:44
 #app .afaire li .btn{min-height:40px;padding-inline:10px;font-size:13px;max-width:42%}
 .afaire h2{margin-top:12px}
 }
+#maj{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));max-width:460px;margin-inline:auto;min-height:48px;z-index:31;background:#c62f35;color:#fff;border:0;border-radius:6px;font:600 15px 'IBM Plex Sans',sans-serif;cursor:pointer;box-shadow:0 6px 20px #0008}
+#maj[hidden]{display:none}body:has(#maj:not([hidden])) #toast{top:calc(64px + env(safe-area-inset-top,0px))}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
 <div id="toast" role="status"></div>
+<button id="maj" type="button" data-a="majeure" hidden>Nouvelle version · toucher pour recharger</button>
 <script src="engine.js?v=2.13.0"></script>
 <script src="trophees.js?v=2.13.0"></script>
 <script src="coachs.js?v=2.13.0"></script>
