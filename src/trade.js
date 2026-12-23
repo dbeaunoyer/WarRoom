@@ -382,6 +382,7 @@ const Trade = (() => {
     if (p.t !== S.me || !p.k?.an) return { ok: false, raison: 'Ce joueur ne peut pas être échangé.' };
     if (l.length >= MAX_BLOC) return { ok: false, raison: `${MAX_BLOC} joueurs au plus sur le bloc.` };
     S.bloc = [...l, i];
+    if (p.assure === S.yr) { delete p.assure; p.trahi = S.yr; p.moral = Math.max(0, V.moral(p) - 12); }
     if (!p.demande && p.blocAn !== S.yr) { p.blocAn = S.yr; p.moral = Math.max(0, V.moral(p) - 7); }
     Presse.note(S, `${nom(p)} est disponible : ton club écoute les offres.`);
     // À la saison morte, le calendrier n'avance pas : les clubs appellent tout de suite

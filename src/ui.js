@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.33.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.34.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.34.0', ['Parle à tes joueurs : échange, clause, place dans l’équipe ; ils peuvent aussi t’écrire', 'La date limite paraît au calendrier, avec le compte à rebours sur le Bureau']],
     ['2.33.0', ['Journée de la date limite : de 8 h à 15 h, heure par heure, avec les joueurs recherchés et le fil en direct (partie solo)']],
     ['2.32.0', ['Courrier : des messages plus variés (blessures, entraîneur, offres, joueurs, agents, dépisteurs)']],
     ['2.31.0', ['Point de presse : les réponses ont toutes la même largeur', 'Les DG adverses ont un nom, un style et une mémoire : cadeaux, arnaques, insultes et blessures comptent']],
@@ -357,6 +358,15 @@
   const quand = m => m.yr !== S.yr ? 'Saison passée' : m.d === S.d ? 'Aujourd’hui' : m.d === S.d - 1 ? 'Hier' : day(m.d);
   const pastille = m => m.eq != null ? `<span class="av" style="--c:${T(m.eq).c1}">${esc(T(m.eq).ab)}</span>` : `<span class="av">${m.dos === 'medical' ? '✚' : esc(m.de.split(' ').filter(x => /^\p{Lu}/u.test(x)).slice(-2).map(x => x[0]).join(''))}</span>`;
   const gestesDepart = p => `<div class="tons"><button class="btn" data-a="texto:${p.i}">${Vestiaire.texto(S, p)?.fini ? 'Relire la conversation' : 'Le convaincre de rester'}</button>${p.demande ? `<button class="btn alt" data-a="chercher:${p.i}">Chercher un échange</button><button class="btn alt" data-a="ignorer:${p.i}" ${p.ignore === S.yr ? 'disabled' : ''}>${p.ignore === S.yr ? 'Ignoré' : 'Ignorer'}</button>` : ''}</div>`;
+  // Parler à un de mes joueurs : l'échange, la clause, sa place
+  function discussion(i, r) {
+    const p = P(i), libre = Vestiaire.peutDiscuter(S, p);
+    const choix = [['echange', 'Je pense t’échanger'], ['reste', 'Tu ne bouges pas'], ['avis', 'Comment ça va ?']];
+    fenetre(`Parler à ${esc(p.f)} ${esc(p.l)}`, `${r ? `<div class="textos"><p class="moi">${esc(r.dit)}</p><p class="lui">${esc(r.reponse)}</p></div><p class="mut">Moral ${r.effet > 0 ? 'en hausse' : r.effet < 0 ? 'en baisse' : 'inchangé'}. ${r.note}</p>` : ''}
+      <div class="dlg9">${libre ? choix.map(([k, n]) => `<button class="btn alt" data-a="discuter:${i}:${k}">${n}</button>`).join('') : r ? '' : '<p class="mut">Vous venez de vous parler. Laisse-lui quelques jours.</p>'}
+      ${p.k?.cl && p.leve !== S.yr ? `<button class="btn alt" data-a="lever:${i}">Accepterais-tu de lever ta clause ?</button>` : ''}
+      ${p.k?.an && !Trade.bloc(S).includes(i) ? `<button class="btn alt" data-a="bloc:${i}">Le mettre sur le bloc d’échange</button>` : ''}</div>`);
+  }
   // « … » avant sa réponse : il est en train d'écrire
   function textos(i, ecrit) {
     const p = P(i), t = Vestiaire.texto(S, p), choix = Vestiaire.repliques(S, p);
@@ -377,6 +387,7 @@
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
     else if (m.choix) geste = m.etat === 'recu' ? `<div class="tons">${m.choix.map((c, n) => `<button class="btn alt" data-a="histoire:${m.id}:${n}">${esc(c)}</button>`).join('')}</div>` : `<p class="rep">Tu as répondu : « ${esc(m.reponse)} » ${esc(m.suite)}</p>`;
     else if (m.role === 'Joueur' && p && p.t === S.me && (p.demande || Vestiaire.texto(S, p))) geste = gestesDepart(p);
+    else if (m.parler && p && p.t === S.me) geste = `<button class="btn" data-a="jaser:${p.i}">Lui parler</button>`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
     return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${m.corps.map(x => `<p>${esc(x)}</p>`).join('')}${p ? `<p>Fiche : ${lk(p)}</p>` : ''}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
   }
@@ -476,9 +487,17 @@
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
     <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:ev">Prochain événement</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>`;
   }
+  // La date du match de la date limite, et les jours qu'il reste
+  function joursLimite() {
+    let d = S.d;
+    for (let r = S.r; r < Trade.limite(S) - 1; r++) d += E.GAP[r % 8];
+    return { d, reste: d - S.d };
+  }
   function dateLimite() {
     const n = Trade.limite(S) - S.r;
-    return Trade.ouvert(S) && n <= 5 ? `<div class="limite"><b>${n}</b><span>match${n > 1 ? 's' : ''} avant la date limite des échanges. Les téléphones sonnent.</span></div>` : '';
+    if (S.ph !== 'season' || !Trade.ouvert(S) || n < 1) return '';
+    const x = joursLimite();
+    return `<div class="limite ${n <= 5 ? '' : 'calme'}"><b>${x.reste || '!'}</b><span>${x.reste ? `jour${x.reste > 1 ? 's' : ''} avant la date limite des échanges, le ${day(x.d, { day: 'numeric', month: 'long' })}.` : 'C’est la date limite des échanges.'}${n <= 5 ? ' Les téléphones sonnent.' : ''}</span></div>`;
   }
   function crise() {
     const x = S.evt;
@@ -714,7 +733,7 @@
     };
     let d = 0; const G = S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; });
     const mk = x => day(x.d, { month: 'long' }), M = [...new Set(G.map(mk))], cur = month && M.includes(month) ? month : mk(G[Math.min(S.r, 55)]);
-    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>${reglagePrat()}<ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `${conges(x)}<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${esc(T(x.o).city)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>${reglagePrat()}<ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `${conges(x)}${x.i === Trade.limite(S) - 1 ? `<li class="jourdl9"><b>Date limite des échanges</b><span>De 8 h à 15 h, avant le match du ${day(x.d, { day: 'numeric', month: 'long' })}</span></li>` : ''}<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${esc(T(x.o).city)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
   }
 
   // Une table de classement ; `coupe` trace la ligne sous ce rang
@@ -1529,6 +1548,7 @@
     fenetre('Fiche de joueur', `${identite(p)}${dossier(p)}<p>${p.inj ? '' : `Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
     <p class="portrait">${esc(Recits.portrait(S, p))}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
+    ${p.t === S.me ? `<div class="row"><button class="btn" data-a="jaser:${p.i}">Lui parler</button></div>` : ''}
     ${p.t === S.me && p.k?.an ? `<div class="row"><button class="btn alt" data-a="bloc:${p.i}">${Trade.bloc(S).includes(p.i) ? 'Retirer du bloc d’échange' : 'Mettre sur le bloc d’échange'}</button><span class="mut">${Trade.interet(S, p).texte}</span></div>` : ''}
     ${blocContrat(p)}
     ${blocFerme(p)}
@@ -1745,12 +1765,14 @@
   }
   const vueDL = { o: 'direct', pos: '' };
   const dll = l => `<ul class="dll">${l}</ul>`;
+  // Chaque carte porte les couleurs du club et son abréviation en fond, comme partout dans l'appli
+  const fond = t => `class="eq9" style="--a:${T(t).c1}" data-b1="${esc(T(t).ab)}"`;
   function journeeLimite() {
     const d = S.dl, ofr = (S.offres || []).filter(o => Trade.valide(S, o));
     const course = i => d.recherches.find(r => r.i === i && r.vers === undefined)?.clubs.length || 0;
-    const ligne = p => `<li><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${p.p} · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))}${p.k.an <= 1 ? ' · fin de contrat' : ''}${course(p.i) ? ` · <span class="neg">${course(p.i)} club${course(p.i) > 1 ? 's' : ''} dans la course</span>` : ''}</small></div><button class="btn alt" data-a="viser:${p.i}">Proposer</button></li>`;
+    const ligne = p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${p.p} · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))}${p.k.an <= 1 ? ' · fin de contrat' : ''}${course(p.i) ? ` · <span class="neg">${course(p.i)} club${course(p.i) > 1 ? 's' : ''} dans la course</span>` : ''}</small></div><button class="btn alt" data-a="viser:${p.i}">Proposer</button></li>`;
     const vues = {
-      direct: () => `${ofr.length ? `<h2>Sur ton bureau</h2>${dll(ofr.map(o => `<li class="off"><div><b>${esc(T(o.de).city)}</b> t’a fait une offre<small>${o.h ? `Expire à ${o.h} h.` : 'Elle attend ta réponse.'}</small></div><button class="btn alt" data-a="offres">Voir</button></li>`).join(''))}` : ''}
+      direct: () => `${ofr.length ? `<h2>Sur ton bureau</h2>${dll(ofr.map(o => `<li ${fond(o.de)}><div><b>${esc(T(o.de).city)}</b> t’a fait une offre<small>${o.h ? `Expire à ${o.h} h.` : 'Elle attend ta réponse.'}</small></div><button class="btn alt" data-a="offres">Voir</button></li>`).join(''))}` : ''}
         <h2>Rumeurs</h2>${dll(d.rumeurs.slice(0, 5).map(f => `<li><span class="dlt">${f.h} h</span><div>${esc(f.texte)}</div></li>`).join(''))}
         <h2>Transactions</h2>${dll(d.fil.slice(0, 6).map(f => `<li><span class="dlt">${f.h} h</span><div>${esc(f.texte)}</div></li>`).join(''))}`,
       marche: () => {
@@ -1760,18 +1782,18 @@
       besoins: () => {
         const moi = Trade.besoin(S, S.me), m = Trade.marcheurs(S), place = Contrats.espace(S, S.me);
         const cible = S.teams.filter(t => t.id !== S.me).flatMap(t => Trade.blocDe(S, t.id).map(P)).filter(p => E.cat(p) === moi.c && Contrats.coup(p) <= place).sort((a, b) => E.ovr(b) - E.ovr(a))[0];
-        const club = (t, texte) => `<li><div><button class="lk" data-a="team:${t}"><b>${esc(T(t).city)}</b></button> · ${texte}<small>${M$(Contrats.espace(S, t))} libres · ${Carriere.nomDG(t)}</small></div></li>`;
+        const club = (t, texte) => `<li ${fond(t)}><div><button class="lk" data-a="team:${t}"><b>${esc(T(t).city)}</b></button> · ${texte}<small>${M$(Contrats.espace(S, t))} libres · ${Carriere.nomDG(t)}</small></div></li>`;
         return `<h2>Conseil de ton adjoint</h2>${dll(`<li class="tip"><div>Ton point le plus faible : ${moi.c === 'G' ? 'les buts' : moi.c === 'D' ? 'la défense' : 'l’attaque'}, ${ords(moi.rang)} de la ligue.<small>${cible ? `Vise ${esc(cible.l)} (cote ${E.ovr(cible)}), qui entre sous ton plafond.` : 'Personne de disponible n’entre sous ton plafond à cette position.'}</small></div>${cible ? `<button class="btn alt" data-a="viser:${cible.i}">Proposer</button>` : ''}</li>`)}
           <h2>Acheteurs</h2>${dll(m.acheteurs.map(t => club(t, `cherche ${Trade.besoin(S, t).quoi}`)).join(''))}
           <h2>Vendeurs</h2>${dll(m.vendeurs.map(t => { const n = Trade.blocDe(S, t).length; return club(t, `${n} joueur${n > 1 ? 's' : ''} disponible${n > 1 ? 's' : ''}`); }).join(''))}`;
       },
       club: () => {
         const c = d.convoites.filter(x => P(x.i).t === S.me), bloc = Trade.bloc(S).map(P);
-        return `<h2>Tes joueurs convoités</h2>${dll(c.map(x => `<li><b class="cote9">${E.ovr(P(x.i))}</b><div>${lk(P(x.i))}<small>${esc(T(x.t).city)} s’y intéresse</small></div><button class="btn alt" data-a="bloc:${x.i}">${bloc.includes(P(x.i)) ? 'Retirer' : 'Annoncer'}</button></li>`).join('') || '<li class="mut">Personne pour l’instant.</li>')}
-          <h2>Ton bloc</h2>${dll(bloc.map(p => `<li><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${Trade.interet(S, p).texte}</small></div></li>`).join('') || '<li class="mut">Vide.</li>')}<div class="row"><button class="btn alt" data-a="voir:dispo">Gérer mon bloc</button></div>`;
+        return `<h2>Tes joueurs convoités</h2>${dll(c.map(x => `<li ${fond(x.t)}><b class="cote9">${E.ovr(P(x.i))}</b><div>${lk(P(x.i))}<small>${esc(T(x.t).city)} s’y intéresse</small></div><span class="deux9"><button class="btn alt" data-a="jaser:${x.i}">Lui parler</button><button class="btn alt" data-a="bloc:${x.i}">${bloc.includes(P(x.i)) ? 'Retirer' : 'Annoncer'}</button></span></li>`).join('') || '<li class="mut">Personne pour l’instant.</li>')}
+          <h2>Ton bloc</h2>${dll(bloc.map(p => `<li ${fond(S.me)}><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${Trade.interet(S, p).texte}</small></div><button class="btn alt" data-a="jaser:${p.i}">Lui parler</button></li>`).join('') || '<li class="mut">Vide.</li>')}<div class="row"><button class="btn alt" data-a="voir:dispo">Gérer mon bloc</button></div>`;
       },
     };
-    return `<section class="affiche dl9" style="--a:#7a1f24;--b:#161a21"><small>Date limite des échanges</small><div class="dlh"><b>${d.h} h 00</b><span>${15 - d.h} heure${15 - d.h > 1 ? 's' : ''} restante${15 - d.h > 1 ? 's' : ''}<br>Plafond libre : ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[9, 10, 11, 12, 13, 14, 15].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
+    return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>Date limite des échanges</small><div class="dlh"><b>${d.h} h 00</b><span>${15 - d.h} heure${15 - d.h > 1 ? 's' : ''} restante${15 - d.h > 1 ? 's' : ''}<br>Plafond libre : ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[9, 10, 11, 12, 13, 14, 15].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
     <button class="btn large-plein" data-a="dlh">${d.h < 14 ? `Avancer à ${d.h + 1} h` : 'Fermer le marché (15 h)'}</button>
     <div class="sub dlo">${[['direct', `En direct${ofr.length ? ` (${ofr.length})` : ''}`], ['marche', 'Marché'], ['besoins', 'Besoins'], ['club', 'Mon club']].map(([k, n]) => `<button data-a="dlv:${k}" aria-pressed="${vueDL.o === k}">${n}</button>`).join('')}</div>${vues[vueDL.o]()}`;
   }
@@ -1886,6 +1908,7 @@
     bloccote: k => { vueBloc.cote = k; draw(); }, blocchoix: id => { const r = Trade.annoncerChoix(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); }, viserchoix: (t, id) => { prop = { ...tableVide(+t), cl: [+id], cote: 'moi' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' }); },
     dlh: () => { const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) toast('15 h : le marché est fermé. Tu peux reprendre la saison.'); },
     dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },
+    jaser: i => discussion(+i), discuter: (i, k) => { const r = Vestiaire.discuter(S, +i, k); if (!r.ok) return toast(r.raison); save(); draw(); discussion(+i, r); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },

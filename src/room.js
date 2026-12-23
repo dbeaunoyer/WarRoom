@@ -191,6 +191,38 @@ const Vestiaire = (() => {
     parole: 'Tu as ma parole. Regarde-moi aller.',
     recul: 'Tu as raison de douter. Je ne te promets rien, mais je voulais que tu l’entendes de moi.',
   };
+  /* ---------- Parler franchement à un joueur : l'échange, sa place ---------- */
+  const DIT = {
+    echange: 'Je veux que tu l’apprennes de moi : je regarde pour t’échanger.',
+    reste: 'Tu ne bouges pas. Je compte sur toi.',
+    avis: 'Comment tu te sens ici ? Dis-moi les vraies affaires.',
+  };
+  const REACTION = {
+    echange: { competiteur: ['Correct. Envoie-moi dans une équipe qui gagne.', -8], sensible: ['Ah… Je m’attendais pas à ça. Je me sentais chez nous ici.', -15], veteran: ['Merci de me le dire en face. C’est rare.', -5], jeune: ['J’ai-tu fait quelque chose de pas correct ?', -14], egal: ['C’est la business. Tiens-moi au courant.', -7] },
+    reste: { competiteur: ['Bon. Asteure, bâtis-moi une équipe.', 4], sensible: ['Ça me fait du bien d’entendre ça. Vraiment.', 8], veteran: ['Apprécié. Ma famille va être soulagée.', 6], jeune: ['Vraiment ? Merci ! Je vais te le remettre.', 8], egal: ['Parfait. On continue.', 4] },
+  };
+  const peutDiscuter = (S, p) => p.t === S.me && !(p.disc?.yr === S.yr && S.d - p.disc.d < 7);
+  function discuter(S, i, sujet) {
+    const p = S.P[i];
+    if (p.t !== S.me || !DIT[sujet]) return { ok: false, raison: 'Ce joueur n’est pas à toi.' };
+    if (!peutDiscuter(S, p)) return { ok: false, raison: 'Vous venez de vous parler. Laisse-lui quelques jours.' };
+    const c = caractere(p);
+    let reponse, d, note = '';
+    if (sujet === 'avis') {
+      const m = moral(p);
+      [reponse, d] = p.demande ? ['Tu le sais : je veux partir.', 0] : m >= 70 ? ['Je suis bien. Le groupe est bon, pis j’ai ma place.', 2] : m >= 45 ? ['Ça pourrait aller mieux. J’aimerais sentir que j’ai un rôle.', 2] : ['Pas fort. Si ça continue, je vais devoir penser à moi.', 1];
+    } else if (sujet === 'echange' && p.demande) { [reponse, d] = ['Tant mieux. C’est ce que je demandais.', 3]; }
+    else {
+      [reponse, d] = REACTION[sujet][c];
+      if (sujet === 'echange') {
+        p.blocAn = S.yr;
+        if (p.assure === S.yr) { d -= 10; p.trahi = S.yr; reponse = 'Tu m’avais dit que je bougeais pas. ' + reponse; delete p.assure; }
+        if (moral(p) + d < 40) { p.demande = true; note = 'Il demande à partir.'; }
+      } else { if (p.assure === S.yr) d = 0; p.assure = S.yr; note = 'Il va s’en souvenir si tu l’annonces disponible.'; }
+    }
+    p.moral = borne(moral(p) + d); p.disc = { yr: S.yr, d: S.d };
+    return { ok: true, dit: DIT[sujet], reponse, effet: d, note };
+  }
   const texto = (S, p) => p.texto && p.texto.yr === S.yr ? p.texto : null;
   function ecrire(S, i) {
     const p = S.P[i];
@@ -327,6 +359,6 @@ const Vestiaire = (() => {
     }
     appliquer(S);
   }
-  return { SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

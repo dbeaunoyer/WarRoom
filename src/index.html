@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.33.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.34.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -430,10 +430,15 @@ input.retenue+small{display:block;margin-top:2px}
 .ls.infirm9 li{flex-wrap:wrap;justify-content:space-between}.ls.infirm9 li>*{white-space:normal}.ls.infirm9 li>.btn,.ls.infirm9 li>span.mut{flex-basis:100%}
 .dg9{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px;font-size:13px}.dg9 span,.dg9 small{color:var(--mut)}
 .micro .row{flex-direction:column;align-items:stretch}.micro .row .btn{width:100%;height:auto;min-height:52px;white-space:normal}
-.affiche.dl9:before,.affiche.dl9:after{content:none}.dl9 small{display:block;letter-spacing:.16em;font-size:11px;text-transform:uppercase}.dlh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.dlh b{font:700 56px/1 'IBM Plex Sans Condensed',sans-serif}.dlh span{font-size:13px;text-align:right}.dlb{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}.dlb i{height:5px;background:#ffffff30}.dlb i.on{background:var(--or)}
+.affiche.dl9:before{content:none}.dl9 small{display:block;letter-spacing:.16em;font-size:11px;text-transform:uppercase}.dlh{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.dlh b{font:700 56px/1 'IBM Plex Sans Condensed',sans-serif}.dlh span{font-size:13px;text-align:right}.dlb{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}.dlb i{height:5px;background:#ffffff30}.dlb i.on{background:var(--or)}
 .dll{list-style:none;margin:0;padding:0}.dll li{display:flex;gap:10px;align-items:center;padding:8px 10px;background:var(--soft);margin-bottom:4px;border-radius:4px}.dll li>div{flex:1;min-width:0}.dll small{display:block;color:var(--mut)}.dll li.off{border-left:4px solid var(--or)}.dlt{width:38px;flex:none;color:var(--mut);font-weight:600}
 .sub.dlo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:10px}.sub.dlo button{padding:0 2px;letter-spacing:0;font-size:12px}.dll li.tip{border-left:4px solid #2f8f5b}
 #app .sub.dlo button{font-size:12px;letter-spacing:0;padding:0 2px;text-align:center;justify-content:center;min-width:0;text-transform:none}
+.limite.calme{opacity:.85;filter:saturate(.5)}.ls li.jourdl9{display:block;background:linear-gradient(100deg,#7a1f24,var(--soft))!important;border-left:4px solid var(--or)!important;padding:10px 12px}.jourdl9 span{display:block;font-size:13px;color:#d5dde2}
+.dlg9{display:flex;flex-direction:column;gap:8px;margin-top:8px}.dlg9 .btn{width:100%;white-space:normal}
+.dll .btn{padding:0 10px;font-size:13px}.dll li{flex-wrap:wrap}.dll li>div{flex:1 1 140px}
+.dlh b{white-space:nowrap;font-size:clamp(40px,12vw,56px)}.deux9{display:flex;flex-direction:column;gap:6px}
+.dll li.eq9{position:relative;overflow:hidden;isolation:isolate;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(115deg,color-mix(in srgb,var(--a) 55%,var(--soft)),var(--soft) 72%);margin-bottom:6px}.dll li.eq9:after{content:attr(data-b1);position:absolute;right:-4px;top:-6px;font-size:58px;font-weight:800;line-height:1;opacity:.08;z-index:-1;pointer-events:none}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -455,28 +460,28 @@ input.retenue+small{display:block;margin-top:2px}
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.33.0"></script>
-<script src="trophees.js?v=2.33.0"></script>
-<script src="coachs.js?v=2.33.0"></script>
-<script src="contracts.js?v=2.33.0"></script>
-<script src="depistage.js?v=2.33.0"></script>
-<script src="draft.js?v=2.33.0"></script>
-<script src="farm.js?v=2.33.0"></script>
-<script src="gestion.js?v=2.33.0"></script>
-<script src="news.js?v=2.33.0"></script>
-<script src="room.js?v=2.33.0"></script>
-<script src="backstage.js?v=2.33.0"></script>
-<script src="ambiance.js?v=2.33.0"></script>
-<script src="recits.js?v=2.33.0"></script>
-<script src="trade.js?v=2.33.0"></script>
-<script src="negotiation.js?v=2.33.0"></script>
-<script src="draftroom.js?v=2.33.0"></script>
-<script src="threeway.js?v=2.33.0"></script>
-<script src="courrier.js?v=2.33.0"></script>
-<script src="carriere.js?v=2.33.0"></script>
-<script src="chronique.js?v=2.33.0"></script>
-<script src="ligue.js?v=2.33.0"></script>
-<script src="nuage.js?v=2.33.0"></script>
-<script src="ui.js?v=2.33.0"></script>
+<script src="engine.js?v=2.34.0"></script>
+<script src="trophees.js?v=2.34.0"></script>
+<script src="coachs.js?v=2.34.0"></script>
+<script src="contracts.js?v=2.34.0"></script>
+<script src="depistage.js?v=2.34.0"></script>
+<script src="draft.js?v=2.34.0"></script>
+<script src="farm.js?v=2.34.0"></script>
+<script src="gestion.js?v=2.34.0"></script>
+<script src="news.js?v=2.34.0"></script>
+<script src="room.js?v=2.34.0"></script>
+<script src="backstage.js?v=2.34.0"></script>
+<script src="ambiance.js?v=2.34.0"></script>
+<script src="recits.js?v=2.34.0"></script>
+<script src="trade.js?v=2.34.0"></script>
+<script src="negotiation.js?v=2.34.0"></script>
+<script src="draftroom.js?v=2.34.0"></script>
+<script src="threeway.js?v=2.34.0"></script>
+<script src="courrier.js?v=2.34.0"></script>
+<script src="carriere.js?v=2.34.0"></script>
+<script src="chronique.js?v=2.34.0"></script>
+<script src="ligue.js?v=2.34.0"></script>
+<script src="nuage.js?v=2.34.0"></script>
+<script src="ui.js?v=2.34.0"></script>
 </body>
 </html>

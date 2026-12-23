@@ -89,6 +89,15 @@ const Courrier = (() => {
       if (p.demande && !c.vu[`dem:${an}:${p.i}`]) { const [suj, a, b] = tour(S, 'dem', MALHEUREUX); poste(S, `dem:${an}:${p.i}`, { dos: 'direction', de: nom(p), role: 'Joueur', joueur: p.i, suj, corps: [a, b] }); }
     }
 
+    // Un joueur annoncé disponible, ou dont le nom circule, finit par écrire
+    const inquiets = [...(S.bloc || []), ...(S.dl?.yr === S.yr ? S.dl.convoites.map(x => x.i) : [])];
+    for (const i of inquiets) {
+      const p = S.P[i], cle = `inq:${an}:${i}`;
+      if (!p || p.t !== S.me || p.demande || c.vu[cle]) continue;
+      const [suj, a, b] = tour(S, 'inq', [['C’est vrai, ce qu’on dit ?', 'Mon nom circule partout.', 'Si tu veux m’échanger, j’aimerais l’apprendre de toi.'], ['On peut se parler ?', 'Ma famille me pose des questions.', 'Je reste-tu ou pas ?'], ['J’ai entendu des rumeurs', 'Les gars du vestiaire m’en parlent.', 'Dis-moi où j’en suis.']]);
+      poste(S, cle, { dos: 'direction', de: nom(p), role: 'Joueur', joueur: i, parler: true, suj, corps: [a, b] });
+    }
+
     // Un agent à la fois écrit pour un contrat qui se termine
     if (S.ph === 'season' && S.d - (c.agent ?? -99) >= 14) {
       const p = eff(S).filter(p => p.k && p.k.an === 1 && !p.k.prol && !c.vu[`agent:${an}:${p.i}`]).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
