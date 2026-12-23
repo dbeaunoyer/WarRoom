@@ -38,19 +38,27 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  let compte = null;
+  let compte, panne = false, sansCompte = false; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
-    compte = c; db = base; cloudOK = false; hold = false;
+    db = base; cloudOK = false; hold = false; panne = false;
     if (base) try {
       const s = await db.doc('saves/main').get(), d = s.exists ? s.data() : null, g = d ? await unpack(d) : null; cloudOK = true;
-      if (!actuelle(g)) cloud();
+      if (!actuelle(g)) setTimeout(cloud);
       else if (!S || (S.gid && S.gid === g.gid && g.ts > S.ts)) { S = g; keep(); toast('Ta partie en ligne est chargée.'); }
-      else if (S.gid === g.gid) cloud();
+      else if (S.gid === g.gid) setTimeout(cloud);
       else hold = g; // deux parties différentes : c'est à toi de choisir
-    } catch { cloudOK = false; status('La sauvegarde en ligne ne répond pas'); }
-    draw();
+    } catch { status('La sauvegarde en ligne ne répond pas'); toast('La sauvegarde en ligne ne répond pas.'); }
+    compte = c; draw(true);
   }
-  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Connecte-toi pour retrouver ta partie sur tous tes appareils.</span><button class="btn" data-a="connecter">Se connecter avec Google</button></div>`;
+  const LOGO_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  const enPorte = () => Nuage.actif() && !compte && !sansCompte;
+  /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
+  function porte() {
+    $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = ''; if (dlg.open) dlg.close();
+    app.innerHTML = `<div class="porte" data-ab="WR"><small>Coupe du Continent</small><h1>War Room</h1><p>Connecte-toi pour commencer. Ta partie te suit sur tous tes appareils.</p>${panne ? '<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>' : compte === null ? `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>` : '<p class="mut">Vérification de ton compte…</p>'}</div>`;
+  }
+  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button></div>`;
+  const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
   let bootTs = 0;
 
@@ -65,6 +73,7 @@
   /* ---------- Écrans ---------- */
   const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
   function draw(top) {
+    if (enPorte()) return porte();
     if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
@@ -1304,7 +1313,8 @@
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
-    connecter: () => Nuage.connecter().catch(() => toast('La connexion n’a pas abouti.')),
+    connecter: () => Nuage.connecter().catch(e => toast(`La connexion n’a pas abouti (${e.code || e.message}).`)),
+    sanscompte: () => { sansCompte = true; draw(true); },
     deconnecter: () => Nuage.deconnecter(),
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); },
     virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur congédié.'); },
@@ -1328,7 +1338,8 @@
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { prop[q] = e.target.value === '' ? null : +e.target.value; if (q === 't') { prop.j = prop.cl = null; prop.b = -1; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) { const g = JSON.parse(x); if (actuelle(g)) S = g; } } catch { }
-  Nuage.demarrer(relier).catch(() => status('La sauvegarde en ligne ne répond pas'));
+  Nuage.demarrer(relier).catch(enPanne);
+  if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
   try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
   bootTs = S?.ts || 0; draw(); link();
 }

@@ -11,7 +11,7 @@ const Nuage = (() => {
   };
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/', MORCEAU = 900000; // un document est limité à 1 Mo
   let auth = null, outils = null;
-  const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude;
+  const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude && /^https?:/.test(location.protocol);
 
   /* Même forme que la base de l'artefact : doc(chemin).get() et .set(). Une grosse partie est découpée. */
   function base(lire, ecrire) {
