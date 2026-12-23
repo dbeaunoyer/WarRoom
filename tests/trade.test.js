@@ -48,3 +48,27 @@ test('les offres sont comparables, limitées à trois et cessent à la date limi
   assert.strictEqual(S.offres.length, 0);
   assert.strictEqual(Trade.proposer(S), null);
 });
+
+test('mes propositions : acceptées à bon prix, refusées sinon, sans échange perdant pour l’autre équipe', () => {
+  const vus = { oui: 0, contre: 0, non: 0 };
+  for (let essai = 0; essai < 10; essai++) {
+    const S = E.newLeague(essai % 8);
+    for (const leur of S.P.filter(p => p.t !== S.me)) {
+      const mien = E.roster(S, S.me)[(leur.i * 7) % 25];
+      const rapport = Trade.valeur(mien) / Trade.valeur(leur), de = leur.t, avant = (S.offres || []).length;
+      const r = Trade.soumettre(S, mien.i, leur.i);
+      vus[r.reponse]++;
+      if (r.reponse === 'oui') {
+        assert.ok(rapport >= 0.98);
+        assert.strictEqual(leur.t, S.me);
+        assert.strictEqual(mien.t, de);
+        verifier(S);
+      } else {
+        assert.strictEqual(leur.t, de);
+        if (r.reponse === 'non') assert.strictEqual((S.offres || []).length, avant);
+        else assert.ok(Trade.valeur(S.P[r.offre.veut]) >= Trade.valeur(leur) * 0.98);
+      }
+    }
+  }
+  assert.ok(vus.oui && vus.contre && vus.non, JSON.stringify(vus));
+});

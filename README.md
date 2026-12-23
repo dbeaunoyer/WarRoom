@@ -17,7 +17,7 @@ Aucune dépendance à installer.
 - Trios, unités spéciales, tactiques et gardiens, avec tuiles de joueurs à glisser-déposer
 - Matchs simulés ou suivis en direct sur une patinoire
 - Section Nouvelles : compte rendu après chaque match, rumeurs et dossiers entre les matchs, avec fenêtres désactivables
-- Échanges : les autres équipes font des offres à accepter ou refuser, jusqu’au 40e match
+- Échanges : offres à accepter ou refuser, et propositions que l’autre équipe accepte, refuse ou négocie, jusqu’au 40e match
 - Blessures, fatigue et forme des joueurs
 - Sommaires, classement, meneurs, trophées et palmarès
 - Sauvegarde dans le navigateur et, dans l'artefact Claude, dans sa base privée

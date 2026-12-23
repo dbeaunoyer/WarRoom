@@ -20,7 +20,7 @@ const Trade = (() => {
 
   /* L'équipe `de` offre un de ses joueurs contre `veut`, de valeur comparable (de 82 % à 112 %). */
   function proposer(S, veut, de) {
-    if (!ouvert(S) || offres(S).length >= MAX) return null;
+    if (!ouvert(S) || offres(S).filter(o => !o.contre).length >= MAX) return null;
     const pris = new Set(offres(S).flatMap(o => [o.veut, o.donne]));
     const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && !pris.has(p.i) && Eng.ovr(p) >= 62);
     const cible = veut !== undefined ? miens.find(p => p.i === veut) : miens.length ? pick(miens) : null;
@@ -74,6 +74,47 @@ const Trade = (() => {
   }
   function refuser(S, id) { S.offres = offres(S).filter(o => o.id !== id); }
 
+  /* Ce que l'équipe `t` exige en retour de son joueur : un rapport de valeur.
+     Sans hasard, pour qu'on ne puisse pas redemander jusqu'à ce que ça passe. */
+  function exigence(S, leur, mien) {
+    const eux = Eng.roster(S, leur.t), meilleurs = [...eux].sort((a, b) => valeur(b) - valeur(a)).slice(0, 3);
+    const moyenne = a => a.reduce((s, p) => s + Eng.ovr(p), 0) / a.length;
+    const besoin = Eng.cat(mien) !== 'G' && Eng.cat(mien) !== Eng.cat(leur) && moyenne(eux.filter(p => Eng.cat(p) === Eng.cat(mien))) < moyenne(eux.filter(p => Eng.cat(p) === Eng.cat(leur)));
+    return (besoin ? .98 : 1.03) + (meilleurs.includes(leur) ? .12 : 0);
+  }
+  // Pourquoi l'échange est impossible, ou null s'il est permis
+  function empechement(S, mien, leur) {
+    if (!ouvert(S)) return 'La date limite des échanges est passée.';
+    if (mien.t !== S.me || leur.t === S.me) return 'Choisis un de tes joueurs et un joueur d’une autre équipe.';
+    if ((mien.p === 'G') !== (leur.p === 'G')) return 'Un gardien s’échange seulement contre un gardien.';
+    if (!echangeable(S, mien) || !echangeable(S, leur)) return 'Un des deux joueurs vient d’être échangé. Il faut attendre.';
+    if (!viable(S, S.me, mien, leur)) return 'Ton équipe n’aurait plus assez de joueurs à une position.';
+    if (!viable(S, leur.t, leur, mien)) return 'Cette équipe n’aurait plus assez de joueurs à une position.';
+    return null;
+  }
+  function ajouter(S, de, veut, donne, contre) {
+    S.nOffre = (S.nOffre || 0) + 1;
+    const o = { id: S.nOffre, de, veut, donne, fin: S.d + DUREE, contre };
+    offres(S).push(o);
+    return o;
+  }
+  /* Ma proposition : `i` est mon joueur, `j` celui que je veux. */
+  function soumettre(S, i, j) {
+    const mien = S.P[i], leur = S.P[j], non = empechement(S, mien, leur);
+    if (non) return { reponse: 'non', raison: non };
+    const de = leur.t, seuil = exigence(S, leur, mien), rapport = valeur(mien) / valeur(leur);
+    if (rapport >= seuil) {
+      const o = ajouter(S, de, i, j);
+      return { reponse: 'oui', echange: accepter(S, o.id) };
+    }
+    if (rapport < .7) return { reponse: 'non', raison: 'On est trop loin du compte.' };
+    // Contre-proposition : le joueur le moins coûteux de mon équipe qui ferait l'affaire
+    const autre = Eng.roster(S, S.me).filter(p => p !== mien && !empechement(S, p, leur) && valeur(p) / valeur(leur) >= exigence(S, leur, p)).sort((a, b) => valeur(a) - valeur(b))[0];
+    if (!autre || valeur(autre) / valeur(leur) > 1.6) return { reponse: 'non', raison: 'Pas à ce prix-là.' };
+    S.offres = offres(S).filter(o => !(o.contre && o.donne === j));
+    return { reponse: 'contre', offre: ajouter(S, de, autre.i, j, true) };
+  }
+
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
     const avant = S.nArt || 0;
@@ -88,6 +129,6 @@ const Trade = (() => {
     if (rumeur && R() < .65) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 ? proposer(S) : null;
   }
-  return { jouer, proposer, accepter, refuser, valeur, ouvert, valide, LIMITE };
+  return { jouer, soumettre, proposer, accepter, refuser, valeur, ouvert, valide, LIMITE };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
