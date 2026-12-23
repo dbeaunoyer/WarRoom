@@ -66,7 +66,9 @@ const Contrats = (() => {
   }
   const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0);
   // Liste des blessés à long terme : un blessé pour 24 jours ou plus libère son salaire
-  const allegement = (S, t) => Eng.roster(S, t).filter(p => p.inj >= 24).reduce((s, p) => s + coup(p), 0);
+  // Mon club doit placer le joueur sur la liste ; les autres le font d'office
+  const LTIR_JOURS = 24;
+  const allegement = (S, t) => Eng.roster(S, t).filter(p => t === S.me ? p.ltir : p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
   const espace = (S, t) => plafond(S.yr) + allegement(S, t) - masse(S, t);
 
   /* ---------- Négociation ---------- */
@@ -166,6 +168,7 @@ const Contrats = (() => {
     S.frais = S.frais.filter(f => --f.an > 0);
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
+      delete p.ltir; delete p.arb; delete p.reclame;
       p.age++; p.sais++; progresser(p); p.graveAn = !!p.grave;
       // Du temps de jeu au club-école fait progresser un jeune
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
@@ -257,6 +260,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
+  return { LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualificative, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

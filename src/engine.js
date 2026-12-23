@@ -126,7 +126,9 @@ const E = (() => {
 
   /* ---------- Alignement ---------- */
   const ppVal = p => p.a[0] * .3 + p.a[1] * .3 + p.a[2] * .2 + p.a[3] * .2, pkVal = p => p.a[8] * .5 + p.a[9] * .2 + p.a[4] * .2 + p.a[5] * .1;
-  function autoLines(S, t, ok = p => !p.inj) {
+  // Blessé, ou encore inscrit sur la liste des blessés à long terme de mon club
+  const absent = (S, p) => p.inj > 0 || (!!p.ltir && p.t === S.me);
+  function autoLines(S, t, ok = p => !absent(S, p)) {
     let ros = roster(S, t).filter(ok); const all = roster(S, t);
     const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
     const pool = need('F', 12), val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
@@ -143,8 +145,8 @@ const E = (() => {
   // Alignement réellement utilisable : remplace les blessés sans toucher à celui que le DG a choisi
   function gameLines(S, t) {
     const L = JSON.parse(JSON.stringify(S.teams[t].L));
-    const dressed = new Set([...L.F.flat(), ...L.D.flat()]), out = i => S.P[i].inj > 0;
-    const sub = (i, slot) => { if (!out(i)) return i; const k = slot === 'D' ? 'D' : 'F', c = roster(S, t).filter(p => cat(p) === k && !p.inj && !dressed.has(p.i)).sort((a, b) => raw(b) * fit(b, slot) - raw(a) * fit(a, slot))[0]; if (!c) return i; dressed.add(c.i); return c.i; };
+    const dressed = new Set([...L.F.flat(), ...L.D.flat()]), out = i => absent(S, S.P[i]);
+    const sub = (i, slot) => { if (!out(i)) return i; const k = slot === 'D' ? 'D' : 'F', c = roster(S, t).filter(p => cat(p) === k && !absent(S, p) && !dressed.has(p.i)).sort((a, b) => raw(b) * fit(b, slot) - raw(a) * fit(a, slot))[0]; if (!c) return i; dressed.add(c.i); return c.i; };
     L.F = L.F.map(l => l.map((i, k) => sub(i, ['AG', 'C', 'AD'][k]))); L.D = L.D.map(l => l.map(i => sub(i, 'D')));
     const now = [...L.F.flat(), ...L.D.flat()], inn = new Set(now);
     for (const [k, v] of [['PP', ppVal], ['PK', pkVal]]) { const usedU = new Set(L[k].flat().filter(i => inn.has(i))); L[k] = L[k].map(u => u.map(i => { if (inn.has(i)) return i; const d = cat(S.P[i]) === 'D', c = now.filter(x => !usedU.has(x) && (cat(S.P[x]) === 'D') === d).sort((a, b) => v(S.P[b]) - v(S.P[a]))[0] ?? now.find(x => !usedU.has(x)); usedU.add(c); return c; })); }
@@ -181,7 +183,7 @@ const E = (() => {
       this.sd = [h, a].map((t, k) => {
         const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
         let g = L.G[0];
-        if (!playoff && !S.P[L.G[1]].inj && ((T.g === 'b2b' && S.gap === 1 && prev === g) || (T.g === 'alt' && S.r % 3 === 2))) g = L.G[1];
+        if (!playoff && !absent(S, S.P[L.G[1]]) && ((T.g === 'b2b' && S.gap === 1 && prev === g) || (T.g === 'alt' && S.r % 3 === 2))) g = L.G[1];
         const s = { k, t, L, T, g, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06), used: [g], hurt: new Set(), home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         this.refit(s); return s;

@@ -47,6 +47,7 @@ const Ferme = (() => {
     if (p.t !== t) return 'Ce joueur n’est pas dans ton équipe.';
     if (p.k.cl === 'NMC') return 'Sa clause de non-mouvement l’empêche.';
     if (p.k.an === 0) return 'Règle d’abord son contrat.';
+    if (p.ltir) return 'Il est sur la liste des blessés à long terme.';
     if (liste(S, t).length >= MAX) return 'Le club-école est plein.';
     const c = Eng.cat(p), n = Eng.roster(S, t).filter(x => Eng.cat(x) === c).length, poste = { F: 'attaquants', D: 'défenseurs', G: 'gardiens' }[c];
     if (n <= HABILLES[c]) return `Il ne te reste que ${n} ${poste}, le minimum pour aligner une équipe est de ${HABILLES[c]}. Rappelle, signe ou échange d’abord.`;

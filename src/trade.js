@@ -10,6 +10,7 @@ const Trade = (() => {
   const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const A = typeof Ambiance !== 'undefined' ? Ambiance : require('./ambiance.js');
   const Rec = typeof Recits !== 'undefined' ? Recits : require('./recits.js');
+  const G = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
   const DUREE = 12, MAX = 3, LIMITE = 40, REPOS = 30;
 
@@ -214,9 +215,10 @@ const Trade = (() => {
   function jouer(S, live) {
     const avant = S.nArt || 0;
     D.depister(S); F.jouer(S);
-    V.assurer(S);
+    V.assurer(S); G.assurer(S);
     const presents = A.gradins(S), ph = S.ph, matchs = Presse.jouer(S, live);
     V.apres(S, matchs, ph);
+    G.jour(S);
     B.apres(S, matchs, ph);
     Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
