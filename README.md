@@ -1,4 +1,4 @@
-# Hockey simulé — DG du Fleuve
+# War Room — hockey simulé
 
 Jeu de gérant d'équipe de hockey, en solo, avec une ligue fictive de huit clubs québécois. Tout roule dans le navigateur.
 

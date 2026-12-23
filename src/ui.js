@@ -79,7 +79,7 @@
   function start() {
     $('top').hidden = $('nav').hidden = true; colors(E.TEAMS[pickMe]); const t = E.TEAMS[pickMe];
     app.innerHTML = `<section class="affiche entree" style="--a:${t.c1};--b:${t.c1}" data-b1="${esc(t.ab)}">
-      <small>DG du Fleuve · Coupe du Fleuve</small>
+      <small>War Room · Coupe du Fleuve</small>
       <h1>Prends les commandes</h1>
       <p>Huit clubs, 56 matchs, quatre places en séries. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p>
       <div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
