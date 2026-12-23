@@ -29,7 +29,7 @@ const Salle = (() => {
     return Eng.HAB[p.p === 'G' ? 'gardien' : 'patineur'].map(([famille, l]) => {
       const liste = l.map(([cle, nom]) => {
         const centre = Eng.hab(p, cle) + (alea(p, 'f' + cle) - .5) * 14 * flou + (p.err || 0) * .3, demi = 2 + flou * 9;
-        return { nom, bas: Math.max(25, Math.round(centre - demi)), haut: Math.min(99, Math.round(centre + demi)) };
+        return { nom, bas: Math.min(99, Math.max(25, Math.round(centre - demi))), haut: Math.max(25, Math.min(99, Math.round(centre + demi))) };
       });
       const moy = c => Math.round(liste.reduce((t, x) => t + x[c], 0) / liste.length);
       return { famille, bas: moy('bas'), haut: moy('haut'), liste };
