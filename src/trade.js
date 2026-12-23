@@ -69,15 +69,16 @@ const Trade = (() => {
   function retenir(S, p, t, pct) { if (pct) p.k.ret.push({ t, pct }); }
 
   /* L'équipe `de` offre des joueurs ou des choix contre `veut`, de valeur comparable (de 82 % à 112 %). */
-  function proposer(S, veut, de, encore) {
+  // bande : ce que l'autre club est prêt à offrir par rapport à la valeur du joueur
+  function proposer(S, veut, de, encore, bande = [.82, 1.12]) {
     C.assurer(S); D.assurer(S);
-    if (!ouvert(S) || offres(S).filter(o => !o.contre).length >= MAX) return null;
+    if (!ouvert(S) || offres(S).filter(o => !o.contre).length >= MAX + (encore ? (S.bloc || []).length : 0)) return null;
     const pris = new Set(offres(S).flatMap(o => [o.veut, o.donne])), prisChoix = new Set(offres(S).map(o => o.cl));
     const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && (!pris.has(p.i) || (encore && p.i === veut)) && (Eng.ovr(p) >= 62 || p.i === veut));
     if (encore) offres(S).filter(o => o.veut === veut).forEach(o => pris.add(o.donne));
     const cible = veut !== undefined ? miens.find(p => p.i === veut) : miens.length ? pick(miens) : null;
     if (!cible) return null;
-    const vaut = valeur(cible, S), juste = x => x / vaut >= .82 && x / vaut <= 1.12;
+    const vaut = valeur(cible, S), juste = x => x / vaut >= bande[0] && x / vaut <= bande[1];
     const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).sort(() => R() - .5);
     for (const t of equipes) {
       if (refuseClause(S, cible, t) || (encore && offres(S).some(o => o.veut === veut && o.de === t))) continue;
@@ -164,7 +165,9 @@ const Trade = (() => {
     // accepte plus facilement de céder du présent pour un espoir.
     const rebatit = S.r > 15 && Eng.table(S).findIndex(x => x.t === leur.t) >= 22 && mien.age <= 24 && (mien.pot || 0) - Eng.ovr(mien) >= 8;
     const recul = seul ? (Eng.ovr(leur) >= 70 ? .1 : 0) : Math.max(0, Eng.ovr(leur) - Eng.ovr(mien) - 1) * .07 * (rebatit ? .4 : 1);
-    return (besoin ? .98 : 1.03) + (meilleurs.includes(leur) ? .12 : 0) + recul;
+    // Un joueur que son club a mis sur le bloc coûte moins cher à obtenir
+    const enVente = leur.t !== S.me && !Eng.humain(S, leur.t) && blocDe(S, leur.t).includes(leur.i) ? .08 : 0;
+    return (besoin ? .98 : 1.03) + (meilleurs.includes(leur) ? .12 : 0) + recul - enVente;
   }
   // Pourquoi l'échange est impossible, ou null s'il est permis. mien / leur peuvent être nuls (choix seulement)
   function empechement(S, de, mien, leur, cm, cl, ret = SANS) {
@@ -332,6 +335,61 @@ const Trade = (() => {
   /* Réglages du joueur : « histoires » agit aussi sur le téléphone des DG. */
   const volume = S => [.45, 1, 1.6][S.dose ?? 1];
   /* Le DG appelle lui-même pour placer un joueur : retourne les offres obtenues. */
+  /* ---------- Le bloc d'échange : les joueurs que j'annonce disponibles ---------- */
+  const MAX_BLOC = 6;
+  const bloc = S => (S.bloc ||= []).filter(i => S.P[i]?.t === S.me);
+  // Qui mordrait ? L'âge, le contrat, la santé, la clause et le plafond des autres clubs
+  function interet(S, p) {
+    C.assurer(S);
+    const raisons = [], note = Eng.ovr(p), paie = p.k?.an ? C.coup(p) : 0, juste = p.k?.an ? C.marche(S, p) : 0;
+    let n = note >= 85 ? 1 : note >= 80 ? .85 : note >= 75 ? .65 : note >= 70 ? .45 : note >= 65 ? .25 : .08;
+    if (p.age >= 35) { n *= .35; raisons.push(`${p.age} ans`); } else if (p.age >= 32) { n *= .65; raisons.push(`${p.age} ans`); } else if (p.age <= 24 && (p.pot || 0) - note >= 6) { n *= 1.3; raisons.push('jeune avec du potentiel'); }
+    if (paie > juste * 1.35) { n *= .3; raisons.push('contrat trop lourd'); } else if (paie > juste * 1.12) { n *= .65; raisons.push('contrat cher'); } else if (juste && paie < juste * .85) { n *= 1.25; raisons.push('bon contrat'); }
+    if (paie >= 6000 && p.k.an >= 4 && p.age >= 30) { n *= .7; raisons.push('long terme'); }
+    if (p.inj) { n *= .3; raisons.push('blessé'); }
+    const autres = S.teams.filter(t => !Eng.humain(S, t.id)), ouverts = autres.filter(t => !refuseClause(S, p, t.id));
+    if (ouverts.length < autres.length * .7) { n *= .7; raisons.push('clause de non-échange'); }
+    const places = ouverts.filter(t => C.espace(S, t.id) >= paie * .6).length;
+    if (paie > 3000 && places < 8) { n *= .6; raisons.push('peu de clubs ont la place sous le plafond'); }
+    if (!p.k?.an || !echangeable(S, p)) { n = 0; raisons.push(p.k?.an ? 'vient d’être échangé' : 'sans contrat'); }
+    n = Math.min(1, n);
+    return { n, niveau: n >= .65 ? 3 : n >= .35 ? 2 : n >= .12 ? 1 : 0, texte: n >= .65 ? 'Intérêt fort' : n >= .35 ? 'Intérêt moyen' : n >= .12 ? 'Intérêt faible' : 'Personne ne mord', raisons };
+  }
+  // Les clubs qui appellent. Peu d'intérêt : des appels rares et des offres au rabais
+  function appels(S, chance = 1) {
+    let n = 0;
+    for (const i of bloc(S)) {
+      const x = interet(S, S.P[i]);
+      if (!x.niveau || offres(S).filter(o => o.veut === i).length >= 3 || R() > [0, .04, .12, .25][x.niveau] * volume(S) * chance) continue;
+      if (proposer(S, i, undefined, true, [null, [.55, .82], [.72, .98], [.85, 1.12]][x.niveau])) n++;
+    }
+    return n;
+  }
+  // Annoncer ou retirer un joueur. Il l'apprend, et ça ne lui plaît pas
+  function annoncer(S, i) {
+    const p = S.P[i], l = bloc(S);
+    if (l.includes(i)) { S.bloc = l.filter(x => x !== i); return { ok: true, retire: true }; }
+    if (p.t !== S.me || !p.k?.an) return { ok: false, raison: 'Ce joueur ne peut pas être échangé.' };
+    if (l.length >= MAX_BLOC) return { ok: false, raison: `${MAX_BLOC} joueurs au plus sur le bloc.` };
+    S.bloc = [...l, i];
+    if (!p.demande && p.blocAn !== S.yr) { p.blocAn = S.yr; p.moral = Math.max(0, V.moral(p) - 7); }
+    Presse.note(S, `${nom(p)} est disponible : ton club écoute les offres.`);
+    // À la saison morte, le calendrier n'avance pas : les clubs appellent tout de suite
+    if (S.ph === 'intersaison') appels(S, 4);
+    return { ok: true };
+  }
+  // Le bloc d'une autre équipe. Un DG humain affiche le sien ; un club de l'ordinateur laisse partir
+  // ses contrats trop lourds, ses vétérans, ses surplus et, s'il est largué, ses fins de contrat (sans hasard)
+  function blocDe(S, t) {
+    if (t === S.me) return bloc(S);
+    if (Eng.humain(S, t)) return (S.bureaux?.[t]?.bloc || []).filter(i => S.P[i]?.t === t);
+    C.assurer(S);
+    const club = Eng.roster(S, t), vedettes = new Set([...club].sort((a, b) => talent(b) - talent(a)).slice(0, 4));
+    const largue = S.ph === 'season' && S.r > 20 && Eng.table(S).findIndex(x => x.t === t) >= 22;
+    const surplus = new Set(['F', 'D', 'G'].flatMap(c => club.filter(p => Eng.cat(p) === c).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice({ F: 12, D: 6, G: 2 }[c])));
+    const score = p => (C.coup(p) > C.marche(S, p) * 1.2 && C.coup(p) > 1500 ? 2 : 0) + (p.age >= 33 ? 1 : 0) + (largue && p.k.an <= 1 && p.age >= 27 ? 2 : 0) + (surplus.has(p) && Eng.ovr(p) >= 64 ? 1 : 0);
+    return club.filter(p => p.k?.an && !vedettes.has(p) && echangeable(S, p) && score(p) > 0).sort((a, b) => score(b) - score(a) || Eng.ovr(b) - Eng.ovr(a)).slice(0, 3).map(p => p.i);
+  }
   function chercher(S, i) {
     for (let k = 0; k < 3; k++) if (!proposer(S, i, undefined, true)) break;
     return offres(S).filter(o => o.veut === i);
@@ -382,12 +440,14 @@ const Trade = (() => {
     B.apres(S, matchs, ph);
     Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
+    const avantBloc = offres(S).length; appels(S);
+    const duBloc = offres(S).length > avantBloc ? offres(S)[offres(S).length - 1] : null;
     // Un recruteur convaincu rapporte à son DG
     const suite = vus.map(x => proposer(S, x.joueur, x.equipe)).find(Boolean);
     // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
     let appel = null;
     if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6 * volume(S)) { appel = proposer(S); if (appel) appel.appel = true; }
-    return appel || offre || suite || null;
+    return appel || offre || suite || duBloc;
   }
   function marche(S, avant) {
     C.assurer(S); D.assurer(S);
@@ -398,6 +458,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { blocDe, MAX_BLOC, bloc, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

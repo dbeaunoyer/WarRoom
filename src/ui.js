@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.28.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.29.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.29.0', ['Consulte le bloc des autres équipes (et celui de ton ami en ligue) ; un joueur disponible coûte moins cher', 'Bloc d’échange : annonce des joueurs disponibles et reçois des offres selon l’intérêt réel']],
     ['2.28.0', ['La tuile Nouvelles du menu Plus est entourée de rouge quand il y a du neuf', 'Dix dépisteurs au lieu de trois, avec un budget à la hauteur', 'Tu peux confier tout le dépistage à ton adjoint']],
     ['2.27.1', ['Nouvelles : les dossiers sur ton club sont sous « Mon club » ; les autres prennent les couleurs du club concerné']],
     ['2.27.0', ['Ligue à deux : jusqu’à trois joueurs ou choix par côté entre DG', 'Ligue à deux : résumé de ce qui traîne avant de cliquer « Prêt »']],
@@ -596,10 +597,10 @@
 
   function equipe() {
     const groupes = [['Alignement', [['trios', 'Trios'], ['bles', `Blessures${E.roster(S, S.me).filter(p => p.inj).length ? ` (${E.roster(S, S.me).filter(p => p.inj).length})` : ''}`], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', 'Entraîneur'], ['ferme', 'Club-école']]],
-      ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
+      ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['dispo', `Bloc${Trade.bloc(S).length ? ` (${Trade.bloc(S).length})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
       ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
-    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios, bles, spe, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios, dispo: blocEchange, bles, spe, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -795,6 +796,27 @@
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
+  }
+  // Le bloc d'échange : qui est disponible, l'intérêt qu'il suscite, les offres reçues
+  // Le bloc des autres : le DG humain d'abord, puis les meilleurs disponibles
+  const vueBloc = { cote: 'moi', pos: '', n: 12 };
+  function blocAutres() {
+    const l = S.teams.filter(t => t.id !== S.me).flatMap(t => Trade.blocDe(S, t.id).map(P)).filter(p => !vueBloc.pos || (vueBloc.pos === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === vueBloc.pos)).sort((a, b) => E.humain(S, b.t) - E.humain(S, a.t) || E.ovr(b) - E.ovr(a));
+    return `<select class="club9" data-blocpos aria-label="Position">${POSTES.map(([v, n]) => `<option value="${v}" ${v === vueBloc.pos ? 'selected' : ''}>${v ? n : 'Toutes les positions'}</option>`).join('')}</select>
+    <ul class="blesses">${l.slice(0, vueBloc.n).map(p => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)} · pot. ${Repechage.lettre(p)} · ${p.age} ans</span></span><span class="mut">${esc(T(p.t).city)}${E.humain(S, p.t) ? ' (DG adverse)' : ''} · ${M$(Contrats.coup(p))} × ${p.k.an}${volet(p)}</span></div><button class="btn alt" data-a="viser:${p.i}" ${Trade.ouvert(S) ? '' : 'disabled'}>Proposer</button></li>`).join('') || '<li class="mut">Personne de disponible à cette position.</li>'}</ul>
+    ${l.length > vueBloc.n ? `<div class="row"><button class="btn alt" data-a="blocplus">Voir ${Math.min(12, l.length - vueBloc.n)} de plus</button></div>` : ''}`;
+  }
+  function blocEchange() {
+    const onglets = `<div class="sub">${[['moi', 'Mon bloc'], ['eux', 'Les autres équipes']].map(([k, n]) => `<button data-a="bloccote:${k}" aria-pressed="${vueBloc.cote === k}">${n}</button>`).join('')}</div>`;
+    if (vueBloc.cote === 'eux') return onglets + blocAutres();
+    const l = Trade.bloc(S).map(P), ligne = (p, dedans) => {
+      const x = Trade.interet(S, p), recues = (S.offres || []).filter(o => o.veut === p.i).length;
+      return `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)} · ${p.age} ans · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}</span></span><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? ` <span class="mut">· ${x.raisons.join(', ')}</span>` : ''}</span></div><div class="row">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offre${recues > 1 ? 's' : ''}</button>` : ''}<button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Retirer' : 'Rendre disponible'}</button></div></li>`;
+    };
+    const reste = E.roster(S, S.me).filter(p => p.k?.an && !l.includes(p)).sort((a, b) => E.ovr(b) - E.ovr(a));
+    return `${onglets}<p>Les joueurs sur le bloc sont annoncés à toute la ligue : les clubs intéressés te font des offres au fil des jours. Un joueur n’aime pas l’apprendre. ${l.length} sur ${Trade.MAX_BLOC}.</p>${Trade.ouvert(S) ? '' : '<p class="neg">Le marché est fermé : aucune offre avant sa réouverture.</p>'}
+    ${l.length ? `<ul class="blesses">${l.map(p => ligne(p, true)).join('')}</ul>` : '<p class="mut">Personne sur le bloc.</p>'}
+    <details class="autres-scores" data-k="bloc" ${l.length ? '' : 'open'}><summary>Ajouter un joueur</summary><ul class="blesses">${reste.map(p => ligne(p, false)).join('')}</ul></details>`;
   }
   const volet = p => p.k?.an && (p.k.v2 || p.k.type === 'ELC') ? ' · 2 volets' : '';
   // Retenue de salaire : on tape le montant, le jeu calcule le pourcentage (50 % au plus)
@@ -1403,7 +1425,7 @@
   // Les nouvelles en volets : une courte page chacun plutôt qu'une longue liste
   const RUBRIQUES = { club: ['Match', 'Vestiaire', 'Propriétaire', 'Direction', 'Infirmerie', 'Conférence de presse'], ech: ['Transaction', 'Rumeur', 'Date limite'] };
   // Un dossier sur mes joueurs ou ma ville va sous « Mon club », pas sous « La ligue »
-  const chezMoi = a => a.joueurs?.[0]?.[1] === S.me || a.titre.includes(S.teams[S.me].city);
+  const chezMoi = a => a.joueurs?.[0]?.[1] === S.me || String(a.titre || '').includes(S.teams[S.me].city);
   const rubrique = a => Object.keys(RUBRIQUES).find(k => RUBRIQUES[k].includes(a.genre)) || (chezMoi(a) ? 'club' : 'ligue');
   function nouv() {
     const tous = S.art || [], ici = sub.nouv, a = tous.filter(x => rubrique(x) === ici);
@@ -1494,6 +1516,7 @@
     fenetre('Fiche de joueur', `${identite(p)}${dossier(p)}<p>${p.inj ? '' : `Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
     <p class="portrait">${esc(Recits.portrait(S, p))}</p>
     ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
+    ${p.t === S.me && p.k?.an ? `<div class="row"><button class="btn alt" data-a="bloc:${p.i}">${Trade.bloc(S).includes(p.i) ? 'Retirer du bloc d’échange' : 'Mettre sur le bloc d’échange'}</button><span class="mut">${Trade.interet(S, p).texte}</span></div>` : ''}
     ${blocContrat(p)}
     ${blocFerme(p)}
     ${progression(p)}${carriere(p)}${blocMoral(p)}
@@ -1801,6 +1824,8 @@
     tbl: (quoi, id) => gesteTable(quoi, id),
     regler: (k, v) => { dlg.close(); vuAvant = ''; act[k](v); }, quandmeme: n => { dlg.close(); if (n === 'pret') act.lgpret(true); else sim(n, true); },
     autodep: () => { Depistage.assurer(S); S.dep.auto = !S.dep.auto; delete S.dep.vu; refusDep = new Set(); let n = 0; if (S.dep.auto) { const rangs = Repechage.rangs(S); n = Depistage.gerer(S, p => 1 / (1 + rangs.get(p.i) / 20), p => Repechage.connu(S, p)); } save(); draw(); toast(S.dep.auto ? `Ton adjoint s’en occupe.${n ? ` ${n} dépisteur${n > 1 ? 's' : ''} en route.` : ''}` : 'Tu reprends le dépistage.'); },
+    bloc: i => { const r = Trade.annoncer(S, +i); if (!r.ok) return toast(r.raison); save(); const fiche = dlg.open; draw(); if (fiche) player(+i); toast(r.retire ? 'Retiré du bloc.' : `${P(+i).l} est annoncé disponible.`); },
+    bloccote: k => { vueBloc.cote = k; draw(); }, blocplus: () => { vueBloc.n += 12; draw(); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
@@ -1849,7 +1874,7 @@
     tab = e.state.tab; Object.assign(sub, e.state.sub); if (S) draw(true); history.replaceState(vue(), '');
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = tableVide(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.blocpos !== undefined) { vueBloc.pos = e.target.value; vueBloc.n = 12; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cap) { S.capitaine = +e.target.value; save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = tableVide(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   try { const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
   // Une page restée ouverte garde l'ancien code : on le dit, et on recharge sans rien perdre
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
