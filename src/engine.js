@@ -1,0 +1,361 @@
+/* Moteur de la Ligue du Fleuve : génération, matchs, calendrier, séries.
+   Aucun accès à la page : tout passe par l'objet S (la partie), qui est du JSON simple. */
+const E = (() => {
+  const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
+  const N = (m = 0, s = 1) => m + s * Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(6.2832 * R());
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
+  const wpick = (a, w) => { const ws = a.map(w); let r = R() * ws.reduce((x, y) => x + y, 0); for (let i = 0; i < a.length; i++) if ((r -= ws[i]) <= 0) return a[i]; return a[a.length - 1]; };
+
+  const SK = ['Tir', 'Passe', 'Maniement', 'Vision', 'Patinage', 'Endurance', 'Force', 'Mise en échec', 'Jeu défensif', 'Blocage', 'Mises au jeu', 'Discipline', 'Combativité'];
+  const GK = ['Réflexes', 'Positionnement', 'Mitaine', 'Bouclier', 'Retours de lancer', 'Constance', 'Endurance'];
+  // Écarts par rapport au talent de base, dans l'ordre de SK
+  const ROLES = {
+    F: {
+      'Franc-tireur': [3, 0, 1, 0, 1, 0, 0, -2, -2, -3, 0, 0, -2],
+      'Fabricant de jeu': [-1, 3, 2, 3, 1, 0, -2, -3, -1, -3, 0, 1, -3],
+      'Attaquant de puissance': [2, 0, 0, 0, -1, 0, 3, 3, -1, -1, 0, -2, 2],
+      'Attaquant complet': [0, 0, 0, 1, 1, 1, 0, 0, 2, 0, 1, 1, -1],
+      'Joueur d\'énergie': [-1, -2, -2, -1, 2, 2, 1, 3, 1, 1, 0, -2, 3],
+      'Spécialiste défensif': [-2, -1, -2, 0, 0, 1, 1, 1, 4, 3, 2, 1, 0]
+    },
+    D: {
+      'Défenseur offensif': [2, 3, 2, 2, 2, 0, -2, -2, -1, -2, 0, 0, -2],
+      'Défenseur complet': [0, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, -1],
+      'Défenseur défensif': [-2, -1, -2, 0, 0, 1, 1, 1, 3, 3, 0, 1, 0],
+      'Défenseur robuste': [-1, -2, -2, -1, -1, 0, 3, 4, 1, 1, 0, -3, 4]
+    },
+    G: { 'Style papillon': [0, 2, 0, 0, 1, 0, 0], 'Style hybride': [0, 0, 0, 0, 0, 1, 1], 'Style athlétique': [2, -2, 1, 1, -1, -1, 0] }
+  };
+  const FN = 'Alexis,Antoine,Benoît,Cédric,Charles,Christophe,Damien,David,Édouard,Émile,Étienne,Fabrice,Félix,Francis,Frédéric,Gabriel,Guillaume,Hugo,Isaac,Jacob,Jérémie,Jérôme,Joël,Justin,Laurent,Léo,Loïc,Louis,Lucas,Marc,Mathis,Maxime,Mikaël,Nathan,Nicolas,Noah,Olivier,Philippe,Raphaël,Rémi,Samuel,Sébastien,Simon,Thomas,Tristan,Vincent,Xavier,Zachary,Erik,Anton,Mikko,Jonas,Tomas,Pavel,Ivan,Dylan,Connor,Owen,Tyler,Ryan'.split(',');
+  const LN = 'Allaire,Arcand,Aubin,Babineau,Beaulac,Beauregard,Bélair,Bellerose,Bissonnette,Blanchette,Boisclair,Bourassa,Brisebois,Cadorette,Charlebois,Chartrand,Chevrette,Corriveau,Courchesne,Dagenais,Dansereau,Descôteaux,Desrosiers,Dionne-Roy,Doucet,Dubuc,Dufresne,Durivage,Falardeau,Fecteau,Fournelle,Gadbois,Galarneau,Gariépy,Gervais,Gingras,Gladu,Grandmaison,Guertin,Hamelin,Hénault,Jolicoeur,Joyal,Labonté,Lachapelle,Laframboise,Lajeunesse,Lamontagne,Lanctôt,Laplante,Larivière,Latendresse-Côté,Laverdure,Lebrasseur,Legault,Lespérance,Létourneau,Loiselle,Lussier,Mailloux,Marcil,Masson,Migneault,Miron,Monfette,Morissette,Nadon,Normandeau,Ostiguy,Ouimet,Painchaud,Paquette-Roy,Patenaude,Pelchat,Pinsonneault,Poitras,Prud\'homme,Quesnel,Racicot,Rainville,Raymond-Gauthier,Rivest,Robitaille-Cyr,Sansregret,Sauriol,Senécal,Simoneau,Sylvain,Tessier,Thibodeau-Roy,Tranchemontagne,Trépanier,Vadnais,Vaillancourt,Verreault,Viens,Vigneux,Villemaire,Lindqvist,Haapala,Novotny,Hrubec,Volkanov,Sandberg,Whitcombe,Harlow,Penfield,Ashdown'.split(',');
+  const TEAMS = [
+    { city: 'Sainte-Julie', nick: 'Grands-Ducs', ab: 'STJ', c1: '#0c4f57', c2: '#ffb14a', em: 'owl' },
+    { city: 'Montréal', nick: 'Tramways', ab: 'MTL', c1: '#a3202b', c2: '#f7ead0', em: 'tram' },
+    { city: 'Québec', nick: 'Bourrasque', ab: 'QUE', c1: '#1b3f9c', c2: '#bfe3ff', em: 'wind' },
+    { city: 'Drummondville', nick: 'Forgerons', ab: 'DRU', c1: '#2b2b30', c2: '#ff7a33', em: 'anvil' },
+    { city: 'Saguenay', nick: 'Carcajous', ab: 'SAG', c1: '#5a3417', c2: '#ffd27a', em: 'claw' },
+    { city: 'Rimouski', nick: 'Brise-Glace', ab: 'RIM', c1: '#006f9e', c2: '#ffffff', em: 'ship' },
+    { city: 'Gaspé', nick: 'Fous de Bassan', ab: 'GAS', c1: '#4a2a73', c2: '#ffe08a', em: 'gannet' },
+    { city: 'Gatineau', nick: 'Castors', ab: 'GAT', c1: '#1f5b34', c2: '#f3d9ae', em: 'beaver' }
+  ];
+
+  /* ---------- Joueurs ---------- */
+  const WF = [.17, .16, .13, .11, .13, .04, .06, .05, .12, .03, 0, 0, 0], WD = [.08, .13, .08, .09, .13, .05, .09, .07, .2, .08, 0, 0, 0], WG = [.26, .26, .13, .11, .13, .11, 0];
+  const raw = p => { const w = p.p === 'G' ? WG : p.p === 'D' ? WD : WF; return p.a.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((x, y) => x + y, 0); };
+  const ovr = p => Math.round(clamp(36 + raw(p) * 3.75, 30, 99));
+  const cat = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
+  // Pénalité hors position : ailier au centre pire que centre à l'aile
+  const fit = (p, slot) => { if (slot === '*') return 1; if (p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; return slot === 'C' ? .88 : p.p === 'C' ? .96 : .97; };
+  const sStat = () => Array(15).fill(0), gStat = () => Array(8).fill(0);
+  // Patineur : PJ B A +/- PUN TIR BAN AAN BIN BG MÉ BL MJG MJT TG(s) — Gardien : PJ V D DP TC BC BL TG(s)
+  const ST = { gp: 0, g: 1, a: 2, pm: 3, pim: 4, s: 5, ppg: 6, ppa: 7, shg: 8, gw: 9, hit: 10, blk: 11, fw: 12, ft: 13, toi: 14 };
+  const GS = { gp: 0, w: 1, l: 2, ot: 3, sa: 4, ga: 5, so: 6, toi: 7 };
+
+  function newPlayer(id, t, pos, talent, used, nums) {
+    const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(["Joueur d'énergie", 'Spécialiste défensif', 'Attaquant complet', "Joueur d'énergie"]) : k === 'F' && talent > 13 ? pick(['Franc-tireur', 'Fabricant de jeu', 'Attaquant de puissance', 'Attaquant complet']) : pick(Object.keys(ROLES[k]));
+    const a = ROLES[k][role].map(o => clamp(Math.round(talent + o + N(0, 1.35)), 1, 20));
+    if (k !== 'G') { a[10] = pos === 'C' ? clamp(Math.round(N(13, 2.2)), 7, 20) : k === 'F' ? ri(3, 9) : ri(1, 4); a[11] = clamp(Math.round(N(12, 3) + ROLES[k][role][11]), 2, 20); a[12] = clamp(Math.round(N(8, 3.2) + ROLES[k][role][12]), 1, 20); }
+    let f, l; do { f = pick(FN); l = pick(LN); } while (used.has(l + f[0]) ); used.add(l + f[0]);
+    let n; do n = k === 'G' ? pick([1, 29, 30, 31, 33, 35, 37, 40]) : ri(2, 98); while (nums.has(n)); nums.add(n);
+    return { i: id, t, f, l, n, p: pos, r: role, age: clamp(Math.round(N(26.5, 4)), 18, 38), h: R() < .62 ? 'G' : 'D', a, c: 100, fo: +N(0, 1).toFixed(2), inj: 0, s: k === 'G' ? gStat() : sStat(), q: k === 'G' ? gStat() : sStat() };
+  }
+
+  function newLeague(me, city, nick) {
+    const used = new Set(), P = [], str = [-.55, -.35, -.2, -.05, .05, .2, .35, .55].sort(() => R() - .5);
+    // L'équipe du joueur part dans le milieu du peloton : ni cadeau, ni punition
+    const mid = str.findIndex(x => Math.abs(x) < .1); [str[me], str[mid]] = [str[mid], str[me]];
+    const teams = TEAMS.map((t, i) => {
+      const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o + N(0, .55), used, nums));
+      [14.4, 12.8, 11.2, 10, 9].forEach(x => add('C', x));
+      [14.1, 12.6, 11.1, 9.9, 9].forEach(x => add('AG', x)); [14, 12.6, 11, 9.8, 8.9].forEach(x => add('AD', x));
+      [14.2, 13.3, 12.3, 11.5, 10.7, 10.1, 9.3, 8.7].forEach(x => add('D', x));
+      add('G', 14.1); add('G', 11.2);
+      return { ...t, id: i };
+    });
+    if (city) teams[me].city = city; if (nick) teams[me].nick = nick;
+    const S = { v: 1, me, teams, P, yr: 1, r: 0, d: 0, ph: 'season', sched: schedule(), res: [], po: null, pres: [], news: [], hist: [], ts: 0 };
+    teams.forEach(t => { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); });
+    teams[me].T = { fore: 'eq', style: 'ctrl', ment: 3, phys: 3, use: 'eq', pp: '131', pk: 'box', g: 'b2b', pull: 2 };
+    S.pred = power(S); news(S, `Les experts prédisent une ${S.pred.indexOf(me) + 1}e place aux ${teams[me].nick}.`);
+    return S;
+  }
+  const roster = (S, t) => S.P.filter(p => p.t === t);
+  const teamOvr = (S, t) => { const L = S.teams[t].L; const f = avg(L.F.flat().map(i => ovr(S.P[i]))), d = avg(L.D.flat().map(i => ovr(S.P[i]))), g = ovr(S.P[L.G[0]]); return { f, d, g, all: f * .45 + d * .27 + g * .28 }; };
+  const power = S => S.teams.map(t => t.id).sort((a, b) => teamOvr(S, b).all - teamOvr(S, a).all);
+  function news(S, x, t) { S.news.unshift([S.d, x, t === undefined ? S.me : t]); S.news.length = Math.min(S.news.length, 40); }
+
+  /* ---------- Alignement ---------- */
+  const ppVal = p => p.a[0] * .3 + p.a[1] * .3 + p.a[2] * .2 + p.a[3] * .2, pkVal = p => p.a[8] * .5 + p.a[9] * .2 + p.a[4] * .2 + p.a[5] * .1;
+  function autoLines(S, t, ok = p => !p.inj) {
+    let ros = roster(S, t).filter(ok); const all = roster(S, t);
+    const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
+    const pool = need('F', 12), val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
+    const take = (s) => { pool.sort((a, b) => val(b, s) - val(a, s)); return pool.shift().i; };
+    for (const L of F) { const c = take('C'), g = take('AG'), d = take('AD'); L.push(g, c, d); }
+    const ds = need('D', 6).sort((a, b) => val(b, 'D') - val(a, 'D')).slice(0, 6).map(p => p.i), D = [[ds[0], ds[1]], [ds[2], ds[3]], [ds[4], ds[5]]];
+    const G = need('G', 2).sort((a, b) => raw(b) - raw(a)).map(p => p.i);
+    return { F, D, G, ...units(S, F.flat(), ds) };
+  }
+  function units(S, f, d) {
+    const by = (a, v) => [...a].sort((x, y) => v(S.P[y]) - v(S.P[x])), pf = by(f, ppVal), pd = by(d, ppVal), kf = by(f, pkVal), kd = by(d, pkVal);
+    return { PP: [[...pf.slice(0, 4), pd[0]], [...pf.slice(4, 8), pd[1]]], PK: [[kf[0], kf[1], kd[0], kd[1]], [kf[2], kf[3], kd[2], kd[3]]] };
+  }
+  // Alignement réellement utilisable : remplace les blessés sans toucher à celui que le DG a choisi
+  function gameLines(S, t) {
+    const L = JSON.parse(JSON.stringify(S.teams[t].L));
+    const dressed = new Set([...L.F.flat(), ...L.D.flat()]), out = i => S.P[i].inj > 0;
+    const sub = (i, slot) => { if (!out(i)) return i; const k = slot === 'D' ? 'D' : 'F', c = roster(S, t).filter(p => cat(p) === k && !p.inj && !dressed.has(p.i)).sort((a, b) => raw(b) * fit(b, slot) - raw(a) * fit(a, slot))[0]; if (!c) return i; dressed.add(c.i); return c.i; };
+    L.F = L.F.map(l => l.map((i, k) => sub(i, ['AG', 'C', 'AD'][k]))); L.D = L.D.map(l => l.map(i => sub(i, 'D')));
+    const now = [...L.F.flat(), ...L.D.flat()], inn = new Set(now);
+    for (const [k, v] of [['PP', ppVal], ['PK', pkVal]]) { const usedU = new Set(L[k].flat().filter(i => inn.has(i))); L[k] = L[k].map(u => u.map(i => { if (inn.has(i)) return i; const d = cat(S.P[i]) === 'D', c = now.filter(x => !usedU.has(x) && (cat(S.P[x]) === 'D') === d).sort((a, b) => v(S.P[b]) - v(S.P[a]))[0] ?? now.find(x => !usedU.has(x)); usedU.add(c); return c; })); }
+    if (out(L.G[0]) && !out(L.G[1])) L.G.reverse();
+    return L;
+  }
+
+  /* ---------- Tactiques ---------- */
+  const TAC = {
+    fore: { n: 'Échec avant', o: { trap: ['Trappe 1-3-1', "Ferme la zone neutre. Moins de tirs des deux côtés. Demande un bon jeu défensif."], eq: ['1-2-2 équilibré', 'Un homme sur le porteur, quatre derrière. Aucun risque particulier.'], agr: ['2-1-2 agressif', "Deux hommes en profondeur. Plus de tirs, plus de surnombres contre toi et plus de fatigue. Demande du patinage."] } },
+    style: { n: "Style d'attaque", o: { ctrl: ['Entrées contrôlées', 'Moins de tirs, mais de meilleures chances. Demande passe et maniement.'], dump: ['Rondelle au fond', 'On la lance au fond et on la récupère. Demande force et mises en échec.'], vol: ['Volume de tirs', 'On tire de partout et on cherche les retours. Demande du tir.'] } },
+    use: { n: 'Temps de glace', o: { top: ['Deux gros trios', '35 / 31 / 20 / 14 %. Tes vedettes jouent plus et se fatiguent plus.'], eq: ['Normal', '30 / 27 / 24 / 19 %.'], roll: ['Quatre trios', '26 / 25 / 25 / 24 %. Tout le monde reste frais.'] } },
+    pp: { n: 'Avantage numérique', o: { '131': ['1-3-1', 'Tir sur réception des côtés et homme dans l\'enclave.'], ovl: ['Surcharge', 'Trois joueurs du même côté. Demande passe et vision.'], umb: ['Parapluie', 'Tirs de la pointe avec circulation devant. Demande un défenseur qui tire.'] } },
+    pk: { n: 'Désavantage numérique', o: { box: ['Boîte', 'Protège l\'enclave et bloque les tirs.'], dia: ['Losange', 'Couvre mieux la pointe et les côtés.'], agr: ['Pression', 'Chasse le porteur. Moins de tirs contre, mais de meilleure qualité.'] } },
+    g: { n: 'Gardiens', o: { one: ['Toujours le numéro 1', 'Il joue tout, même fatigué.'], b2b: ['Repos aux matchs consécutifs', "Le numéro 2 joue le lendemain d'un match."], alt: ['Deux matchs sur trois', 'Le numéro 2 prend un départ sur trois.'] } }
+  };
+  const USE = { top: [.35, .31, .2, .14], eq: [.3, .27, .24, .19], roll: [.26, .25, .25, .24] };
+  // Affinité entre un choix et l'effectif, de -1 à 1
+  function tacFit(S, t, k, v) {
+    const L = S.teams[t].L, f = L.F.flat().map(i => S.P[i]), d = L.D.flat().map(i => S.P[i]), all = f.concat(d), m = (a, i) => avg(a.map(p => p.a[i])), u = L.PP.flat().map(i => S.P[i]), pk = L.PK.flat().map(i => S.P[i]);
+    const x = { fore: { trap: m(all, 8) - 11.9, agr: m(all, 4) - 12, eq: 0 }, style: { ctrl: (m(all, 1) + m(all, 2)) / 2 - 11.2, dump: (m(f, 6) + m(f, 7)) / 2 - 11.9, vol: m(f, 0) - 11.6 }, pp: { '131': m(u, 0) - 13.1, ovl: (m(u, 1) + m(u, 3)) / 2 - 13.2, umb: avg(L.PP.map(q => S.P[q[4]].a[0])) - 12.6 }, pk: { box: m(pk, 9) - 12.6, dia: m(pk, 8) - 13.6, agr: m(pk, 4) - 12.4 } }[k]?.[v] ?? 0;
+    return clamp(x / 1.5, -1, 1);
+  }
+  function autoTactics(S, t) {
+    const best = k => Object.keys(TAC[k].o).map(v => [tacFit(S, t, k, v) + N(0, .25), v]).sort((a, b) => b[0] - a[0])[0][1];
+    return { fore: best('fore'), style: best('style'), ment: pick([2, 3, 3, 3, 4]), phys: pick([2, 3, 3, 4]), use: pick(['top', 'eq', 'eq', 'roll']), pp: best('pp'), pk: best('pk'), g: pick(['b2b', 'b2b', 'alt']), pull: pick([1, 2, 2, 3]) };
+  }
+
+  /* ---------- Match ---------- */
+  const STEP = 20;
+  class Match {
+    constructor(S, h, a, playoff) {
+      this.S = S; this.po = playoff; this.t = 0; this.per = 1; this.over = false; this.x = ''; this.log = []; this.shots = [];
+      this.sd = [h, a].map((t, k) => {
+        const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
+        let g = L.G[0];
+        if (!playoff && !S.P[L.G[1]].inj && ((T.g === 'b2b' && S.gap === 1 && prev === g) || (T.g === 'alt' && S.r % 3 === 2))) g = L.G[1];
+        const s = { k, t, L, T, g, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06), used: [g], hurt: new Set(), home: k === 0 ? 1.025 : .985 };
+        [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
+        this.refit(s); return s;
+      });
+      this.goals = []; this.pushLog('per', null, 'Mise au jeu initiale.');
+    }
+    refit(s) { for (const k of ['fore', 'style', 'pp', 'pk']) s.fx[k] = tacFit(this.S, s.t, k, s.T[k]); }
+    p(i) { return this.S.P[i]; }
+    nm(i) { const p = this.p(i); return p.f[0] + '. ' + p.l; }
+    pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
+    len() { return this.per <= 3 || this.po ? 1200 : 300; }
+    // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (.86 + .14 * p.c / 100) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
+    ice(s, n, foe) {
+      const L = s.L, ok = i => !s.pen.some(p => p.i === i) && !s.hurt.has(i); let u;
+      if (n > foe && n >= 4) { u = L.PP[R() < .6 ? 0 : 1]; s.ln = -1; }
+      else if (n < foe) { u = L.PK[R() < .55 ? 0 : 1]; s.ln = -2; }
+      else { const w = USE[s.T.use], l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.39, .34, .27][x]); s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], L.D[d % 2][0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
+      u = u.filter(ok).slice(0, n + (s.pulled ? 1 : 0)); const want = n + (s.pulled ? 1 : 0);
+      if (u.length < want) for (const i of [...L.F.flat(), ...L.D.flat()]) { if (u.length >= want) break; if (ok(i) && !u.includes(i)) u.push(i); }
+      return u;
+    }
+    rate(s, u) {
+      const f = [], d = []; u.forEach((i, x) => (this.p(i).p === 'D' ? d : f).push(i));
+      const sl = ['AG', 'C', 'AD'], e = (i, k) => this.ef(s, i, k) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
+      const off = i => .25 * e(i, 0) + .25 * e(i, 1) + .2 * e(i, 2) + .15 * e(i, 3) + .15 * e(i, 4), df = i => .5 * e(i, 8) + .2 * e(i, 4) + .15 * e(i, 6) + .1 * e(i, 7) + .05 * e(i, 9);
+      const o = f.length ? avg(f.map(off)) * .7 + (d.length ? avg(d.map(off)) : 9) * .3 : avg(d.map(off)), q = (f.length ? avg(f.map(df)) : 10) * .4 + (d.length ? avg(d.map(df)) : 9) * .6;
+      return { o, d: q };
+    }
+    swapGoalie(k) { const s = this.sd[k], o = s.L.G.find(i => i !== s.g); if (o === undefined || this.p(o).inj) return false; s.g = o; if (!s.used.includes(o)) s.used.push(o); s.gd = N(0, 1.2); this.pushLog('info', k, `${this.nm(o)} prend la place devant le filet.`); return true; }
+
+    step() {
+      if (this.over) return; const [A, B] = this.sd, left = this.len() - this.t, S = this.S;
+      for (const s of this.sd) { // retrait du gardien
+        const o = this.sd[1 - s.k], df = o.sc - s.sc, auto = this.per === 3 && df > 0 && df <= 2 && s.T.pull > 0 && left <= s.T.pull * 60 + (df === 2 ? 40 : 0), was = s.pulled;
+        s.pulled = this.per === 3 && df > 0 ? (s.man ?? auto) : false; if (s.pulled && !was) this.pushLog('info', s.k, `Le gardien des ${S.teams[s.t].nick} se rend au banc pour un sixième patineur.`);
+      }
+      const n = this.sd.map(s => this.strength(s)), u = this.sd.map((s, k) => this.ice(s, n[k], n[1 - k])), rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
+      this.sd.forEach((s, k) => { u[k].forEach(i => s.b[i][14] += STEP); if (!s.pulled) s.b[s.g][7] += STEP; });
+      const stop = this.t % 60 === 0; if (stop) this.faceoff(u);
+      const order = R() < .5 ? [0, 1] : [1, 0];
+      for (const k of order) { if (this.attempt(k, u, n, rt)) { if (this.per > 3) return this.finish(this.po ? 'P' : 'P'); break; } }
+      this.extras(u, n);
+      this.t += STEP;
+      for (const s of this.sd) s.pen = s.pen.filter(p => (p.left -= STEP) > 0);
+      if (this.t >= this.len()) this.endPeriod();
+    }
+    faceoff(u) {
+      const c = this.sd.map((s, k) => [...u[k]].sort((a, b) => this.p(b).a[10] - this.p(a).a[10])[0]), v = this.sd.map((s, k) => this.ef(s, c[k], 10));
+      const w = R() < clamp(.5 + (v[0] - v[1]) * .022, .25, .75) ? 0 : 1; this.fw = w; c.forEach((i, k) => { this.sd[k].b[i][13]++; if (k === w) this.sd[k].b[i][12]++; });
+    }
+    attempt(k, u, n, rt) {
+      const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T; let r = .318 * Math.exp(.062 * (rt[k].o - rt[1 - k].d)) * s.home, q = 1;
+      if (this.t % 60 === 0) r *= this.fw === k ? 1.08 : .92;
+      const f = s.fx, g = o.fx;
+      if (n[k] === n[1 - k]) {
+        if (T.fore === 'agr') r *= 1.05 + .08 * f.fore; if (V.fore === 'agr') q *= 1.06 - .06 * g.fore;
+        if (T.fore === 'trap') r *= .92; if (V.fore === 'trap') { r *= .925 - .075 * g.fore; }
+        if (T.style === 'ctrl') { r *= .95; q *= 1.055 + .09 * f.style; } if (T.style === 'dump') { r *= 1.01 + .09 * f.style; } if (T.style === 'vol') { r *= 1.13; q *= .885 + .085 * f.style; }
+        r *= 1 + (T.ment - 3) * .045; q *= 1 + (V.ment - 3) * .04; r *= 1 - (V.phys - 3) * .012;
+        if (n[k] === 3) { r *= 1.05; q *= 1.45; } if (n[k] === 4) { r *= 1.05; q *= 1.12; }
+      } else if (n[k] > n[1 - k]) {
+        const two = n[k] - n[1 - k] > 1; r *= two ? 2.2 : 1.62; q *= two ? 1.7 : 1.22;
+        q *= 1 + .13 * f.pp; if (V.pk === 'agr') { r *= .86; q *= 1.12; } if (V.pk === 'dia') r *= .97; q *= 1 - .11 * g.pk;
+      } else { r *= V.pp === 'umb' ? .17 : .21; q *= 1.15; }
+      if (s.pulled) { r *= 1.42; q *= 1.05; } if (o.pulled) r *= .62;
+      const ds = o.sc - s.sc; if (this.per === 3 && ds > 0) r *= 1.05; if (this.per === 3 && ds < -1) r *= .95; // effet de pointage
+      if (R() > r) return false;
+      const sh = wpick(u[k], i => { const p = this.p(i); return Math.pow(this.ef(s, i, 0) + 1.5, 1.7) * (p.p === 'D' ? .52 : 1); }), p = this.p(sh), D = p.p === 'D';
+      const umb = n[k] > n[1 - k] && T.pp === 'umb', z = wpick([0, 1, 2], x => D ? [.07, .28, .65][x] : (n[k] > n[1 - k] && T.pp === '131' ? [.36, .5, .14] : umb ? [.44, .32, .24] : [.37, .43, .2])[x]);
+      const dir = k ? -1 : 1, x = dir * [ri(68, 84), ri(52, 76), ri(28, 50)][z], y = [ri(-9, 9), pick([-1, 1]) * ri(10, 27), ri(-32, 32)][z];
+      const blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = (z === 2 ? .34 : .2) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && n[k] > n[1 - k] ? 1.15 : 1);
+      if (R() < pb) { o.b[blk][11]++; return false; }
+      const post = R() < .018;
+      if (post || R() < .235 - .004 * p.a[0]) { if (post) { this.pushLog('post', k, `${this.nm(sh)} atteint le poteau!`); this.shots.push({ k, x, y, r: 'm', per: this.per }); } return false; }
+      s.b[sh][5]++; s.sog[this.per - 1] = (s.sog[this.per - 1] || 0) + 1;
+      let goal;
+      const helpers = u[k].filter(i => i !== sh), pass = helpers.length ? wpick(helpers, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 1.6) * (this.p(i).p === 'D' ? .75 : 1)) : null;
+      if (o.pulled) goal = R() < .62;
+      else {
+        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd + G.fo * .25;
+        const pr = [.147, .072, .029][z] * q * Math.exp(.045 * (this.ef(s, sh, 0) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk - 12.6));
+        goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
+        if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
+      }
+      this.shots.push({ k, x, y, r: goal ? 'g' : 's', per: this.per, i: sh });
+      if (goal) this.goal(k, sh, pass, helpers, u, n, o.pulled, z); return goal;
+    }
+    goal(k, sh, a1, helpers, u, n, en, z) {
+      const s = this.sd[k], o = this.sd[1 - k]; s.sc++; s.b[sh][1]++;
+      const as = []; if (a1 !== null && R() < .93) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .76) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, 1.4))); } as.forEach(i => s.b[i][2]++);
+      const pp = n[k] > n[1 - k], shd = n[k] < n[1 - k], ty = en ? 'FD' : pp ? 'AN' : shd ? 'IN' : '';
+      if (pp) { s.b[sh][6]++; as.forEach(i => s.b[i][7]++); s.pp[0]++; const m = o.pen.findIndex(p => p.minor); if (m >= 0) o.pen.splice(m, 1); } if (shd) s.b[sh][8]++;
+      if (!pp) { u[k].forEach(i => s.b[i][3]++); u[1 - k].forEach(i => o.b[i][3]--); }
+      if (!en) o.b[o.g][5]++;
+      this.goals.push([k, this.per, this.t + ri(1, 19), sh, as[0] ?? -1, as[1] ?? -1, ty]);
+      const how = en ? 'dans un filet désert' : z === 0 ? pick(["de l'enclave", 'sur un retour de lancer', "d'une déviation devant le filet"]) : z === 1 ? pick(["d'un tir sur réception", "d'un tir des poignets du cercle", 'du haut du cercle']) : pick(["d'un tir de la pointe", "d'un tir de loin à travers la circulation"]);
+      this.pushLog('goal', k, `But de ${this.nm(sh)} (${s.b[sh][1]}e du match), ${how}${pp ? ', en avantage numérique' : shd ? ', en désavantage numérique' : ''}.${as.length ? ' Aide' + (as.length > 1 ? 's' : '') + ' : ' + as.map(i => this.nm(i)).join(', ') + '.' : ' Sans aide.'}`.replace(' (1e du match)', ''), true);
+    }
+    extras(u, n) {
+      this.sd.forEach((s, k) => {
+        const o = this.sd[1 - k], ph = 1 + (s.T.phys - 3) * .22;
+        if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); }
+        if (this.per > 3 && R() > .45) return;
+        if (s.pen.length < 2 && R() < .0178 * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+          const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), w = pick(['avoir fait trébucher', 'avoir accroché', 'avoir retenu', 'bâton élevé', 'obstruction', 'cinglage', 'rudesse', 'double échec']);
+          s.pen.push({ i, left: 120 + STEP, minor: true }); s.b[i][4] += 2; if (this.strength(o) > this.strength(s)) o.pp[1]++; this.pushLog('pen', k, `${this.nm(i)}, 2 minutes pour ${w}.`);
+        }
+        if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * 1.4) {
+          const f = this.sd.map((q, j) => [...u[j]].sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0]); if (f.every(i => this.p(i).a[12] >= 9)) { f.forEach((i, j) => this.sd[j].b[i][4] += 5); const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1; this.pushLog('pen', w, `Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`); }
+        }
+        if (R() < .00042 * (1 + (o.T.phys - 3) * .15)) {
+          const i = pick(u[k]), d = R() < .6 ? ri(3, 12) : ri(13, 45); s.hurt.add(i); (this.inj ||= []).push([i, d, pick(['haut du corps', 'bas du corps', 'épaule', 'genou', 'main', 'cheville'])]); this.pushLog('inj', k, `${this.nm(i)} retraite au vestiaire. Il ne reviendra pas dans le match.`);
+        }
+      });
+    }
+    endPeriod() {
+      const [a, b] = this.sd, T = this.S.teams;
+      if (this.per >= 3 && a.sc !== b.sc) return this.finish('');
+      if (this.per >= 4 && !this.po) return this.shootout();
+      this.pushLog('per', null, this.per < 3 ? `Fin de la ${this.per === 1 ? '1re' : '2e'} période : ${T[a.t].ab} ${a.sc}, ${T[b.t].ab} ${b.sc}.` : 'Égalité. On va en prolongation' + (this.po ? '.' : ' à 3 contre 3.'));
+      this.per++; this.t = 0; this.sd.forEach(s => { s.sog[this.per - 1] = 0; if (this.per === 4 && !this.po) s.pen = []; });
+    }
+    shootout() {
+      const sc = [0, 0], order = this.sd.map(s => s.L.F.flat().filter(i => !s.hurt.has(i)).sort((a, b) => this.p(b).a[0] + this.p(b).a[2] - this.p(a).a[0] - this.p(a).a[2])); let n = 0;
+      this.pushLog('per', null, 'Tirs de barrage.');
+      const shoot = k => { const i = order[k][n % order[k].length], p = this.p(i), G = this.p(this.sd[1 - k].g), ok = R() < clamp(.32 + (p.a[0] + p.a[2] - 26) * .012 - (G.a[0] - 13) * .015, .12, .6); if (ok) sc[k]++; this.pushLog('so', k, `${this.nm(i)} : ${ok ? 'marque!' : 'raté.'}`, ok); };
+      while (n < 3 || sc[0] === sc[1]) { if (n < 3 && Math.abs(sc[0] - sc[1]) > 3 - n) break; shoot(0); if (n < 3 && (sc[0] > sc[1] + 3 - n || sc[1] > sc[0] + 2 - n)) break; shoot(1); n++; if (n > 40) sc[0]++; }
+      this.sd[sc[0] > sc[1] ? 0 : 1].sc++; this.finish('TB');
+    }
+    finish(x) {
+      this.over = true; this.x = x; const w = this.sd[0].sc > this.sd[1].sc ? 0 : 1, W = this.sd[w], L = this.sd[1 - w];
+      const gw = this.goals.filter(g => g[0] === w)[L.sc]; if (gw && x !== 'TB') W.b[gw[3]][9]++;
+      this.sd.forEach((s, k) => { [...s.L.F.flat(), ...s.L.D.flat()].forEach(i => s.b[i][0] = 1); s.used.forEach(i => { if (s.b[i][7] > 0) s.b[i][0] = 1; }); const g = s.b[s.g]; if (k === w) g[1] = 1; else if (x && !this.po) g[3] = 1; else g[2] = 1; if (this.sd[1 - k].sc - (x === 'TB' && k !== w ? 1 : 0) === 0 && s.used.length === 1) g[6] = 1; });
+      const v = []; this.sd.forEach((s, k) => { for (const i in s.b) { const p = this.p(i), b = s.b[i]; if (p.p === 'G') { if (b[7]) v.push([+i, (b[4] - b[5]) * .1 - b[5] * .75 + (k === w ? .8 : 0) + (b[6] ? 1.2 : 0)]); } else v.push([+i, b[1] * 1.5 + b[2] + b[3] * .15 + b[5] * .06 + b[9] * .5 + (k === w ? .3 : 0)]); } });
+      this.st = v.sort((a, b) => b[1] - a[1]).slice(0, 3).map(z => z[0]);
+      this.pushLog('per', null, `Fin du match${x === 'P' ? ' en prolongation' : x === 'TB' ? ' en tirs de barrage' : ''}. Étoiles : ${this.st.map(i => this.nm(i)).join(', ')}.`);
+    }
+    run() { while (!this.over) this.step(); return this; }
+    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, g: [a.g, b.g], st: this.st, pp: [a.pp, b.pp] }; }
+  }
+
+  /* ---------- Saison ---------- */
+  const GAP = [2, 3, 1, 4, 3, 2, 5, 3];
+  function schedule() {
+    const out = []; let ids = [0, 1, 2, 3, 4, 5, 6, 7].sort(() => R() - .5);
+    for (let c = 0; c < 8; c++) { let a = [...ids]; const rs = []; for (let r = 0; r < 7; r++) { rs.push([0, 1, 2, 3].map(i => { const x = a[i], y = a[7 - i]; return (r + i + c) % 2 ? [x, y] : [y, x]; })); a = [a[0], a[7], ...a.slice(1, 7)]; } if (c % 2) rs.sort(() => 0); out.push(...rs); }
+    // Équilibre domicile/visiteur par paire : 4 de chaque
+    const cnt = {}; out.forEach(r => r.forEach(g => { const k = Math.min(...g) + '-' + Math.max(...g), lo = Math.min(...g), n = cnt[k] = (cnt[k] || 0) + 1, hi = Math.max(...g); const flip = (n + lo + hi) % 2; g[0] = flip ? lo : hi; g[1] = flip ? hi : lo; }));
+    return out;
+  }
+  function table(S, upto) {
+    const T = S.teams.map(t => ({ t: t.id, gp: 0, w: 0, l: 0, o: 0, pts: 0, gf: 0, ga: 0, rw: 0, f: [], hr: [0, 0, 0], ar: [0, 0, 0] }));
+    S.res.slice(0, upto).forEach(r => r.forEach(b => [0, 1].forEach(k => { const x = T[k ? b.a : b.h], win = b.s[k] > b.s[1 - k], q = win ? 0 : b.x ? 2 : 1; x.gp++; x.gf += b.s[k]; x.ga += b.s[1 - k]; (k ? x.ar : x.hr)[q]++; x.f.push('VDP'[q]); if (win) { x.w++; x.pts += 2; if (b.x !== 'TB') x.rw++; } else if (b.x) { x.o++; x.pts++; } else x.l++; })));
+    return T.sort((a, b) => b.pts - a.pts || a.gp - b.gp || b.rw - a.rw || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf);
+  }
+  const serG = s => { const n = s.w[0] + s.w[1]; return [0, 1, 4, 6].includes(n) ? [s.a, s.b] : [s.b, s.a]; };
+  const serOver = s => Math.max(...s.w) === 4;
+  function today(S) {
+    if (S.ph === 'season') return S.sched[S.r].map(g => ({ h: g[0], a: g[1] }));
+    if (S.ph === 'playoffs') return S.po[S.po.length - 1].filter(s => !serOver(s)).map(s => { const [h, a] = serG(s); return { h, a, ser: s }; });
+    return [];
+  }
+  const myGame = S => today(S).find(g => g.h === S.me || g.a === S.me);
+  const mk = (S, g) => new Match(S, g.h, g.a, S.ph === 'playoffs');
+
+  function commit(S, m, ser) {
+    const key = m.po ? 'q' : 's', b = m.box(); S.lastG ||= {};
+    m.sd.forEach((s, k) => {
+      S.lastG[s.t] = s.g;
+      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .2 : p.p === 'D' ? .5 : .62) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
+    });
+    (m.inj || []).forEach(([i, d, w]) => { const p = S.P[i]; p.inj = d; p.iw = w; if (p.t === S.me) news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${d} jours.`); });
+    m.sd.forEach((s, k) => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p !== 'G' && v[1] >= 3) news(S, `${p.f} ${p.l} marque ${v[1]} buts contre ${S.teams[m.sd[1 - k].t].city}.`, p.t); if (p.p === 'G' && v[6]) news(S, `Blanchissage de ${p.f} ${p.l}, ${v[4]} arrêts.`, p.t); } });
+    if (ser) { const w = b.s[0] > b.s[1] ? b.h : b.a; ser.w[w === ser.a ? 0 : 1]++; ser.g.push(b); }
+    return b;
+  }
+  function finishDay(S, live) {
+    const gs = today(S), out = gs.map(g => { const m = live && live.sd[0].t === g.h && live.sd[1].t === g.a ? live.run() : mk(S, g).run(); return commit(S, m, g.ser); });
+    let gap = 2;
+    if (S.ph === 'season') { S.res[S.r] = out; gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
+    else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
+    S.gap = gap; S.d += gap;
+    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj && p.t === S.me) news(S, `${p.f} ${p.l} est de retour au jeu.`); } });
+    S.teams.forEach(t => { if (t.id !== S.me && S.r % 4 === 0) t.L = autoLines(S, t.id); });
+    return out;
+  }
+  const pts = s => s[1] + s[2], sv = s => s[4] ? 1 - s[5] / s[4] : 0, gaa = s => s[7] ? s[5] * 3600 / s[7] : 0;
+  function endSeason(S) {
+    const T = table(S), q = T.slice(0, 4).map(x => x.t), sk = S.P.filter(p => p.p !== 'G'), G = S.P.filter(p => p.p === 'G' && p.s[0] >= 25), top = (a, f) => [...a].sort((x, y) => f(y) - f(x))[0];
+    S.aw = [['Meilleur pointeur', top(sk, p => pts(p.s) + p.s[1] / 100), p => `${pts(p.s)} points`], ['Meilleur buteur', top(sk, p => p.s[1]), p => `${p.s[1]} buts`], ['Meilleur défenseur', top(sk.filter(p => p.p === 'D'), p => pts(p.s) + p.s[3] * .4), p => `${pts(p.s)} points, ${p.s[3] > 0 ? '+' : ''}${p.s[3]}`], ['Meilleur gardien', top(G, p => sv(p.s)), p => `${sv(p.s).toFixed(3).replace('0.', ',')} d'efficacité`]].map(([n, p, f]) => [n, p.i, f(p)]);
+    S.ph = 'playoffs'; S.po = [[ser(q[0], q[3]), ser(q[1], q[2])]];
+    news(S, q.includes(S.me) ? `Les ${S.teams[S.me].nick} sont en séries! Ils terminent au ${T.findIndex(x => x.t === S.me) + 1}e rang.` : `Saison terminée au ${T.findIndex(x => x.t === S.me) + 1}e rang. Pas de séries cette année.`);
+    news(S, `${S.teams[q[0]].city} termine en tête du classement avec ${T[0].pts} points.`, q[0]);
+  }
+  const ser = (a, b) => ({ a, b, w: [0, 0], g: [] }), winner = s => s.w[0] === 4 ? s.a : s.b;
+  function nextRound(S) {
+    const last = S.po[S.po.length - 1];
+    last.forEach(s => news(S, `${S.teams[winner(s)].city} élimine ${S.teams[winner(s) === s.a ? s.b : s.a].city} en ${s.g.length} matchs.`, winner(s)));
+    if (last.length === 2) { const rk = table(S).map(x => x.t), w = last.map(winner).sort((a, b) => rk.indexOf(a) - rk.indexOf(b)); S.po.push([ser(w[0], w[1])]); return; }
+    const c = winner(last[0]), T = table(S), my = T.findIndex(x => x.t === S.me), r = T[my];
+    const mvp = S.P.filter(p => p.t === c).sort((x, y) => val(y) - val(x))[0]; function val(p) { return p.p === 'G' ? (sv(p.q) - .88) * 330 * Math.min(1, p.q[0] / 8) : pts(p.q) + p.q[1] * .4; }
+    S.ph = 'done'; S.champ = c; S.aw.push(['Joueur par excellence des séries', mvp.i, mvp.p === 'G' ? `${sv(mvp.q).toFixed(3).replace('0.', ',')} d'efficacité` : `${pts(mvp.q)} points en ${mvp.q[0]} matchs`]);
+    const nm = i => S.P[i].f + ' ' + S.P[i].l;
+    S.hist.unshift({ yr: S.yr, champ: S.teams[c].city + ' ' + S.teams[c].nick, ct: c, my: my + 1, rec: `${r.w}-${r.l}-${r.o}`, pts: r.pts, top: nm(S.aw[0][1]) + ', ' + S.aw[0][2], mvp: nm(mvp.i) });
+    news(S, `Les ${S.teams[c].nick} de ${S.teams[c].city} remportent la Coupe du Fleuve!`, c);
+  }
+  // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
+  function replay(S) {
+    S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.champ = null; S.lastG = {};
+    S.P.forEach(p => { p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; p.inj = 0; p.fo = +N(0, 1).toFixed(2); });
+    S.teams.forEach(t => { if (t.id !== S.me) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
+  }
+  return { SK, GK, ST, GS, TAC, TEAMS, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+})();
+if (typeof module !== 'undefined') module.exports = E;

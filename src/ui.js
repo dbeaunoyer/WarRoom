@@ -1,0 +1,221 @@
+/* Interface du jeu. La partie est l'objet S ; chaque écran est redessiné à partir de S. */
+{
+  const $ = i => document.getElementById(i), app = $('app'), dlg = $('dlg'), live = $('live');
+  const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  let S = null, tab = 'bureau', sub = { equipe: 'trios', ligue: 'class' }, month = null, seen = null, undo = [], pickMe = 0, ldr = 'pts';
+  const P = i => S.P[i], T = i => S.teams[i], me = () => S.teams[S.me];
+  const nm = p => esc(p.f[0] + '. ' + p.l), full = p => esc(p.f + ' ' + p.l), sg = n => (n > 0 ? '+' : '') + n, pct = x => x.toFixed(3).replace('0.', ',').replace('1.', '1,'), dec = (x, n = 2) => x.toFixed(n).replace('.', ',');
+  const day = (d, o = { day: 'numeric', month: 'short' }) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { ...o, timeZone: 'UTC' });
+  const ords = n => n === 1 ? '1er' : n + 'e', mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const PN = { C: 'Centre', AG: 'Ailier gauche', AD: 'Ailier droit', D: 'Défenseur', G: 'Gardien' };
+  const lk = (p, x) => `<button class="lk" data-a="player:${p.i}">${x || nm(p)}</button>`;
+
+  /* Écussons dessinés */
+  const EM = {
+    owl: c => `<path d="M17 17l7 6h16l7-6v20c0 10-7 16-15 19-8-3-15-9-15-19z" fill="${c[1]}"/><circle cx="25" cy="31" r="6.5" fill="#fff"/><circle cx="39" cy="31" r="6.5" fill="#fff"/><circle cx="25.8" cy="31" r="3" fill="#15181d"/><circle cx="38.2" cy="31" r="3" fill="#15181d"/><path d="M29 36h6l-3 7z" fill="${c[0]}"/><path d="M24 46q4 4 8 0 4 4 8 0" fill="none" stroke="${c[0]}" stroke-width="2"/>`,
+    tram: c => `<path d="M32 9v6M25 9h14" stroke="${c[1]}" stroke-width="2.5"/><rect x="18" y="15" width="28" height="32" rx="6" fill="${c[1]}"/><rect x="22" y="20" width="20" height="12" rx="2" fill="${c[0]}"/><path d="M32 20v12" stroke="${c[1]}" stroke-width="2"/><circle cx="24" cy="40" r="2.8" fill="${c[0]}"/><circle cx="40" cy="40" r="2.8" fill="${c[0]}"/><path d="M23 48l-4 6M41 48l4 6" stroke="${c[1]}" stroke-width="3"/>`,
+    wind: c => `<g fill="none" stroke="${c[1]}" stroke-width="4.6" stroke-linecap="round"><path d="M13 25h24a6 6 0 1 0-6-7"/><path d="M13 34h32a6.5 6.5 0 1 1-6 9"/><path d="M17 43h12a5 5 0 1 1-5 6"/></g>`,
+    anvil: c => `<path d="M11 23h42v6c-7 0-12 3-13 8v4l6 7H18l6-7v-4c-1-5-6-6-13-9z" fill="${c[1]}"/><path d="M29 9l3 6 6-3-3 7H26z" fill="#ffd9a8"/>`,
+    claw: c => `<g fill="${c[1]}"><path d="M20 12c5 12 4 26-3 40-1-14-1-27 3-40z"/><path d="M32 10c5 14 4 30-3 46-1-16-1-31 3-46z"/><path d="M44 12c5 12 4 26-3 40-1-14-1-27 3-40z"/></g>`,
+    ship: c => `<path d="M32 12L48 22 41 46H23L16 22z" fill="${c[1]}"/><path d="M32 12v34H23L16 22z" fill="#c9e6f5"/><path d="M32 12v34" stroke="${c[0]}" stroke-width="2"/><path d="M12 50l8-5 6 5 6-5 6 5 6-5 8 5-20 8z" fill="#fff"/>`,
+    gannet: c => `<path d="M32 56l-5-16C18 36 12 27 11 15c8 2 14 7 18 13l3-4 3 4c4-6 10-11 18-13-1 12-7 21-16 25z" fill="#fff"/><path d="M11 15c0 5 1 9 3 13l6-6zM53 15c0 5-1 9-3 13l-6-6z" fill="#15181d"/><path d="M27 40l5 16 5-16-5-5z" fill="${c[1]}"/>`,
+    beaver: c => `<circle cx="19" cy="21" r="6" fill="${c[1]}"/><circle cx="45" cy="21" r="6" fill="${c[1]}"/><path d="M16 31c0-10 7-15 16-15s16 5 16 15-7 18-16 18-16-8-16-18z" fill="${c[1]}"/><circle cx="25" cy="29" r="2.6" fill="#15181d"/><circle cx="39" cy="29" r="2.6" fill="#15181d"/><ellipse cx="32" cy="34" rx="5" ry="3.6" fill="#4b2d17"/><path d="M27.500 40h9v10h-9z" fill="#fff"/><path d="M32 40v10" stroke="${c[0]}" stroke-width="1.4"/>`
+  };
+  const crest = (t, w = 30) => `<svg viewBox="0 0 64 68" width="${w}" aria-hidden="true"><path d="M5 5h54v32c0 14-12 24-27 29C17 61 5 51 5 37z" fill="${t.c1}" stroke="#fff" stroke-width="3"/><path d="M5 5h54v32c0 14-12 24-27 29C17 61 5 51 5 37z" fill="none" stroke="${t.c1}" stroke-width="1"/>${EM[t.em]([t.c1, t.c2])}</svg>`;
+  const tm = (t, long) => `<span class="tm">${crest(t, 24)}${esc(long ? t.city : t.ab)}</span>`;
+  const rink = (inner = '', c = '#c9d6dc', bare = false) => `<svg class="rink" viewBox="-103 -45.500 206 91" role="img" aria-label="Patinoire"><rect x="-101" y="-43.500" width="202" height="87" rx="27" fill="#fff" stroke="${c}" stroke-width="2.500"/><clipPath id="rk"><rect x="-100" y="-42.500" width="200" height="85" rx="26"/></clipPath><g clip-path="url(#rk)"><path d="M-26-43v86M26-43v86" stroke="#2456b8" stroke-width="2"/><path d="M0-43v86" stroke="#d0213a" stroke-width="2"/>${bare ? '' : `<path d="M-89-43v86M89-43v86" stroke="#d0213a" stroke-width=".7"/><g fill="none" stroke="#d0213a" stroke-width=".7"><circle cx="-69" cy="-22" r="15"/><circle cx="-69" cy="22" r="15"/><circle cx="69" cy="-22" r="15"/><circle cx="69" cy="22" r="15"/><circle r="15" stroke="#2456b8"/></g><path d="M-89-5a7 7 0 0 1 0 10zM89-5a7 7 0 0 0 0 10z" fill="#bfe0f5" stroke="#d0213a" stroke-width=".6"/><g fill="#d0213a"><circle cx="-69" cy="-22" r="1.300"/><circle cx="-69" cy="22" r="1.300"/><circle cx="69" cy="-22" r="1.300"/><circle cx="69" cy="22" r="1.300"/></g>`}</g>${inner}</svg>`;
+
+  /* ---------- Sauvegarde : appareil + base privée de l'artefact ---------- */
+  const KEY = 'dg-fleuve.v1'; let db = null, cloudOK = false, dirty = false, hold = false, tmr, stat = '', writing = false;
+  const pack = async s => { try { const b = await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); let o = ''; new Uint8Array(b).forEach(c => o += String.fromCharCode(c)); return { gz: btoa(o) }; } catch { return { raw: s }; } };
+  const unpack = async d => { if (d.raw) return JSON.parse(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
+  const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
+  function save() { if (!S) return; S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, JSON.stringify(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
+  async function cloud() {
+    if (!cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; } writing = true; const ts = S.ts;
+    try { await db.doc('saves/main').set({ ts, v: 1, ...(await pack(JSON.stringify(S))) }); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
+  }
+  async function link() {
+    try {
+      db = await window.claude?.use?.('db'); if (!db) return; const s = await db.doc('saves/main').get(); if (s.metadata?.fromCache && !s.exists) return; const d = s.exists ? s.data() : null; cloudOK = true;
+      if (d && d.ts > (S?.ts || 0)) { const g = await unpack(d); if (!S) { S = g; keep(); draw(); } else if (!dirty) { S = g; keep(); draw(); toast('Partie la plus récente chargée.'); } else { hold = g; draw(); } }
+      else if (d && dirty && d.ts > bootTs) { hold = await unpack(d); draw(); } else if (S && (!d || S.ts > d.ts)) cloud();
+    } catch { cloudOK = false; }
+  }
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { } };
+  let bootTs = 0;
+
+  let tt; function toast(x) { $('toast').textContent = x; clearTimeout(tt); tt = setTimeout(() => $('toast').textContent = '', 3200); }
+  const colors = t => { document.documentElement.style.setProperty('--c1', t.c1); document.documentElement.style.setProperty('--c2', t.c2); };
+
+  /* ---------- Écrans ---------- */
+  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>']];
+  function draw(top) {
+    if (!S) return start(); colors(me()); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    $('top').hidden = $('nav').hidden = false;
+    $('top').innerHTML = `<div class="w">${crest(me(), 58)}<div><h1>${esc(me().nick)}</h1><p>${m.w}-${m.l}-${m.o}, ${m.pts} points, ${ords(k + 1)} rang. ${day(S.d, { day: 'numeric', month: 'long' })}</p></div></div>`;
+    $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}</button>`).join('');
+    $('sync').innerHTML = hold ? `<p>Une autre partie existe dans ta sauvegarde en ligne (${ords(E.table(hold).findIndex(x => x.t === hold.me) + 1)} rang avec ${esc(hold.teams[hold.me].nick)}). Laquelle gardes-tu?</p><div class="row"><button class="btn" data-a="hold:1">Charger l'autre</button><button class="btn alt" data-a="hold:0">Garder celle-ci</button></div>` : '';
+    app.innerHTML = { bureau, equipe, tact, cal, ligue }[tab](TB); if (top) scrollTo(0, 0);
+  }
+  const subs = (key, a) => `<div class="sub">${a.map(([i, n]) => `<button data-a="sub:${key}:${i}" aria-pressed="${sub[key] === i}">${n}</button>`).join('')}</div>`;
+
+  function start() {
+    $('top').hidden = $('nav').hidden = true; colors(E.TEAMS[pickMe]); const t = E.TEAMS[pickMe];
+    app.innerHTML = `<div style="padding-top:28px"><h1>DG du Fleuve</h1><p>Huit équipes, 56 matchs, quatre places en séries. Choisis ton club. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p></div>
+    <div class="pickt" style="margin-top:16px">${E.TEAMS.map((t, i) => `<button style="background:${t.c1}" data-a="pick:${i}" aria-pressed="${i === pickMe}">${crest(t, 76)}<b>${esc(t.nick)}</b><span>${esc(t.city)}</span></button>`).join('')}</div>
+    <div class="co" style="margin:18px 0"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
+    <button class="btn" data-a="new" style="width:100%;font-size:18px;min-height:54px">Prendre l'équipe en main</button>`;
+  }
+
+  const last5 = (b, k) => { const w = b.s[k] > b.s[1 - k]; return `<span class="${w ? 'V' : b.x ? 'P' : 'D'}">${w ? 'V' : b.x && !b.po ? 'DP' : 'D'} ${b.s[k]}-${b.s[1 - k]}</span>`; };
+  const mine = () => S.res.map((r, i) => [i, r.find(b => b.h === S.me || b.a === S.me)]);
+  function mySer() { return S.po ? S.po.flat().filter(s => s.a === S.me || s.b === S.me).pop() : null; }
+  function bureau(TB) {
+    const g = E.myGame(S), rec = t => { const x = TB.find(z => z.t === t); return `${x.w}-${x.l}-${x.o}`; }; let hero;
+    if (S.ph === 'done') hero = champion();
+    else {
+      const f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), bb = S.ph === 'season' && S.gap === 1 && S.r > 0, sr = f.ser;
+      hero = `<div class="face" style="margin-top:14px">${rink('', undefined, true)}<div class="m">${[f.a, f.h].map((t, i) => `<div style="order:${i * 2}">${crest(T(t), 100)}<b>${esc(T(t).nick)}</b><small>${rec(t)}</small></div>`).join('')}<div class="c" style="order:1"><b>${sr ? (S.po.length === 1 ? 'Demi-finale' : 'Finale') : 'Match ' + (S.r + 1)}</b><small>${sr ? `${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : day(S.d, { weekday: 'long' })}${bb ? '<br>2e en 2 soirs' : ''}</small></div></div></div>
+      <div class="acts">${g ? `<button class="btn" data-a="play">Jouer le match</button><button class="btn alt" data-a="sim:1">Simuler</button>` : `<button class="btn" data-a="sim:1">Simuler la journée</button>`}<button class="btn alt" data-a="sim:7">1 semaine</button><button class="btn alt" data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div>`;
+    }
+    const done = mine().slice(-5).reverse(), q = mySer();
+    const inj = E.roster(S, S.me).filter(p => p.inj), k = S.ph === 'season' ? 's' : 'q', sk = E.roster(S, S.me).filter(p => p.p !== 'G' && p[k][0]).sort((a, b) => E.pts(b[k]) - E.pts(a[k]) || b[k][1] - a[k][1]).slice(0, 5), tired = [...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].map(P).filter(p => p.c < 72).sort((a, b) => a.c - b.c).slice(0, 3);
+    return hero + `<div class="cols"><section><h2>Derniers matchs</h2>${S.ph !== 'season' && q ? serie(q) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li><span class="g">${h ? 'contre' : 'à'} ${tm(T(h ? b.a : b.h), 1)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}
+      <h2>Classement</h2>${classement(TB, 1)}</section>
+      <section><h2>Meilleurs pointeurs</h2>${sk.length ? `<table><tr><th>Joueur</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td></tr>`).join('')}</table>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
+      <h2>Infirmerie et fatigue</h2><ul class="ls">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${p.inj} j</span></li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>
+      <h2>Nouvelles</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul></section></div>
+      <p class="mut" style="margin-top:24px"><span id="st">${stat}</span></p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button>`;
+  }
+  function champion() {
+    const c = T(S.champ), mineW = S.champ === S.me;
+    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe du Fleuve est à toi!' : `${esc(c.city)} gagne la Coupe du Fleuve`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
+    <h2>Trophées</h2><ul class="ls">${S.aw.map(a => `<li><span class="g">${esc(a[0])}<br>${lk(P(a[1]), full(P(a[1])))} <span class="mut">${T(P(a[1]).t).ab}</span></span><b>${esc(a[2])}</b></li>`).join('')}</ul>
+    <div class="acts"><button class="btn" data-a="replay">Rejouer une saison avec ces équipes</button></div>`;
+  }
+  const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
+
+  function equipe() {
+    return subs('equipe', [['trios', 'Trios'], ['spe', 'Unités spéciales'], ['eff', 'Effectif']]) + { trios, spe, eff }[sub.equipe]();
+  }
+  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}"><b>${esc(p.l)}</b><span>${s === '*' ? p.p : s} · ${E.ovr(p)}${note ? ' · ' + note : ''}</span><div class="bar" title="Condition"><i class="${p.c < 65 ? 'lo' : ''}" style="width:${Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
+  const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
+  const tools = `<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
+  function trios() {
+    const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
+    return `<p>Touche un joueur pour le remplacer ou l'échanger de place. Le chiffre est sa cote, la barre sa condition. Un blessé est remplacé automatiquement par le meilleur réserviste.</p>${tools}
+    <div class="cols"><section><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}</div>`).join('')}</section>
+    <section><h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span><span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}</div>`).join('')}
+    <h2>Gardiens</h2><div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>
+    <h2>Réservistes</h2><ul class="ls">${out.map(p => `<li>${lk(p)}<span class="mut">${p.p} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>`;
+  }
+  function spe() {
+    const L = me().L, d = new Set([...L.F.flat(), ...L.D.flat()]);
+    return `<p>Seuls les joueurs habillés peuvent servir. En avantage numérique, la passe et le tir comptent le plus. En désavantage, c'est le jeu défensif et le blocage.</p>${tools}<div class="cols"><section><h2 style="margin-top:6px">Avantage numérique</h2>${L.PP.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} unité, ${k ? 40 : 60} %</span></div><div class="trio">${l.map((i, j) => slot(i, '*', `PP:${k}:${j}`, d.has(i) ? '' : 'non habillé')).join('')}</div>`).join('')}</section><section><h2 style="margin-top:6px">Désavantage numérique</h2>${L.PK.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} unité, ${k ? 45 : 55} %</span></div><div class="trio k2">${l.map((i, j) => slot(i, '*', `PK:${k}:${j}`, d.has(i) ? '' : 'non habillé')).join('')}</div>`).join('')}</section></div>`;
+  }
+  const rosterT = t => { const k = S.ph === 'season' ? 's' : 's', a = E.roster(S, t).sort((x, y) => E.raw(y) - E.raw(x)), sk = a.filter(p => p.p !== 'G'), g = a.filter(p => p.p === 'G'); return `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th><th>+/-</th><th>PUN</th><th>TIR</th><th>MÉ</th><th>TG/PJ</th><th>Âge</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][5]}</td><td>${p[k][10]}</td><td>${p[k][0] ? mmss(p[k][14] / p[k][0]) : '-'}</td><td>${p.age}</td></tr>`).join('')}</table></div><h2>Gardiens</h2>${goalT(g)}`; };
+  const goalT = (g, team) => `<div class="scroll"><table><tr><th>Joueur</th>${team ? '<th>Éq.</th>' : ''}<th>Cote</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>MOY</th><th>% ARR</th><th>BL</th></tr>${g.map(p => `<tr class="${team && p.t === S.me ? 'me' : ''}"><td>${lk(p)}</td>${team ? `<td>${T(p.t).ab}</td>` : ''}<td>${E.ovr(p)}</td><td>${p.s[0]}</td><td>${p.s[1]}</td><td>${p.s[2]}</td><td>${p.s[3]}</td><td>${p.s[0] ? dec(E.gaa(p.s)) : '-'}</td><td><b>${p.s[4] ? pct(E.sv(p.s)) : '-'}</b></td><td>${p.s[6]}</td></tr>`).join('')}</table></div>`;
+  const eff = () => `<h2>Patineurs</h2>${rosterT(S.me)}`;
+
+  const FIT = x => x > .5 ? ['Très bien adapté à ton équipe', 'V'] : x > .1 ? ['Convient à ton équipe', 'V'] : x > -.35 ? ['Correct pour ton équipe', 'P'] : ['Mal adapté à ton équipe', 'D'];
+  const opts = (k, t) => `<h2>${E.TAC[k].n}</h2><div class="opt">${Object.entries(E.TAC[k].o).map(([v, [n, d]]) => { const show = ['style', 'pp', 'pk'].includes(k) || (k === 'fore' && v !== 'eq'), f = show ? FIT(E.tacFit(S, S.me, k, v)) : null; return `<button data-a="tac:${k}:${v}" aria-pressed="${t[k] === v}"><b>${n}</b><span>${d}</span>${f ? `<em class="${f[1]}">${f[0]}</em>` : ''}</button>`; }).join('')}</div>`;
+  const MENT = ['Très défensive', 'Défensive', 'Équilibrée', 'Offensive', 'Tout à l\'attaque'], PHYS = ['Discipline avant tout', 'Prudent', 'Normal', 'Robuste', 'Frapper sans arrêt'], PULL = ['Jamais', '1 minute', '2 minutes', '3 minutes', '4 minutes'];
+  const rng = (k, n, names, min, max, d) => `<h2>${n}</h2><label for="t-${k}" id="l-${k}"><b>${names[me().T[k] - min]}</b></label><input type="range" id="t-${k}" data-k="${k}" min="${min}" max="${max}" value="${me().T[k]}"><p class="mut">${d}</p>`;
+  function tact() { const t = me().T; return opts('fore', t) + opts('style', t) + `<div class="cols"><section>${rng('ment', 'Mentalité', MENT, 1, 5, 'Plus offensive : plus de tirs pour toi, mais de meilleures chances contre toi.')}</section><section>${rng('phys', 'Jeu physique', PHYS, 1, 5, "Plus robuste : plus de mises en échec, l'adversaire tire un peu moins, mais tu prends plus de punitions.")}</section></div>` + opts('use', t) + opts('pp', t) + opts('pk', t) + opts('g', t) + rng('pull', 'Retirer le gardien', PULL, 0, 4, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.'); }
+
+  function cal() {
+    let d = 0; const G = S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; });
+    const mk = x => day(x.d, { month: 'long' }), M = [...new Set(G.map(mk))], cur = month && M.includes(month) ? month : mk(G[Math.min(S.r, 55)]);
+    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div><ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `<li${x.i === S.r ? ' style="font-weight:600"' : ''}><span style="width:92px">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g">${x.h ? 'contre' : 'à'} ${tm(T(x.o), 1)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+  }
+
+  const classement = (TB, mini) => `<div class="scroll"><table><tr><th>Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th>${mini ? '' : '<th>BP</th><th>BC</th><th>Diff</th><th>Domicile</th><th>Étranger</th><th>5 derniers</th>'}</tr>${TB.map((x, i) => `<tr class="${x.t === S.me ? 'me' : ''} ${i === 4 ? 'cut' : ''}"><td><button class="lk" data-a="team:${x.t}">${tm(T(x.t), 1)}</button></td><td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td><b>${x.pts}</b></td>${mini ? '' : `<td>${x.gf}</td><td>${x.ga}</td><td>${sg(x.gf - x.ga)}</td><td>${x.hr.join('-')}</td><td>${x.ar.join('-')}</td><td>${x.f.slice(-5).map(c => `<span class="${c}">${c === 'P' ? 'DP' : c}</span>`).join(' ')}</td>`}</tr>`).join('')}</table></div><p class="mut">Les quatre équipes au-dessus de la ligne rouge vont en séries.</p>`;
+  const series = () => S.po ? S.po.map((r, i) => `<h3 style="margin:14px 0 10px">${i ? 'Finale' : 'Demi-finales'}, 4 de 7</h3><div class="cols">${r.map(serie).join('')}</div>`).reverse().join('') : '<p style="padding-top:12px">Les séries commencent après le 56e match. Le premier affronte le quatrième, le deuxième affronte le troisième.</p>';
+  const LD = { pts: ['Points', p => E.pts(p.s) + p.s[1] / 1e3, p => E.pts(p.s)], g: ['Buts', p => p.s[1], p => p.s[1]], a: ['Passes', p => p.s[2], p => p.s[2]], d: ['Défenseurs', p => p.p === 'D' ? E.pts(p.s) : -1, p => E.pts(p.s)], pm: ['+/-', p => p.s[3], p => sg(p.s[3])], hit: ['Mises en échec', p => p.s[10], p => p.s[10]], blk: ['Tirs bloqués', p => p.s[11], p => p.s[11]], fo: ['Mises au jeu', p => p.s[13] >= S.r * 6 && p.s[13] ? p.s[12] / p.s[13] : -1, p => dec(p.s[12] / p.s[13] * 100, 1) + ' %'], gk: ['Gardiens'], po: ['Séries', p => p.q[0] ? E.pts(p.q) + p.q[1] / 1e3 : -1, p => E.pts(p.q)] };
+  function meneurs() {
+    const chips = `<div class="sub">${Object.entries(LD).filter(([k]) => k !== 'po' || S.po).map(([k, v]) => `<button data-a="ldr:${k}" aria-pressed="${ldr === k}">${v[0]}</button>`).join('')}</div>`; if (!S.r) return chips + '<p>Les statistiques arrivent après le premier match.</p>';
+    if (ldr === 'gk') return chips + goalT(S.P.filter(p => p.p === 'G' && p.s[0] >= S.r * .3).sort((a, b) => E.sv(b.s) - E.sv(a.s)), 1);
+    const [n, f, v] = LD[ldr], q = ldr === 'po' ? 'q' : 's', a = S.P.filter(p => p.p !== 'G' && f(p) !== -1).sort((x, y) => f(y) - f(x)).slice(0, 25);
+    return chips + `<table><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}"><td>${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
+  }
+  const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section style="padding:10px 0;border-top:1px solid var(--ln)"><button class="lk" data-a="team:${x.t}"><h3>${tm(T(x.t), 1)} ${esc(T(x.t).nick)}</h3></button>${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
+  const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';
+  function ligue(TB) { return subs('ligue', [['class', 'Classement'], ['men', 'Meneurs'], ['eq', 'Équipes'], ['ser', 'Séries'], ['pal', 'Palmarès']]) + { class: () => classement(TB), men: meneurs, eq: equipes, ser: series, pal: palm }[sub.ligue](); }
+
+  /* ---------- Fenêtres ---------- */
+  function open(title, body) { dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  function player(i) {
+    const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
+    const rows = st('s', 'Saison') + st('q', 'Séries');
+    open(`${full(p)} <span style="opacity:.8">${p.n}</span>`, `<p>${PN[p.p]}, ${esc(p.r.toLowerCase())}. ${p.age} ans, ${g ? 'attrape' : 'tire'} de la ${p.h === 'G' ? 'gauche' : 'droite'}. ${esc(T(p.t).city)}.</p><p><b>Cote ${E.ovr(p)}</b>. Condition ${Math.round(p.c)} %. ${p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'} ${p.inj ? `<span class="D">Blessé (${esc(p.iw)}), ${p.inj} jours.</span>` : ''}</p>
+    <h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
+  }
+  function team(t) { const x = T(t), o = x.T; open(`${esc(x.city)}, ${esc(x.nick)}`, `<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
+  function box(b) {
+    const A = T(b.a), H = T(b.h), per = n => n > 3 ? 'P' + (n > 4 ? n - 3 : '') : ords(n).replace('1er', '1re'), sum = a => a.reduce((x, y) => x + y, 0);
+    open(`${A.ab} ${b.s[1]}, ${H.ab} ${b.s[0]}${b.x ? ` (${b.x})` : ''}`, `<h2>Buts</h2><ul class="ls">${b.go.map(g => `<li><span style="width:78px" class="mut">${per(g[1])} ${mmss(g[2])}</span><span class="g">${crest(T(g[0] ? b.a : b.h), 20)} ${lk(P(g[3]))}${g[4] >= 0 ? ` <span class="mut">(${[g[4], g[5]].filter(i => i >= 0).map(i => nm(P(i))).join(', ')})</span>` : ''}</span><b>${g[6]}</b></li>`).join('') || '<li>Aucun but en temps réglementaire.</li>'}</ul><h2>Sommaire</h2><table><tr><th></th>${b.sog[0].map((_, i) => `<th>${per(i + 1)}</th>`).join('')}<th>Tirs</th><th>AN</th></tr>${[[A, 1], [H, 0]].map(([t, k]) => `<tr><td>${tm(t)}</td>${b.sog[k].map(n => `<td>${n}</td>`).join('')}<td><b>${sum(b.sog[k])}</b></td><td>${b.pp[k].join('/')}</td></tr>`).join('')}</table><p>Gardiens : ${lk(P(b.g[1]))} (${A.ab}), ${lk(P(b.g[0]))} (${H.ab}).</p><h2>Étoiles</h2><ol>${b.st.map(i => `<li>${lk(P(i))} <span class="mut">${T(P(i).t).ab}</span></li>`).join('')}</ol>`);
+  }
+  function picker(k, a, b) {
+    const L = me().L, cur = L[k][k === 'G' ? b : a], id = k === 'G' ? cur : cur[b], s = k === 'F' ? ['AG', 'C', 'AD'][b] : k === 'D' ? 'D' : '*', where = {};
+    ['F', 'D'].forEach(q => L[q].forEach((l, i) => l.forEach(x => where[x] = q === 'F' ? `trio ${i + 1}` : `paire ${i + 1}`))); const uw = {}; if (k[0] === 'P') L[k].forEach((l, i) => l.forEach(x => uw[x] = `unité ${i + 1}`));
+    const c = E.roster(S, S.me).filter(p => k[0] === 'P' ? where[p.i] : E.cat(p) === k).sort((x, y) => (k === 'PP' ? y.a[0] + y.a[1] + y.a[2] - x.a[0] - x.a[1] - x.a[2] : k === 'PK' ? y.a[8] * 2 + y.a[9] - x.a[8] * 2 - x.a[9] : E.raw(y) * E.fit(y, s) - E.raw(x) * E.fit(x, s)));
+    open(`Remplacer ${nm(P(id))}`, `<ul class="ls">${c.map(p => `<li><button class="g" data-a="set:${k}:${a}:${b}:${p.i}" ${p.i === id ? 'disabled' : ''}><b>${full(p)}</b><br><span class="mut">${p.p} · cote ${E.ovr(p)} · condition ${Math.round(p.c)} %${k === 'PP' ? ` · tir ${p.a[0]}, passe ${p.a[1]}` : k === 'PK' ? ` · défensif ${p.a[8]}, blocage ${p.a[9]}` : ''}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></button><span class="mut">${p.i === id ? 'ici' : (k[0] === 'P' ? uw[p.i] : where[p.i]) || 'libre'}</span><button class="btn alt" data-a="player:${p.i}" aria-label="Fiche de ${full(p)}">Fiche</button></li>`).join('')}</ul>`);
+  }
+  function setSlot(k, a, b, i) {
+    const L = me().L; undo.push(JSON.stringify(L)); if (undo.length > 20) undo.shift(); i = +i;
+    if (k === 'G') L.G.reverse();
+    else { const old = L[k][a][b]; let sw = false; L[k].forEach(l => l.forEach((x, j) => { if (x === i && !sw) { l[j] = old; sw = true; } })); L[k][a][b] = i; if (!sw && k.length === 1) ['PP', 'PK'].forEach(q => L[q].forEach(l => l.forEach((x, j) => { if (x === old) l[j] = i; }))); }
+    dlg.close(); save(); draw();
+  }
+
+  /* ---------- Match en direct ---------- */
+  let M = null, clock = null, speed = 420, my = 0;
+  function play() {
+    const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
+    live.innerHTML = `<div class="sb"><div>${crest(T(s[1].t), 46)}<span class="big" id="s1">0</span><small id="h1"></small></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div>${crest(T(s[0].t), 46)}<span class="big" id="s0">0</span><small id="h0"></small></div></div>
+    <div class="lv"><div class="lg"><div>${rink('<g id="dots"></g>')}<p class="mut" id="ice" style="min-height:3em"></p><h3 style="margin:8px 0">Derrière le banc</h3><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed"></ul></div></div>
+    <div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
+  }
+  const ctl = () => { $('ct').innerHTML = M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button>`; };
+  const run = () => { clearTimeout(clock); clock = setTimeout(tick, speed); ctl(); };
+  function tick() {
+    const per = M.per; M.step(); const g = M.log.slice(seen).some(x => x.big); paint();
+    if (M.over || M.per !== per) { clock = null; return ctl(); } clock = setTimeout(tick, g ? speed * 4 : speed);
+  }
+  function paint() {
+    const s = M.sd, tot = k => s[k].sog.reduce((a, b) => a + b, 0), left = Math.max(0, M.len() - M.t); [0, 1].forEach(k => { $('s' + k).textContent = s[k].sc; $('h' + k).textContent = tot(k) + (tot(k) > 1 ? ' tirs' : ' tir'); });
+    $('ck').textContent = M.over ? 'Final' : mmss(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Prolongation' : M.x === 'TB' ? 'Tirs de barrage' : '') : (M.per > 3 ? 'Prolongation' : ['1re', '2e', '3e'][M.per - 1] + ' période') + (n[0] !== n[1] ? `, ${n[1]} contre ${n[0]}` : '');
+    const now = M.shots.filter(d => d.per === M.per);
+    $('dots').innerHTML = now.map((d, i) => { const t = T(s[d.k].t), l = i === now.length - 1; return d.r === 'g' ? `<circle cx="${d.x}" cy="${d.y}" r="4.500" fill="${t.c1}" stroke="#15181d" stroke-width="1"/><circle cx="${d.x}" cy="${d.y}" r="1.800" fill="${t.c2}"/>` : `<circle cx="${d.x}" cy="${d.y}" r="${l ? 2.8 : 1.9}" fill="${d.r === 'm' ? '#fff' : t.c1}" stroke="${t.c1}" stroke-width=".8" opacity="${l ? 1 : .6}"/>`; }).join('');
+    $('ice').textContent = M.over ? 'Point plein : tir. Cercle : but. Dernière période affichée.' : M.on ? 'Sur la glace : ' + M.on[my].map(i => P(i).l).join(', ') + '. Devant le filet : ' + (s[my].pulled ? 'personne' : P(s[my].g).l) + '.' : 'Point : tir au but. Grand cercle : but.';
+    $('gp').textContent = s[my].pulled ? 'Remettre le gardien' : 'Retirer le gardien'; $('gp').disabled = M.over || M.per !== 3 || s[1 - my].sc <= s[my].sc;
+    const add = M.log.slice(seen); seen = M.log.length; $('feed').insertAdjacentHTML('afterbegin', add.reverse().map(e => `<li class="${e.big ? 'goal' : e.ty}"><time>${e.ty === 'per' || e.ty === 'so' ? '' : (e.per > 3 ? 'P' : e.per) + ' · ' + mmss(Math.max(0, (e.per <= 3 || M.po ? 1200 : 300) - e.t))}</time><span>${e.k === null ? '' : crest(T(s[e.k].t), 18) + ' '}${esc(e.x)}</span></li>`).join(''));
+  }
+  live.addEventListener('cancel', e => { e.preventDefault(); if (M?.over) act.liveend(); });
+
+  function sim(n) {
+    const wasPh = S.ph, d0 = S.d; let c = 0; const my0 = E.myGame(S); let res;
+    do { res = E.finishDay(S); c++; } while (S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh : false));
+    save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
+  }
+  const ask = (q, yes, a) => open(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+  const act = {
+    tab: t => { tab = t; draw(true); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, pick: i => { pickMe = +i; start(); },
+    new: () => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); },
+    player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
+    slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
+    auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
+    tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
+    pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
+    gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },
+    liveend: () => { E.finishDay(S, M); M = null; live.close(); save(); tab = 'bureau'; draw(true); },
+    replay: () => { E.replay(S); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
+    hold: v => { if (v === '1') { S = hold; keep(); } hold = false; if (v === '0') save(); draw(true); }
+  };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); act[f](...a); });
+  document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
+  document.addEventListener('change', e => { if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  try { const x = localStorage.getItem(KEY); if (x) S = JSON.parse(x); } catch { }
+  bootTs = S?.ts || 0; draw(); link();
+}
