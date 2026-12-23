@@ -65,7 +65,8 @@ const Vestiaire = (() => {
       if (x.risque && R() < x.risque) {
         p.inj = ri(3, 12); p.iw = 'Blessure à l’entraînement';
         const texte = `${nom(p)} s’est blessé à l’entraînement.`;
-        Presse.note(S, texte); Eng.majeur(S, 'Blessure', p.i, texte, `Absent environ ${p.inj} jours.`);
+        (p.hb ||= []).unshift({ yr: S.yr, d, iw: p.iw, j: p.inj }); p.hb.length = Math.min(p.hb.length, 8);
+        Presse.note(S, texte); Eng.majeur(S, 'Blessure', p.i, texte, { w: p.iw, d: p.inj });
       }
     }
     if (x.chim) { S.chim ||= {}; for (const u of unites(S)) S.chim[cle(u)] = (S.chim[cle(u)] || 0) + x.chim; }

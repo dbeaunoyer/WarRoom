@@ -64,7 +64,7 @@
   const VERSION = '2.29.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.29.0', ['Consulte le bloc des autres équipes (et celui de ton ami en ligue) ; un joueur disponible coûte moins cher', 'Bloc d’échange : annonce des joueurs disponibles et reçois des offres selon l’intérêt réel']],
+    ['2.29.0', ['Corrigé : la fenêtre d’une blessure à l’entraînement plantait', 'Consulte le bloc des autres équipes (et celui de ton ami en ligue) ; un joueur disponible coûte moins cher', 'Bloc d’échange : annonce des joueurs disponibles et reçois des offres selon l’intérêt réel']],
     ['2.28.0', ['La tuile Nouvelles du menu Plus est entourée de rouge quand il y a du neuf', 'Dix dépisteurs au lieu de trois, avec un budget à la hauteur', 'Tu peux confier tout le dépistage à ton adjoint']],
     ['2.27.1', ['Nouvelles : les dossiers sur ton club sont sous « Mon club » ; les autres prennent les couleurs du club concerné']],
     ['2.27.0', ['Ligue à deux : jusqu’à trois joueurs ou choix par côté entre DG', 'Ligue à deux : résumé de ce qui traîne avant de cliquer « Prêt »']],
@@ -1457,7 +1457,8 @@
   // Fenêtre d'après-match : blessures, expulsions et suspensions de mon club
   // Le bilan de l'équipe médicale, façon communiqué
   function bilanBlessure(e) {
-    const p = P(e.i), { w, d, per, t } = e.bilan, semaines = d < 7 ? 'Au jour le jour' : `${Math.max(1, Math.floor(d * .85 / 7))} à ${Math.ceil(d * 1.15 / 7)} semaines`;
+    // Les parties d'avant ont pu garder un bilan en texte : on le reconstruit du joueur
+    const p = P(e.i), { w = p.iw || 'Blessure à l’entraînement', d = p.inj || 7, per, t } = typeof e.bilan === 'object' ? e.bilan : {}, semaines = d < 7 ? 'Au jour le jour' : `${Math.max(1, Math.floor(d * .85 / 7))} à ${Math.ceil(d * 1.15 / 7)} semaines`;
     const gravite = d < 10 ? 'Mineure' : d < 28 ? 'Modérée' : d < 90 ? 'Sérieuse' : 'Grave';
     const soins = w.includes('opéré') || w.includes('réparation') || w.includes('ablation') ? 'Intervention chirurgicale puis réadaptation' : w.includes('commotion') ? 'Protocole des commotions : repos, puis reprise par étapes' : w.includes('fractur') ? 'Immobilisation, imagerie de contrôle' : 'Physiothérapie et réévaluation quotidienne';
     const releve = S.P.filter(x => !x.inj && !x.sus && x.i !== p.i && E.cat(x) === E.cat(p) && ((x.t === S.me && ![...me().L.F.flat(), ...me().L.D.flat(), me().L.G[0]].includes(x.i)) || (x.t === -4 && x.ferme === S.me))).sort((a, b) => E.ovr(b) - E.ovr(a))[0];

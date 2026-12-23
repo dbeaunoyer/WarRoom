@@ -29,6 +29,8 @@ test('une blessure à l’entraînement est un événement qui arrête la simula
   const S = ligue(); S.majeurs = [];
   for (let n = 0; n < 200 && !S.majeurs.length; n++) seance(S, 'intense');
   assert.ok(S.majeurs.some(e => /entraînement/.test(e.texte) && !e.discret));
+  // La fenêtre d’alerte lit un bilan structuré
+  assert.ok(S.majeurs.every(e => !e.bilan || (typeof e.bilan.w === 'string' && e.bilan.d > 0)));
 });
 
 test('la simulation applique les pratiques sans rien demander', () => {
