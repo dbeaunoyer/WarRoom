@@ -121,6 +121,7 @@ const Trois = (() => {
     return ok?.a || null;
   }
   function proposer(S) {
+    if (S.ligue && (S.trois?.t || []).some(t => t !== S.me && S.ligue.humains.includes(t))) return { reponse: 'impossible', raison: 'Un échange à trois ne peut pas inclure le club de l’autre DG.' };
     const d = dossier(S);
     if (d.rompu !== null) return { reponse: 'rompu' };
     const non = obstacle(S, d);

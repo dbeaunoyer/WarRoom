@@ -10,7 +10,7 @@ const Nuage = (() => {
     appId: '1:617878388810:web:fa54331bf809c50bcfa6b3',
   };
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/', MORCEAU = 900000; // un document est limité à 1 Mo
-  let auth = null, outils = null;
+  let auth = null, outils = null, ligues = null;
   const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude && /^https?:/.test(location.protocol);
 
   /* Même forme que la base de l'artefact : doc(chemin).get() et .set(). Une grosse partie est découpée. */
@@ -31,6 +31,39 @@ const Nuage = (() => {
     }) };
   }
 
+  /* La ligue à plusieurs : ligues/{code} (membres, clubs, « Prêt », numéro de version) et la partie
+     dans ligues/{code}/etat. `F` est le module Firestore, `fs` la base, `uid` le compte. */
+  function salon(F, fs, uid) {
+    const fiche = code => F.doc(fs, `ligues/${code}`), part = (code, i) => F.doc(fs, `ligues/${code}/etat/main${i === undefined ? '' : '_' + i}`);
+    const lire = async ref => { const s = await F.getDoc(ref); return s.exists() ? s.data() : null; };
+    return {
+      uid,
+      lire: code => lire(fiche(code)),
+      creer: (code, x) => F.setDoc(fiche(code), x),
+      changer: (code, champs) => F.updateDoc(fiche(code), champs),
+      ecouter: (code, cb) => F.onSnapshot(fiche(code), s => { if (s.exists()) cb(s.data()); }, () => { }),
+      // La partie telle qu'elle est en ligne, ou null si elle change pendant la lecture
+      async etat(code) {
+        const d = await lire(part(code)); if (!d) return null;
+        if (!d.n) return d;
+        let gz = ''; for (let i = 0; i < d.n; i++) { const m = await lire(part(code, i)); if (!m || m.rev !== d.rev) return null; gz += m.gz; }
+        return { rev: d.rev, gz };
+      },
+      // N'écrit que si personne n'a écrit depuis la version `rev` ; retourne la nouvelle version, ou null
+      ecrire: (code, rev, paquet, champs = {}) => F.runTransaction(fs, async t => {
+        const s = await t.get(fiche(code)); if (!s.exists() || (s.data().rev || 0) !== rev) return null;
+        const neuf = rev + 1;
+        if (paquet.gz && paquet.gz.length > MORCEAU) {
+          const n = Math.ceil(paquet.gz.length / MORCEAU);
+          for (let i = 0; i < n; i++) t.set(part(code, i), { rev: neuf, gz: paquet.gz.slice(i * MORCEAU, (i + 1) * MORCEAU) });
+          t.set(part(code), { rev: neuf, n });
+        } else t.set(part(code), { rev: neuf, ...paquet });
+        t.update(fiche(code), { ...champs, rev: neuf });
+        return neuf;
+      })
+    };
+  }
+
   /* Charge Firebase et avertit à chaque connexion ou déconnexion : quand(compte, base). */
   async function demarrer(quand) {
     if (!actif()) return;
@@ -38,6 +71,7 @@ const Nuage = (() => {
     const app = A.initializeApp(CONFIG), fs = F.getFirestore(app);
     auth = U.getAuth(app); outils = U;
     U.onAuthStateChanged(auth, u => {
+      ligues = u ? salon(F, fs, u.uid) : null;
       if (!u) return quand(null, null);
       const ref = chemin => F.doc(fs, `parties/${u.uid}/${chemin}`);
       quand({ nom: u.displayName || u.email, courriel: u.email }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
@@ -55,6 +89,6 @@ const Nuage = (() => {
     return enLigne > ici ? 'charger' : 'envoyer';
   }
 
-  return { actif, base, demarrer, connecter, deconnecter, decider, MORCEAU };
+  return { actif, base, demarrer, connecter, deconnecter, decider, salon, ligues: () => ligues, MORCEAU };
 })();
 if (typeof module !== 'undefined') module.exports = Nuage;

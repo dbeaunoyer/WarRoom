@@ -6,7 +6,7 @@ const Ligue = (() => {
   const Room = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
   const Gest = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js');
   const Mail = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
-  const Back = typeof Backstage !== 'undefined' ? Backstage : require('./backstage.js');
+  const Back = typeof Coulisses !== 'undefined' ? Coulisses : require('./backstage.js');
   const DELAIS = [24, 48, 72, 0]; // heures ; 0 : la ligue attend toujours tout le monde
   const HEURE = 3600000, DUREE_OFFRE = 7;
 

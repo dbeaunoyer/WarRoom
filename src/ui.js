@@ -26,7 +26,7 @@
   const ecrire = g => JSON.stringify(E.compacter(g)), lire = x => E.etendre(JSON.parse(x));
   const unpack = async d => { if (d.raw) return lire(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return lire(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
-  function save() { if (!S) return; S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, ecrire(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
+  function save() { if (!S) return; if (lg) return pousser(); S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, ecrire(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
   // La dernière version échangée avec le nuage, pour reconnaître le travail d'un autre appareil
   const VU = 'warroom.vu';
   const vu = () => { try { const v = JSON.parse(localStorage.getItem(VU)); return v && v.gid === S?.gid ? v.ts : 0; } catch { return 0; } };
@@ -39,7 +39,7 @@
   }
   // Un autre appareil a écrit depuis notre dernier échange ?
   async function verifier() {
-    if (!cloudOK || hold || !S || writing || !compte) return false;
+    if (lg || !cloudOK || hold || !S || writing || !compte) return false;
     const m = await enLigne(); if (!m || m.gid !== S.gid || !vu() || m.ts === vu()) return false;
     const s = await db.doc('saves/main').get(); if (!s.exists) return false;
     const g = await unpack(s.data()); if (!actuelle(g)) return false;
@@ -48,7 +48,7 @@
     return false;
   }
   async function cloud() {
-    if (!cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; }
+    if (lg || !cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; }
     try { if (compte && await verifier()) return; } catch { }
     writing = true; const ts = S.ts;
     try { await envoyer(); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.7.2'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.8.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.8.0', ['Ligue à deux : créer ou rejoindre avec un code, « Prêt » pour avancer, échanges et messages entre DG (saison et séries)']],
     ['2.7.2', ['Préparation de la ligue à deux DG']],
     ['2.7.1', ['Crédits']],
     ['2.7.0', ['Journal des nouveautés, au bas du Bureau et à l’écran de connexion']],
@@ -75,6 +76,8 @@
   ];
   let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
+    // En ligue, la reconnexion ne doit pas remettre la partie solo à l'écran
+    if (lg && c) { db = base; compte = c; return draw(); }
     db = base; cloudOK = false; hold = false; panne = false;
     if (base) try {
       const s = await db.doc('saves/main').get(), d = s.exists ? s.data() : null, g = d ? await unpack(d) : null; cloudOK = true;
@@ -90,6 +93,134 @@
       }
     } catch { status('La sauvegarde en ligne ne répond pas'); toast('La sauvegarde en ligne ne répond pas.'); }
     compte = c; draw(true);
+    if (!c) { if (lg) { finEcoute?.(); lg = null; } return; }
+    let code = null; try { code = localStorage.getItem(CLE_LIGUE); } catch { }
+    if (code && !lg) entrer(code).catch(rate2);
+  }
+  // Le délai de la ligue peut expirer pendant que la page reste ouverte
+  setInterval(() => { if (lg) avancerSiPret(); }, 60000);
+  /* ---------- La ligue à deux ----------
+     En ligue, S est la partie partagée, ouverte sur mon bureau. La partie solo reste intacte sur
+     l'appareil et dans la sauvegarde en ligne. `lg` : { code, fiche, rev, attente } */
+  let lg = null, envoi = null, aEnvoyer = false, dernierTexte = '', finEcoute = null;
+  const CLE_LIGUE = 'warroom.ligue', salle2 = () => Nuage.ligues();
+  const codeNeuf = () => 'WR-' + [...crypto.getRandomValues(new Uint8Array(5))].map(n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+  const autreDg = () => S.ligue?.humains.find(t => t !== S.me);
+  const monClub = fiche => fiche.dg[salle2().uid]?.club;
+  // La partie est toujours rangée en ligne avec le bureau du créateur ouvert
+  function texteLigue() {
+    const moi = S.me; if (S.ligue) E.prendre(S, S.ligue.humains[0]);
+    const x = ecrire(S); E.prendre(S, moi); return x;
+  }
+  function pousser() {
+    if (!lg || lg.attente) return;
+    aEnvoyer = true;
+    envoi ||= (async () => {
+      await new Promise(f => setTimeout(f, 600));
+      while (aEnvoyer && lg) {
+        aEnvoyer = false;
+        const texte = texteLigue(); if (texte === dernierTexte) continue;
+        try {
+          const rev = await salle2().ecrire(lg.code, lg.rev, await pack(texte));
+          if (rev === null) { await recharger(); toast('L’autre DG vient de jouer : vérifie ton dernier geste.'); }
+          else { lg.rev = rev; dernierTexte = texte; status('Ligue à jour'); }
+        } catch { status('La ligue ne répond pas'); toast('La ligue ne répond pas : ton dernier geste n’est pas enregistré.'); }
+      }
+      envoi = null;
+    })();
+  }
+  async function recharger() {
+    const d = await salle2().etat(lg.code); if (!d || !lg) return;
+    const g = await unpack(d); if (!actuelle(g)) return;
+    S = g; lg.rev = d.rev; if (S.ligue) E.prendre(S, monClub(lg.fiche));
+    dernierTexte = texteLigue(); aEnvoyer = false; undo = []; draw();
+  }
+  // La fiche de la ligue change : quelqu'un s'est joint, a joué ou a cliqué « Prêt »
+  async function nouvelle(fiche) {
+    if (!lg) return;
+    const attendait = lg.attente; lg.fiche = fiche; lg.attente = fiche.membres.length < 2 || !fiche.commencee;
+    if (lg.attente) return draw();
+    if (attendait || fiche.rev > lg.rev) { if (envoi) return; await recharger(); if (attendait) toast('La ligue est commencée.'); }
+    else draw();
+    avancerSiPret();
+  }
+  let avance = false;
+  async function avancerSiPret() {
+    if (!lg || lg.attente || avance || envoi || !Ligue.peutAvancer(S, lg.fiche.prets || {}, Date.now()).ok) return;
+    avance = true;
+    try {
+      // La semaine se joue sur une copie : si l'autre appareil l'a déjà jouée, la mienne est jetée
+      const moi = S.me, copie = lire(texteLigue()); Ligue.avancer(copie);
+      const texte = ecrire(copie), rev = await salle2().ecrire(lg.code, lg.rev, await pack(texte), { prets: {} });
+      if (rev === null) await recharger();
+      else { S = copie; E.prendre(S, moi); lg.rev = rev; lg.fiche = { ...lg.fiche, prets: {}, rev }; dernierTexte = texte; undo = []; tab = 'bureau'; draw(true); toast('La semaine est jouée.'); }
+    } catch { toast('La semaine n’a pas pu être jouée. Réessaie.'); }
+    avance = false;
+  }
+  async function entrer(code) {
+    const fiche = await salle2().lire(code);
+    if (!fiche || !fiche.membres.includes(salle2().uid)) { try { localStorage.removeItem(CLE_LIGUE); } catch { } return toast('Cette ligue est introuvable.'); }
+    try { localStorage.setItem(CLE_LIGUE, code); } catch { }
+    finEcoute?.(); clearTimeout(tmr); hold = false;
+    lg = { code, fiche, rev: -1, attente: true };
+    if (dlg.open) dlg.close();
+    tab = 'bureau';
+    finEcoute = salle2().ecouter(code, f => nouvelle(f).catch(() => toast('La ligue ne répond pas.')));
+    draw(true);
+  }
+  function sortir() {
+    finEcoute?.(); finEcoute = null; lg = null; S = null; undo = []; tab = 'bureau';
+    try { localStorage.removeItem(CLE_LIGUE); const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
+    draw(true);
+  }
+  const nomDg = () => (compte?.nom || 'DG').split(' ')[0].slice(0, 20);
+  const listeClubs = (sauf, choisi) => E.TEAMS.map((t, i) => i === sauf ? '' : `<option value="${i}" ${i === choisi ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('');
+  async function creerLigue() {
+    const club = +$('lg-club').value, delai = +$('lg-delai').value, code = codeNeuf(), base = E.newLeague(club);
+    Contrats.assurer(base); Ferme.assurer(base); Repechage.assurer(base); Ferme.completer(base); Vestiaire.assurer(base); base.gid = code;
+    await salle2().creer(code, { membres: [salle2().uid], dg: { [salle2().uid]: { club, nom: nomDg() } }, clubHote: club, delai, rev: 0, prets: {}, commencee: false });
+    if (await salle2().ecrire(code, 0, await pack(ecrire(base))) === null) throw new Error('écriture refusée');
+    await entrer(code);
+  }
+  let trouvee = null;
+  async function chercherLigue() {
+    const code = $('lg-code').value.trim().toUpperCase().replace(/^(WR)?-?/, 'WR-'), fiche = await salle2().lire(code);
+    if (!fiche) return toast('Aucune ligue avec ce code.');
+    if (fiche.membres.includes(salle2().uid)) return entrer(code);
+    if (fiche.membres.length > 1) return toast('Cette ligue est complète.');
+    trouvee = { code, fiche };
+    const hote = fiche.dg[fiche.membres[0]];
+    fenetre('Rejoindre la ligue', `<p>Ligue de ${esc(hote.nom)}, qui dirige ${esc(E.TEAMS[hote.club].city)}.</p><label for="lg-club">Ton club<select id="lg-club">${listeClubs(hote.club)}</select></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgjoindre">Rejoindre</button></div>`);
+  }
+  async function joindreLigue() {
+    const { code, fiche } = trouvee, club = +$('lg-club').value, uid = salle2().uid;
+    // S'inscrire d'abord : seuls les membres peuvent lire la partie
+    await salle2().changer(code, { membres: [...fiche.membres, uid], [`dg.${uid}`]: { club, nom: nomDg() } });
+    await terminerInscription(code);
+    await entrer(code);
+  }
+  async function terminerInscription(code) {
+    const fiche = await salle2().lire(code), d = await salle2().etat(code), g = await unpack(d);
+    if (!g.ligue) Ligue.creer(g, [fiche.dg[fiche.membres[1]].club], fiche.delai);
+    if (await salle2().ecrire(code, d.rev, await pack(ecrire(g)), { commencee: true }) === null) throw new Error('la ligue a changé');
+  }
+  const rate2 = e => toast(`La ligue n’a pas répondu (${e.code || e.message}).`);
+  const blocLigue = () => !Nuage.actif() || !compte ? '' : lg ? `<div class="compte"><span>Ligue à deux : <b>${esc(lg.code)}</b></span><button class="btn alt" data-a="lgsortir">Revenir à ma partie solo</button></div>` : `<div class="compte"><span>Joue contre un ami dans la même ligue.</span><button class="btn alt" data-a="lgcreer">Créer une ligue</button><button class="btn alt" data-a="lgcode">Rejoindre avec un code</button></div>`;
+  function salleAttente() {
+    $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = '';
+    const complet = lg.fiche.membres.length > 1;
+    app.innerHTML = `<div class="porte" data-ab="WR"><small>Ligue à deux</small><h1>${esc(lg.code)}</h1><p>${complet ? 'Ton ami s’est joint : la ligue se prépare.' : 'Envoie ce code à ton ami. Il ouvre War Room, se connecte avec Google et choisit « Rejoindre avec un code ».'}</p>${complet && lg.fiche.membres[1] === salle2().uid ? '<button class="btn" data-a="lgfinir">Terminer l’inscription</button>' : ''}<button class="btn alt" data-a="lgsortir">Revenir à ma partie solo</button></div>${pied()}`;
+  }
+  /* Le bandeau du Bureau : qui est prêt, et ce qui retient la semaine */
+  function blocSemaine() {
+    const prets = lg.fiche.prets || {}, r = Ligue.peutAvancer(S, prets, Date.now()), autre = autreDg();
+    const nom = t => Object.values(lg.fiche.dg).find(d => d.club === t)?.nom || T(t).city;
+    if (S.ph === 'done') return '<div class="ligue-semaine"><b>La saison est terminée.</b><p>La saison morte à deux (repêchage et agents libres) n’est pas encore offerte.</p></div>';
+    const quand = r.attente === 'delai' ? `La semaine avancera d’elle-même le ${new Date(r.fin).toLocaleString('fr-CA', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.` : Ligue.grandMoment(S) ? 'La date limite approche : la ligue attend les deux DG.' : '';
+    return `<div class="ligue-semaine"><p><b>Toi</b> : ${prets[S.me] ? 'prêt' : 'pas encore'} · <b>${esc(nom(autre))}</b> (${esc(T(autre).city)}) : ${prets[autre] ? 'prêt' : 'pas encore'}</p>${quand ? `<p class="mut">${quand}</p>` : ''}<div class="row"><button class="btn" data-a="lgpret" ${prets[S.me] ? 'disabled' : ''}>${prets[S.me] ? 'En attente de l’autre DG' : 'Prêt pour la semaine'}</button><button class="btn alt" data-a="lgecrire">Écrire à ${esc(nom(autre))}</button></div></div>`;
+  }
+  function ecrireAuDg(sujet = '') {
+    fenetre(`Message au DG de ${esc(T(autreDg()).city)}`, `<label for="lg-sujet">Sujet<input type="text" id="lg-sujet" maxlength="80" value="${esc(sujet)}"></label><label for="lg-texte">Message<textarea id="lg-texte" rows="5" maxlength="1000"></textarea></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgenvoyer">Envoyer</button></div>`);
   }
   const LOGO_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   const pied = () => `<p class="pied"><button data-a="nouveautes">War Room ${VERSION} · Nouveautés</button></p>`;
@@ -126,6 +257,8 @@
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? ` (${nonLusClub()})` : ''}</button>`).join('')}</div>`);
   function draw(top) {
     if (enPorte()) return porte();
+    document.body.classList.toggle('ligue', !!lg);
+    if (lg?.attente) return salleAttente();
     if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
@@ -133,8 +266,8 @@
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
-    const corps = { mail, bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
-    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps + (tab === 'bureau' ? blocInstall() + blocCompte() + pied() : ''); if (top) scrollTo(0, 0);
+    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv }[tab](TB);
+    app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps + (tab === 'bureau' ? blocInstall() + blocLigue() + blocCompte() + pied() : ''); if (top) scrollTo(0, 0);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
@@ -162,7 +295,8 @@
     if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
     const p = m.joueur != null ? P(m.joueur) : null, o = m.offre != null ? (S.offres || []).find(o => o.id === m.offre) : null;
     let geste = '';
-    if (m.offre != null) geste = o ? offre(o) : '<p class="mut">Cette offre n’est plus sur la table.</p>';
+    if (lg && m.vrai !== undefined) geste = `<button class="btn" data-a="lgrepondre:${m.id}">Répondre</button>`;
+    else if (m.offre != null) geste = o ? offre(o) : '<p class="mut">Cette offre n’est plus sur la table.</p>';
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner</button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
     else if (m.choix) geste = m.etat === 'recu' ? `<div class="tons">${m.choix.map((c, n) => `<button class="btn alt" data-a="histoire:${m.id}:${n}">${esc(c)}</button>`).join('')}</div>` : `<p class="rep">Tu as répondu : « ${esc(m.reponse)} » ${esc(m.suite)}</p>`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>`;
@@ -198,7 +332,7 @@
       <div class="row"><button class="btn alt" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
       <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres.</p>
     </section>
-    ${blocCompte()}
+    ${blocLigue()}${blocCompte()}
     <h2>Choisis ton club</h2>
     ${E.DIVISIONS.map((d, k) => `<h3 class="div-titre">Association de l’${E.ASSOCIATIONS[k >> 1]} · ${d}</h3><div class="pickt">${E.TEAMS.map((c, i) => c.div !== k ? '' : `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>`).join('')}
     ${pied()}`;
@@ -553,6 +687,13 @@
     <div class="row" style="margin-top:10px"><button class="btn" data-a="soumettre" ${(prop.i === null && prop.cm === null) || (prop.j === null && prop.cl === null) ? 'disabled' : ''}>${prop.origine !== undefined ? "Envoyer la contre-offre" : "Envoyer l’offre"}</button></div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}</div>`;
   }
   function soumettre() {
+    if (lg && prop.t === autreDg()) {
+      if (prop.rm || prop.rl || prop.b >= 0) { prop.msg = 'Entre DG, l’échange se fait sans retenue de salaire ni troisième club.'; return draw(); }
+      const x = Ligue.offrir(S, S.me, prop.t, { joueur: prop.i, choix: prop.cm }, { joueur: prop.j, choix: prop.cl });
+      if (x.ok) { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { t: prop.t, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: 'Offre envoyée. Elle tient une semaine.' }; save(); }
+      else prop.msg = x.raison;
+      return draw();
+    }
     const r = Trade.soumettre(S, prop.i, prop.j, { mien: prop.rm, leur: prop.rl, tiers: prop.b >= 0 ? { t: prop.b, pct: prop.bp } : null }, { mien: prop.cm, leur: prop.cl }), ville = T(prop.t).city;
     if (r.reponse === 'oui') { if (prop.origine !== undefined && T(prop.t)) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { t: prop.t, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: `${ville} accepte.${r.echange.arrive ? ` ${r.echange.arrive.f} ${r.echange.arrive.l} se joint à ton équipe.` : ' La transaction est conclue.'}` }; undo = []; }
     else prop.msg = r.reponse === 'contre' ? `${ville} refuse, mais fait une contre-proposition. Regarde plus bas.` : `${ville} refuse. ${r.raison}`;
@@ -1256,6 +1397,7 @@
   /* ---------- Match en direct ---------- */
   let M = null, clock = null, speed = 420, my = 0;
   function play() {
+    if (lg) return toast('En ligue, les matchs se jouent quand la semaine avance.');
     const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     live.innerHTML = `<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em><small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em><small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
     <div class="elan" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><p><b id="el1"></b><span>Élan des 4 dernières minutes</span><b id="el0"></b></p><div class="pousse" role="img" id="elb" aria-label="Élan"><i></i></div><div class="frise" id="frise"></div></div>
@@ -1327,6 +1469,7 @@
 
   let armeFin = 0;
   function sim(n) {
+    if (lg) return toast('En ligue, la semaine avance avec le bouton « Prêt ».');
     if (n === 'end' && Date.now() - armeFin > 5000) { armeFin = Date.now(); return toast('Toute la saison sera simulée, sans retour possible. Touche le bouton encore une fois pour confirmer.'); }
     armeFin = 0;
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0, connus = new Set(S.majeurs || []); let c = 0;
@@ -1399,6 +1542,14 @@
       essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée? Tu peux jouer sur cet appareil et te connecter plus tard.'; if (enPorte()) porte();
     },
     sanscompte: () => { sansCompte = true; draw(true); },
+    lgcreer: () => fenetre('Créer une ligue', `<p>La ligue part d’une saison neuve. Ta partie solo ne change pas.</p><label for="lg-club">Ton club<select id="lg-club">${listeClubs(-1, S ? S.me : pickMe)}</select></label><label for="lg-delai">Si ton ami tarde à être prêt<select id="lg-delai"><option value="24">La semaine avance après 24 h</option><option value="48" selected>La semaine avance après 48 h</option><option value="72">La semaine avance après 72 h</option><option value="0">La ligue attend toujours</option></select></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgouvrir">Créer la ligue</button></div>`),
+    lgouvrir: () => { toast('Création de la ligue…'); creerLigue().catch(rate2); },
+    lgcode: () => fenetre('Rejoindre une ligue', '<label for="lg-code">Code de la ligue<input type="text" id="lg-code" maxlength="10" placeholder="WR-XXXXX" autocapitalize="characters"></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgchercher">Chercher</button></div>'),
+    lgchercher: () => { chercherLigue().catch(rate2); }, lgjoindre: () => { toast('Inscription…'); joindreLigue().catch(rate2); },
+    lgfinir: () => { terminerInscription(lg.code).catch(rate2); }, lgsortir: () => sortir(),
+    lgpret: () => { const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
+    lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
+    lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
     deconnecter: () => Nuage.deconnecter(),
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); },
     virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur congédié.'); },
@@ -1415,7 +1566,8 @@
     fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; prop = { t: null, j: null, i: null, cm: null, cl: null, rm: 0, rl: 0, b: -1, bp: 25, msg: '' }; S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { const autre = hold; if (v === '1') { S = hold; keep(); marquer(S); } else marquer({ gid: S.gid, ts: autre.ts }); hold = false; if (v === '0') save(); draw(true); }
   };
-  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; act[f](...a);
+  const SOLO = ['new', 'reset', 'neuf', 'replay', 'fermer', 'commencer', 'poste'];
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; if (lg && SOLO.includes(f)) return toast('Pas encore offert dans la ligue à deux.'); act[f](...a);
     try { sessionStorage.setItem('warroom.vue', JSON.stringify({ tab, sub })); } catch { }
     if (!b.isConnected && !dlg.open) app.querySelector(`[data-a="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
   addEventListener('beforeunload', e => { if (M && !M.over) e.preventDefault(); });
