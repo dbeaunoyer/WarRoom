@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.21.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.22.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.22.0', ['Habiletés détaillées sur 99 : patin, tir, mains, défense, physique et tête', 'Elles comptent dans les matchs, et se voient au dépistage et au repêchage (en fourchettes)', 'Nouvelle icône marine et orange']],
     ['2.21.0', ['Blessures : choix médical (opération, réadaptation, spécialiste, jouer blessé, retour précipité), chacun avec son risque']],
     ['2.20.0', ['Équipe → Blessures : tous les blessés et la liste à long terme au même endroit']],
     ['2.19.0', ['Contrats à deux volets', 'Formation pleine : un joueur à deux volets se signe et va au club-école', 'Tes joueurs de soutien et tes jeunes déjà sous contrat sont maintenant à deux volets', 'Nouvelles en volets : Mon club, Échanges, La ligue, Réseaux']],
@@ -749,11 +750,11 @@
       return `<div class="cmp" role="img" aria-label="${nom} : ${a.l} ${va}, ${b.l} ${vb}"><span>${nom}</span><b class="${c === 'g' ? 'mieux' : ''}">${va}</b><div class="axe">${c ? `<i class="${c}" style="width:${Math.max(4, n) / 2}%"></i>` : ''}</div><b class="${c === 'd' ? 'mieux' : ''}">${vb}</b><em class="${c === 'd' ? 'V' : c === 'g' ? 'D' : 'P'}">${delta}</em></div>`; };
     const num = (nom, va, vb, ecart, ech) => ligne(nom, va, vb, ecart, ech, ecart ? sg(ecart) : '=');
     const sal = Contrats.coup(a) - Contrats.coup(b);
-    const plus = N.filter((n, k) => b.a[k] > a.a[k]).length, moins = N.filter((n, k) => a.a[k] > b.a[k]).length;
+    const paires = mixte ? [] : familles(a).map(([nom, l]) => [nom, moyenne(a, l), moyenne(b, l)]), plus = paires.filter(x => x[2] > x[1]).length, moins = paires.filter(x => x[1] > x[2]).length;
     return `<div class="cmps"><div class="cmp tete-cmp"><b>${esc(a.l)}<small>tu cèdes</small></b><b>${esc(b.l)}<small>tu reçois</small></b><em>Écart</em></div>
     ${num('Cote', E.ovr(a), E.ovr(b), E.ovr(b) - E.ovr(a), 15)}${ligne('Potentiel', Repechage.lettre(a), Repechage.lettre(b), rangPot(b) - rangPot(a), 3, rangPot(b) === rangPot(a) ? '=' : sg(rangPot(b) - rangPot(a)))}${ligne('Âge', a.age, b.age, a.age - b.age, 10, b.age === a.age ? '=' : sg(b.age - a.age))}${ligne('Salaire (M$)', dec(Contrats.coup(a) / 1000), dec(Contrats.coup(b) / 1000), sal, 5000, sal ? (sal > 0 ? '−' : '+') + dec(Math.abs(sal) / 1000) : '=')}${mixte ? '' : num(a.p === 'G' ? 'Victoires' : 'Points', a.p === 'G' ? a.s[1] : E.pts(a.s), b.p === 'G' ? b.s[1] : E.pts(b.s), a.p === 'G' ? b.s[1] - a.s[1] : E.pts(b.s) - E.pts(a.s), 20)}
-    ${mixte ? '<p class="neg" role="note"><b>Échange impossible tel quel.</b> Un gardien s’échange seulement contre un gardien ou des choix de repêchage. Leurs habiletés ne se comparent pas.</p>' : `<h2>Habiletés (sur 20)</h2>${N.map((n, k) => num(n, a.a[k], b.a[k], b.a[k] - a.a[k], 8)).join('')}
-    <p class="mut">${plus} habiletés à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
+    ${mixte ? '<p class="neg" role="note"><b>Échange impossible tel quel.</b> Un gardien s’échange seulement contre un gardien ou des choix de repêchage. Leurs habiletés ne se comparent pas.</p>' : `<h2>Habiletés (sur 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
+    <p class="mut">${plus} familles à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
   }
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${lot(o.veut, o.cm, 'out')}${lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
@@ -1041,7 +1042,7 @@
   // Les suivis côte à côte : la comparaison se fait d'un coup d'œil
   function comparatif(l, rangs) {
     const r = l.map(p => Repechage.rapport(S, p)), ligne = (n, f) => `<tr><td>${n}</td>${l.map((p, i) => `<td>${f(p, r[i])}</td>`).join('')}</tr>`;
-    return `<div class="scroll"><table class="comp"><tr><th></th>${l.map(p => `<th>${lk(p)}</th>`).join('')}</tr>${ligne('Position', p => p.p)}${ligne('Projection', (p, x) => `<b>${x.potentiel}</b>`)}${ligne('Échéance', (p, x) => x.niveau)}${ligne('Centrale', p => rangs.get(p.i))}${ligne('Grandeur', taille)}${ligne('Poids', p => `${Salle.profil(p).poids} lb`)}${ligne('Forces', (p, x) => x.forces.join(', ') || '—')}${ligne('Connu', (p, x) => `${Math.round(x.connu * 100)} %`)}</table></div>`;
+    return `<div class="scroll"><table class="comp"><tr><th></th>${l.map(p => `<th>${lk(p)}</th>`).join('')}</tr>${ligne('Position', p => p.p)}${ligne('Projection', (p, x) => `<b>${x.potentiel}</b>`)}${ligne('Échéance', (p, x) => x.niveau)}${ligne('Centrale', p => rangs.get(p.i))}${ligne('Grandeur', taille)}${ligne('Poids', p => `${Salle.profil(p).poids} lb`)}${l.every(p => (p.p === 'G') === (l[0].p === 'G')) ? familles(l[0]).map(([nom], n) => ligne(nom, p => { const f = Salle.fourchettes(S, p)[n]; return `${f.bas}–${f.haut}`; })).join('') : ''}${ligne('Forces', (p, x) => x.forces.join(', ') || '—')}${ligne('Connu', (p, x) => `${Math.round(x.connu * 100)} %`)}</table></div>`;
   }
   function dep() {
     if (!S.classe) return '<p>La prochaine cuvée sera connue au début de la saison.</p>';
@@ -1074,12 +1075,22 @@
     const libres = S.P.filter(p => p.t === -1).sort((a, b) => E.ovr(b) - E.ovr(a));
     return `<h2>Aussi à surveiller</h2><div class="cartes">${listeCarte('Repêchés en développement', Repechage.espoirs(S, S.me), 'voir:esp', 'tes espoirs')}${listeCarte('Agents libres prioritaires', libres, 'voir:lib', 'sans contrat')}</div>`;
   }
+  /* ---------- Habiletés détaillées : un volet par famille, la moyenne sur le volet ---------- */
+  const etendue = (nom, v, bas = v, haut = v) => `<div class="fourchette"><span>${nom}</span><div><i style="left:${(bas - 25) / 75 * 100}%;width:${Math.max(2, (haut - bas) / 75 * 100 || 2)}%"></i></div><b>${bas === haut ? bas : `${bas}–${haut}`}</b></div>`;
+  const familles = p => E.HAB[p.p === 'G' ? 'gardien' : 'patineur'];
+  const moyenne = (p, l) => Math.round(l.reduce((t, [k]) => t + E.hab(p, k), 0) / l.length);
+  const volets9 = l => `<div class="habiletes">${l.map(([nom, val, corps], n) => `<details${n ? '' : ' open'}><summary><span>${nom}</span><b>${val}</b></summary>${corps}</details>`).join('')}</div>`;
+  // Pour un joueur connu : la barre part de 25, chaque habileté a sa cote
+  const habiletes = p => volets9(familles(p).map(([nom, l]) => [nom, moyenne(p, l), l.map(([k, n]) => `<div class="fourchette plein"><span>${n}</span><div><i style="width:${(E.hab(p, k) - 25) / 75 * 100}%"></i></div><b>${E.hab(p, k)}</b></div>`).join('')]));
+  // Pour un espoir : des fourchettes selon ce que les dépisteurs ont vu
+  const rapportHab = p => volets9(Salle.fourchettes(S, p).map(f => [f.famille, `${f.bas}–${f.haut}`, f.liste.map(x => etendue(x.nom, 0, x.bas, x.haut)).join('')]));
   // Rapport de dépistage affiché à la place des attributs d'un espoir
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
     fenetre('Dossier d’espoir', `${identite(p)}<p>${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
     <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
+    <h2>Habiletés estimées</h2>${rapportHab(p)}
     ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
   }
   function esp() {
@@ -1121,7 +1132,7 @@
     const etroit = telephone();
     if (vise) {
       const x = Salle.profil(vise), rap = Repechage.rapport(S, vise);
-      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${Salle.fourchettes(S, vise).map(f => `<div class="fourchette"><span>${f.nom}</span><div><i style="left:${(f.bas - 1) / 20 * 100}%;width:${(f.haut - f.bas + 1) / 20 * 100}%"></i></div><b>${f.bas === f.haut ? f.bas : `${f.bas} à ${f.haut}`}</b></div>`).join('')}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
+      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
     }
     const faits = tableChoix(r.faits.slice(-(etroit ? 4 : 8)).reverse());
     // Sur téléphone : une carte par espoir, le dossier s'ouvre sous celui qu'on touche
@@ -1406,7 +1417,7 @@
     ${blocContrat(p)}
     ${blocFerme(p)}
     ${progression(p)}${carriere(p)}${blocMoral(p)}
-    ${blessures(p)}<h2>Attributs</h2><div class="att">${N.map((n, j) => `<div><span>${n}</span><span class="bar"><i style="width:${p.a[j] * 5}%"></i></span><b>${p.a[j]}</b></div>`).join('')}</div>${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
+    ${blessures(p)}<h2>Habiletés</h2>${habiletes(p)}${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
   }
   // Bandeau de tête de la fiche : les chiffres d'un coup d'œil
   // Production cumulée de la saison, match après match, tirée des sommaires

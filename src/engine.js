@@ -142,6 +142,42 @@ const E = (() => {
   /* ---------- Joueurs ---------- */
   const WF = [.17, .16, .13, .11, .13, .04, .06, .05, .12, .03, 0, 0, 0], WD = [.08, .13, .08, .09, .13, .05, .09, .07, .2, .08, 0, 0, 0], WG = [.26, .26, .13, .11, .13, .11, 0];
   const raw = p => { const w = p.p === 'G' ? WG : p.p === 'D' ? WD : WF; return p.a.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((x, y) => x + y, 0); };
+  /* ---------- Habiletés détaillées ---------- */
+  // Calculées à partir des attributs : rien de plus à sauvegarder, et dans un même groupe les écarts s'annulent (la valeur du joueur ne bouge pas)
+  // [clé, nom, attribut parent]
+  const HAB = {
+    patineur: [
+      ['Patin', [['vit', 'Vitesse', 4], ['acc', 'Accélération', 4], ['agi', 'Agilité', 4], ['equ', 'Équilibre', 4], ['end', 'Endurance', 5]]],
+      ['Tir', [['ppr', 'Précision du poignet', 0], ['ppu', 'Puissance du poignet', 0], ['fpr', 'Précision du frappé', 0], ['fpu', 'Puissance du frappé', 0]]],
+      ['Mains', [['pas', 'Passe', 1], ['vis', 'Vision', 3], ['con', 'Contrôle', 2], ['fei', 'Feintes', 2], ['coo', 'Coordination', 2]]],
+      ['Défense', [['pos', 'Positionnement', 8], ['bat', 'Bâton', 8], ['blo', 'Blocage de tirs', 9], ['mej', 'Mises au jeu', 10]]],
+      ['Physique et tête', [['for', 'Force', 6], ['ech', 'Mise en échec', 7], ['dur', 'Durabilité', null], ['sfr', 'Sang-froid', null], ['com', 'Combativité', 12], ['dis', 'Discipline', 11]]],
+    ],
+    gardien: [
+      ['Arrêts', [['ref', 'Réflexes', 0], ['lat', 'Déplacement latéral', 0], ['ang', 'Angles', 1], ['pla', 'Placement', 1]]],
+      ['Équipement', [['mit', 'Mitaine', 2], ['bou', 'Bouclier et jambières', 3]]],
+      ['Jeu', [['reb', 'Contrôle des retours', 4], ['rel', 'Relances', 4], ['cst', 'Constance', 5], ['end', 'Endurance', 6]]],
+      ['Tête et santé', [['sfr', 'Sang-froid', null], ['dur', 'Durabilité', null]]],
+    ],
+  };
+  const PARENT = {}; for (const [type, familles] of Object.entries(HAB)) PARENT[type] = familles.flatMap(f => f[1]);
+  const graine = (p, n) => { let h = 2166136261; for (const c of `${p.f} ${p.l} ${p.pays} ${p.p} ${n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h >>> 0) % 2001) / 1000 - 1; };
+  // Style : les défenseurs ont le frappé, les attaquants le poignet ; les jeunes la vitesse, les vétérans l'équilibre
+  const penchant = (p, k) => (p.p === 'D' ? { fpr: 3, fpu: 4, ppr: -4, ppu: -3 } : p.p === 'G' ? {} : { ppr: 2, ppu: 1, fpr: -1, fpu: -2 })[k] + 0 || (p.age < 24 ? { vit: 3, acc: 2, equ: -3 } : p.age > 31 ? { vit: -3, acc: -3, equ: 3 } : {})[k] || 0;
+  const cache9 = new WeakMap();
+  function ecarts(p) {
+    const cle = `${p.p}${p.age}${p.l}`; let c = cache9.get(p);
+    if (c?.cle === cle) return c;
+    c = { cle }; const liste = PARENT[p.p === 'G' ? 'gardien' : 'patineur'];
+    liste.forEach(([k, , a], n) => { c[k] = a === null ? graine(p, n) * 15 : graine(p, n) * 7 + penchant(p, k); });
+    for (const a of new Set(liste.map(x => x[2]))) { if (a === null) continue; const g = liste.filter(x => x[2] === a).map(x => x[0]), m = g.reduce((t, k) => t + c[k], 0) / g.length; g.forEach(k => c[k] -= m); }
+    cache9.set(p, c); return c;
+  }
+  // Cote sur 99 d'une habileté détaillée (70 de base pour celles qui n'ont pas d'attribut parent)
+  const hab = (p, k) => { const x = PARENT[p.p === 'G' ? 'gardien' : 'patineur'].find(x => x[0] === k); return Math.round(clamp((x[2] === null ? 70 : 36 + p.a[x[2]] * 3.1) + ecarts(p)[k], 25, 99)); };
+  // Écart au parent, en points d'attribut : ce que le match ajoute ou retire
+  const dh = (p, k) => ecarts(p)[k] / 3.1;
+  const fragile = p => 1 - ecarts(p).dur * .012 - (p.p === 'G' ? 0 : dh(p, 'equ') * .04);
   const ovr = p => Math.round(clamp(36 + raw(p) * 3.75, 30, 99));
   const cat = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   // Pénalité hors position : ailier au centre pire que centre à l'aile
@@ -353,6 +389,8 @@ const E = (() => {
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
     ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    // Le sang-froid compte quand le match est serré en fin de rencontre
+    clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 : 0; }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     // L'unité la plus fiable défensivement
     defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
@@ -428,14 +466,14 @@ const E = (() => {
       const blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = (z === 2 ? .34 : .2) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && n[k] > n[1 - k] ? 1.15 : 1);
       if (R() < pb) { o.b[blk][11]++; return false; }
       const post = R() < .018;
-      if (post || R() < .235 - .004 * p.a[0]) { if (post) { this.pushLog('post', k, `${this.nm(sh)} atteint le poteau!`); this.shots.push({ k, x, y, r: 'm', per: this.per, t: this.t }); } return false; }
+      if (post || R() < .235 - .004 * (p.a[0] + dh(p, z === 2 ? 'fpu' : 'ppu'))) { if (post) { this.pushLog('post', k, `${this.nm(sh)} atteint le poteau!`); this.shots.push({ k, x, y, r: 'm', per: this.per, t: this.t }); } return false; }
       s.b[sh][5]++; s.sog[this.per - 1] = (s.sog[this.per - 1] || 0) + 1;
       let goal;
       const helpers = u[k].filter(i => i !== sh), pass = helpers.length ? wpick(helpers, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 2.8) * (this.p(i).p === 'D' ? .55 : 1)) : null;
       if (o.pulled) goal = R() < .62;
       else {
         const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd + G.fo * .25 + ((G.moral ?? 70) - 70) * .012;
-        const pr = [.158, .077, .031][z] * q * Math.exp(.033 * (this.ef(s, sh, 0) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk - 12.6));
+        const pr = [.158, .077, .031][z] * q * Math.exp(.033 * (this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4 : 0) + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
         if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
       }
@@ -532,7 +570,7 @@ const E = (() => {
           this.chauffer(fait ? 2 : 1.4); this.riposte = { k: 1 - k, qui, reste: 12 };
           this.sale = { n: fait || matchs ? 2 : 1, mot: `le geste de ${this.nm(i)} contre ${qui}` };
         }
-        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15)) this.blesser(k, pick(u[k]));
+        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15)) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         // Petit coup ou malaise : le joueur retraite puis revient
         else if (R() < .0004) { const i = pick(u[k]), mot = pick(['est ébranlé et retraite au vestiaire', 'reçoit une rondelle et boite jusqu’au banc', 'subit un malaise et quitte pour être examiné']); if (!s.sit[i] && !s.hurt.has(i)) { s.sit[i] = { left: ri(5, 18) * 60, mot: `${this.nm(i)} est de retour au jeu.` }; this.pushLog('inj', k, `${this.nm(i)} ${mot}.`); } }
         if (R() < .00005) { const g = s.g; if (this.swapGoalie(k)) this.blesser(k, g); }
@@ -546,7 +584,7 @@ const E = (() => {
       this.pushLog('inj', k, `${this.nm(i)} retraite au vestiaire. ${w.includes('commotion') ? 'Il est soumis au protocole des commotions.' : 'Il ne reviendra pas dans le match.'}`);
     }
     penaltyShot(k, sh) {
-      const s = this.sd[k], o = this.sd[1 - k], G = this.p(o.g), p = this.p(sh), ok = R() < clamp(.32 + (p.a[0] + p.a[2] - 26) * .012 - (G.a[0] - 13) * .015, .12, .6);
+      const s = this.sd[k], o = this.sd[1 - k], G = this.p(o.g), p = this.p(sh), ok = R() < clamp(.32 + (p.a[0] + p.a[2] + dh(p, 'fei') + dh(p, 'ppr') - 26) * .012 - (G.a[0] + dh(G, 'ref') - 13) * .015 + (ecarts(p).sfr - ecarts(G).sfr) * .0025, .12, .6);
       this.pushLog('pen', 1 - k, `Tir de pénalité accordé à ${this.nm(sh)}.`);
       s.b[sh][5]++; s.sog[this.per - 1] = (s.sog[this.per - 1] || 0) + 1; o.b[o.g][4]++;
       this.shots.push({ k, x: k ? -75 : 75, y: 0, r: ok ? 'g' : 's', per: this.per, t: this.t, i: sh });
@@ -599,7 +637,7 @@ const E = (() => {
     shootout() {
       const sc = [0, 0], order = this.sd.map(s => s.L.F.flat().filter(i => !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]).sort((a, b) => this.p(b).a[0] + this.p(b).a[2] - this.p(a).a[0] - this.p(a).a[2])); let n = 0;
       this.pushLog('per', null, 'Tirs de barrage.');
-      const shoot = k => { const i = order[k][n % order[k].length], p = this.p(i), G = this.p(this.sd[1 - k].g), ok = R() < clamp(.32 + (p.a[0] + p.a[2] - 26) * .012 - (G.a[0] - 13) * .015, .12, .6); if (ok) sc[k]++; this.pushLog('so', k, `${this.nm(i)} : ${ok ? 'marque!' : 'raté.'}`, ok); };
+      const shoot = k => { const i = order[k][n % order[k].length], p = this.p(i), G = this.p(this.sd[1 - k].g), ok = R() < clamp(.32 + (p.a[0] + p.a[2] + dh(p, 'fei') + dh(p, 'ppr') - 26) * .012 - (G.a[0] + dh(G, 'ref') - 13) * .015 + (ecarts(p).sfr - ecarts(G).sfr) * .0025, .12, .6); if (ok) sc[k]++; this.pushLog('so', k, `${this.nm(i)} : ${ok ? 'marque!' : 'raté.'}`, ok); };
       while (n < 3 || sc[0] === sc[1]) { if (n < 3 && Math.abs(sc[0] - sc[1]) > 3 - n) break; shoot(0); if (n < 3 && (sc[0] > sc[1] + 3 - n || sc[1] > sc[0] + 2 - n)) break; shoot(1); n++; if (n > 40) sc[0]++; }
       this.sd[sc[0] > sc[1] ? 0 : 1].sc++; this.finish('TB');
     }
@@ -826,6 +864,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { HAB, hab, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

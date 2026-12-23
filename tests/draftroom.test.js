@@ -24,7 +24,7 @@ test('dossier stable, offres payées en choix et montée au classement', () => {
       if (D.auTour(S)) {
         const p = D.disponibles(S)[0];
         assert.deepStrictEqual(S_.profil(p), S_.profil(p));
-        assert.ok(S_.fourchettes(S, p).every(f => f.bas >= 1 && f.haut <= 20 && f.bas <= f.haut));
+        assert.ok(S_.fourchettes(S, p).flatMap(f => f.liste).every(f => f.bas >= 25 && f.haut <= 99 && f.bas <= f.haut));
         const o = S_.offres(S)[0];
         if (o) {
           const n0 = S.rep.n;

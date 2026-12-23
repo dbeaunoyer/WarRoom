@@ -23,13 +23,16 @@ const Salle = (() => {
     }
     return { taille: `${Math.floor(pouces / 12)}-${pouces % 12}`, poids: Math.round(pouces * 2.55 + entre(p, 'poids', -4, 22) - 5), club: clubs[entre(p, 'club', 0, clubs.length - 1)], saison, entrevue: (alea(p, 'car') < .68 ? BONS : MOINS)[entre(p, 'mot', 0, 3)], sante: PEPINS[entre(p, 'pepin', 0, PEPINS.length - 1)] };
   }
-  // Évaluation en fourchettes : plus le joueur a été vu, plus la fourchette est étroite
+  // Évaluation en fourchettes (sur 99) : plus le joueur a été vu, plus elles sont étroites
   function fourchettes(S, p) {
-    const k = D.connu(S, p), flou = 1 - k, noms = p.p === 'G' ? Eng.GK : Eng.SK;
-    const choisis = p.p === 'G' ? [0, 1, 2, 3, 4] : p.p === 'D' ? [4, 1, 3, 8, 6] : [0, 1, 2, 4, 8];
-    return choisis.filter(i => noms[i]).map(i => {
-      const centre = p.a[i] + (alea(p, 'f' + i) - .5) * 5 * flou + (p.err || 0) * .1, demi = .5 + flou * 3;
-      return { nom: noms[i], bas: Math.max(1, Math.round(centre - demi)), haut: Math.min(20, Math.round(centre + demi)) };
+    const k = D.connu(S, p), flou = 1 - k;
+    return Eng.HAB[p.p === 'G' ? 'gardien' : 'patineur'].map(([famille, l]) => {
+      const liste = l.map(([cle, nom]) => {
+        const centre = Eng.hab(p, cle) + (alea(p, 'f' + cle) - .5) * 14 * flou + (p.err || 0) * .3, demi = 2 + flou * 9;
+        return { nom, bas: Math.max(25, Math.round(centre - demi)), haut: Math.min(99, Math.round(centre + demi)) };
+      });
+      const moy = c => Math.round(liste.reduce((t, x) => t + x[c], 0) / liste.length);
+      return { famille, bas: moy('bas'), haut: moy('haut'), liste };
     });
   }
   const visionnements = (S, p) => Math.round(D.connu(S, p) * 18);
