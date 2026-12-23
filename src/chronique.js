@@ -7,8 +7,8 @@ const Chronique = (() => {
   const borne = x => Math.max(0, Math.min(100, x));
   const nom = p => `${p.f} ${p.l}`;
   const annee = yr => `${2025 + yr}-${String(26 + yr).slice(-2)}`;
-  // Le dosage des histoires : 0 calme, 1 normal, 2 animé
-  const DOSES = ['Calme', 'Normal', 'Animé'];
+  // Le niveau d'histoires : 0 faible, 1 réaliste, 2 élevé
+  const DOSES = ['Faible', 'Réaliste', 'Élevé'];
   const dose = S => S.dose ?? 1;
 
   /* ---------- Le passé d'une nouvelle ligue ---------- */

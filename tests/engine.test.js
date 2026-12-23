@@ -148,3 +148,14 @@ test('un geste salaud chauffe le match, appelle une réponse et laisse une rancu
   assert.ok(chauds > calmes * 1.2, `robustesse ${chauds / n} contre ${calmes / n}`);
   assert.ok(rancune && rancune.n >= 1 && /geste de/.test(rancune.mot));
 });
+
+test('le réglage des blessures change leur fréquence', () => {
+  const S = E.newLeague(0), [g] = E.today(S);
+  const compte = niveau => {
+    S.blessures = niveau; let n = 0;
+    for (let i = 0; i < 500; i++) { const m = E.mk(S, g); const avant = m.blesser; m.blesser = function (k, j) { n++; return avant.call(this, k, j); }; m.run(); }
+    return n;
+  };
+  const faible = compte(0), eleve = compte(2);
+  assert.ok(eleve > faible * 1.6, `${faible} contre ${eleve}`);
+});

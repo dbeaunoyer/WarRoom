@@ -229,9 +229,11 @@ const Trade = (() => {
     return contre(autre.i, choix.mien ?? null);
   }
 
+  /* Réglages du joueur : « histoires » agit aussi sur le téléphone des DG. */
+  const volume = S => [.45, 1, 1.6][S.dose ?? 1];
   /* Les autres DG bougent aussi : des échanges entre eux, plus nombreux à l'approche de la date limite. */
   function entreClubs(S) {
-    if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3)) return null;
+    if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3) * volume(S)) return null;
     const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
     const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p));
     const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
@@ -277,7 +279,7 @@ const Trade = (() => {
     const suite = vus.map(x => proposer(S, x.joueur, x.equipe)).find(Boolean);
     // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
     let appel = null;
-    if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6) { appel = proposer(S); if (appel) appel.appel = true; }
+    if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6 * volume(S)) { appel = proposer(S); if (appel) appel.appel = true; }
     return appel || offre || suite || null;
   }
   function marche(S, avant) {
@@ -286,8 +288,8 @@ const Trade = (() => {
     if (!ouvert(S)) return null;
     // Une rumeur sur un de mes joueurs amène souvent une offre de l'équipe nommée.
     const rumeur = (S.art || []).find(a => a.id > avant && a.joueur !== undefined);
-    if (rumeur && R() < .65) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
-    return R() < .1 ? proposer(S) : null;
+    if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
+    return R() < .1 * volume(S) ? proposer(S) : null;
   }
   return { remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();

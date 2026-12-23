@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.11.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.12.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.12.0', ['Réglages (dans Plus) : icône sur le téléphone, niveau d’histoires et de blessures : faible, réaliste ou élevé']],
     ['2.11.0', ['Négociation : le joueur juge l’ensemble de l’offre', 'Coups salauds : riposte, match robuste et rancune au prochain duel', 'Entraîneurs-chefs plus conformes à la LNH', 'Plus de texte coupé ; « Jouer le match » visible dès l’ouverture', 'Banc : menus lisibles au téléphone, éteints après le match']],
     ['2.10.1', ['Corrigé : le bouton « Voir les trios »']],
     ['2.10.0', ['Ligue à deux : page face-à-face, annonce et résultats des matchs entre vous', 'Corrigé : les boutons « Voir » de la liste À faire', 'La notification ne couvre plus les boutons']],
@@ -270,7 +271,7 @@
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
   let invite = null;
   const blocInstall = () => invite ? '<div class="compte"><span>Ajoute War Room à ton écran d’accueil : une icône, et ça marche sans réseau.</span><button class="btn alt" data-a="installer">Installer</button></div>' : '';
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (S && !enPorte() && tab === 'bureau') draw(); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (S && !enPorte() && (tab === 'bureau' || tab === 'reg')) draw(); });
   window.addEventListener('appinstalled', () => { invite = null; });
   if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).catch(() => { });
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
@@ -286,9 +287,9 @@
   const colors = t => { document.documentElement.style.setProperty('--c1', t.c1); document.documentElement.style.setProperty('--c2', t.c2); };
 
   /* ---------- Écrans ---------- */
-  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>']];
+  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Réglages', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
   // Sur cellulaire, ces quatre sections passent sous « Plus »
-  const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv'];
+  const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'reg'];
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? ` (${nonLusClub()})` : ''}</button>`).join('')}</div>`);
   function draw(top) {
     if (enPorte()) return porte();
@@ -302,7 +303,7 @@
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' && Courrier.nonLus(S) ? `<span class="badge">${Courrier.nonLus(S)}</span>` : ''}${i === 'nouv' && nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? `<span class="badge">${nonLusClub()}</span>` : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
-    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face }[tab](TB);
+    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps + (tab === 'bureau' ? blocInstall() + blocLigue() + blocCompte() + pied() : ''); if (top) scrollTo(0, 0);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
@@ -315,6 +316,7 @@
       tact: ['Derrière le banc', 'Tactique', [['Attaque', Math.round(o.f)], ['Défense', Math.round(o.d)], ['Gardien', Math.round(o.g)]]],
       mail: ['Ton bureau', 'Courrier', [['Non lus', Courrier.nonLus(S)], ['Offres', nbOffres()]]],
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
+      reg: ['Ton jeu', 'Réglages', []],
       fin: ['Sous le plafond', 'Finances', [['Masse', M$(Contrats.masse(S, S.me))], ['Espace', M$(Contrats.espace(S, S.me))]]],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
       face: ['Toi contre ton ami', 'Face-à-face', []],
@@ -1219,6 +1221,20 @@
   /* ---------- Nouvelles ---------- */
   const nonLus = () => (S.art || []).filter(a => !a.lu).length;
   // La pastille ne compte que la presse qui parle de ton club
+  const autonome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const surApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const choixNiveau = (action, courant) => `<div class="puces">${Chronique.DOSES.map((n, k) => `<button data-a="${action}:${k}" aria-pressed="${courant === k}">${n}</button>`).join('')}</div>`;
+  function reg() {
+    const icone = autonome() ? '<p>War Room est installé : il s’ouvre en plein écran, sans la barre du navigateur.</p>'
+      : `<p>Avec une icône, War Room s’ouvre en plein écran, sans la barre du navigateur, et marche sans réseau.</p>${invite ? '<p><button class="btn" data-a="installer">Ajouter à l’écran d’accueil</button></p>'
+      : surApple() ? '<p>Dans Safari : bouton <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</p><p class="mut">Sur iPhone, l’icône garde sa propre sauvegarde : connecte ta sauvegarde en ligne avant, pour retrouver ta partie.</p>'
+      : '<p>Dans Chrome : menu <b>⋮</b> en bas ou en haut, puis <b>Ajouter à l’écran d’accueil</b> et <b>Installer</b>.</p><p class="mut">Si le menu dit plutôt <b>Ouvrir War Room</b>, c’est déjà fait : utilise l’icône.</p>'}`;
+    return `<h2>Icône sur le téléphone</h2>${icone}
+    <h2>Histoires et imprévus</h2><p class="mut">Entrevues, drames de vestiaire, appels d’échange et transactions dans la ligue.</p>${choixNiveau('dose', Chronique.dose(S))}
+    <h2>Blessures</h2><p class="mut">Réaliste : environ deux ou trois blessés par club en cours de saison.</p>${choixNiveau('bles', S.blessures ?? 1)}
+    <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>
+    ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}`;
+  }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
   const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(a.d)}</small></button>`;
   function nouv() {
@@ -1226,8 +1242,7 @@
     const posts = (S.fil || []).slice(0, 5);
     const social = posts.length ? `<h2>Fil social</h2><ul class="fil-fans">${posts.map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${esc(x.compte)} · ${x.yr === S.yr ? day(x.d, { day: 'numeric', month: 'short' }) : 'saison passée'}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}${x.joueur != null ? ` · ${lk(P(x.joueur))}` : ''}</p>${x.suite ? `<p class="rep">Ta réponse : ${esc(x.repondu.toLowerCase())}. ${esc(x.suite)}</p>` : `<details class="repondre"><summary>Répondre</summary><div class="row">${Chronique.RIPOSTES.map((c, n) => `<button class="btn alt" data-a="fil:${x.id}:${n}">${c}</button>`).join('')}</div></details>`}</li>`).join('')}</ul>` : '';
     return `${social}<h2>Nouvelles</h2>${a.length ? a.map(carte).join('') : '<p>La presse attend ton premier match.</p>'}
-    <h2>Dosage des histoires</h2><p class="mut">Entrevues, crises de vestiaire et questions des journalistes.</p><div class="puces">${Chronique.DOSES.map((n, k) => `<button data-a="dose:${k}" aria-pressed="${Chronique.dose(S) === k}">${n}</button>`).join('')}</div>
-    <div class="row" style="margin-top:16px"><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">Fenêtres de nouvel article : ${S.nopop ? 'désactivées' : 'activées'}</button>${nonLus() ? '<button class="btn alt" data-a="toutlu">Tout marquer comme lu</button>' : ''}</div>`;
+    <div class="row" style="margin-top:16px">${nonLus() ? '<button class="btn alt" data-a="toutlu">Tout marquer comme lu</button>' : ''}</div>`;
   }
   let file = [];
   // Dans un article, chaque joueur nommé ouvre sa fiche et porte l'abréviation de son équipe
@@ -1547,7 +1562,7 @@
     hostile: (i, e) => { const r = Carriere.repondre(S, +i, e === '1'); if (!r.ok) return toast(r.raison); save(); draw(); },
     'offre-hostile': i => { const r = Carriere.offrir(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.egale ? 'Son club égale l’offre. Il reste là-bas.' : 'Ils n’égalent pas : le joueur est à toi.'); },
     histoire: (id, n) => { if (Chronique.repondre(S, +id, +n) === null) return; save(); draw(); },
-    dose: n => { S.dose = +n; save(); draw(); },
+    dose: n => { S.dose = +n; save(); draw(); }, bles: n => { S.blessures = +n; save(); draw(); },
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr), o.sal + +d)); save(); negocier(+i); },
     negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
     vc: k => { vueClass = k; draw(); },

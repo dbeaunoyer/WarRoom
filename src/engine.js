@@ -147,6 +147,7 @@ const E = (() => {
   // Pénalité hors position : ailier au centre pire que centre à l'aile
   const fit = (p, slot) => { if (slot === '*') return 1; if (p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; return slot === 'C' ? .88 : p.p === 'C' ? .96 : .97; };
   // Nom, durée minimale et maximale en jours, fréquence relative
+  const frequenceBlessures = S => [.55, 1, 1.5][S.blessures ?? 1];
   const BLESSURES = [
     ['contusion après un tir bloqué', 2, 8, 100],
     ['lacération causée par une lame de patin', 3, 21, 15],
@@ -531,7 +532,7 @@ const E = (() => {
           this.chauffer(fait ? 2 : 1.4); this.riposte = { k: 1 - k, qui, reste: 12 };
           this.sale = { n: fait || matchs ? 2 : 1, mot: `le geste de ${this.nm(i)} contre ${qui}` };
         }
-        if (R() < .0015 * (1 + (o.T.phys - 3) * .15)) this.blesser(k, pick(u[k]));
+        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15)) this.blesser(k, pick(u[k]));
         // Petit coup ou malaise : le joueur retraite puis revient
         else if (R() < .0004) { const i = pick(u[k]), mot = pick(['est ébranlé et retraite au vestiaire', 'reçoit une rondelle et boite jusqu’au banc', 'subit un malaise et quitte pour être examiné']); if (!s.sit[i] && !s.hurt.has(i)) { s.sit[i] = { left: ri(5, 18) * 60, mot: `${this.nm(i)} est de retour au jeu.` }; this.pushLog('inj', k, `${this.nm(i)} ${mot}.`); } }
         if (R() < .00005) { const g = s.g; if (this.swapGoalie(k)) this.blesser(k, g); }
@@ -700,7 +701,7 @@ const E = (() => {
         if (p.club >= 0 && p.club !== p.t && R() < .18) { p.moral = Math.max(0, (p.moral ?? 70) - 14); news(S, `La conjointe de ${p.f} ${p.l} ne veut pas déménager : il a la tête ailleurs.`, p.t); chez(S, p.t, () => majeur(S, 'Vie personnelle', p.i, 'Sa conjointe ne veut pas déménager. Il a besoin de temps.')); }
         p.club = p.t;
         if (p.age <= 22 && !['CAN', 'USA'].includes(p.pays) && R() < .0025) { p.moral = Math.max(0, (p.moral ?? 70) - 12); news(S, `${p.f} ${p.l} s’ennuie de son pays.`, p.t); chez(S, p.t, () => majeur(S, 'Vie personnelle', p.i, 'Il s’ennuie de son pays. Une rencontre pourrait aider.')); }
-        if (p.p !== 'G' && !p.cache && !p.inj && R() < .0004) p.cache = pick(CACHEES);
+        if (p.p !== 'G' && !p.cache && !p.inj && R() < .0004 * frequenceBlessures(S)) p.cache = pick(CACHEES);
       }
     }
     // Un virus fait le tour d'un vestiaire
