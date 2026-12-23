@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.31.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.32.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.32.0', ['Courrier : des messages plus variés (blessures, entraîneur, offres, joueurs, agents, dépisteurs)']],
     ['2.31.0', ['Point de presse : les réponses ont toutes la même largeur', 'Les DG adverses ont un nom, un style et une mémoire : cadeaux, arnaques, insultes et blessures comptent']],
     ['2.30.1', ['Sommaire du match : les abréviations ne se chevauchent plus']],
     ['2.30.0', ['Mon club : la liste des blessés n’est plus écrasée', 'Ligue → Équipes : chaque club sur un fond à ses couleurs', 'Bloc d’échange : tes choix au repêchage aussi, et ceux des autres équipes, une équipe à la fois']],
