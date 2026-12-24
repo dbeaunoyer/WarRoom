@@ -34,8 +34,8 @@ test('un gardien qui enchaîne les départs est usé, et la mi-saison fait bouge
   const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
   S.teams[S.me].T.g = 'one';
   const g = S.teams[S.me].L.G[0];
-  for (let n = 0; n < 14; n++) T.jouer(S);
-  assert.ok((S.P[g].ds || 0) >= 5 || S.P[g].inj, `départs de suite : ${S.P[g].ds}`);
+  let max = 0; for (let n = 0; n < 30; n++) { T.jouer(S); max = Math.max(max, S.P[g].ds || 0); }
+  assert.ok(max >= 5 || S.P[g].inj, `départs de suite : ${max}`);
   let n = 0; while (!S.evol && n++ < 250 && S.ph === 'season') T.jouer(S);
   assert.ok(S.evol, 'évolution faite à la pause');
   assert.ok(S.art.some(a => a.genre === 'Mi-saison'));

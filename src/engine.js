@@ -383,7 +383,7 @@ const E = (() => {
         const aj = playoff ? ajustement(S, t) : null;
         if (aj === 'gardien' && !absent(S, S.P[L.G[1]])) g = L.G[1];
         // Après cinq départs de suite, le gardien est usé : sauf « toujours le numéro 1 », il souffle
-        const suite = k2 => playoff || S.gap >= 3 ? 0 : S.P[k2].ds || 0;
+        const suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
         if (T.g !== 'one' && g === L.G[0] && suite(g) >= 5 && !absent(S, S.P[L.G[1]])) g = L.G[1];
         const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
@@ -975,7 +975,7 @@ const E = (() => {
     m.sd.forEach((s, k) => {
       S.lastG[s.t] = s.g; (S.lieu ||= {})[s.t] = m.sd[0].t;
       // Départs de suite de chaque gardien
-      if (!m.po) { const d1 = S.P[s.used[0]]; d1.ds = (S.gap >= 3 ? 0 : d1.ds || 0) + 1; for (const i of s.L.G) if (i !== d1.i && S.P[i]) delete S.P[i].ds; }
+      if (!m.po) { const d1 = S.P[s.used[0]]; d1.ds = (S.gap >= 5 ? 0 : d1.ds || 0) + 1; for (const i of s.L.G) if (i !== d1.i && S.P[i]) delete S.P[i].ds; }
       for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
     // Les gardiens ont des passes : quelques matchs en feu, ou à se chercher
