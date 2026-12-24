@@ -552,12 +552,13 @@ dialog label.case9{display:flex!important;flex-direction:row;gap:10px;align-item
 .voirplus9{display:block;width:100%;margin:8px 0;min-height:44px}h2.pli9{cursor:pointer;min-height:44px;display:flex;align-items:center}h2.pli9::before{content:'▸';margin-right:8px;color:var(--or)}h2.pli9[aria-expanded=true]::before{content:'▾'}
 tr:has([data-a^="player:"]),li:has([data-a^="player:"]){cursor:pointer}
 .plie9{display:none!important}
+#filet code{display:block;font-size:12px;margin:4px 0 8px;overflow-wrap:anywhere;user-select:all}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
 <div id="toast" role="status"></div>
 <button id="maj" type="button" data-a="majeure" hidden>Nouvelle version · toucher pour recharger</button>
-<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><div><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button></div></div>
+<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><code></code><div><button type="button" id="filet-copie">Copier</button><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button></div></div>
 <script>
 // Chargé avant le jeu, pour attraper aussi ses erreurs de démarrage. Les pannes de réseau sont ignorées.
 (() => {
@@ -565,41 +566,50 @@ tr:has([data-a^="player:"]),li:has([data-a^="player:"]){cursor:pointer}
   const montrer = (e, fichier) => {
     const m = String(e?.message || e || '');
     if (!m || /fetch|network|réseau|load failed|abort|ResizeObserver|Script error/i.test(m) || (fichier && !fichier.startsWith(location.origin))) return;
-    boite.querySelector('small').textContent = m.slice(0, 160); boite.hidden = false;
+    // Le code dit où ça a planté : fichier, ligne, colonne, version et écran. Une capture suffit.
+    const pile = String(e?.stack || ''), ou = pile.match(/([\w-]+)\.js[^:\s]*:(\d+):(\d+)/) || (fichier && String(fichier).match(/([\w-]+)\.js/));
+    const version = document.querySelector('script[src^="engine.js"]')?.src.split('v=')[1] || '?';
+    let ecran = ''; try { ecran = window.contexteErreur?.() || ''; } catch { }
+    const code = `WR-${ou ? [ou[1].toUpperCase(), ou[2], ou[3]].filter(Boolean).join('-') : 'INCONNU'} · v${version}${ecran ? ` · ${ecran}` : ''}`;
+    rapport = `${code}\n${m}\n${pile.split('\n').slice(0, 8).join('\n')}`;
+    try { localStorage.setItem('warroom.erreur', rapport); } catch { }
+    boite.querySelector('small').textContent = m.slice(0, 160); boite.querySelector('code').textContent = code; boite.hidden = false;
   };
+  let rapport = '';
+  document.getElementById('filet-copie').onclick = async ev => { try { await navigator.clipboard.writeText(rapport); ev.target.textContent = 'Copié'; } catch { ev.target.textContent = 'Impossible'; } };
   addEventListener('error', e => montrer(e.error || e.message, e.filename));
   addEventListener('unhandledrejection', e => { if (e.reason instanceof TypeError || e.reason instanceof ReferenceError || e.reason instanceof RangeError) montrer(e.reason); });
   document.getElementById('filet-go').onclick = () => location.reload();
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.67.0"></script>
-<script src="trophees.js?v=2.67.0"></script>
-<script src="coachs.js?v=2.67.0"></script>
-<script src="contracts.js?v=2.67.0"></script>
-<script src="depistage.js?v=2.67.0"></script>
-<script src="draft.js?v=2.67.0"></script>
-<script src="farm.js?v=2.67.0"></script>
-<script src="gestion.js?v=2.67.0"></script>
-<script src="news.js?v=2.67.0"></script>
-<script src="room.js?v=2.67.0"></script>
-<script src="backstage.js?v=2.67.0"></script>
-<script src="ambiance.js?v=2.67.0"></script>
-<script src="recits.js?v=2.67.0"></script>
-<script src="pause.js?v=2.67.0"></script>
-<script src="reprise.js?v=2.67.0"></script>
-<script src="camp.js?v=2.67.0"></script>
-<script src="reaction.js?v=2.67.0"></script>
-<script src="trade.js?v=2.67.0"></script>
-<script src="negotiation.js?v=2.67.0"></script>
-<script src="draftroom.js?v=2.67.0"></script>
-<script src="threeway.js?v=2.67.0"></script>
-<script src="courrier.js?v=2.67.0"></script>
-<script src="appels.js?v=2.67.0"></script>
-<script src="carriere.js?v=2.67.0"></script>
-<script src="chronique.js?v=2.67.0"></script>
-<script src="ligue.js?v=2.67.0"></script>
-<script src="nuage.js?v=2.67.0"></script>
-<script src="ui.js?v=2.67.0"></script>
+<script src="engine.js?v=2.68.0"></script>
+<script src="trophees.js?v=2.68.0"></script>
+<script src="coachs.js?v=2.68.0"></script>
+<script src="contracts.js?v=2.68.0"></script>
+<script src="depistage.js?v=2.68.0"></script>
+<script src="draft.js?v=2.68.0"></script>
+<script src="farm.js?v=2.68.0"></script>
+<script src="gestion.js?v=2.68.0"></script>
+<script src="news.js?v=2.68.0"></script>
+<script src="room.js?v=2.68.0"></script>
+<script src="backstage.js?v=2.68.0"></script>
+<script src="ambiance.js?v=2.68.0"></script>
+<script src="recits.js?v=2.68.0"></script>
+<script src="pause.js?v=2.68.0"></script>
+<script src="reprise.js?v=2.68.0"></script>
+<script src="camp.js?v=2.68.0"></script>
+<script src="reaction.js?v=2.68.0"></script>
+<script src="trade.js?v=2.68.0"></script>
+<script src="negotiation.js?v=2.68.0"></script>
+<script src="draftroom.js?v=2.68.0"></script>
+<script src="threeway.js?v=2.68.0"></script>
+<script src="courrier.js?v=2.68.0"></script>
+<script src="appels.js?v=2.68.0"></script>
+<script src="carriere.js?v=2.68.0"></script>
+<script src="chronique.js?v=2.68.0"></script>
+<script src="ligue.js?v=2.68.0"></script>
+<script src="nuage.js?v=2.68.0"></script>
+<script src="ui.js?v=2.68.0"></script>
 </body>
 </html>

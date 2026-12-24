@@ -159,7 +159,7 @@ const Courrier = (() => {
   const VU = [n => `${n} a pris le match en main en troisième période.`, n => `J’étais venu pour un autre, je suis reparti avec ${n} en tête.`, n => `${n} fait les petites choses que personne ne remarque.`, n => `Les mains de ${n} sont déjà de calibre professionnel.`, n => `J’ai vu ${n} deux soirs de suite. Il joue plus vite que les autres.`, n => `${n} ne fait pas de bruit, mais il est toujours à la bonne place.`, n => `Le banc au complet regardait ${n} hier. Je le mettrais sur ta liste.`, n => `J’ai conduit quatre heures pour ${n}. Aucun regret.`, n => `${n} a perdu sa bataille, puis il est retourné la gagner. J’aime ça.`, n => `Des défauts, ${n} en a. Mais pas dans la tête.`];
   const DOUTE = ['C’est mon impression, pas une garantie.', 'Je peux me tromper, mais pas de beaucoup.', 'Il a encore des croûtes à manger.', 'Si on attend trop, un autre va le prendre.', 'Son entraîneur junior en dit beaucoup de bien.', 'Je veux le revoir avant de m’avancer.', 'Mon rapport complet suivra.', 'Ça vaut un deuxième regard.'];
 
-  function assurer(S) { S.mail ||= []; S.courrier ||= { vu: {}, n: 0, entrevue: S.d, tuyau: S.d }; return S; }
+  function assurer(S) { S.mail ||= []; S.courrier ||= { vu: {}, n: 0, entrevue: S.d, tuyau: S.d }; S.courrier.vu ||= {}; return S; }
 
   // Aux trente jours, le recruteur-chef fait le point sur les meilleurs espoirs, région par région
   function depistage(S) {

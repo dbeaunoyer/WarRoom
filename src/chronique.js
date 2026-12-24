@@ -219,6 +219,7 @@ const Chronique = (() => {
     if (S.ph !== 'season') return;
     fil(S);
     if (S.r < 10 || !S.courrier) return;
+    S.courrier.vu ||= {};
     visite(S);
     if (S.chron !== undefined && S.d >= S.chron && S.d - S.chron < PAUSE[dose(S)]) return;
     // Jamais deux fois de suite le même genre d'histoire

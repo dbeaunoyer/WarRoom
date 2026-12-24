@@ -100,11 +100,11 @@ const E = (() => {
     const garde = {}, vu = {};
     for (const k of BUREAU) if (k in S) { garde[k] = S[k]; delete S[k]; }
     // Ce que mes dépisteurs ont vu des espoirs m'appartient aussi
-    for (const i of S.classe || []) if (S.P[i].vu) vu[i] = S.P[i].vu;
+    for (const i of S.classe || []) if (S.P[i]?.vu) vu[i] = S.P[i].vu;
     S.bureaux[S.me] = { ...garde, vuEspoirs: vu };
     const { vuEspoirs = {}, ...bureau } = S.bureaux[t] || {};
     delete S.bureaux[t];
-    for (const i of S.classe || []) S.P[i].vu = vuEspoirs[i] || 0;
+    for (const i of S.classe || []) if (S.P[i]) S.P[i].vu = vuEspoirs[i] || 0;
     Object.assign(S, bureau); S.me = t;
   }
   // Exécute f dans le bureau du club t, s'il est dirigé par un humain

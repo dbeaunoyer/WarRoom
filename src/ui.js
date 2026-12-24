@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.67.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.68.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.68.0', ['En cas de plantage, un code indique l’endroit exact, avec un bouton pour le copier']],
     ['2.67.0', ['Conversations plus variées, selon le caractère et la situation', 'Les contacts se souviennent de vos derniers échanges, avec un historique', 'Pages plus courtes : listes et tactiques se déplient', 'Toute la rangée d’un joueur ouvre sa fiche', 'Séries et Palmarès cachés tant qu’ils sont vides']],
     ['2.66.0', ['Journalistes : défendre un joueur, secouer le vestiaire, démentir une rumeur, mettre de la pression sur un agent']],
     ['2.65.0', ['Offres reçues : « Comparer les habiletés » montre de nouveau le bon tableau', 'Contacts : appelle ou texte les DG, tes joueurs, leurs agents et les journalistes', 'Le téléphone sonne pour les gros dossiers et à la date limite']],
@@ -405,6 +406,8 @@
       h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
     });
   }
+  // Ce que le filet d'erreur ajoute à son code : l'écran ouvert et le jour de la partie
+  window.contexteErreur = () => `${tab}${sub[tab] ? `/${sub[tab]}` : ''}${S ? ` · s${S.yr} j${S.d}${S.ligue ? ' ligue' : ''}` : ''}`;
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
     if (tab === 'bureau' && S.ph !== 'repechage' && S.ph !== 'intersaison') return '';
