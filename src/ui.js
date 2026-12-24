@@ -382,14 +382,16 @@
   /* Les longues pages : les listes s'arrêtent après quelques rangées, les sections de tactique se referment */
   const deplie = new Set();
   function plier() {
-    const listes = { fin: '.scroll tbody', contacts: '.cont9 ul', ligue: sub.ligue === 'eq' ? '.cols' : sub.ligue === 'hist' ? 'ul.ls' : '', equipe: sub.equipe === 'eff' ? '.scroll tbody' : sub.equipe === 'ctr' ? '.scroll tbody' : '' }[tab];
+    const listes = { fin: '.scroll tbody', contacts: '.cont9 ul', ligue: sub.ligue === 'eq' ? '.cols' : sub.ligue === 'hist' ? 'ul.ls' : '', equipe: sub.equipe === 'eff' ? '.scroll tbody' : sub.equipe === 'ctr' ? '.scroll tbody' : sub.equipe === 'vest' || sub.equipe === 'ent' ? '.humeurs' : sub.equipe === 'ferme' ? '.scroll tbody' : '' }[tab];
     if (listes) app.querySelectorAll(listes).forEach((l, n) => {
       const rangees = [...l.children].filter(x => !x.querySelector(':scope > th')), cle = `${tab}:${sub[tab] || ''}:${n}`;
-      if (rangees.length <= 12) return;
+      // Les fiches hautes (moral, candidats) se replient plus tôt que les rangées simples
+      const garde = l.classList.contains('humeurs') ? 4 : 10;
+      if (rangees.length <= garde + 2) return;
       const ouvert = deplie.has(cle);
-      rangees.slice(10).forEach(x => x.hidden = !ouvert);
+      rangees.slice(garde).forEach(x => x.classList.toggle('plie9', !ouvert));
       const b = document.createElement('button');
-      b.className = 'btn alt voirplus9'; b.textContent = ouvert ? 'Réduire' : `Voir les ${rangees.length - 10} autres`;
+      b.className = 'btn alt voirplus9'; b.textContent = ouvert ? 'Réduire' : `Voir les ${rangees.length - garde} autres`;
       b.onclick = () => { if (!deplie.delete(cle)) deplie.add(cle); draw(); };
       (l.closest('.scroll') || l).after(b);
     });
@@ -397,7 +399,7 @@
       const corps = [];
       for (let e = h.nextElementSibling; e && e.tagName !== 'H2'; e = e.nextElementSibling) corps.push(e);
       const cle = `tact:${n}`, ouvert = n === 0 ? !deplie.has(cle) : deplie.has(cle);
-      corps.forEach(e => e.hidden = !ouvert);
+      corps.forEach(e => e.classList.toggle('plie9', !ouvert));
       h.classList.add('pli9'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', ouvert);
       h.onclick = () => { if (!deplie.delete(cle)) deplie.add(cle); draw(); };
       h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
