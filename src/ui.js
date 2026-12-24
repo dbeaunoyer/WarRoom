@@ -1409,9 +1409,9 @@
     ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
   }
   function esp() {
-    const a = Repechage.espoirs(S, S.me), c = Repechage.choixDe(S, S.me);
+    const a = Repechage.espoirs(S, S.me);
     return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le pour l’ajouter à ton effectif. Ses droits tombent à 23 ans.</p>${a.length ? `<ul class="ls">${a.map(p => ligneEspoir(p, `<span class="row"><button class="btn alt" data-a="espoir:${p.i}">Signer</button><button class="btn alt" data-a="ecole:${p.i}">Club-école</button></span>`)).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
-    <h2>Mes choix</h2><ul class="ls">${c.map(x => `<li><span class="g">${esc(Repechage.nomChoix(S, x))}</span></li>`).join('')}</ul>`;
+    ${grilleChoix()}`;
   }
   /* ---------- Repêchage en direct ---------- */
   const DELAI = [2600, 900], TEMPS = 180;
@@ -1626,7 +1626,7 @@
       const miens = S.choix.filter(c => c.an === an && c.ronde === ronde && c.t === S.me), parti = !miens.some(c => c.orig === S.me);
       return `<td>${parti ? '<span class="vide" role="img" aria-label="Choix échangé" title="Choix échangé"></span>' : ''}${miens.map(c => `<span role="img" aria-label="${esc(T(c.orig).city)}" title="${esc(T(c.orig).city)}">${crest(T(c.orig), 26)}</span>`).join('')}</td>`;
     };
-    return `<h2>Choix au repêchage</h2><div class="scroll"><table class="grille"><tr><th>Année</th>${rondes.map(n => `<th>R${n}</th>`).join('')}</tr>${annees.map(an => `<tr><td><b>${2026 + an}</b></td>${rondes.map(n => cellule(an, n)).join('')}</tr>`).join('')}</table></div><p class="mut"><span class="vide petit"></span> Choix échangé. Un logo d’une autre équipe indique un choix obtenu d’elle.</p>`;
+    return `<h2>Choix au repêchage</h2><div class="scroll"><table class="grille choix9"><tr><th>Année</th>${rondes.map(n => `<th>R${n}</th>`).join('')}</tr>${annees.map(an => `<tr><td><b>${2026 + an}</b></td>${rondes.map(n => cellule(an, n)).join('')}</tr>`).join('')}</table></div><p class="mut"><span class="vide petit"></span> Choix échangé. Un écusson d’une autre équipe indique un choix obtenu d’elle.</p>`;
   }
   function projection() {
     const n = 5, idx = Array.from({ length: n }, (_, i) => i);
