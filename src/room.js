@@ -91,7 +91,7 @@ const Vestiaire = (() => {
     for (const p of S.P) if (p.chim) p.chim = 0;
     for (const u of unites(S)) for (const i of u) S.P[i].chim = (chimie(S, u) - 40) * .0004;
   }
-  const equipe = S => { const r = Eng.roster(S, S.me); return Math.round(r.reduce((s, p) => s + moral(p), 0) / r.length + 2 * Eng.ambiance(S, S.me)); };
+  const equipe = S => { const r = Eng.roster(S, S.me); return Math.round(r.reduce((s, p) => s + moral(p), 0) / r.length); };
 
   // Les joueurs qui s'attendent à un grand rôle : six meilleurs attaquants, quatre meilleurs défenseurs
   function attentes(S) {

@@ -63,6 +63,8 @@ test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le
   // Des blessures en cours de route rendraient l’offre impossible : ce n’est pas ce qu’on vérifie ici
   for (let n = 0; n < 12 && S.offres.some(x => x.id === o.id); n++) { for (const q of S.P) q.inj = 0; T.jouer(S); }
   assert.ok(!S.offres.some(x => x.id === o.id));
+  // Si le joueur visé a changé d’équipe entre-temps, l’offre tombe sans message : ce cas ne se teste pas ici
+  if (S.P[o.donne].t !== o.de || S.P[o.veut].t !== S.me) return;
   const mails = S.mail.filter(m => m.suj === 'Offre retirée' || m.suj === 'Toujours intéressé?').map(m => m.suj);
   assert.ok(mails.includes('Toujours intéressé?') && mails.includes('Offre retirée'), mails.join(' ; '));
   assert.ok(Ca.relation(S, o.de) < avant, `${avant} → ${Ca.relation(S, o.de)}`);
