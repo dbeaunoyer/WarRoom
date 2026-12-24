@@ -127,3 +127,14 @@ test('le courrier apporte un rapport de dépistage classé par région', () => {
   const n = S.mail.length; Cr.relever(S);
   assert.strictEqual(S.mail.filter(x => x.suj === m.suj).length, 1);
 });
+
+test('les autres clubs congédient parfois leur entraîneur, au plus quatre fois par saison', () => {
+  const Co = require('../src/coachs.js'), S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S); Co.assurer(S);
+  S.r = 30; S.art = [];
+  const avant = [...S.bancs];
+  for (let n = 0; n < 2000; n++) Co.limogerIA(S);
+  assert.strictEqual(S.limoges.l.length, 4);
+  assert.ok(S.limoges.l.every(t => t !== S.me && S.bancs[t] !== avant[t]));
+  assert.strictEqual(new Set(S.bancs).size, S.bancs.length);
+  assert.ok(S.art.some(a => a.genre === 'Congédiement'));
+});

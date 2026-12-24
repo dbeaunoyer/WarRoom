@@ -113,6 +113,22 @@ const Entraineurs = (() => {
     assurer(S);
     const b = (matchs || []).find(z => z.h === S.me || z.a === S.me);
     if (b && S.regain) S.regain--;
+    limogerIA(S);
+  }
+  /* Les autres clubs aussi perdent patience : en milieu de saison, un club en queue de peloton change d'entraîneur. */
+  const AU_PLUS = 4;
+  function limogerIA(S) {
+    if (S.ph !== 'season' || S.r < 20 || S.r > 68) return null;
+    if (S.limoges?.an !== S.yr) S.limoges = { an: S.yr, l: [] };
+    if (S.limoges.l.length >= AU_PLUS || R() >= .04) return null;
+    const t = pick(Eng.table(S).slice(-8).map(x => x.t).filter(t => !Eng.humain(S, t) && !S.limoges.l.includes(t))), dispo = libres(S);
+    if (t === undefined || !dispo.length) return null;
+    const ancien = BANC[S.bancs[t]], i = pick(dispo), x = Eng.table(S).find(z => z.t === t);
+    archiver(S, t); (S.debCoach ||= {})[t] = { w: x.w, l: x.l, o: x.o };
+    S.bancs[t] = i; S.limoges.l.push(t); marquer(S);
+    const Pr = typeof News !== 'undefined' ? News : require('./news.js'), ville = S.teams[t].city;
+    Pr.publier(S, { genre: 'Congédiement', titre: `${ville} congédie ${ancien.nom}`, corps: [`Avec une fiche de ${x.w}-${x.l}-${x.o}, la direction de ${ville} a tranché : ${ancien.nom} n’est plus l’entraîneur-chef.`, `${BANC[i].nom} prend la relève dès maintenant.`, `${ancien.nom} est disponible pour les clubs qui cherchent un entraîneur.`] });
+    return { t, ancien: ancien.nom };
   }
   function intersaison(S) {
     assurer(S);
@@ -128,6 +144,6 @@ const Entraineurs = (() => {
     if (dernier !== undefined && !Eng.humain(S, dernier)) S.bancs[dernier] = pick(libres(S));
     marquer(S);
   }
-  return { BANC, SYSTEME, HABILETES, notes, cote, fiche, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };
+  return { BANC, SYSTEME, HABILETES, notes, cote, fiche, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, limogerIA, intersaison };
 })();
 if (typeof module !== 'undefined') module.exports = Entraineurs;
