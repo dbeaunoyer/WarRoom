@@ -905,10 +905,16 @@ const E = (() => {
       const T = this.S.teams;
       if (this.per === 3 && this.t === 0) for (const s of this.sd) if (s.k !== this.dg && this.sd[1 - s.k].sc - s.sc >= 2) { const F = s.L.F; [F[0][0], F[1][0]] = [F[1][0], F[0][0]]; this.pushLog('info', s.k, `L’entraîneur des ${T[s.t].nick} remanie ses trios.`); }
       if (R() >= .025) return;
-      const k = ri(0, 1), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], [7, `Temps mort des ${T[this.sd[k].t].nick}.`], [5, 'Passe avec la main : le jeu arrête.'], [5, 'Bâton élevé sur la rondelle, on reprend en zone adverse.'], [6, 'Le joueur de centre est chassé du cercle : un ailier prend la mise au jeu.'], [2, 'Un trou dans la glace : l’équipe d’entretien s’amène avec son seau et sa pelle.'], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
+      const k = ri(0, 1), menee = this.tmOk(k), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], ...(menee ? [[9, `Temps mort demandé par les ${T[this.sd[k].t].nick}, menés au pointage.`]] : []), [5, 'Passe avec la main : le jeu arrête.'], [5, 'Bâton élevé sur la rondelle, on reprend en zone adverse.'], [6, 'Le joueur de centre est chassé du cercle : un ailier prend la mise au jeu.'], [2, 'Un trou dans la glace : l’équipe d’entretien s’amène avec son seau et sa pelle.'], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
       // Dégagement refusé : les joueurs épuisés ne peuvent pas changer
+      if (mot.startsWith('Temps mort demandé')) { this.tm ||= [false, false]; this.tm[k] = true; }
       if (mot === 'Dégagement refusé.' && this.on) { this.coince = k; return this.pushLog('arret', null, `Dégagement refusé des ${T[this.sd[k].t].nick} : pas de changement, leurs joueurs sont à bout de souffle.`); }
       this.pushLog('arret', null, mot);
+    }
+    // Un temps mort : une fois par équipe et par match, seulement pour une équipe menée (après le 2e tiers, ou de deux buts)
+    tmOk(k) {
+      const a = this.sd[k], b = this.sd[1 - k];
+      return !(this.tm && this.tm[k]) && a.sc < b.sc && (this.per >= 2 || b.sc - a.sc >= 2);
     }
     // Un coach sans patience cloue un jeune au banc en troisième
     clouer() {

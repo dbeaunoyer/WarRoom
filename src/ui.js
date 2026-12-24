@@ -2395,7 +2395,10 @@
   function elan(s) {
     const temps = d => (d.per - 1) * 1200 + d.t, ici = temps(M), poids = [0, 0];
     for (const d of M.shots) { const age = ici - temps(d); if (age >= 0 && age < 240) poids[d.k] += (d.r === 'g' ? 3 : d.r === 's' ? 1 : .5) * (1 - age / 240); }
-    const part = Math.round((poids[1] + 1) / (poids[0] + poids[1] + 2) * 100);
+    const brut = Math.round((poids[1] + 1) / (poids[0] + poids[1] + 2) * 100);
+    // N'avance qu'à partir de 3 points d'écart : la barre ne tremble plus quand la simulation va vite
+    if (M.elanAff === undefined || Math.abs(brut - M.elanAff) >= 3) M.elanAff = brut;
+    const part = M.elanAff;
     $('elb').firstElementChild.style.width = part + '%'; $('el1').textContent = `${esc(T(s[1].t).ab)} ${part} %`; $('el0').textContent = `${100 - part} % ${T(s[0].t).ab}`;
     $('elb').setAttribute('aria-label', `Élan : ${T(s[1].t).nick} ${part} %, ${T(s[0].t).nick} ${100 - part} %`);
     // La frise de la période : visiteur en haut, local en bas ; les buts sont marqués en grand
