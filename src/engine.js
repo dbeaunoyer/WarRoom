@@ -811,7 +811,7 @@ const E = (() => {
           if (!banc && !double && R() < .02) {
             const w2 = pick(DU_GARDIEN), qui = pick(u[k].filter(x => !s.hurt.has(x)));
             if (qui !== undefined) {
-              s.pen.push({ i: qui, left: 120 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, s.g, w2, 2]); if (this.strength(o) > this.strength(s)) o.pp[1]++;
+              s.pen.push({ i: qui, left: 120 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, s.g, `${w2} (gardien)`, 2]); if (this.strength(o) > this.strength(s)) o.pp[1]++;
               this.pushLog('pen', k, `${this.nm(s.g)}, 2 minutes pour ${w2}. ${this.nm(qui)} purge la punition du gardien.`);
               return;
             }
@@ -1073,7 +1073,7 @@ const E = (() => {
     ['rondelle par-dessus la baie vitrée', 4], ['obstruction sur le gardien', 3], ['mise en échec contre la bande', 3], ['coup de coude', 2], ['retard de jeu', 2], ['conduite antisportive', 2], ['avoir retenu le bâton', 2],
     ['assaut', 1.5], ['plongeon', 1], ['coup de genou', 1], ['mise en échec par-derrière', 1], ['coup à la tête', 1], ['avoir fermé la main sur la rondelle', 1], ['coup bas à la hauteur des genoux', .7],
     ['avoir joué avec un bâton brisé', .5], ['équipement non conforme', .3], ['avoir lancé son bâton', .3], ['abus envers les officiels', .3]];
-  const BANCS = [['trop de joueurs sur la glace', 80], ['substitution illégale', 8], ['avoir quitté le banc', 4], ['abus envers les officiels', 8]];
+  const BANCS = [['trop de joueurs sur la glace', 80], ['substitution illégale', 8], ['avoir quitté le banc', 4], ['abus du banc envers les officiels', 8]];
   const DU_GARDIEN = ['retard de jeu', 'avoir fait trébucher', 'rudesse', 'bâton élevé', 'rondelle par-dessus la baie vitrée', 'cinglage'];
   const GESTES = [['un coup de patin', 4, 10, 1], ['un fauchage par-derrière', 2, 5, 2], ['un coup de tête', 3, 8, 1], ['un dardage', 2, 6, 2], ['un coup avec le bout du bâton', 2, 5, 1], ['une charge violente', 2, 5, 4], ['un coup à la tête', 2, 4, 25], ['une mise en échec par-derrière', 2, 8, 18], ['un coup de bâton', 2, 6, 15], ['un double échec au visage', 2, 6, 12], ['un coup de coude', 2, 8, 10], ['un coup de genou', 2, 5, 10], ['un croc-en-jambe dangereux', 2, 5, 6], ['un coup de six-pouces', 2, 5, 3], ['avoir dardé un adversaire', 3, 6, 2], ['rudesse excessive', 1, 2, 4]];
   // Très rares, hors de la glace : [motif, matchs]

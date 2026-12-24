@@ -23,7 +23,7 @@ test('les sommaires concordent avec les statistiques', () => {
   const boxes = S.res.flat().filter(b => b.h === S.me || b.a === S.me), cote = b => b.h === S.me ? 0 : 1;
   const skaters = S.P.filter(p => p.p !== 'G' && p.t === S.me);
   assert.strictEqual(sum(boxes, b => b.go.filter(x => x[0] === cote(b)).length), sum(skaters, p => p.s[1]));
-  assert.strictEqual(sum(boxes, b => sum(b.pn.filter(x => x[0] === cote(b) && !/^(trop de joueurs|retarder le match)/.test(x[4])), x => x[5])), sum(skaters, p => p.s[4]));
+  assert.strictEqual(sum(boxes, b => sum(b.pn.filter(x => x[0] === cote(b) && !/^(trop de joueurs|retarder le match|substitution illégale|avoir quitté le banc|abus du banc)|\(gardien\)$/.test(x[4])), x => x[5])), sum(skaters, p => p.s[4]));
   // Le dernier total affiché pour un joueur est son total de la saison.
   const goals = {}, assists = {};
   for (const b of boxes) {
