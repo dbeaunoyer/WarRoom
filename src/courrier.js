@@ -66,7 +66,7 @@ const Courrier = (() => {
   function actualite(S) {
     const club = Eng.roster(S, S.me), fort = l => l.sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
     const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
-    const lim = Math.round(S.sched.length * 5 / 7) - S.r, masse = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+    const lim = Math.round(S.sched.length * .81) - S.r, masse = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
     return { tout: true, serie_noire: recents.length === 3 && recents.every(x => !x), serie_chaude: recents.length === 3 && recents.every(x => x), blesse: fort(club.filter(p => p.inj >= 7 && Eng.ovr(p) >= 75)), gardien: fort(club.filter(p => p.p === 'G' && !p.inj)), recrue: fort(club.filter(p => p.age <= 20 && !p.inj)), meneur: S.P[S.capitaine]?.t === S.me ? S.P[S.capitaine] : null, limite: lim > 0 && lim <= 8, plafond: masse.espace(S, S.me) < 2500 };
   }
   // Qui aurait une raison d'écrire, selon la situation

@@ -315,7 +315,7 @@ const Vestiaire = (() => {
   const vedette = (S, genre) => Eng.roster(S, S.me).filter(p => genre === 'blesse' ? p.inj >= 7 && Eng.ovr(p) >= 75 : p.demande).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
   // La question colle à la saison, et ne revient pas tant que les autres n'ont pas passé
   function choisirQuestion(S, serie, victoires) {
-    const rang = Eng.table(S).findIndex(x => x.t === S.me), lim = Math.round(S.sched.length * 5 / 7) - S.r;
+    const rang = Eng.table(S).findIndex(x => x.t === S.me), lim = Math.round(S.sched.length * .81) - S.r;
     const vrai = { tout: true, defaite: serie && !victoires, victoire: serie && victoires, blesse: !!vedette(S, 'blesse'), mecontent: !!vedette(S, 'mecontent'), limite: lim > 0 && lim <= 8, bas: S.r > 12 && rang >= S.teams.length * .75, haut: S.r > 12 && rang < 6 };
     const vues = S.confVues ||= [], rang9 = n => vues.lastIndexOf(n);
     const l = QUESTIONS.map((q, n) => n).filter(n => vrai[QUESTIONS[n].si]).sort((a, b) => rang9(a) - rang9(b));

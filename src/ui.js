@@ -64,7 +64,7 @@
   const VERSION = '2.52.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.52.0', ['Effectif : monte ou descends un joueur d’un seul toucher, rangés par attaquants, défenseurs et gardiens', 'Le compteur de formation affiche 23/23']],
+    ['2.52.0', ['Fin de saison : le Bureau dit clairement que tu es éliminé, et par qui', 'Calendrier comme la LNH : saison d’octobre à la mi-avril, matchs plus rapprochés, date limite en mars', 'Onglet Équipe allégé : les trios apparaissent plus vite', 'Manchettes de match beaucoup moins répétitives', 'Effectif : monte ou descends un joueur d’un seul toucher, rangés par attaquants, défenseurs et gardiens', 'Le compteur de formation affiche 23/23']],
     ['2.51.0', ['Réaction des partisans : l’âge et le potentiel comptent, un jeune vedette n’est plus jugé comme un recul', 'Table d’échange : le comparatif de joueurs reste fermé tant que tu ne l’ouvres pas', 'Table d’échange : les choix de repêchage sont en haut de chaque liste, et s’ouvrent d’eux-mêmes quand une offre en contient', 'Tirs de barrage : tu choisis tes cinq tireurs et leur ordre dans les lignes, avec les unités spéciales', 'Bâtons brisés, surtout coûteux en désavantage numérique', 'Dégagement refusé : les joueurs épuisés restent sur la glace', 'La foule réagit : ovations, huées et le nom du gardien scandé']],
     ['2.50.0', ['Contestations : tu décides, avec l’avis de ton entraîneur vidéo ; perdre coûte 2 puis 4 minutes', 'Reprise vidéo avec angles de caméra et suspense, plus longue quand tout se joue', 'L’arbitre signale le verdict et le téléphone bat comme un cœur pendant l’attente (Android)', 'La salle de Toronto vérifie aussi certains buts et des punitions majeures']],
     ['2.49.0', ['Écran de match : bannière à chaque but, logo au centre de la glace et onglets Fil du match, Banc et Sommaire']],
@@ -374,7 +374,7 @@
       face: ['Toi contre ton ami', 'Face-à-face', []],
       ligue: ['Coupe Stanford', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
     }[tab];
-    return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
+    return `<section class="affiche banniere ${tab === 'equipe' ? 'mince' : ''}" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
   }
   /* ---------- Courrier ---------- */
   const DOSSIERS = [['recu', 'Boîte de réception'], ['echange', 'Échanges'], ['direction', 'Ma direction'], ['agent', 'Agents'], ['medical', 'Médical'], ['proprio', 'Propriétaire'], ['media', 'Médias'], ['ligue', 'Ligue'], ['drap', 'À suivre'], ['archive', 'Archives']];
@@ -526,8 +526,23 @@
     const pris = E.ajustement(S, S.me);
     return `<section class="aj9"><h3>Ajustement pour ce match</h3>${l.map(x => `<button data-a="aj:${x.k}" aria-pressed="${pris === x.k}"><b>${x.n}</b><small>${pris === x.k ? x.effet : x.raison}</small></button>`).join('')}</section>`;
   }
+  // Éliminé ou exclu des séries : le Bureau le dit avant tout le reste
+  function saisonFinie() {
+    if (S.ph !== 'playoffs' || E.myGame(S)) return null;
+    const miennes = S.po.flat().filter(s => s.a === S.me || s.b === S.me), sr = miennes[miennes.length - 1];
+    if (!sr) return { titre: 'Pas de séries cette année', texte: `Les ${esc(me().nick)} ont raté les qualifications.`, sr: null };
+    const moi = gagnees(sr, S.me), autre = sr.a === S.me ? sr.b : sr.a, eux = gagnees(sr, autre);
+    if (eux < 4) return null;
+    const ronde = RONDES_PO[S.po.findIndex(r => r.includes(sr))].toLowerCase();
+    return { titre: 'Ta saison est terminée', texte: `Éliminé par ${esc(T(autre).city)}, ${eux}-${moi} (${ronde}).`, sr };
+  }
+  function carteFin(x) {
+    return `<section class="affiche po9 fini9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div class="enjeu9"><b>${x.titre}</b><span>${x.texte}</span>${x.sr ? resultatsSerie(x.sr) : ''}${boutonArbre()}</div><div class="go3">${tuile('sim:end', 'Terminer les séries', 'et passer à l’entre-saison', 'prim')}<h4>Ou suivre les autres</h4>${tuile('sim:1', 'Une journée', 'les matchs de ce soir')}${tuile('sim:7', 'Une semaine', '7 jours')}</div></section>`;
+  }
   function affiche(TB) {
     if (jourLibre()) return journee();
+    const fini = saisonFinie();
+    if (fini) return carteFin(fini);
     const g = E.myGame(S), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
     const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
     const bb = S.ph === 'season' && S.gap === 1 && S.r > 0;
@@ -536,7 +551,7 @@
     const jeu = sr ? enjeu(sr) : null;
     return `<section class="affiche ${sr ? 'po9' : ''}" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
     ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
-    <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
+    <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${!g ? 'ce soir' : chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
     <div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
   }
   // La date du match de la date limite, et les jours qu'il reste
@@ -714,7 +729,7 @@
   const tools = () => `<div class="row" style="margin:10px 0 16px">${Gestion.absents(S).length ? '<button class="btn" data-a="releve">Remplacer les absents</button>' : ''}${Gestion.revenus(S) ? '<button class="btn" data-a="retablir">Remettre l’alignement d’avant</button>' : ''}<button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
-    return `<p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p>${tools()}
+    return `<details class="aide9"><summary>Comment ça marche</summary><p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p></details>${tools()}
     <div class="cols"><section><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}</div>`).join('')}</section>
     <section><h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span><span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}</div>`).join('')}
     <h2>Gardiens</h2><div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>

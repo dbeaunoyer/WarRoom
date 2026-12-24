@@ -26,7 +26,7 @@ const Trade = (() => {
   const nom = p => `${p.f} ${p.l}`;
   const DG = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   // La date limite tombe aux cinq septièmes du calendrier
-  const limite = S => Math.round(S.sched.length * 5 / 7);
+  const limite = S => Math.round(S.sched.length * .81);
   // On échange aussi à la saison morte ; le marché ferme à la date limite et pendant les séries
   const ouvert = S => S.ph === 'intersaison' || (S.ph === 'season' && S.r < limite(S) && !(S.dl?.yr === S.yr && S.dl.fini));
   const offres = S => (S.offres ||= []);

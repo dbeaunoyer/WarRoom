@@ -38,16 +38,18 @@ const News = (() => {
     const vedette = Object.entries(points).sort((x, y) => (y[1][0] * 1.5 + y[1][1]) - (x[1][0] * 1.5 + x[1][1]))[0];
     const gardien = P(b.g[k]), sauve = arrets(k);
 
+    // La manchette la moins vue : jamais deux fois la même tant qu'il en reste d'autres
+    const frais = l => { const vus = (S.art || []).map(a => a.titre), neufs = l.filter(t => !vus.includes(t)); return neufs.length ? pick(neufs) : l.reduce((m, t) => vus.indexOf(t) > vus.indexOf(m) ? t : m); };
     let titre;
-    if (gagne && contre === 0) titre = pick([`${gardien.l} ferme la porte à ${eux.city}`, `Blanchissage : ${moi.city} ne concède rien`]);
-    else if (gagne && pireRetard >= 2) titre = pick([`La grande remontée ${de(moi.city)}`, `${moi.city} revient de loin et surprend ${eux.city}`]);
-    else if (gagne && b.x) titre = pick([`${moi.city} arrache la victoire${fin}`, `Au bout du suspense, ${moi.city} a le dernier mot`]);
-    else if (gagne && pour - contre >= 3) titre = pick([`${moi.city} écrase ${eux.city} ${score}`, `Festival offensif : ${moi.city} en mène large`]);
-    else if (gagne) titre = pick([`${moi.city} tient bon contre ${eux.city}`, `Victoire de caractère ${de(moi.city)}`]);
-    else if (plusGrosseAvance >= 2) titre = pick([`${moi.city} échappe une avance de ${plusGrosseAvance} buts`, `Effondrement : ${eux.city} renverse ${moi.city}`]);
-    else if (b.x) titre = pick([`${moi.city} se contente d’un point`, `Crève-cœur${fin} contre ${eux.city}`]);
-    else if (contre - pour >= 3) titre = pick([`Soirée à oublier pour ${moi.city}`, `${eux.city} donne une leçon à ${moi.city}`]);
-    else titre = pick([`${moi.city} manque de souffle contre ${eux.city}`, `Si près du but : ${moi.city} s’incline`]);
+    if (gagne && contre === 0) titre = frais([`${gardien.l} ferme la porte à ${eux.city}`, `Blanchissage : ${moi.city} ne concède rien`, `Rien ne passe : ${gardien.l} signe le jeu blanc`, `${eux.city} repart les mains vides`]);
+    else if (gagne && pireRetard >= 2) titre = frais([`La grande remontée ${de(moi.city)}`, `${moi.city} revient de loin et surprend ${eux.city}`, `Jamais mort : ${moi.city} renverse ${eux.city}`, `Le banc ${de(moi.city)} a refusé d’abdiquer`]);
+    else if (gagne && b.x) titre = frais([`${moi.city} arrache la victoire${fin}`, `Au bout du suspense, ${moi.city} a le dernier mot`, `${moi.city} tranche le débat${fin}`, `Une victoire à l’arraché contre ${eux.city}`]);
+    else if (gagne && pour - contre >= 3) titre = frais([`${moi.city} écrase ${eux.city} ${score}`, `Festival offensif : ${moi.city} en mène large`, `${eux.city} n’a jamais vu venir la tempête`, `Démonstration ${de(moi.city)}, ${score}`]);
+    else if (gagne) titre = frais([`${moi.city} tient bon contre ${eux.city}`, `Victoire de caractère ${de(moi.city)}`, `${moi.city} protège son avance jusqu’au bout`, `Un but d’écart suffit à ${moi.city}`, `${eux.city} pousse, ${moi.city} résiste`, `Deux points arrachés par ${moi.city}`]);
+    else if (plusGrosseAvance >= 2) titre = frais([`${moi.city} échappe une avance de ${plusGrosseAvance} buts`, `Effondrement : ${eux.city} renverse ${moi.city}`, `L’avance fond, ${moi.city} rentre bredouille`, `${moi.city} laisse filer un match gagné`]);
+    else if (b.x) titre = frais([`${moi.city} se contente d’un point`, `Crève-cœur${fin} contre ${eux.city}`, `${eux.city} a le dernier mot${fin}`, `Si près, mais ${moi.city} tombe${fin}`]);
+    else if (contre - pour >= 3) titre = frais([`Soirée à oublier pour ${moi.city}`, `${eux.city} donne une leçon à ${moi.city}`, `${moi.city} débordé de tous les côtés`, `Revers cinglant de ${score}`]);
+    else titre = frais([`${moi.city} manque de souffle contre ${eux.city}`, `Si près du but : ${moi.city} s’incline`, `${eux.city} trouve la faille`, `Il a manqué un but à ${moi.city}`, `${moi.city} s’arrête à un but`, `${eux.city} avait la réponse`]);
 
     const corps = [];
     corps.push(`${moi.city} ${gagne ? 'l’a emporté' : 'a baissé pavillon'} ${score}${fin} ${lieu} contre ${eux.city}. ${gagne ? pick(['Les partisans pouvaient rentrer le sourire aux lèvres.', 'Le vestiaire avait le cœur à la fête.']) : pick(['Le silence pesait lourd dans le vestiaire.', 'Voilà le genre de soirée qui fait jaser sur les lignes ouvertes.'])}`);

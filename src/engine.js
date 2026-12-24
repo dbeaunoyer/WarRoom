@@ -188,7 +188,7 @@ const E = (() => {
   // Pénalité hors position : ailier au centre pire que centre à l'aile
   const fit = (p, slot) => { if (slot === '*') return 1; if (p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; return slot === 'C' ? .88 : p.p === 'C' ? .96 : .97; };
   // Nom, durée minimale et maximale en jours, fréquence relative
-  const frequenceBlessures = S => [.55, 1, 1.5][S.blessures ?? 1];
+  const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
   const BLESSURES = [
     ['contusion après un tir bloqué', 2, 8, 100],
     ['lacération causée par une lame de patin', 3, 21, 15],
@@ -804,7 +804,7 @@ const E = (() => {
   }
 
   /* ---------- Saison ---------- */
-  const GAP = [2, 3, 1, 4, 3, 2, 5, 3];
+  const GAP = [2, 2, 3, 2, 2, 3, 2, 2];
   // 84 matchs, comme dans la LNH : 4 contre chaque rival de division, 3 contre l'autre division
   // de l'association, 2 contre chaque club de l'autre association. Seize matchs par journée.
   function schedule() {
@@ -994,7 +994,7 @@ const E = (() => {
     imprevus(S, gap);
     if (S.ph === 'season') vie(S);
     if (S.ph === 'done') reveler(S);
-    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.1 + en * .1), 0, 100); soigner(p, gap); if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
+    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.7 + en * .13), 0, 100); soigner(p, gap); if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
         if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`)); return; }
         if (p.risque && R() < p.risque) { p.inj = ri(10, 30); delete p.risque; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : ${p.iw}, encore environ ${duree(p.inj)}.`)); return; }

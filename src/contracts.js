@@ -12,7 +12,7 @@ const Contrats = (() => {
   const MAX_ELC = 1000, MAX_EFFECTIF = 23, MAX_CONTRATS = 50;
   const plancher = an => Math.round(plafond(an) * .7394 / 100) * 100;
   // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
-  const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * 5 / 7)) ? MAX_CONTRATS : MAX_EFFECTIF;
+  const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * .81)) ? MAX_CONTRATS : MAX_EFFECTIF;
   const contrats = (S, t) => S.P.filter(p => p.k?.an > 0 && p.k.type !== 'AHL' && (p.t === t || (p.t === -4 && p.ferme === t))).length;
 
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
