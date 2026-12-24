@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.56.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.57.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.57.0', ['Articles et messages plus variés : transactions, rumeurs, blessures, comptes rendus de match, rapports des dépisteurs']],
     ['2.56.0', ['Flèches ▲▼ dans l’effectif et les trios quand une cote a bougé', 'Les autres clubs congédient aussi leur entraîneur en cours de saison', 'Rapport de dépistage par région dans le courrier, chaque mois', 'Propriétaire plus patient quand le club reçu est en reconstruction', 'Congédier l’entraîneur fait réagir : article, partisans et moral des joueurs', 'Les cotes bougent davantage aux deux mois, selon la production', 'Bilan de mi-saison : titres plus clairs et points prévus', 'Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
     ['2.55.1', ['Échanges : les joueurs sont classés par position dans la table', 'Courrier : le nom d’un joueur dans un message ouvre sa fiche', 'Médias : journaux et journalistes anglophones pour les clubs hors Montréal']],
     ['2.55.0', ['Échanges : les offres reçues sont en haut ; sans réponse, le DG relance puis retire son offre', 'Agents : ils ne donnent plus de date, ils te disent où ils en sont', 'Choix au repêchage : le rang de leur club au classement est affiché', 'Calendrier : aucun match les 24, 25 et 26 décembre', 'Échanges : le petit rond étrange sous la liste des joueurs est corrigé', 'Plafond : les autres clubs le respectent au retour de leurs blessés']],

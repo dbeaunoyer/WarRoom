@@ -138,3 +138,9 @@ test('les autres clubs congédient parfois leur entraîneur, au plus quatre fois
   assert.strictEqual(new Set(S.bancs).size, S.bancs.length);
   assert.ok(S.art.some(a => a.genre === 'Congédiement'));
 });
+
+test('une formule d’article ne revient pas avant que les autres aient servi', () => {
+  const Pr = require('../src/news.js'), S = {}, l = ['a', 'b', 'c', 'd'];
+  const vus = Array.from({ length: 40 }, () => Pr.varie(S, 'x', l));
+  for (let n = 3; n < vus.length; n++) assert.strictEqual(new Set(vus.slice(n - 3, n + 1)).size, 4, vus.join(''));
+});

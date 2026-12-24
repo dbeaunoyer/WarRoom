@@ -156,15 +156,15 @@ const Courrier = (() => {
   const FIN_OFFRE = ['Ne tarde pas trop : mon offre ne restera pas là longtemps.', 'J’ai d’autres clubs à rappeler. Fais-moi signe.', 'Penses-y, mais pas pendant deux semaines.', 'Si les chiffres ne marchent pas, réponds-moi quand même.'];
   const MALHEUREUX = [['On doit se parler', 'Je ne suis plus heureux ici et je ne veux pas te le cacher.', 'Si rien ne change, j’aimerais que tu regardes ailleurs pour moi.'], ['As-tu un moment ?', 'Ça fait des semaines que je me retiens. Mon rôle ne me convient plus.', 'Je veux jouer. Ici ou ailleurs.'], ['Je préfère te le dire en face', 'J’ai parlé avec mon agent hier soir.', 'On se demande si mon avenir est encore ici.'], ['Ça ne va pas', 'Je donne tout à l’entraînement et je ne vois pas la suite.', 'Dis-moi où j’en suis, sinon trouve-moi une autre place.']];
   const AGENT = [p => [`Prolongation de ${p.l}`, 'Le contrat de mon client se termine à la fin de la saison.', 'On préfère régler ça tôt. Dis-moi quand tu veux t’asseoir.'], p => [`${p.l} : la suite`, `${p.l} aime la ville et le vestiaire.`, 'Ça ne veut pas dire qu’il signera à rabais. Parlons-nous.'], p => [`Avant le marché`, 'Des clubs vont nous appeler cet été.', 'On vous donne la première chance de vous entendre.'], p => [`Dossier ${p.l}`, 'Mon client veut savoir où il se situe dans vos plans.', 'Une offre sérieuse réglerait la question.']];
-  const VU = [n => `J’ai vu ${n} deux soirs de suite. Il joue plus vite que les autres.`, n => `${n} ne fait pas de bruit, mais il est toujours à la bonne place.`, n => `Le banc au complet regardait ${n} hier. Je le mettrais sur ta liste.`, n => `J’ai conduit quatre heures pour ${n}. Aucun regret.`, n => `${n} a perdu sa bataille, puis il est retourné la gagner. J’aime ça.`, n => `Des défauts, ${n} en a. Mais pas dans la tête.`];
-  const DOUTE = ['C’est mon impression, pas une garantie.', 'Je veux le revoir avant de m’avancer.', 'Mon rapport complet suivra.', 'Ça vaut un deuxième regard.'];
+  const VU = [n => `${n} a pris le match en main en troisième période.`, n => `J’étais venu pour un autre, je suis reparti avec ${n} en tête.`, n => `${n} fait les petites choses que personne ne remarque.`, n => `Les mains de ${n} sont déjà de calibre professionnel.`, n => `J’ai vu ${n} deux soirs de suite. Il joue plus vite que les autres.`, n => `${n} ne fait pas de bruit, mais il est toujours à la bonne place.`, n => `Le banc au complet regardait ${n} hier. Je le mettrais sur ta liste.`, n => `J’ai conduit quatre heures pour ${n}. Aucun regret.`, n => `${n} a perdu sa bataille, puis il est retourné la gagner. J’aime ça.`, n => `Des défauts, ${n} en a. Mais pas dans la tête.`];
+  const DOUTE = ['C’est mon impression, pas une garantie.', 'Je peux me tromper, mais pas de beaucoup.', 'Il a encore des croûtes à manger.', 'Si on attend trop, un autre va le prendre.', 'Son entraîneur junior en dit beaucoup de bien.', 'Je veux le revoir avant de m’avancer.', 'Mon rapport complet suivra.', 'Ça vaut un deuxième regard.'];
 
   function assurer(S) { S.mail ||= []; S.courrier ||= { vu: {}, n: 0, entrevue: S.d, tuyau: S.d }; return S; }
 
   // Aux trente jours, le recruteur-chef fait le point sur les meilleurs espoirs, région par région
   function depistage(S) {
     if (S.ph !== 'season' || S.d < 14 || !S.classe?.length) return;
-    const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), rangs = D.rangs(S), corps = ['Voici où on en est, région par région.'];
+    const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), rangs = D.rangs(S), corps = [['Voici où on en est, région par région.', 'Mon tour d’horizon du mois, une région à la fois.', 'Voici les noms qui ressortent de nos tournées.', 'La cellule a fait le point. Voici notre liste.'][Math.floor(S.d / 30) % 4]];
     const dispo = S.classe.map(i => S.P[i]).filter(p => p.droits === undefined).sort((a, b) => rangs.get(a.i) - rangs.get(b.i));
     D.REGIONS.forEach((region, r) => {
       const l = dispo.filter(p => p.region === r).slice(0, 3);
@@ -222,7 +222,7 @@ const Courrier = (() => {
     if (S.ph === 'season' && S.classe?.length && S.d - c.tuyau >= 18) {
       c.tuyau = S.d;
       const p = S.P[pick(S.classe.slice(0, 20))], qui = pick(S.scouts).nom;
-      if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `${tour(S, 'sujvu', ['Un nom à surveiller', 'Vu hier soir', 'Retiens ce nom'])} : ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
+      if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `${tour(S, 'sujvu', ['Un nom à surveiller', 'Vu hier soir', 'Retiens ce nom', 'Mon coup de cœur de la semaine', 'Celui-là me fait changer d’avis', 'Note pour le repêchage', 'Une soirée dans les estrades'])} : ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
     }
 
     if (S.ph === 'season' && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
