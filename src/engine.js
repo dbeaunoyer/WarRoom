@@ -524,11 +524,13 @@ const E = (() => {
     }
     rate(s, u) {
       const f = [], d = []; u.forEach((i, x) => (this.p(i).p === 'D' ? d : f).push(i));
-      const sl = ['AG', 'C', 'AD'], lien = i => { const g = f.includes(i) ? f : d; return g.some(j => j !== i && this.duoDe(i, j)) ? .01 : 0; }, e = (i, k) => this.ef(s, i, k) * (1 + lien(i)) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
+      const sl = ['AG', 'C', 'AD'], lien = i => { const g = f.includes(i) ? f : d; let x = 0; if (g.some(j => j !== i && this.duoDe(i, j))) x += .01; if (g.some(j => j !== i && this.compatDe(i, j))) x += .005; return x; }, e = (i, k) => this.ef(s, i, k) * (1 + lien(i)) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
       const off = i => .25 * e(i, 0) + .25 * e(i, 1) + .2 * e(i, 2) + .15 * e(i, 3) + .15 * e(i, 4), df = i => .5 * e(i, 8) + .2 * e(i, 4) + .15 * e(i, 6) + .1 * e(i, 7) + .05 * e(i, 9);
       const o = f.length ? avg(f.map(off)) * .7 + (d.length ? avg(d.map(off)) : 9) * .3 : avg(d.map(off)), q = (f.length ? avg(f.map(df)) : 10) * .4 + (d.length ? avg(d.map(df)) : 9) * .6;
       return { o, d: q };
     }
+    // Compatriotes : même pays, même équipe. Liés à l'équipe, donc ils ne suivent pas un échange.
+    compatDe(i, j) { const a = this.p(i), b = this.p(j); return !!a && !!b && a.t >= 0 && a.t === b.t && a.pays === b.pays; }
     duoDe(i, j) { const r = this.S.liens?.[paire(i, j)]; return !!r && r.f >= LIEN.duo; }
     riv(u) { const [a = [], b = []] = u; return a.some(i => b.some(j => (this.S.liens?.[paire(i, j)]?.h || 0) >= LIEN.riv)); }
     // Fin de match : deux joueurs sur une même ligne se rapprochent ; ceux qui se séparent, un peu ; les rancunes s'estompent

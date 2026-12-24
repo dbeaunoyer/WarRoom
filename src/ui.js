@@ -2162,10 +2162,11 @@
     const volet = (k, html) => `<div data-volet="${k}" ${k === ongletF ? '' : 'hidden'}>${html}</div>`;
     const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : '';
-    fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
-    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocLiens(p)}${blocMoral(p)}`)}
+    fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
+    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}${progression(p)}`)}
+    ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
     ${volet('st', `${stats}${carriere(p)}${blessures(p)}`)}`);
     // Les gestes restent au bas de l'écran, sous le pouce
     const gestes = [
@@ -2210,9 +2211,9 @@
   document.addEventListener('pointerdown', viserProgression);
   // Relations : duos (joueurs qui jouent ensemble) et rivalités (gestes salauds), où qu'ils soient
   function blocLiens(p) {
-    const l = E.liens(S, p.i);
-    if (!l.length) return '';
-    return `<section class="liens9"><h2>Relations</h2>${l.map(x => { const q = P(x.j), t = q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>'; return `<p><b class="${x.riv ? 'riv9' : 'duo9'}">${x.riv ? 'Rival' : 'Duo'}</b> ${lk(q)}${t}</p>`; }).join('')}</section>`;
+    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays) : [];
+    if (!l.length && !comp.length) return '';
+    return `<section class="liens9"><h2>Relations</h2>${l.map(x => { const q = P(x.j), t = q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>'; return `<p><b class="${x.riv ? 'riv9' : 'duo9'}">${x.riv ? 'Rival' : 'Duo'}</b> ${lk(q)}${t}</p>`; }).join('')}${comp.map(q => `<p><b class="compat9">Compatriote</b> ${lk(q)} <span class="mut">${esc(q.pays)}</span></p>`).join('')}</section>`;
   }
   function dossier(p) {
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
