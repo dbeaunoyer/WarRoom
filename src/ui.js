@@ -64,7 +64,7 @@
   const VERSION = '2.43.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.43.0', ['Comparer deux joueurs côte à côte, à partir de la fiche']],
+    ['2.43.0', ['Comparer deux joueurs face à face, à partir de la fiche']],
     ['2.42.0', ['Capitaine et deux assistants : leur leadership compte dans le vestiaire', 'Un an après un échange, on juge qui l’a gagné', 'Ménage des doublons : blessures dans Équipe, agents avec les contrats, finances allégées']],
     ['2.41.0', ['Les agents ont du caractère : prix, patience et rancune différents', 'Ils se souviennent de toi : la relation suit tous leurs clients (Bureau, Mon club)']],
     ['2.40.0', ['Camp d’entraînement avant chaque nouvelle saison : trois jours de bataille pour les derniers postes, puis tes coupures', 'En ligue à deux, le camp avance avec « Prêt »']],
@@ -1592,15 +1592,17 @@
     const q = autres.find(x => x.i === j) || (p.t === S.me ? proche(ligue) : proche(miens)) || autres[0];
     if (!q) return toast('Personne à comparer.');
     const groupe = (nom, l) => l.length ? `<optgroup label="${nom}">${l.map(x => `<option value="${x.i}" ${x === q ? 'selected' : ''}>${full(x)} · ${E.ovr(x)}${x.t >= 0 ? ` · ${T(x.t).ab}` : ''}</option>`).join('')}</optgroup>` : '';
-    // sens : 1, le plus grand l'emporte ; -1, le plus petit ; 0, personne
-    const ligne = (nom, x, y, sens, montre = v => v) => `<tr><td class="${sens && (x - y) * sens > 0 ? 'mieux9' : ''}">${montre(x)}</td><th>${nom}</th><td class="${sens && (y - x) * sens > 0 ? 'mieux9' : ''}">${montre(y)}</td></tr>`;
-    const titre = t => `<tr class="bande9"><th colspan="3">${t}</th></tr>`;
-    const tete = x => `<div style="--a:${x.t >= 0 ? T(x.t).c1 : '#3b4656'}"><strong>${full(x)}</strong><small>${x.p} · ${x.t >= 0 ? esc(T(x.t).city) : 'agent libre'}</small></div>`;
+    // sens : 1, le plus grand l'emporte ; -1, le plus petit ; 0, personne. Les barres montrent les valeurs brutes.
+    const coul = x => x.t >= 0 ? T(x.t).c1 : '#3b4656';
+    const barre = (v, m, x) => `<u style="width:${Math.abs(v) / m * 100}%;background:${coul(x)}"></u>`;
+    const ligne = (nom, x, y, sens, montre = v => v) => { const m = Math.max(Math.abs(x), Math.abs(y)); return `<div class="l"><b class="${sens && (x - y) * sens > 0 ? 'mieux9' : ''}">${montre(x)}</b><span>${nom}</span><b class="${sens && (y - x) * sens > 0 ? 'mieux9' : ''}">${montre(y)}</b>${m ? `<i class="g">${barre(x, m, p)}</i><i>${barre(y, m, q)}</i>` : ''}</div>`; };
+    const titre = t => `<h4>${t}</h4>`;
+    const tete = x => `<div class="tc" style="--a:${coul(x)}" data-ab="${esc(x.t >= 0 ? T(x.t).ab : 'AL')}"><b>${E.ovr(x)}</b><strong>${full(x)}</strong><small>${x.p} · ${x.t >= 0 ? esc(T(x.t).city) : 'agent libre'}</small></div>`;
     const cap = x => x.k?.an ? Contrats.coup(x) : 0, ans_ = x => x.k?.an || 0, st = (x, n) => x.s[n] || 0;
     const stats = g ? ligne('Matchs', st(p, 0), st(q, 0), 1) + ligne('Victoires', st(p, 1), st(q, 1), 1) + ligne('Moyenne', p.s[0] ? E.gaa(p.s) : 0, q.s[0] ? E.gaa(q.s) : 0, p.s[0] && q.s[0] ? -1 : 0, v => dec(v)) + ligne('% d’arrêts', p.s[0] ? E.sv(p.s) : 0, q.s[0] ? E.sv(q.s) : 0, 1, v => pct(v))
       : ligne('Matchs', st(p, 0), st(q, 0), 1) + ligne('Buts', st(p, 1), st(q, 1), 1) + ligne('Passes', st(p, 2), st(q, 2), 1) + ligne('Points', E.pts(p.s), E.pts(q.s), 1) + ligne('+/-', st(p, 3), st(q, 3), 1, v => sg(v));
     fenetre('Comparer', `<div class="duo9">${tete(p)}${tete(q)}</div><label class="choix9">Comparer avec<select data-cmp="${p.i}">${groupe('Ton équipe', miens)}${groupe('La ligue', ligue)}${groupe('Agents libres', libres)}</select></label>
-      <table class="cmp9">${titre('Profil')}${ligne('Cote', E.ovr(p), E.ovr(q), 1)}<tr><td>${Repechage.lettre(p)}</td><th>Potentiel</th><td>${Repechage.lettre(q)}</td></tr>${ligne('Âge', p.age, q.age, -1)}${titre('Contrat')}${ligne('Cap', cap(p), cap(q), -1, v => v ? M$(v) : '—')}${ligne('Années', ans_(p), ans_(q), 0)}${titre('Cette saison')}${stats}${titre('Habiletés')}${familles(p).map(([nom, l]) => ligne(nom, moyenne(p, l), moyenne(q, l), 1)).join('')}</table>
+      <div class="face9"><div class="l"><b>${Repechage.lettre(p)}</b><span>Potentiel</span><b>${Repechage.lettre(q)}</b></div>${ligne('Âge', p.age, q.age, -1)}${titre('Contrat')}${ligne('Cap', cap(p), cap(q), -1, v => v ? M$(v) : '—')}${ligne('Années', ans_(p), ans_(q), 0)}${titre('Cette saison')}${stats}${titre('Habiletés')}${familles(p).map(([nom, l]) => ligne(nom, moyenne(p, l), moyenne(q, l), 1)).join('')}</div>
       <div class="row"><button class="btn alt" data-a="player:${p.i}">Fiche de ${esc(p.l)}</button><button class="btn alt" data-a="player:${q.i}">Fiche de ${esc(q.l)}</button></div>`);
   }
   function player(i) {
