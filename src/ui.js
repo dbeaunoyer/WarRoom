@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.47.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.48.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.48.0', ['Séries : matchs en noir et or, victoires en pastilles et bannière quand tout se joue', 'Entre deux matchs, ton adjoint propose des ajustements qui changent vraiment le match suivant', 'L’adversaire mené dans la série ajuste lui aussi']],
     ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison : ta note, quoi améliorer et un bouton pour y aller']],
     ['2.46.0', ['Calendrier en vue d’un mois : touche une journée libre pour choisir l’entraînement']],
     ['2.45.0', ['Bloc d’échange : plus d’air avant tes choix, classés par année']],
@@ -491,10 +492,27 @@
   const tuile = (a, n, detail, cls = '') => `<button class="${cls}" data-a="${a}"><b>${n}</b><small>${detail}</small></button>`;
   function journee() {
     const p = Vestiaire.plan(S), d = p.auj, g = E.myGame(S), adv = g.h === S.me ? g.a : g.h, t = Vestiaire.typeJour(S, d, d - p.dern - 1), x = Vestiaire.SEANCES[t], reste = S.d - d;
-    return `<section class="affiche libre" style="--a:${T(S.me).c1};--b:${T(adv).c1}">
-    <div class="k"><span>${day(d, { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>Match ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)} ${reste === 1 ? 'demain' : `dans ${reste} jours`}</span></div>
+    const sr = g.ser, jeu = sr ? enjeu(sr) : null;
+    return `<section class="affiche libre ${sr ? 'po9' : ''}" style="--a:${T(S.me).c1};--b:${T(adv).c1}">
+    ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span><span class="serie9">${esc(T(sr.a).ab)} ${pastilles9(sr.w[0])} ${pastilles9(sr.w[1])} ${esc(T(sr.b).ab)}</span></div>` : ''}<div class="k"><span>${day(d, { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>Match ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)} ${reste === 1 ? 'demain' : `dans ${reste} jours`}</span></div>
     <label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
-    <div class="go3">${tuile('sim:jour', 'Simuler aujourd’hui', 'Avance à demain', 'prim')}<h4>Sauter jusqu’à</h4>${tuile('sim:match', 'Prochain match', `${reste === 1 ? 'demain' : `dans ${reste} jours`}, ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)}`)}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', 'Fin de saison', 'tout d’un coup')}</div></section>`;
+    <div class="go3">${tuile('sim:jour', 'Simuler aujourd’hui', 'Avance à demain', 'prim')}<h4>Sauter jusqu’à</h4>${tuile('sim:match', 'Prochain match', `${reste === 1 ? 'demain' : `dans ${reste} jours`}, ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)}`)}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', sr ? 'Fin des séries' : 'Fin de saison', 'tout d’un coup')}</div></section>${sr ? carteAjust(sr) : ''}`;
+  }
+  /* ---------- Ambiance des séries ---------- */
+  const pastilles9 = n => `<span class="pips9" role="img" aria-label="${n} victoire${n > 1 ? 's' : ''} sur 4">${[0, 1, 2, 3].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const gagnees = (sr, t) => sr.w[sr.a === t ? 0 : 1];
+  // Ce qui est en jeu ce soir
+  function enjeu(sr) {
+    const [a, b] = sr.w, finale = S.po.length === RONDES_PO.length;
+    if (a === 3 && b === 3) return ['Match 7', 'Un seul gagne. L’autre rentre à la maison.'];
+    if (a === 3 || b === 3) { const t = a === 3 ? sr.a : sr.b; return [finale ? 'La Coupe est dans le bâtiment' : 'Match sans lendemain', `${esc(T(t).city)} peut ${finale ? 'soulever la Coupe' : 'clore la série'} ce soir.`]; }
+    return [`Match ${a + b + 1}`, a === b ? (a ? 'Série égale.' : 'Tout commence.') : `${esc(T(a > b ? sr.a : sr.b).city)} mène la série ${Math.max(a, b)}-${Math.min(a, b)}.`];
+  }
+  function carteAjust(sr) {
+    const l = E.ajustements(S);
+    if (!l.length || (sr.a !== S.me && sr.b !== S.me)) return '';
+    const pris = E.ajustement(S, S.me);
+    return `<section class="aj9"><h3>Ajustement pour ce match</h3>${l.map(x => `<button data-a="aj:${x.k}" aria-pressed="${pris === x.k}"><b>${x.n}</b><small>${pris === x.k ? x.effet : x.raison}</small></button>`).join('')}</section>`;
   }
   function affiche(TB) {
     if (jourLibre()) return journee();
@@ -502,11 +520,12 @@
     const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
     const bb = S.ph === 'season' && S.gap === 1 && S.r > 0;
     const titre = sr ? `${RONDES_PO[S.po.length - 1]} · ${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : `Match ${S.r + 1} de la saison`;
-    const eq = (t, cls) => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="eq ${cls}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b><div class="rec">${z.w}-${z.l}-${z.o} · ${z.pts} pts</div>${forme(t)}</div>`; };
-    return `<section class="affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
-    <div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
+    const eq = (t, cls) => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="eq ${cls}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<div class="rec">${z.w}-${z.l}-${z.o} · ${z.pts} pts</div>${forme(t)}`}</div>`; };
+    const jeu = sr ? enjeu(sr) : null;
+    return `<section class="affiche ${sr ? 'po9' : ''}" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
+    ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span></div>` : ''}<div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
-    <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:ev">Prochain événement</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>`;
+    <div class="go">${g ? `<button class="prim" data-a="play">Jouer le match</button><button data-a="sim:1">Simuler</button>` : `<button class="prim" data-a="sim:1">Simuler la journée</button>`}<button data-a="sim:7">1 semaine</button><button data-a="sim:ev">Prochain événement</button><button data-a="sim:end">${S.ph === 'season' ? 'Fin de saison' : 'Fin des séries'}</button></div></section>${sr && g ? carteAjust(sr) : ''}`;
   }
   // La date du match de la date limite, et les jours qu'il reste
   function joursLimite() {
@@ -1838,7 +1857,8 @@
   function play() {
     if (lg) return toast('En ligue, les matchs se jouent quand la semaine avance.');
     const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
-    live.innerHTML = `<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em><small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em><small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
+    const sr = g.ser; live.classList.toggle('po9', !!sr);
+    live.innerHTML = `${sr ? `<div class="enjeu9"><b>${enjeu(sr)[0]}</b><span>${RONDES_PO[S.po.length - 1]}</span></div>` : ''}<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[1].t)) : ''}<small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[0].t)) : ''}<small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
     <div class="elan" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><p><b id="el1"></b><span>Élan des 4 dernières minutes</span><b id="el0"></b></p><div class="pousse" role="img" id="elb" aria-label="Élan"><i></i></div><div class="frise" id="frise"></div></div>
     <div class="lv"><div class="lg"><div>${rink('<g id="dots"></g>')}<p class="mut" id="ice" style="min-height:3em"></p><h3 style="margin:8px 0">Derrière le banc</h3><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="banc" style="grid-column:1/-1">Trios et banc</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed"></ul></div></div>
     <div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
@@ -2036,6 +2056,7 @@
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
+    aj: k => { E.ajuster(S, k); save(); draw(); },
     vp: (ecran, k) => { vueP[ecran] = k; ({ etoiles: voirEtoiles, bilan: voirBilan, mondial: voirMondial })[ecran](); },
     aller: v => { dlg.close(); if (v === 'cal') { tab = 'cal'; draw(true); } else { tab = 'equipe'; sub.equipe = v; draw(true); } },
     etoiles: () => voirEtoiles(), mondial: () => voirMondial(), miparcours: () => voirBilan(), jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },

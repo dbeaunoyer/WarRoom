@@ -375,7 +375,9 @@ const E = (() => {
         let g = L.G[0];
         // Le calendrier est serré : même un numéro un laisse environ un match sur quatre à son auxiliaire
         if (!playoff && !absent(S, S.P[L.G[1]]) && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 4 === 3)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
-        const s = { k, t, L, T, g, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
+        const aj = playoff ? ajustement(S, t) : null;
+        if (aj === 'gardien' && !absent(S, S.P[L.G[1]])) g = L.G[1];
+        const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur;
@@ -472,6 +474,7 @@ const E = (() => {
       } else { r *= V.pp === 'umb' ? .17 : .21; q *= 1.15; }
       if (s.pulled) { r *= 1.42; q *= 1.05; } if (o.pulled) r *= .62;
       const sys = this.S.teams[o.t].prep?.sys || 0; r *= 1 - .07 * sys; q *= 1 - .05 * sys; // système défensif pratiqué
+      r *= (s.aj?.pr || 1) * (o.aj?.cr || 1); q *= (s.aj?.pq || 1) * (o.aj?.cq || 1);
       const ds = o.sc - s.sc;
       // À égalité en troisième, personne ne veut perdre le point : on joue serré
       if (this.per === 3 && !ds && !this.po) r *= .72;
@@ -572,7 +575,7 @@ const E = (() => {
         const o = this.sd[1 - k], ph = (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
         if (this.per > 3 && R() > .45) return;
-        if (s.pen.length < 2 && R() < .0178 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+        if (s.pen.length < 2 && R() < .0178 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, double = !banc && R() < .06;
           const w = banc ? 'trop de joueurs sur la glace' : double ? pick(['bâton élevé', 'rudesse', 'cinglage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : pick(['avoir fait trébucher', 'avoir accroché', 'avoir retenu', 'bâton élevé', 'obstruction', 'cinglage', 'rudesse', 'double échec', 'coup de coude', 'coup de genou', 'mise en échec contre la bande', 'plongeon', 'retard de jeu', 'conduite antisportive']), min = double ? 4 : 2;
           s.pen.push({ i, left: min * 60 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, i, w, min]); if (!banc) s.b[i][4] += min; if (this.strength(o) > this.strength(s)) o.pp[1]++;
@@ -719,6 +722,47 @@ const E = (() => {
     if (S.ph === 'playoffs') return S.po[S.po.length - 1].filter(s => !serOver(s)).map(s => { const [h, a] = serG(s); return { h, a, ser: s }; });
     return [];
   }
+  /* ---------- Ajustements de série ----------
+     Entre deux matchs, un DG choisit une réponse ; elle ne vaut que pour le match suivant.
+     pr, pq : volume et qualité de ses chances ; cr, cq : ceux de l'adversaire ; pen : ses punitions. */
+  const AJUSTEMENTS = {
+    matchup: { n: 'Coller ta meilleure paire à leur gros trio', effet: 'Leurs chances sont moins dangereuses, ton attaque en souffre un peu.', pr: .98, cq: .92 },
+    fermer: { n: 'Refermer le jeu', effet: 'Moins de chances de part et d’autre, surtout pour eux.', pq: .96, cr: .95, cq: .93 },
+    attaque: { n: 'Ouvrir le jeu', effet: 'De meilleures chances pour toi, et un peu pour eux.', pq: 1.09, cq: 1.04 },
+    discipline: { n: 'Rester hors du cachot', effet: 'Beaucoup moins de punitions.', pr: .99, pen: .7 },
+    gardien: { n: 'Changer de gardien', effet: 'Ton auxiliaire obtient le départ.' },
+    discours: { n: 'Parler au vestiaire', effet: 'Dos au mur : les joueurs lèvent leur jeu d’un cran.', pr: 1.05, pq: 1.03 },
+  };
+  const serieDe = (S, t) => S.ph === 'playoffs' ? S.po[S.po.length - 1].find(x => (x.a === t || x.b === t) && !serOver(x)) : null;
+  const ajustement = (S, t) => { const x = serieDe(S, t), a = S.teams[t].aj; return x && a && a.yr === S.yr && a.tour === S.po.length && a.match === x.g.length ? a.k : null; };
+  // Ce que ton adjoint propose, d'après le dernier match de la série
+  function ajustements(S, t = S.me) {
+    const x = serieDe(S, t);
+    if (!x || !x.g.length) return [];
+    const b = x.g[x.g.length - 1], k = b.h === t ? 0 : 1, pour = b.s[k], contre = b.s[1 - k], l = [];
+    if (x.w[x.a === t ? 1 : 0] === 3) l.push(['discours', 'Une défaite et c’est fini.']);
+    if (contre >= 4) l.push(['gardien', `${contre} buts accordés au dernier match.`]);
+    if (b.pp?.[1 - k]?.[1] >= 4 || b.pp?.[1 - k]?.[0] >= 2) l.push(['discipline', 'Leur avantage numérique t’a fait mal.']);
+    if (pour <= 2) l.push(['attaque', `Seulement ${pour} but${pour > 1 ? 's' : ''} au dernier match.`]);
+    if (contre >= 3) l.push(['fermer', 'Ils ont eu trop d’espace.']);
+    l.push(['matchup', 'Leur premier trio dicte le rythme.'], ['fermer', 'Jouer serré, comme en séries.'], ['attaque', 'Aller les chercher.']);
+    return l.filter(([c], i) => l.findIndex(y => y[0] === c) === i).slice(0, 3).map(([c, raison]) => ({ k: c, raison, ...AJUSTEMENTS[c] }));
+  }
+  function ajuster(S, k) {
+    const x = serieDe(S, S.me);
+    if (!x || (k && !AJUSTEMENTS[k])) return false;
+    S.teams[S.me].aj = k && ajustement(S, S.me) !== k ? { k, yr: S.yr, tour: S.po.length, match: x.g.length } : null;
+    return true;
+  }
+  // Un adversaire mené dans la série ajuste lui aussi
+  function riposter(S) {
+    if (S.ph !== 'playoffs') return;
+    for (const x of S.po[S.po.length - 1]) {
+      if (serOver(x) || x.w[0] === x.w[1]) continue;
+      const t = x.w[0] < x.w[1] ? x.a : x.b;
+      if (!humain(S, t)) S.teams[t].aj = R() < .6 ? { k: pick(['matchup', 'fermer', 'attaque', 'discipline']), yr: S.yr, tour: S.po.length, match: x.g.length } : null;
+    }
+  }
   const myGame = S => today(S).find(g => g.h === S.me || g.a === S.me);
   const mk = (S, g) => new Match(S, g.h, g.a, S.ph === 'playoffs');
 
@@ -820,6 +864,7 @@ const E = (() => {
     let gap = 2;
     if (S.ph === 'season') { S.res[S.r] = out; alleger(S, S.r - 12); gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
+    riposter(S);
     S.gap = gap; S.d += gap;
     imprevus(S, gap);
     if (S.ph === 'season') vie(S);
@@ -910,6 +955,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

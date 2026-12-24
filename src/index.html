@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.47.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.48.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -477,6 +477,14 @@ input.retenue+small{display:block;margin-top:2px}
 .compact9 li{font-size:13px}
 .mois9>.cmj{border-bottom:3px solid #4aa3e0}.mois9>.etl i:after{content:' ★';color:var(--or)}
 .pistes9 li>div{width:100%}.tete-piste{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}.tete-piste span{white-space:nowrap;color:#ffb3b8;font-weight:700}
+/* Séries : noir et or */
+.affiche.po9{border:2px solid var(--or);background:linear-gradient(115deg,color-mix(in srgb,var(--a) 55%,#08090b),#08090b 45%,#08090b 55%,color-mix(in srgb,var(--b) 55%,#08090b))!important;box-shadow:0 0 24px -8px var(--or)}
+.enjeu9{text-align:center;padding:6px 10px;margin-bottom:8px;border-top:1px solid var(--or);border-bottom:1px solid var(--or);background:rgba(0,0,0,.35);color:#fff}.enjeu9 b{display:block;font:700 24px/1.1 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--or)}.enjeu9 span{font-size:12px;opacity:.85}
+.pips9{display:flex;gap:4px;margin-top:4px}.pips9 i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--or)}.pips9 i.on{background:var(--or)}.eq.d .pips9{justify-content:flex-end}
+.aj9{margin-top:10px}.aj9 h3{margin:0 0 6px}.aj9 button{display:block;width:100%;margin-top:6px;padding:10px 12px;text-align:left;border:1px solid var(--ln);border-radius:6px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}.aj9 b,.aj9 small{display:block}.aj9 small{font-size:12px;color:var(--mut)}.aj9 button[aria-pressed=true]{border:2px solid var(--or);background:linear-gradient(90deg,color-mix(in srgb,var(--or) 22%,var(--soft)),var(--soft))}
+#live.po9{background:#08090b}#live.po9 .enjeu9{margin:0;padding-top:calc(6px + env(safe-area-inset-top,0px))}#live.po9 .sb{background:linear-gradient(100deg,color-mix(in srgb,var(--a) 60%,#08090b),#08090b 35%,#08090b 65%,color-mix(in srgb,var(--b) 60%,#08090b));border-bottom:3px solid var(--or);padding-top:10px}#live.po9 .sb>div:last-child .pips9{justify-content:flex-end}
+.serie9{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:6px}.serie9 .pips9{margin:0}
+#live.po9 .sb{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-inline:8px;gap:6px}#live.po9 .sb>div{min-width:0;gap:6px}@media(max-width:430px){#live.po9 .sb em{font-size:12px;overflow-wrap:anywhere}#live.po9 .sb .big{font-size:40px}#live.po9 .sb .ck small{font-size:9px}.aj9 button{padding:8px 12px}}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -498,31 +506,31 @@ input.retenue+small{display:block;margin-top:2px}
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.47.0"></script>
-<script src="trophees.js?v=2.47.0"></script>
-<script src="coachs.js?v=2.47.0"></script>
-<script src="contracts.js?v=2.47.0"></script>
-<script src="depistage.js?v=2.47.0"></script>
-<script src="draft.js?v=2.47.0"></script>
-<script src="farm.js?v=2.47.0"></script>
-<script src="gestion.js?v=2.47.0"></script>
-<script src="news.js?v=2.47.0"></script>
-<script src="room.js?v=2.47.0"></script>
-<script src="backstage.js?v=2.47.0"></script>
-<script src="ambiance.js?v=2.47.0"></script>
-<script src="recits.js?v=2.47.0"></script>
-<script src="pause.js?v=2.47.0"></script>
-<script src="camp.js?v=2.47.0"></script>
-<script src="reaction.js?v=2.47.0"></script>
-<script src="trade.js?v=2.47.0"></script>
-<script src="negotiation.js?v=2.47.0"></script>
-<script src="draftroom.js?v=2.47.0"></script>
-<script src="threeway.js?v=2.47.0"></script>
-<script src="courrier.js?v=2.47.0"></script>
-<script src="carriere.js?v=2.47.0"></script>
-<script src="chronique.js?v=2.47.0"></script>
-<script src="ligue.js?v=2.47.0"></script>
-<script src="nuage.js?v=2.47.0"></script>
-<script src="ui.js?v=2.47.0"></script>
+<script src="engine.js?v=2.48.0"></script>
+<script src="trophees.js?v=2.48.0"></script>
+<script src="coachs.js?v=2.48.0"></script>
+<script src="contracts.js?v=2.48.0"></script>
+<script src="depistage.js?v=2.48.0"></script>
+<script src="draft.js?v=2.48.0"></script>
+<script src="farm.js?v=2.48.0"></script>
+<script src="gestion.js?v=2.48.0"></script>
+<script src="news.js?v=2.48.0"></script>
+<script src="room.js?v=2.48.0"></script>
+<script src="backstage.js?v=2.48.0"></script>
+<script src="ambiance.js?v=2.48.0"></script>
+<script src="recits.js?v=2.48.0"></script>
+<script src="pause.js?v=2.48.0"></script>
+<script src="camp.js?v=2.48.0"></script>
+<script src="reaction.js?v=2.48.0"></script>
+<script src="trade.js?v=2.48.0"></script>
+<script src="negotiation.js?v=2.48.0"></script>
+<script src="draftroom.js?v=2.48.0"></script>
+<script src="threeway.js?v=2.48.0"></script>
+<script src="courrier.js?v=2.48.0"></script>
+<script src="carriere.js?v=2.48.0"></script>
+<script src="chronique.js?v=2.48.0"></script>
+<script src="ligue.js?v=2.48.0"></script>
+<script src="nuage.js?v=2.48.0"></script>
+<script src="ui.js?v=2.48.0"></script>
 </body>
 </html>
