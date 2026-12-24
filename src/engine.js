@@ -441,7 +441,26 @@ const E = (() => {
       // La température du match : un coup salaud la fait monter, et les clubs s'en souviennent au suivant
       const r = S.rancunes?.[paire(h, a)];
       this.chaud = r && r.yr === S.yr ? r.n * .7 : 0; this.riposte = null; this.sale = null;
+      this.avantMatch();
       if (this.chaud) this.pushLog('info', null, `Les deux clubs n’ont pas oublié ${r.mot}. L’ambiance est lourde.`);
+    }
+    // Cérémonies, anciens de retour, et la blessure de dernière minute à l'échauffement
+    avantMatch() {
+      const S = this.S, [A, B] = this.sd, nick = S.teams[A.t].nick;
+      if (!this.po && R() < .04) this.pushLog('info', A.k, pick([`Avant le match, les ${nick} retirent le chandail d’un des leurs : l’aréna est debout.`, 'Minute de silence à la mémoire d’un bâtisseur du hockey.', `Cérémonie d’avant-match : les ${nick} rendent hommage à un ancien de l’organisation.`]));
+      const ancien = [...B.L.F.flat(), ...B.L.D.flat(), B.g].map(i => this.p(i)).find(p => p.car?.some(c => c.t === A.t && c.s?.[0] >= 20));
+      if (ancien) { const aime = R() < .7; this.pushLog('info', aime ? B.k : A.k, `${this.nm(ancien.i)} revient dans son ancien aréna : ${aime ? 'ovation chaleureuse de la foule.' : 'il est hué dès sa première présence.'}`); }
+      for (const s of this.sd) {
+        if (R() >= .012) continue;
+        const L = s.L, habilles = new Set([...L.F.flat(), ...L.D.flat()]), i = pick([...habilles]), D = L.D.flat().includes(i);
+        const c = roster(S, s.t).filter(p => p.p !== 'G' && (p.p === 'D') === D && !habilles.has(p.i) && !absent(S, p)).sort((a, b) => raw(b) - raw(a))[0];
+        if (!c) continue;
+        const change = l => l.map(x => x === i ? c.i : x);
+        for (const k of ['F', 'D', 'PP', 'PK', 'SX']) if (L[k]) L[k] = L[k].map(change);
+        delete s.b[i]; s.b[c.i] = sStat();
+        (this.inj ||= []).push([i, ri(1, 6), 'blessure subie à l’échauffement', 1, 0]);
+        this.pushLog('inj', s.k, `${this.nm(i)} se blesse à l’échauffement : ${this.nm(c.i)} le remplace à la dernière minute.`);
+      }
     }
     refit(s) { for (const k of ['fore', 'style', 'pp', 'pk']) s.fx[k] = tacFit(this.S, s.t, k, s.T[k]); }
     p(i) { return this.S.P[i]; }
@@ -520,6 +539,8 @@ const E = (() => {
     suite(u, n) {
       this.extras(u, n);
       if (this.over) return;
+      if (Math.abs(n[0] - n[1]) >= 2) { if (!this.dit53) { const k = n[0] > n[1] ? 0 : 1; this.pushLog('info', k, `Avantage de deux hommes pour les ${this.S.teams[this.sd[k].t].nick}!`); } this.dit53 = true; } else this.dit53 = false;
+      if (this.per === 3 && this.len() - this.t === 60) this.pushLog('info', null, 'Dernière minute de jeu en troisième période.');
       this.brise = null; this.coince = null;
       this.arrets();
       this.foule();
@@ -584,6 +605,7 @@ const E = (() => {
       }
       if (goal) {
         const but = { k, x, y, z, sh, pass, helpers, u, n, en: o.pulled };
+        if (this.t + STEP >= this.len() && R() < .25) { this.pushLog('info', k, `But refusé aux ${this.S.teams[s.t].nick} : la rondelle a franchi la ligne après la sirène.`); this.annulerTir(but); return false; }
         const r = this.revision(but);
         if (r === 'attente') return true;
         if (r === 'annule') { this.annulerTir(but); return false; }
@@ -723,6 +745,13 @@ const E = (() => {
       const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1;
       this.pushLog('pen', w, `${mot}Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`);
       this.chaud = Math.max(0, this.chaud - .3); // les poings règlent une partie du compte
+      if (R() < .08) {
+        const j = R() < .5 ? 0 : 1, s = this.sd[j], i = f[j];
+        s.pen.push({ i, left: 120 + STEP, minor: true }); s.sit[i] = { left: 720, mot: `${this.nm(i)} a purgé son inconduite et revient au banc.` };
+        this.pens.push([j, this.per, this.t + STEP, i, 'instigateur', 2], [j, this.per, this.t + STEP, i, 'inconduite', 10]); s.b[i][4] += 12;
+        if (this.strength(this.sd[1 - j]) > this.strength(s)) this.sd[1 - j].pp[1]++;
+        this.pushLog('pen', j, `${this.nm(i)} est désigné instigateur : 2 minutes de plus et une inconduite de 10 minutes.`);
+      }
       this.elan(w, .4);
       return true;
     }
@@ -827,7 +856,7 @@ const E = (() => {
       const T = this.S.teams;
       if (this.per === 3 && this.t === 0) for (const s of this.sd) if (s.k !== this.dg && this.sd[1 - s.k].sc - s.sc >= 2) { const F = s.L.F; [F[0][0], F[1][0]] = [F[1][0], F[0][0]]; this.pushLog('info', s.k, `L’entraîneur des ${T[s.t].nick} remanie ses trios.`); }
       if (R() >= .025) return;
-      const k = ri(0, 1), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], [7, `Temps mort des ${T[this.sd[k].t].nick}.`], [2, 'Un trou dans la glace : l’équipe d’entretien s’amène avec son seau et sa pelle.'], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
+      const k = ri(0, 1), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], [7, `Temps mort des ${T[this.sd[k].t].nick}.`], [5, 'Passe avec la main : le jeu arrête.'], [5, 'Bâton élevé sur la rondelle, on reprend en zone adverse.'], [6, 'Le joueur de centre est chassé du cercle : un ailier prend la mise au jeu.'], [2, 'Un trou dans la glace : l’équipe d’entretien s’amène avec son seau et sa pelle.'], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
       // Dégagement refusé : les joueurs épuisés ne peuvent pas changer
       if (mot === 'Dégagement refusé.' && this.on) { this.coince = k; return this.pushLog('arret', null, `Dégagement refusé des ${T[this.sd[k].t].nick} : pas de changement, leurs joueurs sont à bout de souffle.`); }
       this.pushLog('arret', null, mot);

@@ -341,7 +341,19 @@ test('un gardien débordé est chassé, et la défaite va à celui qui a donné 
   m.sd[1].sc = 4; s.b[partant][5] = 5; s.b[partant][4] = 15;
   m.chasser(0);
   assert.notStrictEqual(s.g, partant);
-  assert.ok(m.log.some(l => /est chassé/.test(l.x)));
+  assert.ok(m.log.some(l => /est chassé après/.test(l.x)));
   m.chasser(0); // une seule fois par match
-  assert.strictEqual(m.log.filter(l => /est chassé/.test(l.x)).length, 1);
+  assert.strictEqual(m.log.filter(l => /est chassé après/.test(l.x)).length, 1);
+});
+
+test('échauffement : le blessé sort des feuilles de match et son remplaçant y entre', () => {
+  const S = partie(); let vu = false;
+  for (let n = 0; n < 600 && !vu; n++) {
+    const m = new E.Match(S, 0, 1, false), x = (m.inj || [])[0];
+    if (!x) continue;
+    vu = true;
+    for (const s of m.sd) { assert.ok(!s.b[x[0]]); assert.ok([...s.L.F.flat(), ...s.L.D.flat()].every(i => s.b[i])); }
+    m.run();
+  }
+  assert.ok(vu);
 });
