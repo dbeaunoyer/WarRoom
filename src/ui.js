@@ -499,7 +499,7 @@
     if (!o || o.lot || o.veut == null || o.donne == null) return '';
     const a = P(o.veut), b = P(o.donne), rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
     const lignes = [['Cote', E.ovr(a), E.ovr(b)], ['Potentiel', Repechage.lettre(a), Repechage.lettre(b), rangPot(b) - rangPot(a)], ['Âge', a.age, b.age, a.age - b.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(b, l)])];
-    return `<details class="comp9" open><summary>Comparer : ${esc(a.l)} contre ${esc(b.l)}</summary>${lignes.map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>`;
+    return `<details class="comp9 appel9"><summary>Comparer : ${esc(a.l)} contre ${esc(b.l)}</summary>${lignes.map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>`;
   }
   function conversation() {
     const c = S.conv;

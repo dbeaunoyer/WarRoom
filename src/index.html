@@ -696,6 +696,13 @@ body.tel8 .choix9 .g b{display:block;font-size:17px}
 body.tel8 .choix9 .ou9{display:block;margin-top:4px;font-style:normal;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#d4a24a}
 body.tel8 .choix9 .fiche9{min-height:44px;padding:0 10px}
 }
+.appel9{margin:10px 0;border:1px solid #ffffff22;border-radius:8px;background:#141a22;overflow:hidden}
+.appel9>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;padding:0 14px;cursor:pointer;list-style:none;font:italic 700 15px 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#fff}
+.appel9>summary::-webkit-details-marker{display:none}
+.appel9>summary::after{content:'▾';color:#d4a24a;font-size:18px;transition:transform .2s}
+.appel9[open]>summary::after{transform:rotate(180deg)}
+.appel9[open]>summary{border-bottom:1px solid #ffffff22}
+.appel9 .ligne9{padding:0 14px}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
