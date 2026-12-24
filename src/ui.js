@@ -498,7 +498,7 @@
     if (!c) return;
     fenetre(c.mode === 'sms' ? 'Textos' : 'En ligne', `<div class="tete9"><span class="rond9">${esc(c.ab)}</span><div><b>${esc(c.nom)}</b><span>${esc(c.sous)}</span></div></div>
       ${histoAppels(c)}
-      ${c.lignes.map(([q, t]) => `<p class="bul9 ${q}">${esc(t)}</p>`).join('')}
+      ${c.lignes.map(([q, t]) => `<p class="bul9 ${q}">${lier({ corps: [t] })[0]}</p>`).join('')}
       <div>${c.choix.map(([k, t, n]) => `<button class="rep9" data-a="dire:${k}">${esc(t)}${n ? ` <small>· ${esc(n)}</small>` : ''}</button>`).join('')}${c.fini ? `<button class="rep9" data-a="close">${c.mode === 'sms' ? 'Fermer' : 'Raccrocher'}</button>` : ''}</div>`);
     dlg.classList.add('tel9');
     const d = dlg.querySelector('.db'); d.scrollTop = d.scrollHeight;
@@ -509,7 +509,7 @@
     if (!o) return;
     o.sonne = true; save();
     const t = T(o.de);
-    fenetre('Appel entrant', `<div class="sonne9"><span class="rond9">${esc(t.ab)}</span><h2>${esc(Carriere.nomDG(o.de))}</h2><p class="mut">DG · ${esc(t.city)} ${esc(t.nick)}<br>Relation : ${Carriere.LIEN(Carriere.relation(S, o.de)).toLowerCase()}</p>${o.veut != null ? `<p>Au sujet de ${esc(P(o.veut).l)}</p>` : ''}<div class="duo9"><button class="non9" data-a="refuserappel:${o.id}">Refuser</button><button class="oui9" data-a="decrocher:${o.id}">Répondre</button></div></div>`);
+    fenetre('Appel entrant', `<div class="sonne9"><span class="rond9">${esc(t.ab)}</span><h2><button class="lk" data-a="team:${o.de}">${esc(Carriere.nomDG(o.de))}</button></h2><p class="mut">DG · ${esc(t.city)} ${esc(t.nick)}<br>Relation : ${Carriere.LIEN(Carriere.relation(S, o.de)).toLowerCase()}</p>${o.veut != null ? `<p>Au sujet de ${lk(P(o.veut))}</p>` : ''}<div class="duo9"><button class="non9" data-a="refuserappel:${o.id}">Refuser</button><button class="oui9" data-a="decrocher:${o.id}">Répondre</button></div></div>`);
     dlg.classList.add('tel9');
   }
 
