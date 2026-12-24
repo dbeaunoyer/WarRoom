@@ -493,12 +493,21 @@
     const l = Appels.historique(S, c).filter(x => !(x.yr === S.yr && x.d === S.d));
     return l.length ? `<details class="histo9"><summary>Derniers échanges (${l.length})</summary><ul>${l.map(x => `<li><span class="mut">${x.yr === S.yr ? day(x.d, { day: 'numeric', month: 'short' }) : `saison ${2026 + x.yr}`}</span> ${esc(x.dit)}</li>`).join('')}</ul></details>` : '';
   }
+  // Dans un appel d'offre : ton joueur contre celui du DG, pour évaluer l'offre avant de répondre
+  function comparaisonOffre(c) {
+    const o = c.offre != null ? (S.offres || []).find(x => x.id === c.offre) : null;
+    if (!o || o.lot || o.veut == null || o.donne == null) return '';
+    const a = P(o.veut), b = P(o.donne), rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
+    const lignes = [['Cote', E.ovr(a), E.ovr(b)], ['Potentiel', Repechage.lettre(a), Repechage.lettre(b), rangPot(b) - rangPot(a)], ['Âge', a.age, b.age, a.age - b.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(b, l)])];
+    return `<details class="comp9" open><summary>Comparer : ${esc(a.l)} contre ${esc(b.l)}</summary>${lignes.map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>`;
+  }
   function conversation() {
     const c = S.conv;
     if (!c) return;
     fenetre(c.mode === 'sms' ? 'Textos' : 'En ligne', `<div class="tete9"><span class="rond9">${esc(c.ab)}</span><div><b>${esc(c.nom)}</b><span>${esc(c.sous)}</span></div></div>
       ${histoAppels(c)}
       ${c.lignes.map(([q, t]) => `<p class="bul9 ${q}">${lier({ corps: [t] })[0]}</p>`).join('')}
+      ${comparaisonOffre(c)}
       <div>${c.choix.map(([k, t, n]) => `<button class="rep9" data-a="dire:${k}">${esc(t)}${n ? ` <small>· ${esc(n)}</small>` : ''}</button>`).join('')}${c.fini ? `<button class="rep9" data-a="close">${c.mode === 'sms' ? 'Fermer' : 'Raccrocher'}</button>` : ''}</div>`);
     dlg.classList.add('tel9');
     const d = dlg.querySelector('.db'); d.scrollTop = d.scrollHeight;
