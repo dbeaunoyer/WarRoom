@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.53.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.54.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.54.0', ['Ta partie : télécharge une copie et restaure-la (Plus, Réglages)', 'Longues parties : les buts restent autour de six par match et la sauvegarde grossit moins vite', 'Évolution aux deux mois : moins de baisses']],
     ['2.53.0', ['Aux deux mois : des joueurs montent ou descendent selon leurs statistiques', 'Gardiens : après 5 départs de suite, la fatigue coûte des buts', 'Échanges : « Proposer aux équipes » sonde la ligue et les offres arrivent tout de suite', 'Contrats : l’agent répond après 1 à 5 jours selon l’intérêt pour le joueur', 'Signatures : un article et les réactions des partisans', 'Match : un temps d’arrêt par équipe, et le changement de gardien comme l’entracte peuvent relancer le club', 'Sixième patineur : choisis qui embarque quand tu retires ton gardien', 'Fiche de l’entraîneur : victoires et défaites cette saison et en carrière, Coupes comprises', 'Entraîneurs : une cote globale et cinq habiletés (attaque, défense, unités spéciales, développement, motivation) qui comptent pendant les matchs', 'Alignement : trios et unités spéciales dans un seul onglet, avec un filtre']],
     ['2.52.1', ['Sur PC, les pastilles de nouvelles restent sur leur onglet', 'Espoirs et choix : tes choix au repêchage en grille, par année et par ronde']],
     ['2.52.0', ['Courrier d’un agent : réponds « pas de prolongation » ou « on en reparlera », avec l’effet sur le moral du joueur', 'Fin de saison : le Bureau dit clairement que tu es éliminé, et par qui', 'Calendrier comme la LNH : saison d’octobre à la mi-avril, matchs plus rapprochés, date limite en mars', 'Onglet Équipe allégé : les trios apparaissent plus vite', 'Manchettes de match beaucoup moins répétitives', 'Effectif : monte ou descends un joueur d’un seul toucher, rangés par attaquants, défenseurs et gardiens', 'Le compteur de formation affiche 23/23']],
@@ -448,7 +449,7 @@
       <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
       <p><b>Par où veux-tu commencer?</b> Pour changer de club, touche-le plus bas.</p>
       <div class="row"><button class="btn alt" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
-      <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres.</p>
+      <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres.</p><p><button class="btn alt" data-a="importer">Restaurer une copie de ma partie</button></p>
     </section>
     ${blocLigue()}${blocCompte()}
     <h2>Choisis ton club</h2>
@@ -1677,7 +1678,7 @@
     ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}
     ${Nuage.actif() ? '<h2>En ligne</h2>' : ''}${blocCompte()}${blocLigue()}
     <h2>Notes de mise à jour</h2>${NOUVEAUTES.slice(0, 3).map(([v, l], i) => `<details class="notes" ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}<p><button class="btn alt" data-a="nouveautes">Toutes les versions</button></p>
-    <h2>Ta partie</h2><p class="mut"><span id="st">${stat}</span></p><p><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>${pied()}`;
+    <h2>Ta partie</h2><p class="mut"><span id="st">${stat}</span></p>${lg ? '' : `<p class="mut">Garde une copie dans un fichier : tu pourras la restaurer si ton navigateur efface tes données ou si tu changes d’appareil.</p><div class="row"><button class="btn" data-a="exporter">Télécharger une copie</button><button class="btn alt" data-a="importer">Restaurer une copie</button></div>`}<p style="margin-top:12px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>${pied()}`;
   }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
   // Un article sur mon club porte mes couleurs ; ailleurs, celles du club dont on parle, sinon du gris
@@ -2192,7 +2193,25 @@
     act.replay();
   }
   const ask = (q, yes, a) => fenetre(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+  /* ---------- Copie de la partie dans un fichier ---------- */
+  function exporter() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ecrire(S)], { type: 'application/json' }));
+    a.download = `warroom-${me().ab}-saison${S.yr}-jour${S.d}.json`; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000); toast('Copie téléchargée.');
+  }
+  let copie = null;
+  function importer() {
+    const f = document.createElement('input'); f.type = 'file'; f.accept = '.json,application/json';
+    f.onchange = async () => {
+      try { const g = lire(await f.files[0].text()); if (!actuelle(g)) throw 0; copie = g; } catch { return toast('Ce fichier n’est pas une partie War Room.'); }
+      if (!S) return act.restaurer();
+      fenetre('Restaurer cette copie?', `<p>${esc(copie.teams[copie.me].city)} ${esc(copie.teams[copie.me].nick)}, saison ${copie.yr}, jour ${copie.d}. Elle remplace la partie en cours.</p><div class="row"><button class="btn" data-a="restaurer">Restaurer</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+    };
+    f.click();
+  }
   const act = {
+    exporter: () => exporter(), importer: () => importer(), restaurer: () => { if (!copie) return; if (dlg.open) dlg.close(); S = copie; copie = null; undo = []; tab = 'bureau'; save(); draw(true); toast('Partie restaurée.'); },
     nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('') + '<h2>Crédits</h2><p>Jean-Philippe Gagné, bêta-testeur</p>'),
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },

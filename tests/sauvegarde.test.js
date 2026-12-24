@@ -28,3 +28,25 @@ test('un nom de famille, un pays ; les frères se reconnaissent', () => {
   assert.strictEqual(relu.P[a.i].l, relu.P[b.i].l);
   assert.ok(relu.P[a.i].frere !== undefined && relu.P[b.i].frere !== undefined);
 });
+
+test('un retraité de moins de 200 matchs ne garde que son nom ; un vrai vétéran garde sa carrière', () => {
+  const S = E.newLeague(0); C.assurer(S); F.assurer(S);
+  const [a, b] = E.roster(S, 1);
+  a.t = -2; a.mj = 80; a.car = [{ an: '2025-26', t: 1, s: [80, 10, 10] }];
+  b.t = -2; b.mj = 600; b.car = [{ an: '2025-26', t: 1, s: [600, 100, 200] }]; b.hb = [{ yr: 1, d: 1, iw: 'x', j: 3 }];
+  const relu = E.etendre(JSON.parse(JSON.stringify(E.compacter(S))));
+  assert.deepStrictEqual([relu.P[a.i].f, relu.P[a.i].l, relu.P[a.i].t, relu.P[a.i].car], [a.f, a.l, -2, undefined]);
+  assert.strictEqual(relu.P[b.i].car.length, 1);
+  assert.strictEqual(relu.P[b.i].hb, undefined);
+  assert.ok(a.car && b.hb, 'la partie en mémoire n’est pas touchée');
+});
+
+test('l’été recalibre les buts quand la ligue marque trop peu', () => {
+  const S = E.newLeague(0); C.assurer(S);
+  for (const t of S.teams) t.L ||= null;
+  while (S.ph === 'season') E.finishDay(S);
+  const tot = S.P.reduce((n, p) => n + (p.p !== 'G' ? p.s[1] : 0), 0);
+  for (const p of S.P) if (p.p !== 'G') p.s[1] = Math.round(p.s[1] * .8);
+  E.replay(S);
+  assert.ok(tot > 0 && S.cal > 1.05 && S.cal <= 1.3, `calibrage ${S.cal}`);
+});

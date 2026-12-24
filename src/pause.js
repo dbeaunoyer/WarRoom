@@ -196,9 +196,9 @@ const Pause = (() => {
       let d = 0;
       if (jeune && cote < 85 && R() < .08 + (x > .15 ? .2 : 0) - (x !== null && x < -.2 ? .08 : 0)) d = 1;
       else if (x !== null && x > .3 && p.age <= 29 && cote < 86 && R() < .2) d = 1;
-      else if (x !== null && x > .15 && p.baisse > 0 && R() < .5) d = 1;
-      else if (x !== null && x < -.25 && R() < (p.age >= 33 ? .35 : p.age >= 24 ? .18 : .1)) d = -1;
-      else if (p.age >= 34 && R() < .06) d = -1;
+      else if (x !== null && x > .1 && p.baisse > 0 && R() < .65) d = 1;
+      else if (x !== null && x < -.25 && R() < (p.age >= 33 ? .25 : p.age >= 24 ? .08 : .04)) d = -1;
+      else if (p.age >= 34 && R() < .04) d = -1;
       p.ref = { pj: p.s?.[0] || 0, pts: p.p === 'G' ? 0 : Eng.pts(p.s), t: p.s?.[4] || 0, b: p.s?.[5] || 0 };
       if (!d) continue;
       for (let essai = 0; essai < 4 && Eng.ovr(p) === cote; essai++) p.a = p.a.map(v => R() < .5 ? Math.max(1, Math.min(20, v + d)) : v);
