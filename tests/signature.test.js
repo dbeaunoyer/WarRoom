@@ -98,3 +98,14 @@ test('un agent libre convoité peut signer ailleurs pendant que son agent réfl�
   assert.ok(r.perdu, JSON.stringify(r));
   assert.ok(p.t >= 0 && p.t !== S.me);
 });
+
+test('un congédiement donne un article, fait réagir les partisans et secoue les joueurs', () => {
+  const Re = require('../src/reaction.js'), S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  const eff = E.roster(S, S.me); eff.forEach((p, n) => p.moral = n % 2 ? 40 : 85);
+  S.fans = 55; S.art = [];
+  const r = Re.limogeage(S, 'Untel', 'Unetelle');
+  assert.ok(r.monte > 0 && r.baisse > 0, JSON.stringify(r));
+  assert.ok(eff[1].moral > 40 && eff[0].moral < 85);
+  assert.notStrictEqual(S.fans, 55);
+  assert.strictEqual(S.art[0].genre, 'Congédiement');
+});

@@ -66,7 +66,7 @@
   const VERSION = '2.56.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.56.0', ['Les cotes bougent davantage aux deux mois, selon la production', 'Bilan de mi-saison : titres plus clairs et points prévus', 'Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
+    ['2.56.0', ['Congédier l’entraîneur fait réagir : article, partisans et moral des joueurs', 'Les cotes bougent davantage aux deux mois, selon la production', 'Bilan de mi-saison : titres plus clairs et points prévus', 'Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
     ['2.55.1', ['Échanges : les joueurs sont classés par position dans la table', 'Courrier : le nom d’un joueur dans un message ouvre sa fiche', 'Médias : journaux et journalistes anglophones pour les clubs hors Montréal']],
     ['2.55.0', ['Échanges : les offres reçues sont en haut ; sans réponse, le DG relance puis retire son offre', 'Agents : ils ne donnent plus de date, ils te disent où ils en sont', 'Choix au repêchage : le rang de leur club au classement est affiché', 'Calendrier : aucun match les 24, 25 et 26 décembre', 'Échanges : le petit rond étrange sous la liste des joueurs est corrigé', 'Plafond : les autres clubs le respectent au retour de leurs blessés']],
     ['2.54.0', ['Ta partie : télécharge une copie et restaure-la (Plus, Réglages)', 'Longues parties : les buts restent autour de six par match et la sauvegarde grossit moins vite', 'Évolution aux deux mois : moins de baisses']],
@@ -2259,7 +2259,7 @@
       if (q === 'fin') { S.rep.lotVue = true; salle.dernier = Date.now(); } else S.rep.lot = Math.max(S.rep.lot + 1, S.rep.dehors.length - 3); save(); draw(q === 'fin'); },
     fil: (id, n) => { const x = Chronique.reagir(S, +id, +n); if (x === null) return; save(); draw(); toast(x); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
-    'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
+    'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); Reaction.limogeage(S, r.ancien, r.neuf); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); paint(); ctl(); },

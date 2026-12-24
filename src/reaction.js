@@ -96,6 +96,31 @@ const Reaction = (() => {
     return { score, faits: [...new Set(faits)], p, a, ville: eux.city };
   }
 
+  /* Congédier un entraîneur secoue d'abord le vestiaire, puis les partisans. */
+  const LIMOGE = {
+    soulage: { fans: ['Enfin ! Ça fait des semaines qu’on le dit.', 'Il était temps de brasser la cage.', 'Le message ne passait plus, ça se voyait sur la glace.', 'Merci pour tout, mais fallait que ça bouge.'], joueurs: ['On avait besoin d’une nouvelle voix.', 'C’est nous qui jouons, on a notre part à prendre. Mais on repart à neuf.', 'Ça va nous réveiller.'] },
+    choque: { fans: ['Congédié avec cette fiche-là ? Je ne comprends plus rien.', 'Le problème n’était pas derrière le banc.', 'Le DG cherche à sauver sa peau.', 'On va le regretter.'], joueurs: ['Je lui dois beaucoup. C’est une dure journée.', 'Le vestiaire est sous le choc.', 'On n’a rien vu venir.'] },
+  };
+  function limogeage(S, ancien, neuf, moi = Room()) {
+    const table = Eng.table(S), rang = table.findIndex(x => x.t === S.me), x = table[rang];
+    const gagnait = rang < S.teams.length / 2, humeur = gagnait ? 'choque' : 'soulage', b = LIMOGE[humeur], ville = S.teams[S.me].city;
+    const effet = Math.round(borne((gagnait ? -5 : 4) * moi.MARCHES[S.me].f, -9, 9));
+    S.fans = borne((S.fans ?? 55) + effet, 0, 100);
+    // Ceux qui allaient bien perdent leur repère ; ceux qui s'éteignaient respirent
+    let monte = 0, baisse = 0;
+    for (const p of Eng.roster(S, S.me)) {
+      const moral = p.moral ?? 70;
+      const d = moral < 55 ? 10 : (gagnait ? -8 : moral >= 75 ? -4 : 3) - (p.age >= 30 ? 2 : 0);
+      p.moral = borne(moral + d, 0, 100); if (d > 0) monte++; else if (d < 0) baisse++;
+    }
+    const cap = S.P[S.capitaine], dit = x => `« ${x} »`, voix = [0, 1].map(n => `${dit(neuve(S, `lim:${humeur}${n}:`, b.fans))} (${pick(PSEUDOS)})`);
+    const vestiaire = monte > baisse ? `Dans le vestiaire, l’air est plus léger : ${monte} joueurs accueillent bien le changement${baisse ? `, ${baisse} le prennent mal` : ''}.` : `Le vestiaire encaisse : ${baisse} joueurs prennent mal la décision${monte ? `, ${monte} y voient une chance` : ''}.`;
+    News_().publier(S, { genre: 'Congédiement', titre: gagnait ? `Coup de tonnerre à ${ville} : ${ancien} congédié` : `${ancien} paie pour les insuccès à ${ville}`,
+      corps: [`${ancien} n’est plus l’entraîneur-chef à ${ville}. Il laissait une fiche de ${x.w}-${x.l}-${x.o} cette saison. ${neuf} prend le banc dès maintenant.`,
+        cap ? `Le capitaine, ${cap.f} ${cap.l} : ${dit(neuve(S, `lim:${humeur}j:`, b.joueurs))}` : dit(pick(b.joueurs)), vestiaire,
+        `${gagnait ? 'Chez les partisans, la décision passe mal.' : 'Les partisans applaudissent.'} ${voix.join(' ')}`] });
+    return { effet, monte, baisse };
+  }
   // La formule la moins vue d'une banque
   function neuve(S, cle, liste) {
     const vues = S.reacVues ||= [], rang = x => vues.lastIndexOf(x), l = liste.map((x, i) => ({ x, id: `${cle}${i}` })).sort((a, b) => rang(a.id) - rang(b.id));
@@ -192,6 +217,6 @@ const Reaction = (() => {
     miennes.forEach(x => S.P[x.i]?.k && signature(S, x.i));
     return miennes.length;
   }
-  return { signature, signatures, juger, publier, echange, suivre, verdicts, FANS, MEDIA };
+  return { limogeage, signature, signatures, juger, publier, echange, suivre, verdicts, FANS, MEDIA };
 })();
 if (typeof module !== 'undefined') module.exports = Reaction;

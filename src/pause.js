@@ -201,9 +201,10 @@ const Pause = (() => {
       // Plus l'écart est grand, plus la cote a de chances de suivre
       const fort = x === null ? 0 : Math.min(.75, Math.max(0, Math.abs(x) - .07) * 3);
       let d = 0;
-      if (jeune && cote < 85 && R() < .05 + (x > .1 ? .25 : 0) - (x !== null && x < -.2 ? .08 : 0)) d = 1;
-      else if (x > 0 && p.age <= 31 && cote < 88 && R() < fort * (p.age <= 27 ? .85 : .5)) d = 1;
-      else if (x !== null && x > .05 && p.baisse > 0 && R() < .65) d = 1;
+      if (jeune && cote < 84 && R() < .05 + (x > .1 ? .25 : 0) - (x !== null && x < -.2 ? .08 : 0)) d = 1;
+      // Passé 80, chaque point se gagne plus difficilement
+      else if (x > 0 && p.age <= 31 && cote < 85 && R() < fort * (p.age <= 27 ? .85 : .5) * (cote < 80 ? 1 : .6)) d = 1;
+      else if (x !== null && x > .05 && p.baisse > 0 && R() < .5) d = 1;
       else if (x < 0 && !jeune && R() < fort * (p.age >= 27 ? 1.15 : .9)) d = -1;
       else if (p.age >= 34 && R() < .04) d = -1;
       p.ref = { pj: p.s?.[0] || 0, pts: p.p === 'G' ? 0 : Eng.pts(p.s), t: p.s?.[4] || 0, b: p.s?.[5] || 0 };
