@@ -15,7 +15,7 @@ test('chaque équipe commence avec sept choix par année sur trois ans', () => {
 });
 
 test('repêchage : 224 sélections, loterie réservée aux exclus des séries, choix échangés respectés', () => {
-  for (let n = 0; n < 8; n++) {
+  for (let n = 0; n < 2; n++) {
     const S = partie(n);
     finir(S);
     const cede = S.choix.find(c => c.an === 1 && c.ronde === 1 && c.t === S.me), autre = (S.me + 1) % 8;

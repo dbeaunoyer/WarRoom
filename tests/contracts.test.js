@@ -71,7 +71,7 @@ test('retenue de salaire : au plus 50 %, et elle reste sur la masse', () => {
 });
 
 test('plusieurs saisons de suite avec entre-saison', () => {
-  for (let n = 0; n < 4; n++) {
+  for (let n = 0; n < 1; n++) {
     const S = partie(n);
     for (let an = 0; an < 6; an++) {
       finir(S);

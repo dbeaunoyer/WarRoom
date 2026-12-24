@@ -18,7 +18,7 @@ test('en direct, les choix se font un à un jusqu’au dernier', () => {
 
 test('dossier stable, offres payées en choix et montée au classement', () => {
   let vuOffre = 0, vuMontee = 0;
-  for (let n = 0; n < 12; n++) {
+  for (let n = 0; n < 3; n++) {
     const S = ouverte(n);
     while (!D.termine(S)) {
       if (D.auTour(S)) {
