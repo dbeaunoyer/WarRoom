@@ -163,3 +163,54 @@ test('le chiffre du courrier ne compte que ce qui attend une réponse, même dé
     { etat: 'recu', lu: false }, { etat: 'recu', lu: true, choix: ['a'] }, { etat: 'repondu', options: [] }, { etat: 'archive', entrevue: 1 }, { etat: 'recu', offre: 9 }] };
   assert.strictEqual(Cr.aRepondre(S), 1);
 });
+
+const partie = () => { const D = require('../src/draft.js'), S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); V.assurer(S); return S; };
+
+test('choix conditionnel : il vaut plus, puis monte d’une ronde si le club qui le cède fait les séries', () => {
+  const D = require('../src/draft.js'), T = require('../src/trade.js'), S = partie();
+  const c = S.choix.find(x => x.an === S.yr && x.ronde === 2 && x.t === S.me);
+  assert.ok(D.conditionnable(S, c) && D.prime(S, c) > 0);
+  const de = S.teams.find(t => t.id !== S.me).id, leur = E.roster(S, de).filter(p => p.p !== 'G' && p.k.an)[15];
+  const offre = cond => T.evaluer(S, { t: de, miens: [], leurs: [leur.i], cm: [c.id], cl: [], cond, ret: {}, tiers: null }).offert;
+  assert.ok(offre([c.id]) > offre([]));
+  c.cond = { de: S.me, yr: S.yr }; c.t = de;
+  const premier = S.choix.find(x => x.an === S.yr && x.ronde === 1 && x.t === S.me);
+  for (let j = 0; j < 400 && S.ph === 'season'; j++) E.finishDay(S);
+  const series = S.po[0].some(x => x.a === S.me || x.b === S.me);
+  assert.strictEqual(premier.t, series ? de : S.me);
+  assert.strictEqual(c.t, series ? S.me : de);
+  assert.ok(!c.cond);
+});
+
+test('le gardien choisi avant le match obtient le départ, pour ce jour-là seulement', () => {
+  const S = partie(), [a, b] = E.gameLines(S, S.me).G, avis = E.conseilGardien(S, S.me);
+  assert.deepStrictEqual(avis.gardiens, [a, b]);
+  S.teams[S.me].gs = { yr: S.yr, d: S.d, g: b };
+  assert.strictEqual(E.gardienPrevu(S, S.me, false), b);
+  S.d += 2;
+  assert.strictEqual(E.gardienPrevu(S, S.me, false), a);
+});
+
+test('club-école : les priorités prennent les premiers rôles, trois au plus', () => {
+  const S = partie(), r = F.liste(S, S.me).filter(p => p.p !== 'G' && E.cat(p) === 'F').sort((x, y) => E.ovr(x) - E.ovr(y));
+  assert.ok(r.length > 6);
+  assert.strictEqual(F.roles(S, S.me).get(r[0].i) === 'vedette', false);
+  assert.ok(F.prioriser(S, r[0].i).ok);
+  assert.strictEqual(F.roles(S, S.me).get(r[0].i), 'vedette');
+  F.prioriser(S, r[1].i); F.prioriser(S, r[2].i);
+  assert.strictEqual(F.prioriser(S, r[3].i).ok, false);
+});
+
+test('les DG suivent un plan qui ne change pas à chaque été', () => {
+  const R = require('../src/carriere.js'), S = partie();
+  const plans = S.teams.map(t => R.planDe(S, t.id));
+  for (const p of Object.keys(R.PLANS)) assert.ok(plans.includes(p), p);
+  R.planifier(S);
+  assert.deepStrictEqual(S.teams.map(t => R.planDe(S, t.id)), plans);
+});
+
+test('en séries, des joueurs jouent diminués', () => {
+  const S = partie(); let vus = 0;
+  for (let j = 0; j < 400 && S.ph !== 'done'; j++) { E.finishDay(S); if (S.ph === 'playoffs') vus = Math.max(vus, S.P.filter(p => p.joue).length); }
+  assert.ok(vus > 0);
+});

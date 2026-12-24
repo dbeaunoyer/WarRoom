@@ -259,11 +259,11 @@ const Trade = (() => {
   // T = { t: l'autre club, miens, leurs (ids de joueurs), cm, cl (ids de choix), ret: { idJoueur: % }, tiers: { t, pct } | null }
   function evaluer(S, T) {
     C.assurer(S); D.assurer(S);
-    const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null;
+    const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null, sous = (T.cond || []).map(id => X(S, id)).filter(c => c && D.conditionnable(S, c)), extra = c => sous.includes(c) ? D.prime(S, c) : 0;
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
-    const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => D.valeur(S, c) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1))]);
-    const offert = somme([...miens.map(p => valeur(p, S, pct(p))), ...cm.map(c => D.valeur(S, c))]);
+    const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1))]);
+    const offert = somme([...miens.map(p => valeur(p, S, pct(p))), ...cm.map(c => D.valeur(S, c) + extra(c))]);
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
     const base = { offert, demande, apres, interet: 0, accepte: false, raison: null, prix: null };
@@ -331,6 +331,7 @@ const Trade = (() => {
     for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }
     for (const p of leurs) { retenir(S, p, T.tiers ? T.tiers.t : de, T.tiers ? T.tiers.pct : ret[p.i]); changer(S, p, S.me); }
     if (T.tiers) D.parId(S, x.prix).t = T.tiers.t;
+    for (const c of [...cm, ...cl]) if ((T.cond || []).includes(c.id) && D.conditionnable(S, c)) c.cond = { de: c.t, yr: S.yr };
     for (const c of cm) c.t = de;
     for (const c of cl) c.t = S.me;
     miens.forEach((p, n) => remplacer(S, p, leurs[n] || null));
@@ -558,11 +559,14 @@ const Trade = (() => {
     const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p));
     const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
     for (let essai = 0; essai < 12; essai++) {
-      const a = pick(autres), b = pick(autres.filter(t => t !== a)), pa = pick(offerts(a));
+      // Les clubs en reconstruction vendent, ceux qui visent la coupe achètent
+      const plan = t => DG().planDe(S, t), vendeurs = autres.filter(t => plan(t) === 'reconstruction'), acheteurs = autres.filter(t => plan(t) === 'course');
+      const a = vendeurs.length && R() < .5 ? pick(vendeurs) : pick(autres), restants = autres.filter(t => t !== a), cibles = plan(a) === 'reconstruction' ? acheteurs.filter(t => t !== a) : [];
+      const b = cibles.length && R() < .7 ? pick(cibles) : pick(restants), pa = pick(offerts(a));
       if (!pa || refuseClause(S, pa, b)) continue;
       let pb = null, choix = null;
       // Un vendeur laisse partir un joueur en fin de contrat à un aspirant, contre un choix
-      if (S.r > 15 && pa.k.an <= 1 && rangs.indexOf(a) >= 20 && rangs.indexOf(b) < 12) choix = D.choixDe(S, b).find(c => D.valeur(S, c) <= valeur(pa, S) * 1.3);
+      if (S.r > 15 && ((pa.k.an <= 1 && rangs.indexOf(a) >= 20 && rangs.indexOf(b) < 12) || (plan(a) === 'reconstruction' && plan(b) === 'course' && pa.age >= 29))) choix = D.choixDe(S, b).find(c => D.valeur(S, c) <= valeur(pa, S) * 1.3);
       if (!choix) pb = pick(offerts(b).filter(p => (p.p === 'G') === (pa.p === 'G') && p.p !== pa.p && !refuseClause(S, p, a) && Math.abs(valeur(p, S) / valeur(pa, S) - 1) < .15));
       if ((!pb && !choix) || !tient(a, pa, pb) || !tient(b, pb || { k: { sal: 0, an: 0, ret: [] } }, pa)) continue;
       changer(S, pa, b); if (pb) changer(S, pb, a); else choix.t = a;

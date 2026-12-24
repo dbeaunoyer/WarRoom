@@ -99,11 +99,18 @@ const Repechage = (() => {
   }
   const choixDe = (S, t) => assurer(S).choix.filter(c => c.t === t).sort((a, b) => a.an - b.an || a.ronde - b.ronde || a.orig - b.orig);
   const parId = (S, id) => S.choix.find(c => c.id === id);
-  const nomChoix = (S, c) => `Choix de ${c.ronde === 1 ? '1re' : c.ronde + 'e'} ronde ${2026 + c.an}${c.orig !== c.t ? ` (${S.teams[c.orig].ab})` : ''}`;
+  const nomChoix = (S, c) => `Choix de ${c.ronde === 1 ? '1re' : c.ronde + 'e'} ronde ${2026 + c.an}${c.orig !== c.t ? ` (${S.teams[c.orig].ab})` : ''}${c.cond && c.cond.yr === S.yr ? ' conditionnel' : ''}`;
   // Un choix d'une équipe faible vaut plus ; un choix lointain, moins
   function valeur(S, c) {
     const rang = Eng.table(S).findIndex(x => x.t === c.orig), force = S.r >= 10 ? (rang / (S.teams.length - 1) - .5) * .4 : 0;
     return VALEURS[c.ronde - 1] * (1 + force) * Math.pow(.85, Math.max(0, c.an - S.yr));
+  }
+  /* Choix conditionnel : il monte d'une ronde si le club qui le cède fait les séries */
+  const meilleurDe = (S, c) => S.choix.find(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === c.t && !x.cond);
+  const conditionnable = (S, c) => S.ph === 'season' && c.an === S.yr && c.ronde > 1 && !c.cond && !!meilleurDe(S, c);
+  function prime(S, c) {
+    const haut = meilleurDe(S, c), rang = Eng.table(S).findIndex(x => x.t === c.t), chance = S.r < 10 ? .5 : rang < 16 ? .75 : .2;
+    return haut ? Math.max(0, valeur(S, haut) - valeur(S, c)) * chance : 0;
   }
 
   function espoir(S, talent) {
@@ -235,6 +242,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { conditionnable, prime, meilleurDe,  juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

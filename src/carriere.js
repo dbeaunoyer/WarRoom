@@ -24,6 +24,29 @@ const Carriere = (() => {
     S.journal ||= []; S.hostiles ||= [];
     return S;
   }
+  /* Chaque DG suit un plan sur plusieurs saisons : rebâtir, tenir le cap ou gagner tout de suite */
+  const PLANS = { reconstruction: ['Reconstruction', 'Il échange ses vétérans contre des choix et des jeunes.'], equilibre: ['Équilibre', 'Il cherche à améliorer son club sans hypothéquer l’avenir.'], course: ['Course à la coupe', 'Il paie en choix et en espoirs pour gagner maintenant.'] };
+  function planifier(S) {
+    const force = S.teams.map(t => { const o = Eng.teamOvr(S, t.id), top = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 15); return { t: t.id, v: o.off + o.def + o.g, age: top.reduce((a, p) => a + p.age, 0) / (top.length || 1) }; }).sort((a, b) => b.v - a.v);
+    const n = force.length, changes = [];
+    force.forEach((x, rang) => {
+      const g = S.dgs[x.t], voulu = rang >= n * .72 || (rang >= n * .5 && x.age >= 28.5) ? 'reconstruction' : rang < n * .3 ? 'course' : 'equilibre';
+      // Un plan dure au moins trois saisons, sauf si la réalité le contredit de front
+      const tenir = g.plan && (g.planAns = (g.planAns || 0) + 1) < 3 && !(g.plan === 'course' && voulu === 'reconstruction') && !(g.plan === 'reconstruction' && voulu === 'course');
+      if (tenir || g.plan === voulu) return;
+      if (g.plan) changes.push({ t: x.t, plan: voulu });
+      g.plan = voulu; g.planAns = 0;
+    });
+    return changes;
+  }
+  const planDe = (S, t) => { assurer(S); if (!S.dgs[t].plan) planifier(S); return S.dgs[t].plan; };
+  // Ce que le plan change au prix exigé : un bâtisseur d'avenir n'achète pas les mêmes choses
+  function selonPlan(S, t, mien, choix) {
+    const plan = planDe(S, t);
+    if (plan === 'reconstruction') return (mien ? (mien.age <= 23 ? -.06 : mien.age >= 30 ? .1 : 0) : 0) + (choix ? -.05 : 0);
+    if (plan === 'course') return (mien ? (mien.age >= 24 && mien.age <= 33 && Eng.ovr(mien) >= 77 ? -.06 : 0) : 0) + (choix && !mien ? .06 : 0);
+    return 0;
+  }
   // Un DG dans les deux derniers après 25 matchs joue son emploi
   const siege = (S, t) => S.ph === 'season' && S.r >= 25 && t !== S.me && Eng.table(S).slice(-6).some(x => x.t === t);
   // Ce que le DG ajoute (ou retire) au prix qu'il exige. mien = mon joueur offert, choix = mon choix offert
@@ -35,6 +58,7 @@ const Carriere = (() => {
     if (g.style === 'patient') x += .05;
     if (g.style === 'impulsif') x += Math.floor(S.r / 4) % 3 === 0 ? -.09 : .03;
     if (g.style === 'veterans' && mien) x += mien.age >= 30 ? -.12 : .03;
+    x += selonPlan(S, t, mien, choix);
     if (g.style === 'batisseur') x += (mien && mien.age <= 23) || choix ? -.1 : .04;
     // Sur un siège éjectable, il échange son avenir pour gagner tout de suite
     if (siege(S, t) && mien && mien.age >= 25 && mien.age <= 31 && leur && leur.age <= 24) x -= .12;
@@ -172,6 +196,11 @@ const Carriere = (() => {
     assurer(S);
     S.dgs.forEach(g => { g.rancune = Math.max(0, g.rancune - .02); g.bon = Math.max(0, (g.bon || 0) - .02); g.envoyes = []; });
     retrospective(S); courbes(S); viser(S);
+    // Les clubs qui changent de cap l'annoncent
+    for (const c of planifier(S).filter(c => c.t !== S.me && c.plan !== 'equilibre').slice(0, 3)) {
+      const club = S.teams[c.t].city, rebatit = c.plan === 'reconstruction';
+      Presse.publier(S, { genre: 'Dossier', titre: rebatit ? `${club} repart à neuf` : `${club} veut gagner maintenant`, corps: [rebatit ? `${nomDG(c.t)} confirme une reconstruction : les vétérans sont disponibles et les choix au repêchage, précieux.` : `${nomDG(c.t)} ne s’en cache plus : l’heure est venue de viser la coupe, quitte à sacrifier des choix.`] });
+    }
   }
 
   /* ---------- Ton poste ---------- */
@@ -201,6 +230,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

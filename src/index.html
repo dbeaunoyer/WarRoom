@@ -530,6 +530,9 @@ table.choix9 th:nth-child(odd):not(:first-child),table.choix9 td:nth-child(odd):
 dialog label.case9{display:flex!important;flex-direction:row;gap:10px;align-items:center;min-height:48px;margin-top:10px}.case9 input{width:22px;height:22px;min-height:0;margin:0;flex:none}
 .blesse .bil9{display:block;margin-top:8px;color:var(--mut)}.bil9 p{display:flex;justify-content:space-between;margin:0;font-size:13px}.bil9.avance b{color:#3fbf7f}.bil9.retard b{color:var(--red)}.bil9 small{display:block;font-size:13px}
 .jauge9{height:6px;background:var(--ln);border-radius:3px;margin:4px 0 6px}.jauge9 i{display:block;height:6px;background:var(--mut);border-radius:3px}.bil9.avance .jauge9 i{background:#3fbf7f}.bil9.retard .jauge9 i{background:var(--red)}
+.filet9{margin:10px 0}.filet9>small{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}.filet9>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.filet9 button{min-height:48px;text-align:left;padding:6px 10px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);color:#fff}.filet9 button[aria-pressed=true]{border:2px solid var(--or)}.filet9 button b,.filet9 button span{display:block}.filet9 button span{font-size:12px;opacity:.8}.filet9 p{margin:6px 0 0;font-size:13px;color:#fff}
+.cond9{display:block;width:100%;min-height:36px;margin:4px 0;font-size:12px;border:1px dashed var(--ln);background:transparent;color:var(--mut);white-space:normal}.cond9[aria-pressed=true]{border:1px solid var(--or);color:var(--ink)}
+.jeunes9{list-style:none;padding:0;margin:6px 0 16px}.jeunes9 li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;border-bottom:1px solid var(--ln)}.jeunes9 small{display:block;font-size:12px}.jeunes9 button{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--ln);background:var(--soft);color:var(--mut)}.jeunes9 button[aria-pressed=true]{border-color:var(--or);color:var(--ink);background:color-mix(in srgb,var(--or) 18%,transparent)}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -551,32 +554,32 @@ dialog label.case9{display:flex!important;flex-direction:row;gap:10px;align-item
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.59.0"></script>
-<script src="trophees.js?v=2.59.0"></script>
-<script src="coachs.js?v=2.59.0"></script>
-<script src="contracts.js?v=2.59.0"></script>
-<script src="depistage.js?v=2.59.0"></script>
-<script src="draft.js?v=2.59.0"></script>
-<script src="farm.js?v=2.59.0"></script>
-<script src="gestion.js?v=2.59.0"></script>
-<script src="news.js?v=2.59.0"></script>
-<script src="room.js?v=2.59.0"></script>
-<script src="backstage.js?v=2.59.0"></script>
-<script src="ambiance.js?v=2.59.0"></script>
-<script src="recits.js?v=2.59.0"></script>
-<script src="pause.js?v=2.59.0"></script>
-<script src="reprise.js?v=2.59.0"></script>
-<script src="camp.js?v=2.59.0"></script>
-<script src="reaction.js?v=2.59.0"></script>
-<script src="trade.js?v=2.59.0"></script>
-<script src="negotiation.js?v=2.59.0"></script>
-<script src="draftroom.js?v=2.59.0"></script>
-<script src="threeway.js?v=2.59.0"></script>
-<script src="courrier.js?v=2.59.0"></script>
-<script src="carriere.js?v=2.59.0"></script>
-<script src="chronique.js?v=2.59.0"></script>
-<script src="ligue.js?v=2.59.0"></script>
-<script src="nuage.js?v=2.59.0"></script>
-<script src="ui.js?v=2.59.0"></script>
+<script src="engine.js?v=2.60.0"></script>
+<script src="trophees.js?v=2.60.0"></script>
+<script src="coachs.js?v=2.60.0"></script>
+<script src="contracts.js?v=2.60.0"></script>
+<script src="depistage.js?v=2.60.0"></script>
+<script src="draft.js?v=2.60.0"></script>
+<script src="farm.js?v=2.60.0"></script>
+<script src="gestion.js?v=2.60.0"></script>
+<script src="news.js?v=2.60.0"></script>
+<script src="room.js?v=2.60.0"></script>
+<script src="backstage.js?v=2.60.0"></script>
+<script src="ambiance.js?v=2.60.0"></script>
+<script src="recits.js?v=2.60.0"></script>
+<script src="pause.js?v=2.60.0"></script>
+<script src="reprise.js?v=2.60.0"></script>
+<script src="camp.js?v=2.60.0"></script>
+<script src="reaction.js?v=2.60.0"></script>
+<script src="trade.js?v=2.60.0"></script>
+<script src="negotiation.js?v=2.60.0"></script>
+<script src="draftroom.js?v=2.60.0"></script>
+<script src="threeway.js?v=2.60.0"></script>
+<script src="courrier.js?v=2.60.0"></script>
+<script src="carriere.js?v=2.60.0"></script>
+<script src="chronique.js?v=2.60.0"></script>
+<script src="ligue.js?v=2.60.0"></script>
+<script src="nuage.js?v=2.60.0"></script>
+<script src="ui.js?v=2.60.0"></script>
 </body>
 </html>

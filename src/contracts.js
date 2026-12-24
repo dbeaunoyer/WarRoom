@@ -324,7 +324,7 @@ const Contrats = (() => {
       if (Eng.humain(S, t.id) || R() > .08) continue;
       const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
       for (const [c, n] of Object.entries(voulu)) {
-        const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+        const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), rebati = S.dgs?.[t.id]?.plan === 'reconstruction' && ici.length >= n, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge && !(rebati && p.age >= 31)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
         if (!dispo || club.length >= MAX_EFFECTIF || contrats(S, t.id) >= MAX_CONTRATS) continue;
         if (ici.length < n || Eng.ovr(dispo) > Math.min(...ici.map(Eng.ovr)) + 3) {
           const sal = marche(S, dispo); dispo.t = t.id; dispo.k = contrat(S, dispo, sal, 1, null); signes.push(dispo); break;
@@ -339,15 +339,23 @@ const Contrats = (() => {
     const bilan = { retraites: [], partis: [] };
     // Les frais d'une saison écoulée disparaissent
     S.frais = S.frais.filter(f => --f.an > 0);
+    // Le rôle au club-école se lit avant que tout le monde vieillisse
+    const Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js'), role = new Map(S.teams.flatMap(t => [...Fe.roles(S, t.id)]));
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
       delete p.ltir; delete p.arb; delete p.reclame;
       const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
       p.mj = mj(p) + joues; delete p.dern;
-      p.age++; p.sais++; progresser(p); p.graveAn = !!p.grave;
+      p.age++; p.sais++;
+      // Un jeune de la grande équipe : de vraies minutes le font avancer, les gradins le freinent
+      const jeune = p.t >= 0 && p.age <= 23 && p.pot > Eng.ovr(p);
+      if (jeune && joues < 20) p.mi = 1;
+      progresser(p); p.graveAn = !!p.grave;
+      if (jeune && joues >= 50 && p.dmin >= 14 && R() < .3 && Eng.ovr(p) < Math.min(p.pot, 85)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
+      delete p.dmin;
       if (p.k.type === 'AHL') { p.t = -2; delete p.lah; continue; }
-      // Du temps de jeu au club-école fait progresser un jeune
-      if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 20 && p.pot > Eng.ovr(p) && R() < (S.coach !== undefined && p.ferme === S.me ? .8 : .5)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
+      // Au club-école, plus le rôle est grand, plus un jeune progresse
+      if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 15 && p.pot > Eng.ovr(p) && R() < ({ vedette: .75, regulier: .55, reserve: .3 }[role.get(p.i)] || .5) + (S.coach !== undefined && p.ferme === S.me ? .08 : 0)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.sal;
       delete p.rfaAn; if (p.t >= 0 && !Eng.humain(S, p.t) && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;

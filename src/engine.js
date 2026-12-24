@@ -395,19 +395,36 @@ const E = (() => {
   const ARBITRES = [['Marc Joannette', 1.3, 'sévère, il siffle tout'], ['Kelly Sutherland', 1, 'dans la moyenne'], ['Wes McCauley', .8, 'il laisse jouer'], ['Jean Hébert', 1.15, 'pointilleux sur les bâtons'], ['Chris Rooney', .9, 'tolérant sur la robustesse'], ['Francis Charron', 1, 'dans la moyenne']];
   const arbitre = (S, h) => ARBITRES[(S.yr * 3 + S.d * 5 + h) % ARBITRES.length];
   const paire = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+  // Qui sera devant le filet : la consigne du match d'abord, sinon le plan de l'équipe
+  function gardienPrevu(S, t, playoff, L = gameLines(S, t)) {
+    const T = S.teams[t].T, prev = S.lastG?.[t], c = S.teams[t].gs, pret = !absent(S, S.P[L.G[1]]);
+    let g = L.G[0];
+    // Le calendrier est serré : même un numéro un laisse environ un match sur quatre à son auxiliaire
+    if (!playoff && pret && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 4 === 3)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
+    if (playoff && pret && ajustement(S, t) === 'gardien') g = L.G[1];
+    // Après cinq départs de suite, le gardien est usé : sauf « toujours le numéro 1 », il souffle
+    if (!playoff && S.gap < 5 && T.g !== 'one' && pret && g === L.G[0] && (S.P[g].ds || 0) >= 5) g = L.G[1];
+    if (c && c.yr === S.yr && c.d === S.d && L.G.includes(c.g) && !absent(S, S.P[c.g])) g = c.g;
+    return g;
+  }
+  // L'avis de l'entraîneur des gardiens avant le match
+  function conseilGardien(S, t) {
+    const L = gameLines(S, t), [a, b] = L.G.map(i => S.P[i]), po = S.ph === 'playoffs';
+    if (!a || !b || absent(S, b)) return null;
+    let g = a.i, texte = `${a.l} est frais : garde-le.`;
+    if (!po && S.gap === 1 && S.lastG?.[t] === a.i) { g = b.i; texte = `${a.l} a joué hier : repose-le.`; }
+    else if (!po && S.gap < 5 && (a.ds || 0) >= 4) { g = b.i; texte = `${a.l} a enchaîné ${a.ds} départs : il mérite un soir de congé.`; }
+    else if (a.c < 80) { g = b.i; texte = `${a.l} est à ${Math.round(a.c)} % de sa forme.`; }
+    else if (a.joue) { g = b.i; texte = `${a.l} joue diminué.`; }
+    return { g, texte, gardiens: [a.i, b.i] };
+  }
   class Match {
     constructor(S, h, a, playoff) {
       this.S = S; this.arb = arbitre(S, h); this.po = playoff; this.t = 0; this.per = 1; this.over = false; this.x = ''; this.log = []; this.shots = [];
       this.sd = [h, a].map((t, k) => {
         const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
-        let g = L.G[0];
-        // Le calendrier est serré : même un numéro un laisse environ un match sur quatre à son auxiliaire
-        if (!playoff && !absent(S, S.P[L.G[1]]) && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 4 === 3)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
-        const aj = playoff ? ajustement(S, t) : null;
-        if (aj === 'gardien' && !absent(S, S.P[L.G[1]])) g = L.G[1];
-        // Après cinq départs de suite, le gardien est usé : sauf « toujours le numéro 1 », il souffle
-        const suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
-        if (T.g !== 'one' && g === L.G[0] && suite(g) >= 5 && !absent(S, S.P[L.G[1]])) g = L.G[1];
+        const aj = playoff ? ajustement(S, t) : null, suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
+        const g = gardienPrevu(S, t, playoff, L);
         const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
@@ -432,7 +449,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     // Le sang-froid compte quand le match est serré en fin de rencontre
     clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 : 0; }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
@@ -557,7 +574,7 @@ const E = (() => {
       const helpers = u[k].filter(i => i !== sh), pass = helpers.length ? wpick(helpers, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 2.8) * (this.p(i).p === 'D' ? .55 : 1)) : null;
       if (o.pulled) goal = R() < .62;
       else {
-        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
+        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) - (G.joue ? .8 : 0) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
         const pr = [.158, .077, .031][z] * q * Math.exp(.033 * (this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4 : 0) + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
         if (!goal && z === 0) this.elan(1 - k, .22);
@@ -1030,12 +1047,24 @@ const E = (() => {
     if (m.sale) { (S.rancunes ||= {})[cle] = { yr: S.yr, ...m.sale }; for (const [k, x] of m.sd.entries()) if (humain(S, x.t)) chez(S, x.t, () => news(S, `Le prochain match contre ${S.teams[m.sd[1 - k].t].city} s’annonce robuste : personne n’a oublié ${m.sale.mot}.`)); }
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
     (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; delete p.soin; delete p.risque; delete p.joue; (p.hb ||= []).unshift({ yr: S.yr, d: S.d, iw: w, j: d }); p.hb.length = Math.min(p.hb.length, 8); if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
+    if (m.po) eprouver(S, m);
     (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; chez(S, p.t, () => {
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
       news(S, `${p.f} ${p.l} expulsé (${w}). ${suite}`); majeur(S, matchs ? 'Suspension' : 'Expulsion', i, `Expulsé pour ${w}. ${suite}`); }); });
     m.sd.forEach((s, k) => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p !== 'G' && v[1] >= 3) news(S, `${p.f} ${p.l} marque ${v[1]} buts contre ${S.teams[m.sd[1 - k].t].city}.`, p.t); if (p.p === 'G' && v[6]) news(S, `Blanchissage de ${p.f} ${p.l}, ${v[4]} arrêts.`, p.t); } });
     if (ser) { const w = b.s[0] > b.s[1] ? b.h : b.a; ser.w[w === ser.a ? 0 : 1]++; ser.g.push(b); }
     return b;
+  }
+  // En séries, on joue avec ce qu'on a : des bobos qui diminuent, et de courtes blessures qu'on endure
+  const BOSSES = ['côtes amochées', 'un poignet douloureux', 'une cheville enflée', 'une épaule endolorie', 'un genou fragile', 'le dos barré'];
+  function eprouver(S, m) {
+    for (const [i, d] of m.inj || []) { const p = S.P[i]; if (p.p !== 'G' && !humain(S, p.t) && p.inj && d <= 14 && !p.iw.startsWith('commotion') && R() < .6) { p.joue = { iw: p.iw, j: d + 7, risque: .03 }; p.inj = 0; } }
+    for (const s of m.sd) for (const i in s.b) {
+      const p = S.P[i];
+      if (p.p === 'G' || p.inj || p.joue || !s.b[i][14] || R() >= .012) continue;
+      p.joue = { iw: pick(BOSSES), j: ri(6, 14), risque: .008 };
+      chez(S, p.t, () => news(S, `${p.f} ${p.l} jouera avec ${p.joue.iw} : il est diminué.`));
+    }
   }
   function finishDay(S, live) {
     const gs = today(S), out = gs.map(g => { const m = live && live.sd[0].t === g.h && live.sd[1].t === g.a ? live.run() : mk(S, g).run(); return commit(S, m, g.ser); });
@@ -1067,6 +1096,13 @@ const E = (() => {
     Prix_().saison(S, T);
     const q = [0, 1].flatMap(c => qualifies(S, c, T).series);
     S.ph = 'playoffs'; S.po = [q.map(([a, b]) => ser(a, b))];
+    for (const c of S.choix || []) {
+      if (!c.cond || c.cond.yr !== S.yr) continue;
+      const { de } = c.cond; delete c.cond;
+      const haut = q.flat().includes(de) && S.choix.find(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === de);
+      if (haut) { haut.t = c.t; c.t = de; }
+      news(S, haut ? `Condition remplie : ${S.teams[de].city} est en séries, le choix devient un choix de ${haut.ronde === 1 ? '1re' : haut.ronde + 'e'} ronde pour ${S.teams[haut.t].city}.` : `Condition non remplie : le choix de ${c.ronde}e ronde de ${S.teams[de].city} reste tel quel.`, haut ? haut.t : c.t);
+    }
     news(S, q.flat().includes(S.me) ? `Les ${S.teams[S.me].nick} sont en séries! Ils terminent au ${T.findIndex(x => x.t === S.me) + 1}e rang.` : `Saison terminée au ${T.findIndex(x => x.t === S.me) + 1}e rang. Pas de séries cette année.`);
     news(S, `${S.teams[T[0].t].city} termine en tête du classement avec ${T[0].pts} points.`, T[0].t);
   }
@@ -1107,7 +1143,7 @@ const E = (() => {
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
     if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   /* La sauvegarde n'écrit pas les valeurs de départ des joueurs : une ligue de 32 clubs en a des milliers.
@@ -1139,6 +1175,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

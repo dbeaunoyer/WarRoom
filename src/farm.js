@@ -130,6 +130,23 @@ const Ferme = (() => {
   }
 
   /* Une journée de matchs pour les clubs-écoles : statistiques simplifiées. lah = [PJ, B, A] ou [PJ, V, tirs, buts] */
+  // La place d'un joueur au club-école : les places de choix vont aux priorités du DG, puis aux meilleurs
+  const PLACES = { F: [6, 6], D: [4, 2], G: [1, 1] };
+  const roles = (S, t) => {
+    const out = new Map(), r = liste(S, t).sort((a, b) => (b.prio ? 1 : 0) - (a.prio ? 1 : 0) || Eng.ovr(b) - Eng.ovr(a));
+    for (const c of ['F', 'D', 'G']) r.filter(p => Eng.cat(p) === c).forEach((p, n) => out.set(p.i, n < PLACES[c][0] ? 'vedette' : n < PLACES[c][0] + PLACES[c][1] ? 'regulier' : 'reserve'));
+    return out;
+  };
+  const ROLES = { vedette: 'premier rôle', regulier: 'régulier', reserve: 'réserviste' };
+  const MAX_PRIO = 3;
+  function prioriser(S, i) {
+    const p = S.P[i];
+    if (p.t !== -4 || p.ferme !== S.me) return { ok: false, raison: 'Ce joueur n’est pas à ton club-école.' };
+    if (p.prio) delete p.prio;
+    else if (liste(S, S.me).filter(x => x.prio).length >= MAX_PRIO) return { ok: false, raison: `${MAX_PRIO} priorités au plus.` };
+    else p.prio = true;
+    return { ok: true };
+  }
   function jouer(S) {
     assurer(S);
     if (S.ph !== 'season') return;
@@ -147,19 +164,21 @@ const Ferme = (() => {
       const gagne = R() < Math.max(.2, Math.min(.8, .5 + (force - 62) * .02)), gardiens = r.filter(p => p.p === 'G').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
       Eng.chez(S, t.id, () => S.lah[gagne ? 'v' : R() < .2 ? 'dp' : 'd']++);
       const partant = gardiens.length ? gardiens[gardiens.length > 1 && R() < .35 ? 1 : 0] : null;
+      const role = roles(S, t.id);
       for (const p of r) {
         p.lah ||= [0, 0, 0, 0];
+        if (p.p !== 'G' && role.get(p.i) === 'reserve' && R() < .6) continue;
         if (p.p === 'G') {
           if (p !== partant) continue;
           const tirs = ri(22, 36), buts = Math.max(0, Math.round(tirs * (.11 - (Eng.ovr(p) - 62) * .0016) + R() * 2 - 1));
           p.lah[0]++; p.lah[1] += gagne ? 1 : 0; p.lah[2] += tirs; p.lah[3] += buts;
         } else {
-          const rythme = Math.max(.08, .32 + (Eng.ovr(p) - 62) * .035) * (p.p === 'D' ? .7 : 1);
+          const rythme = Math.max(.08, .32 + (Eng.ovr(p) - 62) * .035) * (p.p === 'D' ? .7 : 1) * (role.get(p.i) === 'vedette' ? 1.2 : 1);
           p.lah[0]++; p.lah[1] += R() < rythme * .4 ? 1 : 0; p.lah[2] += R() < rythme * .6 ? 1 : 0;
         }
       }
     }
   }
-  return { MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
+  return { roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

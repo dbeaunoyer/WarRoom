@@ -27,7 +27,7 @@ const Gestion = (() => {
       if (articulaire(p.iw)) l.push({ cle: 'operation', nom: 'Opération', detail: `Absent ${d(j(p.inj * 1.35))}. Très peu de rechutes.` },
         { cle: 'readaptation', nom: 'Réadaptation', detail: `Absent ${d(j(p.inj * .8))}. Risque de rechute d’environ 1 sur 3.` });
       l.push({ cle: 'specialiste', nom: 'Voir un spécialiste', detail: 'Une semaine de plus, puis un vrai diagnostic : souvent mieux, parfois pire que prévu.' });
-    } else if (p.inj <= 10) l.push({ cle: 'jouer', nom: 'Jouer blessé', detail: 'Disponible tout de suite, diminué. La blessure peut s’aggraver.' });
+    } else if (p.inj <= (S.ph === 'playoffs' ? 20 : 10)) l.push({ cle: 'jouer', nom: 'Jouer blessé', detail: 'Disponible tout de suite, diminué. La blessure peut s’aggraver.' });
     if (S.ph === 'playoffs' && p.inj > 10 && p.inj <= 21) l.push({ cle: 'precipiter', nom: 'Précipiter le retour', detail: 'En uniforme tout de suite, pour les séries. Gros risque d’aggraver.' });
     return l;
   }
