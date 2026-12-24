@@ -442,7 +442,8 @@ const E = (() => {
       const r = S.rancunes?.[paire(h, a)];
       this.chaud = r && r.yr === S.yr ? r.n * .7 : 0; this.riposte = null; this.sale = null;
       this.avantMatch();
-      if (this.chaud) this.pushLog('info', null, `Les deux clubs n’ont pas oublié ${r.mot}. L’ambiance est lourde.`);
+      this.comptes();
+      if (r && r.yr === S.yr) this.pushLog('info', null, `Les deux clubs n’ont pas oublié ${r.mot}. L’ambiance est lourde.`);
     }
     // Cérémonies, anciens de retour, et la blessure de dernière minute à l'échauffement
     avantMatch() {
@@ -461,6 +462,33 @@ const E = (() => {
         (this.inj ||= []).push([i, ri(1, 6), 'blessure subie à l’échauffement', 1, 0]);
         this.pushLog('inj', s.k, `${this.nm(i)} se blesse à l’échauffement : ${this.nm(c.i)} le remplace à la dernière minute.`);
       }
+    }
+    // Un joueur qui a fait mal se le fait rappeler : le club de sa victime l'a dans sa mire
+    comptes() {
+      const S = this.S;
+      this.cible = null;
+      for (const s of this.sd) for (const id in s.b) {
+        const p = this.p(+id), c = p.compte, o = this.sd[1 - s.k];
+        if (!c || c.t !== o.t || c.yr < S.yr - 1) continue;
+        const v = this.p(c.v);
+        this.chaud = Math.min(3, this.chaud + .9); this.cible = { i: +id, k: s.k };
+        this.pushLog('info', o.k, `Les ${S.teams[o.t].nick} n’ont pas oublié le geste de ${this.nm(+id)} sur ${this.nm(c.v)}. Ça sent la soirée tendue.`);
+        if (s.k === 1) this.pushLog('info', 0, `${this.nm(+id)} est hué chaque fois qu’il touche à la rondelle.`);
+        if (o.b[v.i]) this.pushLog('info', o.k, `${this.nm(v.i)} retrouve son agresseur, le couteau entre les dents.`);
+      }
+    }
+    // Dès que le visé saute sur la glace, quelqu'un vient le chercher
+    reglerCompte(u) {
+      const c = this.cible;
+      if (!c || this.per > 3 || !u[c.k].includes(c.i) || R() >= .08) return;
+      this.cible = null;
+      const dur = [...u[1 - c.k]].sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0];
+      if (dur === undefined) return;
+      const l = [null, null]; l[c.k] = [c.i]; l[1 - c.k] = [dur];
+      if (R() < .6 && this.jeter(l, `${this.nm(dur)} va chercher ${this.nm(c.i)}. `)) return;
+      this.sd[1 - c.k].b[dur][10]++;
+      this.pushLog('hit', 1 - c.k, `${this.nm(dur)} ne manque pas ${this.nm(c.i)} : mise en échec percutante, le banc applaudit.`);
+      this.elan(1 - c.k, .3);
     }
     refit(s) { for (const k of ['fore', 'style', 'pp', 'pk']) s.fx[k] = tacFit(this.S, s.t, k, s.T[k]); }
     p(i) { return this.S.P[i]; }
@@ -769,6 +797,7 @@ const E = (() => {
     }
     extras(u, n) {
       if (this.riposte) this.repondre(u);
+      if (this.cible) this.reglerCompte(u);
       const chaleur = this.chaud;
       this.chaud = chaleur < .05 ? 0 : chaleur * .985; // la tension retombe avec le temps
       this.sd.forEach((s, k) => {
@@ -827,6 +856,7 @@ const E = (() => {
           if (fait) this.blesser(1 - k, vise);
           this.chauffer(fait ? 2 : 1.4); this.riposte = { k: 1 - k, qui, reste: 12 };
           this.sale = { n: fait || matchs ? 2 : 1, mot: `le geste de ${this.nm(i)} contre ${qui}` };
+          (this.coupables ||= []).push([i, vise, o.t]);
         }
         if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15)) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         // Petit coup ou malaise : le joueur retraite puis revient
@@ -1124,6 +1154,9 @@ const E = (() => {
     m.sd.forEach(s => roster(S, s.t).forEach(p => { if (p.sus > 0 && !--p.sus) { delete p.sus; chez(S, p.t, () => news(S, `${p.f} ${p.l} a purgé sa suspension.`)); } }));
     // Un compte réglé ou non : la rancune vaut pour le prochain match entre ces deux clubs
     const cle = paire(m.sd[0].t, m.sd[1].t);
+    // Le compte se règle en un match ; un nouveau geste en ouvre un autre
+    m.sd.forEach((s, k) => { for (const i in s.b) if (S.P[i].compte?.t === m.sd[1 - k].t) delete S.P[i].compte; });
+    for (const [i, v, t] of m.coupables || []) S.P[i].compte = { t, v, yr: S.yr };
     if (S.rancunes) delete S.rancunes[cle];
     if (m.sale) { (S.rancunes ||= {})[cle] = { yr: S.yr, ...m.sale }; for (const [k, x] of m.sd.entries()) if (humain(S, x.t)) chez(S, x.t, () => news(S, `Le prochain match contre ${S.teams[m.sd[1 - k].t].city} s’annonce robuste : personne n’a oublié ${m.sale.mot}.`)); }
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });

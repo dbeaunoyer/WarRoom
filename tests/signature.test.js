@@ -368,3 +368,16 @@ test('punitions du règlement : gardien remplacé au cachot, jeu à 4 contre 4, 
   assert.ok(gardien && quatre);
   for (const w of ['rondelle par-dessus la baie vitrée', 'avoir retenu le bâton', 'obstruction sur le gardien', 'assaut']) assert.ok(motifs.has(w), w);
 });
+
+test('après un coup salaud, le coupable est visé au prochain match entre les deux clubs', () => {
+  const S = partie(), h = 0, a = 1;
+  const coupable = E.roster(S, a).find(p => S.teams[a].L.F[0].includes(p.i)), victime = S.teams[h].L.F[0][0];
+  coupable.compte = { t: h, v: victime, yr: S.yr };
+  const m = new E.Match(S, h, a, false);
+  assert.ok(m.log.some(l => /n’ont pas oublié le geste/.test(l.x)));
+  assert.ok(m.chaud > 0);
+  m.run();
+  assert.ok(!m.cible, 'quelqu’un est allé le chercher');
+  const autre = new E.Match(S, 2, a, false);
+  assert.ok(!autre.cible, 'les autres clubs n’ont rien contre lui');
+});
