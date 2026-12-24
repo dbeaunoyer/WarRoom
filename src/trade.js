@@ -111,7 +111,7 @@ const Trade = (() => {
     const habilles = new Set([...L.F.flat(), ...L.D.flat()]);
     const releve = entre && Eng.cat(entre) === slot.k ? entre : Eng.roster(S, S.me).filter(p => Eng.cat(p) === slot.k && !habilles.has(p.i)).sort((a, b) => a.inj - b.inj || Eng.raw(b) - Eng.raw(a))[0];
     slot.l[slot.j] = releve.i;
-    ['PP', 'PK'].forEach(k => L[k].forEach(u => u.forEach((x, j) => { if (x === sort.i) u[j] = releve.i; })));
+    ['PP', 'PK', 'SO'].forEach(k => L[k]?.forEach(u => u.forEach((x, j) => { if (x === sort.i) u[j] = releve.i; })));
   }
   function changer(S, p, t) {
     const pris = new Set(Eng.roster(S, t).map(x => x.n));

@@ -68,11 +68,11 @@ const Ferme = (() => {
   // Retire un joueur des trios et des unités, et met le meilleur disponible à sa place
   function remplacer(S, t, i) {
     const L = S.teams[t].L, sort = S.P[i];
-    for (const [groupe, unites] of [['F', L.F], ['D', L.D], ['G', [L.G]], ['PP', L.PP], ['PK', L.PK]]) {
+    for (const [groupe, unites] of [['F', L.F], ['D', L.D], ['G', [L.G]], ['PP', L.PP], ['PK', L.PK], ['SO', L.SO || []]]) {
       unites.forEach(u => u.forEach((x, j) => {
         if (x !== i) return;
-        const pris = new Set(groupe === 'PP' || groupe === 'PK' ? u : [...L.F.flat(), ...L.D.flat(), ...L.G]);
-        const c = groupe === 'PP' || groupe === 'PK' ? (sort.p === 'D' ? 'D' : 'F') : Eng.cat(sort);
+        const pris = new Set(['PP', 'PK', 'SO'].includes(groupe) ? u : [...L.F.flat(), ...L.D.flat(), ...L.G]);
+        const c = ['PP', 'PK', 'SO'].includes(groupe) ? (sort.p === 'D' ? 'D' : 'F') : Eng.cat(sort);
         const releve = Eng.roster(S, t).filter(p => Eng.cat(p) === c && !pris.has(p.i)).sort((a, b) => (a.inj > 0) - (b.inj > 0) || Eng.raw(b) - Eng.raw(a))[0];
         if (releve) u[j] = releve.i;
       }));

@@ -284,9 +284,12 @@ const E = (() => {
     const G = need('G', 2).sort((a, b) => raw(b) - raw(a)).map(p => p.i);
     return { F, D, G, ...units(S, F.flat(), ds) };
   }
+  const soVal = p => p.a[0] + p.a[2] + dh(p, 'fei') + dh(p, 'ppr');
+  // Les anciennes parties n'ont pas encore de liste de tireurs : on la crée à la première visite
+  function tireurs(S, t) { const L = S.teams[t].L; L.SO ||= units(S, L.F.flat(), L.D.flat()).SO; return L.SO[0]; }
   function units(S, f, d) {
     const by = (a, v) => [...a].sort((x, y) => v(S.P[y]) - v(S.P[x])), pf = by(f, ppVal), pd = by(d, ppVal), kf = by(f, pkVal), kd = by(d, pkVal);
-    return { PP: [[...pf.slice(0, 4), pd[0]], [...pf.slice(4, 8), pd[1]]], PK: [[kf[0], kf[1], kd[0], kd[1]], [kf[2], kf[3], kd[2], kd[3]]] };
+    return { SO: [by([...f, ...d], soVal).slice(0, 5)], PP: [[...pf.slice(0, 4), pd[0]], [...pf.slice(4, 8), pd[1]]], PK: [[kf[0], kf[1], kd[0], kd[1]], [kf[2], kf[3], kd[2], kd[3]]] };
   }
   // Alignement réellement utilisable : remplace les blessés sans toucher à celui que le DG a choisi
   // Quand il ne reste personne en santé, le club-école dépanne : un rappel d'urgence
@@ -438,9 +441,13 @@ const E = (() => {
         const o = this.sd[1 - s.k], df = o.sc - s.sc, auto = this.per === 3 && df > 0 && df <= 2 && s.T.pull > 0 && left <= s.T.pull * 60 + (df === 2 ? 40 : 0), was = s.pulled;
         s.pulled = this.per === 3 && df > 0 ? (s.man ?? auto) : false; if (s.pulled && !was) this.pushLog('info', s.k, `Le gardien des ${S.teams[s.t].nick} se rend au banc pour un sixième patineur.`);
       }
-      const n = this.sd.map(s => this.strength(s)), ub = this.ice(this.sd[1], n[1], n[0]), u = [this.ice(this.sd[0], n[0], n[1]), ub], rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
+      const n = this.sd.map(s => this.strength(s)), ub = this.ice(this.sd[1], n[1], n[0]), u = [this.ice(this.sd[0], n[0], n[1]), ub];
+      // La présence qui a dégagé reste sur la glace, à moins qu'une punition ou une blessure change le compte
+      const k9 = this.coince; if (k9 != null) { const s = this.sd[k9], reste = this.on[k9].filter(i => !s.hurt.has(i) && !s.pen.some(p => p.i === i)); if (reste.length === u[k9].length) u[k9] = reste; }
+      const rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
       this.sd.forEach((s, k) => { u[k].forEach(i => s.b[i][14] += STEP); if (!s.pulled) s.b[s.g][7] += STEP; });
       const stop = this.t % 60 === 0; if (stop) this.faceoff(u);
+      this.baton(u, n);
       const order = R() < .5 ? [0, 1] : [1, 0];
       for (const k of order) {
         const but = this.attempt(k, u, n, rt);
@@ -454,7 +461,9 @@ const E = (() => {
     suite(u, n) {
       this.extras(u, n);
       if (this.over) return;
+      this.brise = null; this.coince = null;
       this.arrets();
+      this.foule();
       this.t += STEP;
       for (const s of this.sd) for (const i in s.sit) if ((s.sit[i].left -= STEP) <= 0) { if (s.sit[i].mot) this.pushLog('info', s.k, s.sit[i].mot); delete s.sit[i]; }
       for (const s of this.sd) s.pen = s.pen.filter(p => (p.left -= STEP) > 0);
@@ -488,6 +497,8 @@ const E = (() => {
       // À égalité en troisième, personne ne veut perdre le point : on joue serré
       if (this.per === 3 && !ds && !this.po) r *= .72;
       if (this.per === 3 && ds > 0) r *= 1.05; if (this.per === 3 && ds < -1) r *= .95; // effet de pointage
+      // Devant des joueurs épuisés ou désarmés, les chances se multiplient
+      if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       if (R() > r) return false;
       const sh = wpick(u[k], i => { const p = this.p(i); return Math.pow(this.ef(s, i, 0) + 1.5, 1.25) * (p.p === 'D' ? .56 : 1); }), p = this.p(sh), D = p.p === 'D';
       const umb = n[k] > n[1 - k] && T.pp === 'umb', z = wpick([0, 1, 2], x => D ? [.07, .28, .65][x] : (n[k] > n[1 - k] && T.pp === '131' ? [.36, .5, .14] : umb ? [.44, .32, .24] : [.37, .43, .2])[x]);
@@ -506,6 +517,7 @@ const E = (() => {
         goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
+        if (!goal && z === 0 && k === 1 && R() < .07) this.pushLog('info', 0, `La foule scande : « ${this.p(o.g).l}! ${this.p(o.g).l}! »`);
       }
       if (goal) {
         const but = { k, x, y, z, sh, pass, helpers, u, n, en: o.pulled };
@@ -706,12 +718,30 @@ const E = (() => {
       this.pushLog('goal', k, `But de ${this.nm(sh)} sur le tir de pénalité.`, true);
       this.jalons(k, sh, []);
     }
+    // Un bâton qui casse en infériorité : quelques secondes de panique
+    baton(u, n) {
+      const k = n[0] < n[1] ? 0 : n[1] < n[0] ? 1 : null;
+      if (R() >= (k === null ? .0015 : .012)) return;
+      this.brise = k ?? ri(0, 1);
+      const i = pick(u[this.brise]);
+      this.pushLog('info', this.brise, k === null ? `${this.nm(i)} casse son bâton en pleine zone défensive.` : `${this.nm(i)} casse son bâton à court d’un homme! Les siens sont débordés.`);
+    }
+    // La foule pousse le club local, ou se retourne contre lui
+    foule() {
+      if (this.per > 3 || R() >= .012) return;
+      const [a, b] = this.sd, e = a.sc - b.sc, T = this.S.teams;
+      if (e >= 2) { this.pushLog('info', 0, pick(['La foule est debout et scande le nom du club!', `« Olé, olé! » La foule savoure l’avance des ${T[a.t].nick}.`, 'La vague fait le tour de l’aréna.'])); this.elan(0, .12); }
+      else if (e <= -2) { this.pushLog('info', 0, pick(['Des huées descendent des gradins.', `Les partisans des ${T[a.t].nick} perdent patience.`, 'Certains spectateurs quittent déjà l’aréna.'])); this.elan(1, .12); }
+      else if (this.per === 3) { this.pushLog('info', 0, pick(['La foule est debout, le bruit est assourdissant!', `Tout l’aréna pousse les ${T[a.t].nick}.`])); this.elan(0, .18); }
+    }
     // Les arrêts de jeu qui font la couleur d'un match, et le banc adverse qui réagit
     arrets() {
       const T = this.S.teams;
       if (this.per === 3 && this.t === 0) for (const s of this.sd) if (s.t !== this.S.me && this.sd[1 - s.k].sc - s.sc >= 2) { const F = s.L.F; [F[0][0], F[1][0]] = [F[1][0], F[0][0]]; this.pushLog('info', s.k, `L’entraîneur des ${T[s.t].nick} remanie ses trios.`); }
       if (R() >= .025) return;
       const k = ri(0, 1), [, mot] = wpick([[22, 'Hors-jeu.'], [20, 'Dégagement refusé.'], [16, 'La rondelle quitte la patinoire.'], [16, 'La rondelle est immobilisée le long de la bande.'], [6, 'Le filet est déplacé, le jeu arrête.'], [7, `Temps mort des ${T[this.sd[k].t].nick}.`], [2, 'Une baie vitrée vole en éclats. L’équipe de l’aréna la remplace.'], [1.5, 'La glace se brise devant le banc : réparation.'], [.6, 'Panne partielle de l’éclairage. Le match reprend après quelques minutes.'], [.3, 'Un juge de ligne est atteint et doit quitter la rencontre.'], [.3, `L’entraîneur des ${T[this.sd[k].t].nick} est expulsé pour avoir engueulé l’arbitre.`]], x => x[0]);
+      // Dégagement refusé : les joueurs épuisés ne peuvent pas changer
+      if (mot === 'Dégagement refusé.' && this.on) { this.coince = k; return this.pushLog('arret', null, `Dégagement refusé des ${T[this.sd[k].t].nick} : pas de changement, leurs joueurs sont à bout de souffle.`); }
       this.pushLog('arret', null, mot);
     }
     // Un coach sans patience cloue un jeune au banc en troisième
@@ -748,7 +778,12 @@ const E = (() => {
       this.per++; this.t = 0; this.sd.forEach(s => { s.sog[this.per - 1] = 0; if (this.per === 4 && !this.po) s.pen = []; });
     }
     shootout() {
-      const sc = [0, 0], order = this.sd.map(s => s.L.F.flat().filter(i => !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]).sort((a, b) => this.p(b).a[0] + this.p(b).a[2] - this.p(a).a[0] - this.p(a).a[2])); let n = 0;
+      const sc = [0, 0], order = this.sd.map(s => {
+        const libre = i => !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i], habilles = [...s.L.F.flat(), ...s.L.D.flat()];
+        // D'abord les tireurs choisis dans les lignes, puis les meilleurs qui restent
+        const choisis = tireurs(this.S, s.t).filter(i => habilles.includes(i) && libre(i));
+        return [...choisis, ...s.L.F.flat().filter(i => libre(i) && !choisis.includes(i)).sort((a, b) => this.p(b).a[0] + this.p(b).a[2] - this.p(a).a[0] - this.p(a).a[2])];
+      }); let n = 0;
       this.pushLog('per', null, 'Tirs de barrage.');
       const shoot = k => { const i = order[k][n % order[k].length], p = this.p(i), G = this.p(this.sd[1 - k].g), ok = R() < clamp(.32 + (p.a[0] + p.a[2] + dh(p, 'fei') + dh(p, 'ppr') - 26) * .012 - (G.a[0] + dh(G, 'ref') - 13) * .015 + (ecarts(p).sfr - ecarts(G).sfr) * .0025, .12, .6); if (ok) sc[k]++; this.pushLog('so', k, `${this.nm(i)} : ${ok ? 'marque!' : 'raté.'}`, ok); };
       while (n < 3 || sc[0] === sc[1]) { if (n < 3 && Math.abs(sc[0] - sc[1]) > 3 - n) break; shoot(0); if (n < 3 && (sc[0] > sc[1] + 3 - n || sc[1] > sc[0] + 2 - n)) break; shoot(1); n++; if (n > 40) sc[0]++; }
@@ -1045,6 +1080,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
