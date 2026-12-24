@@ -67,6 +67,8 @@ const Carriere = (() => {
   /* ---------- Leur mémoire ---------- */
   const fait = (S, g, texte) => { (g.faits ||= []).unshift({ yr: S.yr, t: texte }); g.faits.length = Math.min(g.faits.length, 4); };
   const relation = (S, t) => { const g = assurer(S).dgs[t]; return (g.bon || 0) - g.rancune; };
+  // Un geste envers un DG : positif, il s'en souvient ; négatif, il nourrit la rancune
+  function toucher(S, t, x) { const g = assurer(S).dgs[t]; if (x > 0) g.bon = Math.min(.12, (g.bon || 0) + x); else g.rancune = Math.min(.18, g.rancune - x); }
   const LIEN = x => x >= .07 ? 'Excellente' : x >= .02 ? 'Bonne' : x > -.02 ? 'Neutre' : x > -.1 ? 'Froide' : 'Glaciale';
   // Une offre loin du compte : il n'apprécie pas, une fois par jour au plus
   function insulte(S, t) {
@@ -230,6 +232,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.64.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.65.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.65.0', ['Contacts : appelle ou texte les DG, tes joueurs, leurs agents et les journalistes', 'Le téléphone sonne pour les gros dossiers et à la date limite']],
     ['2.64.0', ['Contrats : les joueurs à échéance sont listés à part, en premier', 'Courrier : onglet « À répondre » et délai affiché ; sans réponse, le message tombe, avec des conséquences', 'Journalistes : une relation avec chacun, selon que tu réponds, déclines ou ignores']],
     ['2.63.0', ['Échanges : chaque club est vendeur, acheteur ou indécis, et le prix suit sa situation', 'Locations à la date limite, contrats boulets, urgences devant le filet, rancunes et rivalités', 'Le DG adverse dit pourquoi il hésite']],
     ['2.62.0', ['Négociation : l’agent bâtit son dossier (production, comparables, salaires de ton vestiaire, restriction, blessures) et cite ses arguments', 'Un jeune en saison du tonnerre peut refuser de négocier avant le 55e match']],
@@ -352,9 +353,9 @@
   const colors = t => { document.documentElement.style.setProperty('--c1', t.c1); document.documentElement.style.setProperty('--c2', t.c2); };
 
   /* ---------- Écrans ---------- */
-  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Réglages', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
+  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courrier', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['contacts', 'Contacts', '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'], ['reg', 'Réglages', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
   // Sur cellulaire, ces quatre sections passent sous « Plus »
-  const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'reg'];
+  const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'contacts', 'reg'];
   const POINT = '<span class="badge point" role="img" aria-label="nouveau"></span>';
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? POINT : ''}</button>`).join('')}</div>`);
   function draw(top) {
@@ -371,8 +372,9 @@
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' ? (Courrier.aRepondre(S) ? `<span class="badge">${Courrier.aRepondre(S)}</span>` : Courrier.nonLus(S) ? POINT : '') : ''}${i === 'nouv' && nonLusClub() ? POINT : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? POINT : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
-    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg }[tab](TB);
+    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
+    if (!lg) setTimeout(sonner, 700);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
@@ -387,6 +389,7 @@
       mail: ['Ton bureau', 'Courrier', [['Non lus', Courrier.nonLus(S)], ['Offres', nbOffres()]]],
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
       reg: ['Ton jeu', 'Réglages', []],
+      contacts: ['Au bout du fil', 'Contacts', []],
       fin: ['Sous le plafond', 'Finances', [['Masse', M$(Contrats.masse(S, S.me))], ['Espace', M$(Contrats.espace(S, S.me))]]],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
       face: ['Toi contre ton ami', 'Face-à-face', []],
@@ -394,6 +397,33 @@
     }[tab];
     return `<section class="affiche banniere ${tab === 'equipe' ? 'mince' : ''}" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
   }
+  /* ---------- Contacts, appels et textos ---------- */
+  let ongletC = 'dg';
+  const TEL9 = { tel: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>', sms: '<path d="M4 5h16v11H9l-5 4z"/>' };
+  function contacts() {
+    const l = Appels.contacts(S, ongletC), bouton = (x, m, dit) => `<button class="joindre9" data-a="joindre:${ongletC}:${x.cle}:${m}" aria-label="${dit} ${esc(x.nom)}"><svg viewBox="0 0 24 24" aria-hidden="true">${TEL9[m]}</svg></button>`;
+    return `<div class="cont9"><div class="ong">${Object.entries(Appels.GROUPES).map(([k, n]) => `<button data-a="cont:${k}" aria-pressed="${k === ongletC}">${n}</button>`).join('')}</div>
+      <ul>${l.map(x => `<li><span class="rond9">${esc(x.ab)}</span><span class="qui"><b>${esc(x.nom)}</b><span>${esc(x.sous)}</span></span>${x.sms ? bouton(x, 'sms', 'Texter') : ''}${x.tel ? bouton(x, 'tel', 'Appeler') : ''}</li>`).join('') || '<li class="mut">Personne à joindre ici pour le moment.</li>'}</ul></div>`;
+  }
+  function conversation() {
+    const c = S.conv;
+    if (!c) return;
+    fenetre(c.mode === 'sms' ? 'Textos' : 'En ligne', `<div class="tete9"><span class="rond9">${esc(c.ab)}</span><div><b>${esc(c.nom)}</b><span>${esc(c.sous)}</span></div></div>
+      ${c.lignes.map(([q, t]) => `<p class="bul9 ${q}">${esc(t)}</p>`).join('')}
+      <div>${c.choix.map(([k, t, n]) => `<button class="rep9" data-a="dire:${k}">${esc(t)}${n ? ` <small>· ${esc(n)}</small>` : ''}</button>`).join('')}${c.fini ? `<button class="rep9" data-a="close">${c.mode === 'sms' ? 'Fermer' : 'Raccrocher'}</button>` : ''}</div>`);
+    dlg.classList.add('tel9');
+    const d = dlg.querySelector('.db'); d.scrollTop = d.scrollHeight;
+  }
+  // Le téléphone sonne : un DG veut parler d'un gros dossier
+  function sonner() {
+    const o = !dlg.open && Appels.sonnerie(S);
+    if (!o) return;
+    o.sonne = true; save();
+    const t = T(o.de);
+    fenetre('Appel entrant', `<div class="sonne9"><span class="rond9">${esc(t.ab)}</span><h2>${esc(Carriere.nomDG(o.de))}</h2><p class="mut">DG · ${esc(t.city)} ${esc(t.nick)}<br>Relation : ${Carriere.LIEN(Carriere.relation(S, o.de)).toLowerCase()}</p>${o.veut != null ? `<p>Au sujet de ${esc(P(o.veut).l)}</p>` : ''}<div class="duo9"><button class="non9" data-a="refuserappel:${o.id}">Refuser</button><button class="oui9" data-a="decrocher:${o.id}">Répondre</button></div></div>`);
+    dlg.classList.add('tel9');
+  }
+
   /* ---------- Courrier ---------- */
   const DOSSIERS = [['recu', 'Boîte de réception'], ['echange', 'Échanges'], ['direction', 'Ma direction'], ['agent', 'Agents'], ['medical', 'Médical'], ['proprio', 'Propriétaire'], ['media', 'Médias'], ['ligue', 'Ligue'], ['drap', 'À suivre'], ['archive', 'Archives']];
   let mdos = 'recu', msel = null;
@@ -451,7 +481,7 @@
     let jour = null;
     return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'tiroir' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Dossiers">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b><button data-a="mtoutlu" aria-label="Tout marquer comme lu">${ico('lu')}</button></div>
     ${mdos === 'recu' ? `<div class="ol ol-onglets">${[['p', 'Prioritaire'], ['a', 'Autres'], ['r', 'À répondre']].map(([v, n]) => { const c = v === 'r' ? Courrier.aRepondre(S) : tous.filter(x => !x.lu && prioritaire(x) === (v === 'p')).length; return `<button data-a="mfil:${v}" aria-pressed="${mfil === v}">${n}${c ? ` <em>${c}</em>` : ''}</button>`; }).join('')}</div>` : ''}
-    ${Trade.ouvert(S) ? `<button class="ol ol-ecrire" data-a="voir:ech">${ico('plume')}<span>Proposer un échange</span></button>` : ''}<div class="outils-haut">${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Proposer un échange</button>' : ''}<button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
+    ${Trade.ouvert(S) ? `<button class="ol ol-ecrire" data-a="voir:ech">${ico('plume')}<span>Proposer un échange</span></button>` : ''}<div class="outils-haut"><button class="btn alt" data-a="tab:contacts">Contacts</button>${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Proposer un échange</button>' : ''}<button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
     <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
     <div class="liste">${l.length ? l.map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)} <i>· ${esc(x.role)}</i></span><time class="ol">${x.yr !== S.yr ? '' : x.d === S.d ? 'Auj.' : day(x.d, { day: 'numeric', month: 'short' })}${Courrier.reste(S, x) !== null ? `<span class="delai9">${Courrier.reste(S, x) ? `${Courrier.reste(S, x)} j` : 'dernier jour'}</span>` : ''}</time><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') : '<p class="mut">Aucun message dans ce dossier.</p>'}</div>
     <article>${lecture(m)}</article></div>`;
@@ -1809,7 +1839,7 @@
   }
 
   /* ---------- Fenêtres ---------- */
-  function fenetre(title, body) { dlg.classList.remove('large'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  function fenetre(title, body) { dlg.classList.remove('large', 'tel9'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   // Tête de fiche : le club en fond, puis qui est le joueur
   function identite(p) {
     const g = p.p === 'G', zone = p.t === -3 && p.region !== undefined ? ZONES[p.region] : null, t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : zone ? zone[1] : '#3b4656', ab = t ? t.ab : zone ? zone[0] : 'AL';
@@ -2286,6 +2316,16 @@
     of: k => { ongletF = k; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
+    cont: k => { ongletC = k; draw(); },
+    joindre: (g, k, m) => { Appels.ouvrir(S, { dg: 'dg', joueurs: 'joueur', agents: 'agent', medias: 'media' }[g], +k, m === 'sms' ? 'sms' : 'appel'); save(); conversation(); },
+    dire: (...k) => {
+      const r = Appels.repondre(S, k.join(':')); save();
+      if (r.table !== undefined) { dlg.close(); prop = tableVide(r.table); tab = 'equipe'; sub.equipe = 'ech'; return draw(true); }
+      if (r.nego !== undefined) { dlg.close(); draw(); return negocier(r.nego); }
+      draw(); conversation();
+    },
+    decrocher: id => { const o = S.offres?.find(x => x.id === +id); if (!o) { dlg.close(); return toast('Il a raccroché.'); } Appels.ouvrir(S, 'dg', o.de, 'appel', o.id); save(); conversation(); },
+    refuserappel: id => { const o = S.offres?.find(x => x.id === +id); if (o) Appels.ignorer(S, o); dlg.close(); save(); draw(); toast('Appel refusé. Son offre reste dans ta boîte.'); },
     mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
     mmenu: () => { mmenu = !mmenu; draw(); }, mfil: v => { mfil = v; draw(); },
     mdos: d => { mmenu = false; mdos = d; msel = null; draw(); }, mdrap: id => { const m = S.mail.find(x => x.id === +id); m.drap = !m.drap; save(); draw(); },

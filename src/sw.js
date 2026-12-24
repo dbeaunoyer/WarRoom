@@ -1,6 +1,6 @@
 /* Le jeu reste jouable sans réseau : on prend la version en ligne quand elle répond, sinon la copie gardée. */
 const V = new URL(self.location).searchParams.get('v'), CACHE = `warroom-${V}`;
-const SCRIPTS = ['engine', 'trophees', 'coachs', 'contracts', 'depistage', 'draft', 'farm', 'gestion', 'news', 'room', 'backstage', 'ambiance', 'recits', 'camp', 'pause', 'reprise', 'reaction', 'trade', 'negotiation', 'draftroom', 'threeway', 'courrier', 'carriere', 'chronique', 'ligue', 'nuage', 'ui'];
+const SCRIPTS = ['engine', 'trophees', 'coachs', 'contracts', 'depistage', 'draft', 'farm', 'gestion', 'news', 'room', 'backstage', 'ambiance', 'recits', 'camp', 'pause', 'reprise', 'reaction', 'trade', 'negotiation', 'draftroom', 'threeway', 'courrier', 'appels', 'carriere', 'chronique', 'ligue', 'nuage', 'ui'];
 const DEHORS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com']; // Firebase et les polices
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icone-192.png', ...SCRIPTS.map(n => `${n}.js?v=${V}`)])).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(n => n.startsWith('warroom-') && n !== CACHE).map(n => caches.delete(n)))).then(() => self.clients.claim())));

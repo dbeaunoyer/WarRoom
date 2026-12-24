@@ -257,6 +257,8 @@ const Courrier = (() => {
       P.publier(S, { genre: 'Chronique', titre: `${m.de} salue la transparence à ${S.teams[S.me].city}`, corps: [`« Un DG qui répond, ça change tout », écrit ${m.de}.`] });
     }
   }
+  const journalistes = S => Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES;
+  const toucherPresse = (S, qui, media, x) => noterPresse(S, { de: qui, role: media }, x);
   function echeances(S) {
     for (const m of S.mail) {
       if (m.etat !== 'recu') continue;
@@ -333,6 +335,6 @@ const Courrier = (() => {
     return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Blessures : c’est réglé', corps });
   }
 
-  return { adjoint, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { journalistes, toucherPresse, choix, adjoint, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

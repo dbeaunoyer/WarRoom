@@ -284,3 +284,19 @@ test('courrier : sans réponse le message tombe, et le journaliste ignoré s’e
   assert.ok([1, 2].every(id => S.mail.find(m => m.id === id).etat === 'expire'));
   assert.ok(M.relationPresse(S, 'Julie Fontaine') < 0);
 });
+
+test('contacts et appels : chaque liste se remplit, et une offre se conclut au téléphone', () => {
+  const A = require('../src/appels.js'), S = partie();
+  for (const g of Object.keys(A.GROUPES)) { const l = A.contacts(S, g); if (g !== 'agents') assert.ok(l.length > 0, g); }
+  const autre = S.teams.find(t => t.id !== S.me).id;
+  for (const type of ['dg', 'joueur', 'media']) {
+    const c = A.ouvrir(S, type, type === 'dg' ? autre : type === 'joueur' ? E.roster(S, S.me)[3].i : 0);
+    assert.ok(c.lignes.length && c.choix.length, type);
+    A.repondre(S, c.choix[0][0]);
+    assert.ok(S.conv.lignes.length >= 3, type);
+  }
+  for (let k = 0; k < 40 && !S.offres?.length; k++) T.proposer(S);
+  const o = S.offres[0]; A.ouvrir(S, 'dg', o.de, 'appel', o.id);
+  A.repondre(S, 'off:oui');
+  assert.ok(S.conv.fini && !S.offres.some(x => x.id === o.id));
+});
