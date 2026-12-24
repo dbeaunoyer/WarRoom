@@ -79,11 +79,29 @@ const Entraineurs = (() => {
   // Combien d'éléments du plan du DG correspondent au système du coach (0 à 4)
   const accord = (S, t = S.me) => { const k = coach(S, t), T = S.teams[t].T; return SYSTEME.filter(x => typeof k[x] === 'number' ? Math.abs(k[x] - T[x]) < 1 : k[x] === T[x]).length; };
   const appliquer = S => { const k = coach(S); SYSTEME.forEach(x => S.teams[S.me].T[x] = k[x]); };
+  /* La fiche d'un entraîneur dans ta partie. La saison en cours se lit au classement, moins ce que le club
+     avait déjà au moment de son arrivée ; les saisons passées s'additionnent à l'entre-saison. */
+  function saison(S, t) {
+    const x = Eng.table(S).find(z => z.t === t), b = S.debCoach?.[t] || { w: 0, l: 0, o: 0 };
+    return { w: x.w - b.w, l: x.l - b.l, o: x.o - b.o };
+  }
+  function fiche(S, i) {
+    const t = S.bancs.indexOf(i), p = S.fiches?.[i] || { w: 0, l: 0, o: 0, an: 0, coupes: 0 }, c = t < 0 ? { w: 0, l: 0, o: 0 } : saison(S, t);
+    return { saison: c, carriere: { w: p.w + c.w, l: p.l + c.l, o: p.o + c.o }, an: p.an, coupes: p.coupes };
+  }
+  // Ferme le passage d'un entraîneur sur un banc : ses matchs vont à sa fiche
+  function archiver(S, t, complete) {
+    const c = saison(S, t), p = (S.fiches ||= {})[S.bancs[t]] ||= { w: 0, l: 0, o: 0, an: 0, coupes: 0 };
+    p.w += c.w; p.l += c.l; p.o += c.o;
+    if (complete) { p.an++; if (S.champ === t) p.coupes++; }
+  }
   const libres = S => BANC.map((k, i) => i).filter(i => !S.bancs.includes(i));
   function congedier(S, i) {
     if (!libres(S).includes(i)) return { ok: false, raison: 'Cet entraîneur n’est pas disponible.' };
     const ancien = coach(S);
     S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
+    archiver(S, S.me);
+    const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = { w: x.w, l: x.l, o: x.o };
     S.bancs[S.me] = i; S.regain = 10;
     S.confiance = Math.max(0, (S.confiance ?? 60) - 4);
     marquer(S);
@@ -98,6 +116,8 @@ const Entraineurs = (() => {
   }
   function intersaison(S) {
     assurer(S);
+    for (const t of S.teams) archiver(S, t.id, true);
+    S.debCoach = {};
     // Un bon développeur fait progresser les jeunes
     const k = coach(S);
     const chance = (notes(k).dev - 10) * .05;
@@ -108,6 +128,6 @@ const Entraineurs = (() => {
     if (dernier !== undefined && !Eng.humain(S, dernier)) S.bancs[dernier] = pick(libres(S));
     marquer(S);
   }
-  return { BANC, SYSTEME, HABILETES, notes, cote, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };
+  return { BANC, SYSTEME, HABILETES, notes, cote, fiche, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };
 })();
 if (typeof module !== 'undefined') module.exports = Entraineurs;

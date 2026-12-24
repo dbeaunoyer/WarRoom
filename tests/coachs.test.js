@@ -33,3 +33,19 @@ test('chaque entraîneur a une cote et cinq habiletés stables, et le développe
   assert.deepStrictEqual(K.notes(K.BANC[5]), K.notes(K.BANC[5]));
   assert.ok(Math.max(...cotes) - Math.min(...cotes) >= 10);
 });
+
+test('la fiche d’un entraîneur suit ses matchs, même après un congédiement et une saison', () => {
+  const S = K.assurer(E.newLeague(0));
+  for (let i = 0; i < 6; i++) E.finishDay(S);
+  const a = S.bancs[S.me], avant = K.fiche(S, a).carriere;
+  assert.ok(avant.w + avant.l + avant.o > 0);
+  const b = K.libres(S)[0];
+  K.congedier(S, b);
+  assert.deepStrictEqual(K.fiche(S, a).carriere, avant);
+  assert.deepStrictEqual(K.fiche(S, b).saison, { w: 0, l: 0, o: 0 });
+  for (let i = 0; i < 4; i++) E.finishDay(S);
+  const neuf = K.fiche(S, b).carriere;
+  K.intersaison(S);
+  assert.strictEqual(K.fiche(S, b).an, 1);
+  assert.ok(K.fiche(S, b).carriere.w >= neuf.w);
+});
