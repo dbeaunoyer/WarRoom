@@ -122,11 +122,41 @@ const Reaction = (() => {
     return S.reac;
   }
 
+  /* ---------- Un an plus tard : qui a gagné l'échange ? ---------- */
+  const Tr = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+  const News_ = () => typeof News !== 'undefined' ? News : require('./news.js');
+  function suivre(S, { de, donnes, recus, choixDonnes = [], choixRecus = [] }) {
+    const val = l => l.reduce((t, c) => t + Dr().valeur(S, c), 0);
+    (S.suivis ||= []).push({ yr: S.yr, d: S.d, de, recu: recus.map(p => p.i), donne: donnes.map(p => p.i), cr: val(choixRecus), cd: val(choixDonnes) });
+    if (S.suivis.length > 20) S.suivis.shift();
+  }
+  function verdict(S, x) {
+    const T = Tr(), somme = (ids, choix) => ids.reduce((t, i) => t + (S.P[i] ? T.valeur(S.P[i]) : 0), choix);
+    const a = somme(x.recu, x.cr), b = somme(x.donne, x.cd), ecart = (a - b) / Math.max(a, b, 1);
+    return ecart > .15 ? 1 : ecart < -.15 ? -1 : 0;
+  }
+  function verdicts(S) {
+    const mur = x => (S.yr > x.yr && S.d >= x.d) || S.yr >= x.yr + 2;
+    const prets = (S.suivis || []).filter(mur);
+    if (!prets.length) return [];
+    S.suivis = S.suivis.filter(x => !mur(x));
+    return prets.map(x => {
+      const v = verdict(S, x), ville = S.teams[x.de].city, noms = ids => ids.map(i => S.P[i] ? nom(S.P[i]) : '').filter(Boolean).join(', ') || 'des choix de repêchage';
+      const titre = v > 0 ? `Un an plus tard : tu as gagné l’échange avec ${ville}` : v < 0 ? `Un an plus tard : ${ville} a eu le meilleur sur toi` : `Un an plus tard : match nul avec ${ville}`;
+      Eng.noterDg(S, v * 3, v > 0 ? `Échange gagné contre ${ville}` : `Échange perdu contre ${ville}`);
+      if (v) S.fans = borne((S.fans ?? 55) + v * 3, 0, 100);
+      News_().publier(S, { genre: 'Rétrospective', titre, corps: [`Tu avais obtenu ${noms(x.recu)}.`, `Tu avais cédé ${noms(x.donne)}.`, v > 0 ? 'Le temps te donne raison.' : v < 0 ? 'Avec le recul, le prix était trop élevé.' : 'Personne ne regrette, personne ne se vante.'] });
+      return v;
+    });
+  }
+
   // Juge et publie d'un coup, pour le club dont le bureau est ouvert
   function echange(S, t) {
-    const j = juger(S, t), court = (l, c) => [...l.map(x => x.l), ...c.map(x => `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';
+    const j = juger(S, t);
+    suivre(S, t);
+    const court = (l, c) => [...l.map(x => x.l), ...c.map(x => `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';
     return publier(S, j, { recu: court(t.recus, t.choixRecus || []), donne: court(t.donnes, t.choixDonnes || []) });
   }
-  return { juger, publier, echange, FANS, MEDIA };
+  return { juger, publier, echange, suivre, verdicts, FANS, MEDIA };
 })();
 if (typeof module !== 'undefined') module.exports = Reaction;

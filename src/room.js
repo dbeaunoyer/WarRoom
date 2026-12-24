@@ -19,7 +19,8 @@ const Vestiaire = (() => {
   function assurer(S) {
     if (S.objAn !== S.yr) { S.objAn = S.yr; S.obj = objectif(S); S.confiance = Math.max(45, Math.min(75, S.confiance ?? 60)); S.bilanFait = false; S.chim = {}; S.promesses = []; S.conf = null; }
     const eff = Eng.roster(S, S.me);
-    if (!eff.some(p => p.i === S.capitaine)) S.capitaine = eff.slice().sort((a, b) => (b.age + b.a[b.p === 'G' ? 5 : 12]) - (a.age + a.a[a.p === 'G' ? 5 : 12]))[0]?.i;
+    if (!eff.some(p => p.i === S.capitaine)) S.capitaine = eff.filter(p => p.p !== 'G').sort((a, b) => leadership(b) - leadership(a))[0]?.i;
+    nommerAdjoints(S);
     return S;
   }
 
@@ -333,6 +334,49 @@ const Vestiaire = (() => {
   }
   const question = S => S.conf ? { texte: QUESTIONS[S.conf.n].q.replace('{joueur}', S.conf.i != null ? `${S.P[S.conf.i].f} ${S.P[S.conf.i].l}` : 'Votre joueur'), choix: QUESTIONS[S.conf.n].choix.map(c => c[0]) } : null;
 
+  /* ---------- Le C et les A ---------- */
+  // Ce qu'un joueur a pour mener une chambre, de 0 à 100 : le métier d'abord, puis le talent et l'humeur
+  const leadership = p => Math.round(borne(30 + Math.min(32, Math.max(0, p.age - 21) * 3) + (Eng.ovr(p) - 70) * .9 + (moral(p) - 70) * .3 + Math.min(10, (p.car?.length || 0)), 5, 99));
+  const avisMeneur = v => v >= 75 ? 'un meneur naturel' : v >= 60 ? 'respecté dans la chambre' : v >= 45 ? 'encore à faire ses preuves' : 'trop vert pour ça';
+  const lettre = (S, i) => i === S.capitaine ? 'C' : S.adjoints?.includes(i) ? 'A' : '';
+  function nommerAdjoints(S) {
+    const eff = Eng.roster(S, S.me);
+    const gardes = (S.adjoints || []).filter(i => i !== S.capitaine && eff.some(p => p.i === i));
+    const autres = eff.filter(p => p.p !== 'G' && p.i !== S.capitaine && !gardes.includes(p.i)).sort((a, b) => leadership(b) - leadership(a));
+    S.adjoints = [...gardes, ...autres.map(p => p.i)].slice(0, 2);
+  }
+  // rang 0 : le C ; 1 et 2 : les A. Retirer une lettre pique ; le premier C de la saison peut souder le groupe.
+  function nommer(S, rang, i) {
+    assurer(S);
+    const avant = rang === 0 ? S.capitaine : S.adjoints[rang - 1], p = S.P[i];
+    if (avant === i || !p || p.t !== S.me) return;
+    const ancien = S.P[avant], touche = (x, v) => { if (x && x.t === S.me) x.moral = borne(moral(x) + v); };
+    if (rang === 0) {
+      S.adjoints = S.adjoints.map(x => x === i ? avant : x);
+      S.capitaine = i;
+      const garde = S.adjoints.includes(avant);
+      touche(ancien, garde ? -5 : -10);
+      if (S.capAn !== S.yr) {
+        S.capAn = S.yr;
+        const v = leadership(p) >= 70 ? 2 : leadership(p) < 50 ? -3 : 0;
+        if (v) Eng.roster(S, S.me).forEach(x => touche(x, v));
+      }
+      touche(p, 6);
+    } else {
+      if (i === S.capitaine) return;
+      const autre = S.adjoints.indexOf(i);
+      if (autre >= 0) S.adjoints[autre] = avant; else touche(ancien, -5);
+      S.adjoints[rang - 1] = i;
+      if (autre < 0) touche(p, 4);
+    }
+    nommerAdjoints(S);
+  }
+  // Ce que les trois lettres apportent au moral après chaque match
+  function meneurs(S) {
+    const poids = (i, f) => { const p = S.P[i]; return p && p.t === S.me && !p.inj ? (leadership(p) - 55) / 100 * f : 0; };
+    return poids(S.capitaine, 1) + (S.adjoints || []).reduce((t, i) => t + poids(i, .35), 0);
+  }
+
   /* ---------- Après chaque journée ---------- */
   function apres(S, matchs, ph) {
     assurer(S);
@@ -342,7 +386,7 @@ const Vestiaire = (() => {
       const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k];
       const L = S.teams[S.me].L, habilles = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), veut = attentes(S), role = grandRole(S);
       const pression = gagne ? 1 : MARCHES[S.me].f;
-      const cap = S.P[S.capitaine], meneur = cap && moral(cap) >= 70 ? .3 : 0;
+      const meneur = meneurs(S);
       for (const p of Eng.roster(S, S.me)) {
         let m = moral(p) + (gagne ? 1.1 : -pression) + (70 - moral(p)) * .03 + meneur;
         if (!habilles.has(p.i) && !p.inj) m -= Eng.ovr(p) >= 68 ? 1.8 : .4;
@@ -386,8 +430,9 @@ const Vestiaire = (() => {
       Eng.noterDg(S, atteint ? 8 : -6, atteint ? 'Objectif de la saison atteint' : 'Objectif de la saison manqué');
       Presse.publier(S, { genre: 'Propriétaire', titre: atteint ? 'Mission accomplie, dit le propriétaire' : 'Le propriétaire est déçu', corps: [`Objectif de la saison : ${S.obj.texte.toLowerCase()}. L’équipe termine au ${rang === 1 ? '1er' : rang + 'e'} rang.`, atteint ? 'La direction a sa pleine confiance pour la suite.' : S.confiance < 25 ? 'En coulisses, on dit que le prochain faux pas sera le dernier.' : 'On s’attend à des correctifs cet été.'] });
     }
+    (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;
