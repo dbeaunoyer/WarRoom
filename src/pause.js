@@ -223,7 +223,9 @@ const Pause = (() => {
       S.evol = { an: S.yr, l };
       if (!l.length) return;
       const noms = y => y.map(z => `${nom(S.P[z.i])} (${z.avant} → ${z.apres})`).join(', ');
-      Presse.publier(S, { genre: 'Développement', titre: `Qui monte, qui recule chez les ${S.teams[t].nick}`, corps: [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean) });
+      // Une affaire interne : le rapport arrive au courrier, pas dans les journaux
+      const Co = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+      Co.developpement(S, `Qui monte, qui recule chez les ${S.teams[t].nick}`, [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean));
     });
   }
   function deuxMois(S) {

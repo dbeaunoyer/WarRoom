@@ -66,7 +66,7 @@
   const VERSION = '2.87.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre']],
+    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
     ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
     ['2.84.0', ['Match : le bouton dit « Reprendre » une fois la partie commencée']],

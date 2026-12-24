@@ -390,3 +390,11 @@ test('la durée demandée dépend de l’âge, de la cote et du joueur', () => {
   assert.ok(durees(p => p.age >= 26 && p.age <= 29).size >= 3);
   for (const d of durees(p => p.age >= 33)) assert.ok(d === 1 || d === 2);
 });
+
+test('le rapport de progression arrive au courrier, pas dans les articles', () => {
+  const S = partie(), Co = require('../src/courrier.js');
+  const avant = (S.art || []).length;
+  Co.developpement(S, 'Qui monte, qui recule chez les Testeurs', ['En hausse : A.']);
+  assert.ok(S.mail.some(m => /Qui monte/.test(m.suj)));
+  assert.strictEqual((S.art || []).length, avant);
+});
