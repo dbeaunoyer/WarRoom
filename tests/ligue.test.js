@@ -116,11 +116,13 @@ test('les duels : annoncés, joués, notés et conservés d’une saison à l’
   let annonces = 0, joues = 0;
   for (let k = 0; S.ph === 'season' && k < 60; k++) {
     // La date annoncée est bien celle du calendrier, et le match se joue cette semaine-là
-    const prevus = L.cetteSemaine(S).length, avant = L.saison(S).length;
+    const etape = L.etape(S), prevus = L.cetteSemaine(S).length, avant = L.saison(S).length;
     L.avancer(S);
-    assert.strictEqual(L.saison(S).length - avant, prevus);
-    joues += prevus;
-    if (prevus) annonces++;
+    const faits = L.saison(S).length - avant;
+    // La semaine de la date limite s'arrête à 8 h : le match attend la fin de la journée
+    if (etape === 'semaine' && L.etape(S) !== 'limite') assert.strictEqual(faits, prevus);
+    joues += faits;
+    if (faits) annonces++;
   }
   assert.ok(joues >= 2 && annonces >= 1);
   assert.ok(S.mail.some(m => /votre match|vos matchs/.test(m.suj)));

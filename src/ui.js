@@ -64,7 +64,7 @@
   const VERSION = '2.43.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.43.0', ['Comparer deux joueurs face à face, à partir de la fiche']],
+    ['2.43.0', ['Comparer deux joueurs face à face, à partir de la fiche', 'Fiche de joueur en onglets, avec les gestes au bas de l’écran', 'Sous-menus Équipe et Ligue en grille']],
     ['2.42.0', ['Capitaine et deux assistants : leur leadership compte dans le vestiaire', 'Un an après un échange, on juge qui l’a gagné', 'Ménage des doublons : blessures dans Équipe, agents avec les contrats, finances allégées']],
     ['2.41.0', ['Les agents ont du caractère : prix, patience et rancune différents', 'Ils se souviennent de toi : la relation suit tous leurs clients (Bureau, Mon club)']],
     ['2.40.0', ['Camp d’entraînement avant chaque nouvelle saison : trois jours de bataille pour les derniers postes, puis tes coupures', 'En ligue à deux, le camp avance avec « Prêt »']],
@@ -1577,10 +1577,10 @@
   function saisonsContrat(p) {
     if (!p.k || !p.k.an) return '';
     const saison = j => `${2025 + S.yr + j}-${String(26 + S.yr + j).slice(-2)}`, lignes = [];
-    const ajoute = (k, an, impact, prol) => { for (let j = 0; j < an; j++) lignes.push(`<tr><td>${saison(lignes.length)}${prol ? ' <span class="mut">prolongation</span>' : ''}</td><td><b>${M$(impact)}</b></td><td>${M$(k.sal)}</td><td>${k.cl || '—'}</td><td>${k.type === 'ELC' ? 'Entrée, deux volets' : 'Un volet'}</td></tr>`); };
+    const ajoute = (k, an, impact, prol) => { for (let j = 0; j < an; j++) lignes.push(`<tr><td>${saison(lignes.length)}${prol ? ' <span class="mut">prolongation</span>' : ''}</td><td data-l="Impact au plafond"><b>${M$(impact)}</b></td><td data-l="Salaire">${M$(k.sal)}</td><td data-l="Clause">${k.cl || '—'}</td><td data-l="Type">${k.type === 'ELC' ? 'Entrée, deux volets' : 'Un volet'}</td></tr>`); };
     ajoute(p.k, p.k.an, Contrats.coup(p), false);
     if (p.k.prol) ajoute(p.k.prol, p.k.prol.an, p.k.prol.sal, true);
-    return `<div class="scroll"><table><tr><th>Saison</th><th>Impact au plafond</th><th>Salaire</th><th>Clause</th><th>Type</th></tr>${lignes.join('')}<tr><td>${saison(lignes.length)}</td><td colspan="4">${p.k.prol ? 'Fin de la prolongation' : `Fin du contrat : ${Contrats.statut(p)}`}</td></tr></table></div>`;
+    return `<div class="scroll"><table class="en-cartes">${lignes.join('')}<tr><td>${saison(lignes.length)}</td><td data-l="">${p.k.prol ? 'Fin de la prolongation' : `Fin du contrat : ${Contrats.statut(p)}`}</td></tr></table></div>`;
   }
   /* ---------- Comparer deux joueurs, côte à côte ---------- */
   function comparer(i, j) {
@@ -1605,20 +1605,30 @@
       <div class="face9"><div class="l"><b>${Repechage.lettre(p)}</b><span>Potentiel</span><b>${Repechage.lettre(q)}</b></div>${ligne('Âge', p.age, q.age, -1)}${titre('Contrat')}${ligne('Cap', cap(p), cap(q), -1, v => v ? M$(v) : '—')}${ligne('Années', ans_(p), ans_(q), 0)}${titre('Cette saison')}${stats}${titre('Habiletés')}${familles(p).map(([nom, l]) => ligne(nom, moyenne(p, l), moyenne(q, l), 1)).join('')}</div>
       <div class="row"><button class="btn alt" data-a="player:${p.i}">Fiche de ${esc(p.l)}</button><button class="btn alt" data-a="player:${q.i}">Fiche de ${esc(q.l)}</button></div>`);
   }
+  let ficheDe = null, ongletF = 'ap';
   function player(i) {
     if (P(i).t === -3) return ficheEspoir(P(i));
     const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
-    fenetre('Fiche de joueur', `${identite(p)}${dossier(p)}<p>${p.inj ? '' : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`} ${p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : ''}</p>
-    <p class="portrait">${esc(Recits.portrait(S, p))}</p>
-    ${p.t >= -1 && p.k ? `<div class="row"><button class="btn alt" data-a="comparer:${p.i}">Comparer avec un autre joueur</button></div>` : ''}
-    ${p.t >= 0 && p.t !== S.me && Trade.ouvert(S) ? `<div class="row"><button class="btn" data-a="viser:${p.i}">Proposer un échange pour lui</button></div>` : ''}
-    ${p.t === S.me ? `<div class="row"><button class="btn" data-a="jaser:${p.i}">Lui parler</button></div>` : ''}
-    ${p.t === S.me && p.k?.an ? `<div class="row"><button class="btn alt" data-a="bloc:${p.i}">${Trade.bloc(S).includes(p.i) ? 'Retirer du bloc d’échange' : 'Mettre sur le bloc d’échange'}</button><span class="mut">${Trade.interet(S, p).texte}</span></div>` : ''}
-    ${blocContrat(p)}
-    ${blocFerme(p)}
-    ${progression(p)}${carriere(p)}${blocMoral(p)}
-    ${blessures(p)}<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}${rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : ''}`);
+    if (ficheDe !== i || !dlg.open) ongletF = 'ap';
+    ficheDe = i;
+    const [bande, ...infos] = identite(p).split('</section>');
+    const volet = (k, html) => `<div data-volet="${k}" ${k === ongletF ? '' : 'hidden'}>${html}</div>`;
+    const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
+    const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : '';
+    fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
+    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}`)}
+    ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
+    ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}${progression(p)}`)}
+    ${volet('st', `${stats}${carriere(p)}${blessures(p)}`)}`);
+    // Les gestes restent au bas de l'écran, sous le pouce
+    const gestes = [
+      p.t === S.me && [`jaser:${p.i}`, 'Lui parler'],
+      p.t >= 0 && p.t !== S.me && Trade.ouvert(S) && [`viser:${p.i}`, 'Échanger'],
+      p.t >= -1 && p.k && [`comparer:${p.i}`, 'Comparer'],
+      p.t === S.me && p.k?.an && [`bloc:${p.i}`, Trade.bloc(S).includes(p.i) ? 'Retirer du bloc' : 'Au bloc']
+    ].filter(Boolean);
+    if (gestes.length) dlg.insertAdjacentHTML('beforeend', `<div class="barre-f">${gestes.map(([a, n], k) => `<button class="btn ${k ? 'alt' : ''}" data-a="${a}">${n}</button>`).join('')}</div>`);
   }
   // Bandeau de tête de la fiche : les chiffres d'un coup d'œil
   // Production cumulée de la saison, match après match, tirée des sommaires
@@ -1944,7 +1954,7 @@
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
-    comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
+    of: k => { ongletF = k; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
