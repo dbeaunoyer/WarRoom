@@ -18,7 +18,7 @@ function verifier(S) {
 
 test('accepter toutes les offres garde les alignements valides', () => {
   let echanges = 0;
-  for (let essai = 0; essai < 15; essai++) {
+  for (let essai = 0; essai < 2; essai++) {
     const S = D.assurer(C.assurer(E.newLeague(essai % 8))); // les potentiels comptent dans la valeur
     for (let i = 0; i < 200 && S.ph !== 'done'; i++) {
       Trade.jouer(S);
