@@ -223,7 +223,7 @@ const Pause = (() => {
       S.evol = { an: S.yr, l };
       if (!l.length) return;
       const noms = y => y.map(z => `${nom(S.P[z.i])} (${z.avant} → ${z.apres})`).join(', ');
-      Presse.publier(S, { genre: 'Développement', titre: `Évolution aux deux mois : ${monte.length} en hausse, ${baisse.length} en baisse`, corps: [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean) });
+      Presse.publier(S, { genre: 'Développement', titre: `Qui monte, qui recule chez les ${S.teams[t].nick}`, corps: [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean) });
     });
   }
   function deuxMois(S) {
