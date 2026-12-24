@@ -66,7 +66,7 @@
   const VERSION = '2.90.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.90.0', ['Ligue à deux : le bilan de l’entre-saison et les appels téléphoniques']],
+    ['2.90.0', ['Ligue à deux : le bilan de l’entre-saison et les appels téléphoniques', 'Sur téléphone : nouveau Bureau (l’ancien reste offert dans les Réglages)']],
     ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage', '1er juillet : le potentiel des agents libres et un filtre « Acceptent 2 volets »', 'Un bilan de ton entre-saison, avec une note, au début de la saison']],
     ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
@@ -390,6 +390,7 @@
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu) montrerReac(); }, 450);
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
+    document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
     if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Contrats.volets(S)) save(); if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
@@ -810,7 +811,11 @@
   }
   /* Sur grand écran, le Bureau prend toute la place : l'affiche, quatre chiffres, puis trois colonnes. Le téléphone ne change pas. */
   const large = matchMedia('(min-width:1100px)');
-  large.addEventListener?.('change', () => S && tab === 'bureau' && draw());
+  large.addEventListener?.('change', () => S && draw());
+  /* Le même style sur téléphone. L’ancien Bureau reste disponible dans les Réglages. */
+  const CLE_TEL = 'warroom.bureauTel';
+  const nouveauTel = () => { try { return localStorage.getItem(CLE_TEL) !== 'classique'; } catch { return true; } };
+  let telOnglet = 'face';
   function affichePC(TB) {
     if (saisonFinie()) return affiche(TB);
     const g = E.myGame(S), libre = jourLibre(), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
@@ -854,6 +859,18 @@
       <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', ords(rang))}${tu('Points', z.pts)}${tu('Plafond libre', M$(Contrats.espace(S, S.me)))}</div>
       <div class="pc8-cols${large2 ? ' dehors' : ''}">${cols.map(c => `<section>${c}</section>`).join('')}</div></div>`;
   }
+  function bureauTel(TB, soir, presse) {
+    const fini = S.ph === 'done', rang = TB.findIndex(x => x.t === S.me) + 1, z = TB[rang - 1], series = soireeSeries();
+    const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4);
+    const g = !fini && !saisonFinie() && E.myGame(S), tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
+    const face = faceAFace(TB), vu = face && telOnglet === 'face' ? 'face' : 'class';
+    const sous = face ? `<div class="tel8-ong">${[['face', 'Face à face'], ['class', 'Classement']].map(([k, n]) => `<button data-a="tel8o:${k}" aria-pressed="${vu === k}">${n}</button>`).join('')}</div>` : '';
+    const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? gardienDuSoir() : ''}`;
+    const tete = fini ? champion() : affichePC(TB);
+    return `<div class="tel8-bur">${bilanLimite()}${dehors ? series : ''}${tete}${match}
+      <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', ords(rang))}${tu('Points', z.pts)}${tu('Plafond', `${(Contrats.espace(S, S.me) / 1000).toFixed(1).replace('.', ',')} M$`)}</div>
+      ${dehors ? '' : series}${aFaire()}${dateLimite()}${crise()}${presse}${longTerme()}${sous}<div class="tel8-vue ${vu}">${vu === 'face' ? face : classementPC(TB)}</div>${soir.avant}</div>`;
+  }
   function apercu(TB) {
     const hero = S.ph === 'done' ? champion() : affiche(TB);
     const rang = TB.findIndex(x => x.t === S.me) + 1, m = Vestiaire.equipe(S), q = Vestiaire.question(S), esp = Contrats.espace(S, S.me);
@@ -879,6 +896,7 @@
     if (Camp.actif(S)) return campJour();
     if (Trade.enCours(S)) return journeeLimite();
     if (large.matches) return bureauPC(TB, soir, presse);
+    if (nouveauTel()) return bureauTel(TB, soir, presse);
     // Éliminé, on est spectateur : les résultats passent devant
     const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4), series = soireeSeries();
     return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
@@ -1965,6 +1983,7 @@
     <h2>Histoires et imprévus</h2><p class="mut">Entrevues, drames de vestiaire, appels d’échange et transactions dans la ligue.</p>${choixNiveau('dose', Chronique.dose(S))}
     ${lg ? '' : `<h2>Remplacement des blessés</h2><p class="mut">Mon adjoint place les longues blessures sur la liste, rappelle au besoin et remet l’alignement au retour.</p><div class="pastilles">${['Je décide', 'Mon adjoint'].map((n, v) => `<button data-a="adj:${v}" aria-pressed="${!!S.adjointBlesses === !!v}">${n}</button>`).join('')}</div>`}
     <h2>Blessures</h2><p class="mut">Réaliste : environ deux ou trois blessés par club en cours de saison.</p>${choixNiveau('bles', S.blessures ?? 1)}
+    <h2>Bureau sur téléphone</h2><div class="sub">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>
     <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>
     ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}
     ${Nuage.actif() ? '<h2>En ligne</h2>' : ''}${blocCompte()}${blocLigue()}
@@ -2612,6 +2631,8 @@
     campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
     campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
     retoffre: i => { Negociation.retirerOffre(S, +i); save(); negocier(+i); toast('Offre retirée.'); },
+    tel8: v => { try { localStorage.setItem(CLE_TEL, v); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } draw(); },
+    tel8o: v => { telOnglet = v; draw(); },
     jf2: v => { vueJF.v2 = +v; draw(); },
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
