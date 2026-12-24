@@ -64,7 +64,7 @@
   const VERSION = '2.47.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison avec la note de ton équipe et des pistes d’amélioration']],
+    ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison : ta note, quoi améliorer et un bouton pour y aller']],
     ['2.46.0', ['Calendrier en vue d’un mois : touche une journée libre pour choisir l’entraînement']],
     ['2.45.0', ['Bloc d’échange : plus d’air avant tes choix, classés par année']],
     ['2.44.0', ['Boutons de simulation plus compacts : chaque tuile dit où tu t’arrêtes']],
@@ -778,31 +778,42 @@
   const paysDe = c => esc(E.PAYS[c] || c);
   const joueurEt = i => { const p = P(i); return `${lk(p, full(p))} <span class="mut">${p.t >= 0 ? esc(T(p.t).ab) : p.t === -4 ? esc(T(p.ferme).ab) : p.droits !== undefined ? esc(T(p.droits).ab) : 'à repêcher'}</span>`; };
   const sien = i => { const p = P(i); return p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me); };
-  const tete = (petit, titre, detail) => `<section class="affiche pause9" style="--a:${me().c1};--b:${me().c2}" data-ab="${esc(me().ab)}"><small>${petit}</small><strong>${titre}</strong><span>${detail}</span></section>`;
+  // Trois écrans compacts : une carte, trois onglets, une ligne par élément
+  const vueP = { etoiles: 'hab', bilan: 'am', mondial: 'mes' };
+  const carte9 = (petit, titre, detail, grand = '') => `<div class="hero9"><div><small>${petit}</small><b>${titre}</b>${detail ? `<span>${detail}</span>` : ''}</div>${grand ? `<i>${grand}</i>` : ''}</div>`;
+  function volets(ecran, l) {
+    const actif = vueP[ecran];
+    return `<div class="tabs9">${l.map(([k, n]) => `<button data-a="vp:${ecran}:${k}" aria-pressed="${k === actif}">${n}</button>`).join('')}</div>${l.find(x => x[0] === actif)[2]()}`;
+  }
+  const EPREUVE_COURT = { vitesse: 'Vitesse', puissance: 'Puissance', precision: 'Précision', maniement: 'Maniement', reception: 'Réception', passes: 'Passes', arrets: 'Arrêts' };
   function voirEtoiles() {
     const x = S.etoiles; if (!x) return;
     S.vuPause = S.yr; save();
-    const div = d => esc(E.DIVISIONS[d]), mesEtoiles = x.divisions.flatMap(d => d.j).filter(i => P(i).t === S.me);
-    fenetre('Fin de semaine des étoiles', `${tete('Joueur par excellence', full(P(x.mvp)), `La division ${div(x.champion)} remporte le tournoi à trois contre trois`)}
-      <p>${mesEtoiles.length ? `Tes étoiles : ${mesEtoiles.map(i => lk(P(i))).join(', ')}.` : 'Aucun de tes joueurs n’a été choisi.'}</p>
-      <h3>Concours d’habiletés</h3>${x.epreuves.map(e => { const g = e.res[0], val = v => `${v.toFixed(e.dec).replace('.', ',')} ${e.u}`; return `<details class="epreuve9 ${sien(g.i) ? 'sien' : ''}"><summary><small>${e.n}</small><b>${full(P(g.i))}</b><em>${val(g.v)}</em></summary><p class="mut">${e.d}</p><ol>${e.res.map(r => `<li class="${sien(r.i) ? 'sien' : ''}">${joueurEt(r.i)}<em>${val(r.v)}</em></li>`).join('')}</ol></details>`; }).join('')}
-      <h3>Tournoi à trois contre trois</h3><ul class="ls">${x.matchs.map((m, i) => `<li><span class="g">${i < 2 ? 'Demi-finale' : 'Finale'}<br><span class="mut">${div(m.a)} contre ${div(m.b)}</span></span><b>${m.s[0]}-${m.s[1]}</b></li>`).join('')}</ul>
-      <div class="row"><button class="btn" data-a="miparcours">Ton bilan de mi-saison</button></div>`);
+    const div = d => esc(E.DIVISIONS[d]), mes = x.divisions.flatMap(d => d.j).filter(i => P(i).t === S.me);
+    const habiletes = () => x.epreuves.map(e => { const g = e.res[0], val = v => `${v.toFixed(e.dec).replace('.', ',')} ${e.u}`; return `<details class="epreuve9 ${sien(g.i) ? 'sien' : ''}"><summary><small>${EPREUVE_COURT[e.k]}</small><b>${nm(P(g.i))}</b><em>${val(g.v)}</em></summary><p class="mut">${e.n}. ${e.d}</p><ol>${e.res.map(r => `<li class="${sien(r.i) ? 'sien' : ''}">${joueurEt(r.i)}<em>${val(r.v)}</em></li>`).join('')}</ol></details>`; }).join('');
+    const tournoi = () => `<ul class="ls">${x.matchs.map((m, i) => `<li><span class="g">${i < 2 ? 'Demi-finale' : 'Finale'}<br><span class="mut">${div(m.a)} contre ${div(m.b)}</span></span><b>${m.s[0]}-${m.s[1]}</b></li>`).join('')}</ul><p class="mut">${mes.length ? `Tes étoiles : ${mes.map(i => lk(P(i))).join(', ')}.` : 'Aucun de tes joueurs n’a été choisi.'}</p>`;
+    fenetre('Étoiles', `${carte9('Joueur par excellence', full(P(x.mvp)), `Division ${div(x.champion)} championne`)}
+      ${volets('etoiles', [['hab', 'Habiletés', habiletes], ['tour', 'Tournoi', tournoi]])}<div class="row"><button class="btn alt" data-a="miparcours">Ton bilan de mi-saison</button></div>`);
   }
+  const OU = { trios: 'Trios', spe: 'Unités spéciales', eff: 'Effectif', ent: 'Entraîneur', cal: 'Calendrier' };
   function voirBilan() {
     const b = S.bilanMi; if (!b || b.an !== S.yr) return toast('Le bilan arrive à la pause des étoiles.');
     const liste = (titre, l) => l.length ? `<h3>${titre}</h3><ul class="ls">${l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span>${y.pts} pts en ${y.pj} PJ</span></li>`).join('')}</ul>` : '';
-    fenetre('Bilan de mi-saison', `${tete('Note de ton équipe', b.note, `${b.fiche.join('-')}, ${b.pts} points · ${ords(b.rang)} rang, objectif ${ords(b.vise)}`)}<p>${b.mot}</p><h3>Quoi améliorer</h3>${b.pistes?.length ? `<ul class="ls pistes9">${b.pistes.map(x => `<li><div><div class="tete-piste"><b>${x.n}</b><span>${x.val} · ${ords(x.rang)}</span></div><span class="mut">${x.piste}</span></div></li>`).join('')}</ul>` : '<p class="mut">Aucune faiblesse marquée pour le moment.</p>'}${b.forces?.length ? `<p class="mut">Tes forces : ${b.forces.map(x => `${x.n.toLowerCase()} (${x.val}, ${ords(x.rang)})`).join(' ; ')}.</p>` : ''}${liste('Tes bonnes surprises', b.surprises)}${liste('Tes déceptions', b.deceptions)}`);
+    const ameliorer = () => b.pistes?.length ? b.pistes.map(x => `<div class="piste9"><div><b>${x.n}</b><span>${x.val} <em>${ords(x.rang)} sur ${S.teams.length}</em></span></div><div><span>${x.piste}</span>${x.ou ? `<button data-a="aller:${x.ou}">${OU[x.ou]} ›</button>` : ''}</div></div>`).join('') : '<p class="mut">Aucune faiblesse marquée pour le moment.</p>';
+    const joueurs = () => liste('Bonnes surprises', b.surprises) + liste('Déceptions', b.deceptions);
+    const forces = () => b.forces?.length ? `<ul class="ls">${b.forces.map(x => `<li><span class="g">${x.n}</span><span>${x.val} · ${ords(x.rang)}</span></li>`).join('')}</ul>` : '<p class="mut">Aucune statistique dans le premier quart de la ligue.</p>';
+    fenetre('Bilan de mi-saison', `${carte9(`${ords(b.rang)} rang, objectif ${ords(b.vise)}`, `${b.fiche.join('-')}, ${b.pts} points`, b.mot, b.note)}
+      ${volets('bilan', [['am', 'À améliorer', ameliorer], ['jou', 'Joueurs', joueurs], ['for', 'Forces', forces]])}`);
   }
   function voirMondial() {
     const M = S.mondial; if (!M || M.an !== S.yr) return toast('Le Mondial junior commence le 26 décembre.');
-    const pts = i => { const x = M.stats[i]; return P(i).p === 'G' ? `${x[0]} PJ` : `${x[1]} B, ${x[2]} A · ${x[1] + x[2]} pts`; };
-    const rang = (l, plus) => `<ul class="ls">${l.map(i => `<li class="${sien(i) ? 'sien' : ''}"><span class="g">${joueurEt(i)}<br><span class="mut">${paysDe(P(i).pays)}${plus && M.effets?.[i] ? ` · potentiel ${M.effets[i] > 0 ? 'en hausse' : 'en baisse'}` : ''}</span></span><span>${pts(i)}</span></li>`).join('')}</ul>`;
-    const mes = Pause.miens(S, M), jour = M.matchs.at(-1)?.ronde;
-    fenetre('Mondial junior', `${M.podium ? tete('Médaille d’or', paysDe(M.champion), `Argent : ${paysDe(M.podium[1])} · Bronze : ${paysDe(M.podium[2])}`) : tete('En cours', jour, 'Le tournoi se termine le 5 janvier')}
-      <h3>Tes espoirs</h3>${mes.length ? rang(mes, true) : '<p class="mut">Aucun de tes espoirs n’y est.</p>'}
-      <h3>Meilleurs marqueurs</h3>${rang(Pause.marqueurs(S, M, 8))}
-      <details class="autres-scores"><summary>Tous les résultats</summary><ul class="ls">${[...M.matchs].reverse().map(m => `<li><span class="g">${paysDe(m.a)} contre ${paysDe(m.b)}<br><span class="mut">${m.ronde}${m.prol ? ', prolongation' : ''}</span></span><b>${m.s[0]}-${m.s[1]}</b></li>`).join('')}</ul></details>`);
+    const pts = i => { const x = M.stats[i]; return P(i).p === 'G' ? `${x[0]} PJ` : `${x[1]}-${x[2]}-${x[1] + x[2]}`; };
+    const rang = l => `<ul class="ls compact9">${l.map(i => `<li class="${sien(i) ? 'sien' : ''}"><span class="g">${joueurEt(i)} <span class="mut">· ${paysDe(P(i).pays)}${M.effets?.[i] ? ` · potentiel ${M.effets[i] > 0 ? '▲' : '▼'}` : ''}</span></span><span>${pts(i)}</span></li>`).join('')}</ul>`;
+    const mes = () => { const l = Pause.miens(S, M); return l.length ? rang(l) : '<p class="mut">Aucun de tes espoirs n’y est.</p>'; };
+    const marqueurs = () => `<p class="mut">Buts, aides, points.</p>${rang(Pause.marqueurs(S, M, 10))}`;
+    const resultats = () => `<ul class="ls compact9">${[...M.matchs].reverse().map(m => `<li><span class="g">${paysDe(m.a)} – ${paysDe(m.b)} <span class="mut">· ${m.ronde}${m.prol ? ' (prol.)' : ''}</span></span><b>${m.s[0]}-${m.s[1]}</b></li>`).join('')}</ul>`;
+    fenetre('Mondial junior', `${M.podium ? carte9('Médaille d’or', paysDe(M.champion), `Argent : ${paysDe(M.podium[1])} · Bronze : ${paysDe(M.podium[2])}`) : carte9('En cours', M.matchs.at(-1)?.ronde, 'Fin du tournoi le 5 janvier')}
+      ${volets('mondial', [['mes', 'Mes espoirs', mes], ['top', 'Marqueurs', marqueurs], ['res', 'Résultats', resultats]])}`);
   }
   // Les deux rendez-vous de la saison, sous le calendrier
   function rendezVous() {
@@ -2025,6 +2036,8 @@
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
+    vp: (ecran, k) => { vueP[ecran] = k; ({ etoiles: voirEtoiles, bilan: voirBilan, mondial: voirMondial })[ecran](); },
+    aller: v => { dlg.close(); if (v === 'cal') { tab = 'cal'; draw(true); } else { tab = 'equipe'; sub.equipe = v; draw(true); } },
     etoiles: () => voirEtoiles(), mondial: () => voirMondial(), miparcours: () => voirBilan(), jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },
     of: k => { ongletF = k; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),

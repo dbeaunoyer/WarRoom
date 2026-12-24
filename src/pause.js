@@ -139,14 +139,14 @@ const Pause = (() => {
 
   // Les chiffres de chaque club, tirés des sommaires : ce qui classe mal devient une piste
   const STATS = [
-    { n: 'Buts marqués par match', v: x => x.bp / x.pj, haut: true, dec: 2, piste: 'L’attaque produit peu. Revois la composition des deux premiers trios, travaille la chimie des trios ou cherche un marqueur.' },
-    { n: 'Buts accordés par match', v: x => x.bc / x.pj, dec: 2, piste: 'Tu en donnes trop. Mets la séance « Système défensif » à l’horaire et vérifie ta première paire.' },
-    { n: 'Tirs pour par match', v: x => x.tp / x.pj, haut: true, dec: 1, piste: 'Tu lances peu. Un style plus offensif ou un défenseur qui transporte la rondelle aiderait.' },
-    { n: 'Tirs accordés par match', v: x => x.tc / x.pj, dec: 1, piste: 'L’adversaire passe trop de temps chez toi. Resserre la tactique défensive.' },
-    { n: 'Avantage numérique', v: x => 100 * x.an / Math.max(1, x.anx), haut: true, dec: 1, u: ' %', piste: 'L’avantage numérique ne débloque pas. Change tes unités spéciales et programme la séance « Unités spéciales ».' },
-    { n: 'Désavantage numérique', v: x => 100 * (1 - x.dn / Math.max(1, x.dnx)), haut: true, dec: 1, u: ' %', piste: 'Le désavantage numérique coûte des matchs. Mets tes meilleurs défensifs dans les unités et pratique-les.' },
-    { n: 'Désavantages par match', v: x => x.dnx / x.pj, dec: 2, piste: 'Trop de punitions. Baisse le jeu physique et surveille tes joueurs les moins disciplinés.' },
-    { n: 'Efficacité des gardiens', v: x => 100 * (1 - x.bc / Math.max(1, x.tc)), haut: true, dec: 1, u: ' %', piste: 'Les gardiens n’aident pas. Revois l’alternance ou explore le marché des gardiens.' },
+    { n: 'Buts marqués par match', v: x => x.bp / x.pj, haut: true, dec: 2, piste: 'Revois tes deux premiers trios.', ou: 'trios' },
+    { n: 'Buts accordés par match', v: x => x.bc / x.pj, dec: 2, piste: 'Pratique le système défensif.', ou: 'cal' },
+    { n: 'Tirs pour par match', v: x => x.tp / x.pj, haut: true, dec: 1, piste: 'Joue plus offensif.', ou: 'ent' },
+    { n: 'Tirs accordés par match', v: x => x.tc / x.pj, dec: 1, piste: 'Resserre la tactique défensive.', ou: 'ent' },
+    { n: 'Avantage numérique', v: x => 100 * x.an / Math.max(1, x.anx), haut: true, dec: 1, u: ' %', piste: 'Change tes unités et pratique-les.', ou: 'spe' },
+    { n: 'Désavantage numérique', v: x => 100 * (1 - x.dn / Math.max(1, x.dnx)), haut: true, dec: 1, u: ' %', piste: 'Mets tes meilleurs défensifs.', ou: 'spe' },
+    { n: 'Désavantages par match', v: x => x.dnx / x.pj, dec: 2, piste: 'Baisse le jeu physique.', ou: 'ent' },
+    { n: 'Efficacité des gardiens', v: x => 100 * (1 - x.bc / Math.max(1, x.tc)), haut: true, dec: 1, u: ' %', piste: 'Revois tes gardiens.', ou: 'eff' },
   ];
   function cumul(S) {
     const l = S.teams.map(() => ({ pj: 0, bp: 0, bc: 0, tp: 0, tc: 0, an: 0, anx: 0, dn: 0, dnx: 0 }));
@@ -162,7 +162,7 @@ const Pause = (() => {
     if (!l[S.me].pj) return { pistes: [], forces: [] };
     const rangs = STATS.map(st => {
       const moi = st.v(l[S.me]), rang = 1 + l.filter(x => x.pj && (st.haut ? st.v(x) > moi : st.v(x) < moi)).length;
-      return { n: st.n, rang, val: moi.toFixed(st.dec).replace('.', ',') + (st.u || ''), piste: st.piste };
+      return { n: st.n, rang, val: moi.toFixed(st.dec).replace('.', ',') + (st.u || ''), piste: st.piste, ou: st.ou };
     });
     const tri = [...rangs].sort((a, b) => b.rang - a.rang), seuil = S.teams.length * .6;
     return { pistes: tri.filter(x => x.rang > seuil).slice(0, 3), forces: tri.reverse().filter(x => x.rang <= 8).slice(0, 2).map(({ n, rang, val }) => ({ n, rang, val })) };
