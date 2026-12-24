@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.76.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.77.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.77.0', ['Réponse d’un agent : un bouton rouvre la négociation']],
     ['2.76.0', ['Battements de cœur quand un chrono tourne : appel à la date limite et repêchage', 'Texte des onglets centré']],
     ['2.75.0', ['Appel à la date limite : consulter une fiche ne fait plus perdre l’offre, le temps s’arrête']],
     ['2.74.0', ['Les joueurs ont de la mémoire : après un coup salaud, le coupable est visé au prochain duel']],
@@ -523,6 +524,8 @@
     else if (m.parler && p && p.t === S.me) geste = `<button class="btn" data-a="jaser:${p.i}">Lui parler</button>`;
     else if (m.nego && m.etat === 'repondu') geste = `<p class="rep">Tu as répondu : « ${esc(m.reponse)} » ${esc(m.suite)}</p>${p && p.t === S.me && negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">Changer d’idée et négocier</button>` : ''}`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<div class="tons"><button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>${m.etat === 'recu' ? `<button class="btn alt" data-a="prol:${m.id}:tard">On en reparlera plus tard</button><button class="btn alt" data-a="prol:${m.id}:non">Pas de prolongation</button>` : ''}</div>`;
+    // Toute réponse d'un agent permet de rouvrir la table sur-le-champ
+    else if (m.role === 'Représentant' && p && negociable(p)) geste = `<button class="btn large-plein" data-a="negocier:${p.i}">Rouvrir la négociation</button>`;
     if (m.etat === 'expire') geste = `<p class="rep">Trop tard. ${esc(m.suite || 'Le délai est passé.')}</p>`;
     if (m.entrevue != null) geste += `<p class="mut">Relation avec ${esc(m.de)} : ${Courrier.climatPresse(Courrier.relationPresse(S, m.de))}.</p>`;
     return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${rapportDepistage(m) || (x => `${x.map(t => `<p>${t}</p>`).join('')}${p && !x.join('').includes(`data-a="player:${p.i}"`) ? `<p>Fiche : ${lk(p)}</p>` : ''}`)(lier({ corps: m.corps, joueurs: News.nommes(S, m.corps.join(' ')).map(([i]) => [i, null])
