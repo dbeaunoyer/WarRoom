@@ -447,7 +447,7 @@ test('le bilan de l’entre-saison note mieux un renfort qu’une perte', () => 
 
 test('en ligue, chaque DG a son bilan de l’entre-saison et reçoit ses appels', () => {
   const E = require('../src/engine.js'), D = require('../src/draft.js'), L = require('../src/ligue.js'), A = require('../src/appels.js');
-  const S = require('../src/contracts.js').assurer(E.newLeague(0)); D.assurer(S); L.creer(S, [5]);
+  const S = require('../src/contracts.js').assurer(E.newLeague(0)); require('../src/farm.js').assurer(S); D.assurer(S); require('../src/farm.js').completer(S); require('../src/room.js').assurer(S); L.creer(S, [5]);
   S.ph = 'done'; L.avancer(S);
   for (const t of [0, 5]) E.chez(S, t, () => assert.ok(S.ete?.r.length > 15));
   S.ph = 'season'; L.avancer(S);
