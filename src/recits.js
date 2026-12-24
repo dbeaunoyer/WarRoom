@@ -57,12 +57,26 @@ const Recits = (() => {
     }
     S.dernEvt = S.d;
   }
+  // Le marché fermé, le capitaine ne peut plus réclamer un échange : le propos et les réponses changent
+  function ajuster(S) {
+    const x = S.evt, Tr = typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+    if (!x || x.type !== 'capitaine' || x.tard || S.ph !== 'season' || Tr.ouvert(S)) return;
+    x.tard = true;
+    x.texte = '« Le marché est fermé, tout le monde le sait. Les gars se demandent si la saison vaut encore la peine. Viens leur dire. »';
+    x.choix = ['On finit avec ce groupe. J’y crois.', 'Les changements viendront cet été. Montrez-moi qui reste.', 'C’est à toi de tenir la chambre.'];
+  }
   function regler(S, n) {
+    ajuster(S);
     const x = S.evt; if (!x) return null;
     const tous = d => Eng.roster(S, S.me).forEach(p => p.moral = borne(V.moral(p) + d)), un = (i, d) => S.P[i].moral = borne(V.moral(S.P[i]) + d);
     let mot;
     if (x.type === 'capitaine') {
       if (n === 0) { tous(3); S.confiance = borne(S.confiance - 2); mot = 'La chambre respire. Le propriétaire trouve que tu attends beaucoup.'; }
+      else if (n === 1 && x.tard) {
+        // Ceux qui jouent pour un contrat se réveillent ; les autres encaissent
+        Eng.roster(S, S.me).forEach(p => p.moral = borne(V.moral(p) + (p.k?.an <= 1 && !p.k.prol ? 4 : -2)));
+        mot = 'Ceux qui sont en fin de contrat ont compris. Les autres ont trouvé ça froid.';
+      }
       else if (n === 1) { tous(1); S.renfort = S.d; un(x.a, 4); mot = 'Le capitaine repart rassuré. Il s’attend à voir du mouvement d’ici un mois.'; }
       else { const fort = S.P[x.a].a[12] >= 13; tous(fort ? 4 : -4); un(x.a, fort ? 2 : -6); mot = fort ? 'Il prend la chambre en main.' : 'Il n’avait pas les épaules pour ça.'; }
     } else if (n < 2) { const [oui, non] = n === 0 ? [x.a, x.b] : [x.b, x.a]; un(oui, 8); un(non, -12); mot = `${S.P[non].l} sort de ton bureau en claquant la porte.`; }
@@ -165,6 +179,6 @@ const Recits = (() => {
     }
     return phrases.join(' ');
   }
-  return { brancher, portrait, coach, assurer, apres, regler, rivalites, archiver, chandails, honorer, chezNous };
+  return { brancher, portrait, coach, assurer, apres, regler, rivalites, ajuster, archiver, chandails, honorer, chezNous };
 })();
 if (typeof module !== 'undefined') module.exports = Recits;

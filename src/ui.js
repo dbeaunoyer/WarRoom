@@ -66,7 +66,7 @@
   const VERSION = '2.87.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier']],
+    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
     ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
     ['2.84.0', ['Match : le bouton dit « Reprendre » une fois la partie commencée']],
@@ -699,6 +699,7 @@
     return `<div class="limite ${n <= 5 ? '' : 'calme'}"><b>${x.reste || '!'}</b><span>${x.reste ? `jour${x.reste > 1 ? 's' : ''} avant la date limite des échanges, le ${day(x.d, { day: 'numeric', month: 'long' })}.` : 'C’est la date limite des échanges.'}${n <= 5 ? ' Les téléphones sonnent.' : ''}</span></div>`;
   }
   function crise() {
+    Recits.ajuster(S);
     const x = S.evt;
     return x ? `<div class="micro vestiaire"><div class="titre-bloc">Vestiaire</div><p>${esc(x.titre)}</p><div class="dit">${esc(x.texte)}</div><div class="row">${x.choix.map((c, n) => `<button class="btn alt" data-a="evt:${n}">${esc(c)}</button>`).join('')}</div></div>` : '';
   }

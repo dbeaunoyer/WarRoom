@@ -398,3 +398,17 @@ test('le rapport de progression arrive au courrier, pas dans les articles', () =
   assert.ok(S.mail.some(m => /Qui monte/.test(m.suj)));
   assert.strictEqual((S.art || []).length, avant);
 });
+
+test('après la date limite, le capitaine ne réclame plus de renfort', () => {
+  const S = partie(), R = require('../src/recits.js'), T = require('../src/trade.js');
+  const cap = E.roster(S, S.me)[0];
+  S.evt = { type: 'capitaine', a: cap.i, d: S.d, titre: 't', texte: 't', choix: ['a', 'Je vais chercher du renfort.', 'c'] };
+  R.ajuster(S);
+  assert.ok(!S.evt.tard, 'avant la date limite, rien ne change');
+  S.r = T.limite(S);
+  R.ajuster(S);
+  assert.ok(S.evt.tard && !S.evt.choix.some(c => /chercher du renfort/.test(c)));
+  R.regler(S, 1);
+  assert.strictEqual(S.evt, null);
+  assert.strictEqual(S.renfort, undefined);
+});
