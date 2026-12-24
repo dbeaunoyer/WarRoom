@@ -385,7 +385,8 @@ const E = (() => {
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur;
         // Le plan suit-il le système du coach ? Et le regain après un congédiement
-        const k9 = S.bancs && Entraineurs_(); if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + ((t === S.me ? S.regain : S.bureaux?.[t]?.regain) ? .025 : 0);
+        const k9 = S.bancs && Entraineurs_(); if (k9) s.coach = k9.notes(k9.coach(S, t));
+        if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + (s.coach.mot - 13) * .002 + ((t === S.me ? S.regain : S.bureaux?.[t]?.regain) ? .025 : 0);
         this.refit(s); return s;
       });
       this.mom = 0; // l'élan : positif pour l'équipe locale, négatif pour les visiteurs
@@ -490,6 +491,9 @@ const E = (() => {
         const two = n[k] - n[1 - k] > 1; r *= two ? 2.2 : 1.62; q *= two ? 1.7 : 1.22;
         q *= 1 + .13 * f.pp + .1 * (this.S.teams[s.t].prep?.spe || 0); if (V.pk === 'agr') { r *= .86; q *= 1.12; } if (V.pk === 'dia') r *= .97; q *= 1 - .11 * g.pk - .08 * (this.S.teams[o.t].prep?.spe || 0);
       } else { r *= V.pp === 'umb' ? .17 : .21; q *= 1.15; }
+      // L'entraîneur : son attaque contre la défense adverse, et ses unités spéciales à 5 contre 4
+      const ca = s.coach, cd = o.coach;
+      if (ca && cd) { q *= 1 + .004 * (ca.att - 13) - .004 * (cd.def - 13); if (n[k] > n[1 - k]) q *= 1 + .008 * (ca.spe - 13) - .008 * (cd.spe - 13); }
       if (s.pulled) { r *= 1.42; q *= 1.05; } if (o.pulled) r *= .62;
       const sys = this.S.teams[o.t].prep?.sys || 0; r *= 1 - .07 * sys; q *= 1 - .05 * sys; // système défensif pratiqué
       r *= (s.aj?.pr || 1) * (o.aj?.cr || 1); q *= (s.aj?.pq || 1) * (o.aj?.cq || 1);

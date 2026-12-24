@@ -50,6 +50,16 @@ const Entraineurs = (() => {
   ];
   const SYSTEME = ['fore', 'style', 'ment', 'phys'];
   const coach = (S, t = S.me) => BANC[S.bancs[t]];
+  /* Cinq habiletés sur 20, tirées du profil et du salaire (un entraîneur cher est généralement meilleur,
+     avec des aubaines et des déceptions). Fixes : rien à sauvegarder, les parties en cours les ont aussi. */
+  const HABILETES = [['att', 'Attaque'], ['def', 'Défense'], ['spe', 'Unités spéciales'], ['dev', 'Développement'], ['mot', 'Motivation']];
+  function notes(k) {
+    const i = BANC.indexOf(k), base = 10 + (k.salaire - 1500) / 2300 * 6, alea = n => ((i * 37 + n * 53 + i * n * 11) % 7) - 3;
+    const biais = [(k.ment - 3) * 1.2, (3 - k.ment) * 1.2 + (k.fore === 'trap' ? 1.5 : 0), k.style === 'ctrl' ? 1 : 0, (k.patience - 3) * 1.6, (k.phys - 3) * .7];
+    return Object.fromEntries(HABILETES.map(([c], n) => [c, Math.max(6, Math.min(20, Math.round(base + biais[n] + alea(n))))]));
+  }
+  // La cote globale, sur la même échelle que celle des joueurs
+  const cote = k => { const v = Object.values(notes(k)); return Math.round(40 + v.reduce((a, b) => a + b, 0) / v.length * 3); };
   // Deux préférés par club : des joueurs d'expérience, sauf chez les coachs patients
   function favoris(S, t) {
     const k = coach(S, t), r = Eng.roster(S, t).filter(p => p.p !== 'G').sort((a, b) => (k.patience >= 4 ? a.age - b.age : b.age - a.age) || Eng.ovr(b) - Eng.ovr(a));
@@ -88,15 +98,16 @@ const Entraineurs = (() => {
   }
   function intersaison(S) {
     assurer(S);
-    // Un coach patient fait progresser les jeunes
+    // Un bon développeur fait progresser les jeunes
     const k = coach(S);
-    if (k.patience >= 4) for (const p of Eng.roster(S, S.me)) if (p.age <= 22 && p.pot > Eng.ovr(p) && R() < .35) p.a = p.a.map(x => R() < .6 ? Math.min(20, x + 1) : x);
+    const chance = (notes(k).dev - 10) * .05;
+    for (const p of Eng.roster(S, S.me)) if (p.age <= 22 && p.pot > Eng.ovr(p) && R() < chance) p.a = p.a.map(x => R() < .6 ? Math.min(20, x + 1) : x);
     S.indemnites.forEach(x => x.an--); S.indemnites = S.indemnites.filter(x => x.an > 0);
     // Les clubs qui ont fini derniers changent de coach
     const dernier = Eng.table(S).at(-1)?.t;
     if (dernier !== undefined && !Eng.humain(S, dernier)) S.bancs[dernier] = pick(libres(S));
     marquer(S);
   }
-  return { BANC, SYSTEME, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };
+  return { BANC, SYSTEME, HABILETES, notes, cote, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, intersaison };
 })();
 if (typeof module !== 'undefined') module.exports = Entraineurs;

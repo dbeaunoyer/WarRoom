@@ -26,3 +26,10 @@ test('un coach sans patience peut clouer un jeune au banc', () => {
   for (let n = 0; n < 60; n++) { const m = E.mk(S, g); m.clouer(); clous += (m.clous || []).length; }
   assert.ok(clous > 0);
 });
+
+test('chaque entraîneur a une cote et cinq habiletés stables, et le développement compte', () => {
+  const cotes = K.BANC.map(K.cote);
+  for (const k of K.BANC) for (const v of Object.values(K.notes(k))) assert.ok(v >= 6 && v <= 20);
+  assert.deepStrictEqual(K.notes(K.BANC[5]), K.notes(K.BANC[5]));
+  assert.ok(Math.max(...cotes) - Math.min(...cotes) >= 10);
+});

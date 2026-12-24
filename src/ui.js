@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.52.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.53.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.53.0', ['Entraîneurs : une cote globale et cinq habiletés (attaque, défense, unités spéciales, développement, motivation) qui comptent pendant les matchs', 'Alignement : trios et unités spéciales dans un seul onglet, avec un filtre']],
     ['2.52.1', ['Sur PC, les pastilles de nouvelles restent sur leur onglet', 'Espoirs et choix : tes choix au repêchage en grille, par année et par ronde']],
     ['2.52.0', ['Courrier d’un agent : réponds « pas de prolongation » ou « on en reparlera », avec l’effet sur le moral du joueur', 'Fin de saison : le Bureau dit clairement que tu es éliminé, et par qui', 'Calendrier comme la LNH : saison d’octobre à la mi-avril, matchs plus rapprochés, date limite en mars', 'Onglet Équipe allégé : les trios apparaissent plus vite', 'Manchettes de match beaucoup moins répétitives', 'Effectif : monte ou descends un joueur d’un seul toucher, rangés par attaquants, défenseurs et gardiens', 'Le compteur de formation affiche 23/23']],
     ['2.51.0', ['Réaction des partisans : l’âge et le potentiel comptent, un jeune vedette n’est plus jugé comme un recul', 'Table d’échange : le comparatif de joueurs reste fermé tant que tu ne l’ouvres pas', 'Table d’échange : les choix de repêchage sont en haut de chaque liste, et s’ouvrent d’eux-mêmes quand une offre en contient', 'Tirs de barrage : tu choisis tes cinq tireurs et leur ordre dans les lignes, avec les unités spéciales', 'Bâtons brisés, surtout coûteux en désavantage numérique', 'Dégagement refusé : les joueurs épuisés restent sur la glace', 'La foule réagit : ovations, huées et le nom du gardien scandé']],
@@ -775,13 +776,16 @@
   const PATIENCE = ['', 'Aucune patience avec les jeunes', 'Peu patient avec les jeunes', 'Juste avec les jeunes', 'Patient avec les jeunes', 'Développeur de jeunes'];
   const systeme = k => `${E.TAC.fore.o[k.fore][0]} · ${E.TAC.style.o[k.style][0]} · mentalité ${k.ment} · physique ${k.phys}`;
   let armeCoach = null;
+  // La fiche d'habiletés d'un entraîneur : des barres sur 20, comme pour les joueurs
+  const habCoach = k => { const n = Entraineurs.notes(k); return `<div class="habc9">${Entraineurs.HABILETES.map(([c, nom]) => `<div><span>${nom}</span><i><b style="width:${n[c] * 5}%;background:${n[c] >= 15 ? 'var(--ok)' : n[c] >= 11 ? 'var(--or)' : 'var(--red)'}"></b></i><em>${n[c]}</em></div>`).join('')}</div>`; };
   function ent() {
     const k = Entraineurs.coach(S), a = Entraineurs.accord(S), du = Entraineurs.du(S), fav = E.roster(S, S.me).filter(p => p.chouchou);
-    return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Entraîneur-chef</small><strong>${esc(k.nom)}</strong><span>${esc(k.mot)}</span></div><div class="chiffres"><div><b>${a}/4</b><small>Accord avec ton plan</small></div><div><b>${k.patience}/5</b><small>Patience</small></div></div></section>
+    return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Entraîneur-chef</small><strong>${esc(k.nom)}</strong><span>${esc(k.mot)}</span></div><div class="chiffres"><div><b>${Entraineurs.cote(k)}</b><small>Cote</small></div><div><b>${a}/4</b><small>Accord avec ton plan</small></div><div><b>${k.patience}/5</b><small>Patience</small></div></div></section>
+    ${habCoach(k)}
     <ul class="ls faits"><li><span class="mut">Son système</span><span>${systeme(k)}</span></li><li><span class="mut">Avec les jeunes</span><span>${PATIENCE[k.patience]}</span></li><li><span class="mut">Ses chouchous</span><span>${fav.map(p => lk(p)).join(', ')}</span></li><li><span class="mut">Salaire</span><span>${M$(k.salaire)} par saison</span></li>${du ? `<li><span class="mut">Encore à payer aux anciens</span><span class="D">${M$(du)}</span></li>` : ''}${S.regain ? `<li><span class="mut">Regain après le changement</span><span class="V">encore ${S.regain} matchs</span></li>` : ''}</ul>
     <p class="mut">Quand ton plan suit son système, l’équipe joue mieux ; à 0 sur 4, elle joue à contrecœur. Ses chouchous ont un peu plus de confiance.</p>
     <div class="row"><button class="btn" data-a="systeme" ${a === 4 ? 'disabled' : ''}>Appliquer son système</button></div>
-    <h2>Disponibles</h2><div class="humeurs">${Entraineurs.libres(S).map(i => { const c = Entraineurs.BANC[i]; return `<article class="humeur" style="--h:var(--or)"><div class="tete" data-ab="${c.patience}"><small>${M$(c.salaire)} par saison</small><strong>${esc(c.nom)}</strong></div><p class="trait">${esc(c.mot)}<br>${systeme(c)}<br>${PATIENCE[c.patience]}.</p><footer><button class="btn ${armeCoach === i ? '' : 'alt'}" data-a="embaucher-coach:${i}">${armeCoach === i ? `Confirmer : congédier ${esc(k.nom)}` : 'Embaucher'}</button></footer></article>`; }).join('')}</div>`;
+    <h2>Disponibles</h2><div class="humeurs">${Entraineurs.libres(S).sort((a, b) => Entraineurs.cote(Entraineurs.BANC[b]) - Entraineurs.cote(Entraineurs.BANC[a])).map(i => { const c = Entraineurs.BANC[i]; return `<article class="humeur" style="--h:var(--or)"><div class="tete" data-ab="${c.patience}"><small>Cote ${Entraineurs.cote(c)} · ${M$(c.salaire)} par saison</small><strong>${esc(c.nom)}</strong></div>${habCoach(c)}<p class="trait">${esc(c.mot)}<br>${systeme(c)}<br>${PATIENCE[c.patience]}.</p><footer><button class="btn ${armeCoach === i ? '' : 'alt'}" data-a="embaucher-coach:${i}">${armeCoach === i ? `Confirmer : congédier ${esc(k.nom)}` : 'Embaucher'}</button></footer></article>`; }).join('')}</div>`;
   }
 
   /* ---------- Tactique : le tableau de l'entraîneur ---------- */
