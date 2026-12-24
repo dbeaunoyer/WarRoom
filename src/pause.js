@@ -173,7 +173,7 @@ const Pause = (() => {
     const T = Eng.table(S), x = T.find(l => l.t === S.me), rang = T.indexOf(x) + 1, vise = S.obj?.rang ?? 16, ecart = vise - rang;
     const note = ecart >= 10 ? 'A+' : ecart >= 5 ? 'A' : ecart >= 1 ? 'B+' : ecart >= -2 ? 'B' : ecart >= -6 ? 'C' : ecart >= -11 ? 'D' : 'E';
     // Ce qu'un joueur devrait produire d'après sa cote, comparé à ce qu'il produit
-    const l = Eng.roster(S, S.me).filter(p => p.p !== 'G' && p.s[0] >= 15).map(p => ({ i: p.i, pts: Eng.pts(p.s), pj: p.s[0], e: Eng.pts(p.s) / p.s[0] - Math.max(.05, (Eng.ovr(p) - 62) * (p.p === 'D' ? .022 : .034)) }));
+    const l = Eng.roster(S, S.me).filter(p => p.p !== 'G' && p.s[0] >= 15).map(p => ({ i: p.i, pts: Eng.pts(p.s), pj: p.s[0], e: Eng.pts(p.s) / p.s[0] - prevu(p) }));
     const tri = [...l].sort((a, b) => b.e - a.e);
     const mot = ecart >= 5 ? 'Le propriétaire est ravi et te le fait savoir.' : ecart >= -2 ? 'Le propriétaire juge que l’équipe est à sa place. Il attend la suite.' : ecart >= -8 ? 'Le propriétaire s’inquiète : il veut voir du mouvement d’ici la date limite.' : 'Le propriétaire est furieux. Ta chaise chauffe.';
     return { an: S.yr, note, rang, vise, fiche: [x.w, x.l, x.o], pts: x.pts, surprises: tri.filter(y => y.e > 0).slice(0, 3), deceptions: tri.filter(y => y.e < 0).slice(-3).reverse(), mot, ...pistes(S) };
@@ -181,23 +181,30 @@ const Pause = (() => {
 
   /* ---------- Évolution aux deux mois : qui monte, qui descend selon ce qu'il a produit ---------- */
   const PAS = 60;
+  const prevu = (p, cote = Eng.ovr(p)) => Math.max(.05, (cote - 62) * (p.p === 'D' ? .022 : .034));
   // Écart entre la production depuis le dernier bilan et ce que sa cote promet (null : trop peu joué)
   function forme(p, cote) {
     const ref = p.ref || { pj: 0, pts: 0, t: 0, b: 0 }, pj = (p.s?.[0] || 0) - ref.pj;
     if (p.p === 'G') { const tirs = (p.s?.[4] || 0) - ref.t; return tirs < 150 ? null : (1 - ((p.s?.[5] || 0) - ref.b) / tirs - (.903 + (cote - 75) * .001)) * 18; }
     if (pj < 10) return null;
-    return (Eng.pts(p.s) - ref.pts) / pj - Math.max(.05, (cote - 62) * (p.p === 'D' ? .022 : .034));
+    return (Eng.pts(p.s) - ref.pts) / pj - prevu(p, cote);
   }
   function evoluer(S) {
     const R = Math.random, listes = {};
+    // On se compare aux autres de sa position : la moitié fait mieux, la moitié moins bien
+    const groupe = p => p.p === 'G' || p.p === 'D' ? p.p : 'F', ecarts = { F: [], D: [], G: [] };
+    for (const p of S.P) if (p.t >= 0 && p.a) { const x = forme(p, Eng.ovr(p)); if (x !== null) ecarts[groupe(p)].push(x); }
+    const milieu = {}; for (const [k, l] of Object.entries(ecarts)) milieu[k] = l.sort((a, b) => a - b)[l.length >> 1] || 0;
     for (const p of S.P) {
       if (p.t === -3 || !p.a) continue;
-      const cote = Eng.ovr(p), x = p.t >= 0 ? forme(p, cote) : null, jeune = p.pot && cote < p.pot && p.age <= 23;
+      const cote = Eng.ovr(p), brut = p.t >= 0 ? forme(p, cote) : null, x = brut === null ? null : brut - milieu[groupe(p)], jeune = p.pot && cote < p.pot && p.age <= 23;
+      // Plus l'écart est grand, plus la cote a de chances de suivre
+      const fort = x === null ? 0 : Math.min(.75, Math.max(0, Math.abs(x) - .07) * 3);
       let d = 0;
-      if (jeune && cote < 85 && R() < .08 + (x > .15 ? .2 : 0) - (x !== null && x < -.2 ? .08 : 0)) d = 1;
-      else if (x !== null && x > .3 && p.age <= 29 && cote < 86 && R() < .2) d = 1;
-      else if (x !== null && x > .1 && p.baisse > 0 && R() < .65) d = 1;
-      else if (x !== null && x < -.25 && R() < (p.age >= 33 ? .25 : p.age >= 24 ? .08 : .04)) d = -1;
+      if (jeune && cote < 85 && R() < .05 + (x > .1 ? .25 : 0) - (x !== null && x < -.2 ? .08 : 0)) d = 1;
+      else if (x > 0 && p.age <= 31 && cote < 88 && R() < fort * (p.age <= 27 ? .85 : .5)) d = 1;
+      else if (x !== null && x > .05 && p.baisse > 0 && R() < .65) d = 1;
+      else if (x < 0 && !jeune && R() < fort * (p.age >= 27 ? 1.15 : .9)) d = -1;
       else if (p.age >= 34 && R() < .04) d = -1;
       p.ref = { pj: p.s?.[0] || 0, pts: p.p === 'G' ? 0 : Eng.pts(p.s), t: p.s?.[4] || 0, b: p.s?.[5] || 0 };
       if (!d) continue;
@@ -244,6 +251,6 @@ const Pause = (() => {
     deuxMois(S);
     pause(S);
   }
-  return { jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan };
+  return { prevu, jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan };
 })();
 if (typeof module !== 'undefined') module.exports = Pause;

@@ -66,7 +66,7 @@
   const VERSION = '2.56.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.56.0', ['Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
+    ['2.56.0', ['Les cotes bougent davantage aux deux mois, selon la production', 'Bilan de mi-saison : titres plus clairs et points prévus', 'Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
     ['2.55.1', ['Échanges : les joueurs sont classés par position dans la table', 'Courrier : le nom d’un joueur dans un message ouvre sa fiche', 'Médias : journaux et journalistes anglophones pour les clubs hors Montréal']],
     ['2.55.0', ['Échanges : les offres reçues sont en haut ; sans réponse, le DG relance puis retire son offre', 'Agents : ils ne donnent plus de date, ils te disent où ils en sont', 'Choix au repêchage : le rang de leur club au classement est affiché', 'Calendrier : aucun match les 24, 25 et 26 décembre', 'Échanges : le petit rond étrange sous la liste des joueurs est corrigé', 'Plafond : les autres clubs le respectent au retour de leurs blessés']],
     ['2.54.0', ['Ta partie : télécharge une copie et restaure-la (Plus, Réglages)', 'Longues parties : les buts restent autour de six par match et la sauvegarde grossit moins vite', 'Évolution aux deux mois : moins de baisses']],
@@ -891,10 +891,10 @@
   const OU = { trios: 'Lignes', spe: 'Unités spéciales', eff: 'Effectif', ent: 'Entraîneur', cal: 'Calendrier' };
   function voirBilan() {
     const b = S.bilanMi; if (!b || b.an !== S.yr) return toast('Le bilan arrive à la pause des étoiles.');
-    const liste = (titre, l) => l.length ? `<h3>${titre}</h3><ul class="ls">${l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span>${y.pts} pts en ${y.pj} PJ</span></li>`).join('')}</ul>` : '';
+    const liste = (titre, l) => l.length ? `<h3>${titre}</h3><ul class="ls">${l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span>${y.pts} pts en ${y.pj} PJ <span class="mut">(prévu ${Math.round(Pause.prevu(P(y.i)) * y.pj)})</span></span></li>`).join('')}</ul>` : '';
     const ameliorer = () => b.pistes?.length ? b.pistes.map(x => `<div class="piste9"><div><b>${x.n}</b><span>${x.val} <em>${ords(x.rang)} sur ${S.teams.length}</em></span></div><div><span>${x.piste}</span>${x.ou ? `<button data-a="aller:${x.ou}">${OU[x.ou]} ›</button>` : ''}</div></div>`).join('') : '<p class="mut">Aucune faiblesse marquée pour le moment.</p>';
-    const evol = () => S.evol?.an === S.yr && S.evol.l.length ? `<h3>Dernière évolution</h3><ul class="ls">${S.evol.l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span class="${y.apres > y.avant ? 'V' : 'neg'}">${y.apres > y.avant ? '▲' : '▼'} ${y.avant} → ${y.apres}</span></li>`).join('')}</ul>` : '';
-    const joueurs = () => evol() + liste('Bonnes surprises', b.surprises) + liste('Déceptions', b.deceptions);
+    const evol = () => S.evol?.an === S.yr && S.evol.l.length ? `<h3>Cotes qui ont changé</h3><p class="mut">Révision aux deux mois, selon la production.</p><ul class="ls">${S.evol.l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span class="${y.apres > y.avant ? 'V' : 'neg'}">${y.apres > y.avant ? '▲' : '▼'} ${y.avant} → ${y.apres}</span></li>`).join('')}</ul>` : '';
+    const joueurs = () => evol() + liste('Produisent plus que prévu', b.surprises) + liste('Produisent moins que prévu', b.deceptions) + (b.surprises.length || b.deceptions.length ? '<p class="mut">« Prévu » : les points attendus d’un joueur de cette cote à sa position.</p>' : '');
     const forces = () => b.forces?.length ? `<ul class="ls">${b.forces.map(x => `<li><span class="g">${x.n}</span><span>${x.val} · ${ords(x.rang)}</span></li>`).join('')}</ul>` : '<p class="mut">Aucune statistique dans le premier quart de la ligue.</p>';
     fenetre('Bilan de mi-saison', `${carte9(`${ords(b.rang)} rang, objectif ${ords(b.vise)}`, `${b.fiche.join('-')}, ${b.pts} points`, b.mot, b.note)}
       ${volets('bilan', [['am', 'À améliorer', ameliorer], ['jou', 'Joueurs', joueurs], ['for', 'Forces', forces]])}`);
