@@ -325,3 +325,13 @@ test('les contacts se souviennent : l’historique se garde et la dernière rép
   const c = A.ouvrir(S, 'dg', t);
   assert.ok(['T’appelles souvent ces temps-ci, ça me va.', 'Rebonjour, voisin.'].includes(c.lignes[0][1]));
 });
+
+test('gardien retiré : un absent dans la liste du patineur de plus ne plante pas le match', () => {
+  const S = partie(), t = S.teams[S.me];
+  const habilles = new Set([...t.L.F.flat(), ...t.L.D.flat()]);
+  const absent = E.roster(S, S.me).find(p => p.p !== 'G' && !habilles.has(p.i));
+  absent.inj = 10; t.L.SX = [[absent.i]];
+  const m = new E.Match(S, S.me, (S.me + 1) % S.teams.length, false), s = m.sd[0];
+  s.pulled = true;
+  for (let n = 0; n < 50; n++) assert.ok(m.ice(s, 5, 5).every(i => s.b[i]));
+});

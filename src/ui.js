@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.68.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.69.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.69.0', ['Corrigé : plantage pendant un match quand le gardien était retiré']],
     ['2.68.0', ['En cas de plantage, un code indique l’endroit exact, avec un bouton pour le copier']],
     ['2.67.0', ['Conversations plus variées, selon le caractère et la situation', 'Les contacts se souviennent de vos derniers échanges, avec un historique', 'Pages plus courtes : listes et tactiques se déplient', 'Toute la rangée d’un joueur ouvre sa fiche', 'Séries et Palmarès cachés tant qu’ils sont vides']],
     ['2.66.0', ['Journalistes : défendre un joueur, secouer le vestiaire, démentir une rumeur, mettre de la pression sur un agent']],
