@@ -30,14 +30,18 @@ test('proposer un joueur vedette à la ligue amène des offres tout de suite, un
   assert.strictEqual(T.solliciter(S, p.i).ok, false);
 });
 
-test('un gardien qui enchaîne les départs est usé, et la mi-saison fait bouger des joueurs', () => {
+test('un gardien qui enchaîne les départs est usé, et l’évolution aux deux mois suit les statistiques', () => {
   const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
   S.teams[S.me].T.g = 'one';
   const g = S.teams[S.me].L.G[0];
   let max = 0; for (let n = 0; n < 30; n++) { T.jouer(S); max = Math.max(max, S.P[g].ds || 0); }
   assert.ok(max >= 5 || S.P[g].inj, `départs de suite : ${max}`);
-  let n = 0; while (!S.evol && n++ < 250 && S.ph === 'season') T.jouer(S);
-  assert.ok(S.evol, 'évolution faite à la pause');
-  assert.ok(S.art.some(a => a.genre === 'Mi-saison'));
-  for (const x of S.evol.l) assert.ok(x.apres !== x.avant);
+  const vus = [];
+  let n = 0; while (n++ < 250 && S.ph === 'season') { T.jouer(S); if (S.evol && !vus.includes(S.evol)) vus.push(S.evol); }
+  assert.ok(vus.length >= 2, `évaluations : ${vus.length}`);
+  assert.ok(S.bilanMi, 'bilan de mi-saison');
+  for (const x of vus.flatMap(v => v.l)) assert.ok(x.apres !== x.avant);
+  const hauts = S.P.filter(p => p.mi).length, bas = S.P.filter(p => p.baisse).length;
+  console.log('hausses', hauts, 'baisses', bas, vus.map(v => v.l.map(x => x.apres - x.avant).join(' ')).join(' | '));
+  assert.ok(bas > 0 && hauts > 0);
 });

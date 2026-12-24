@@ -179,31 +179,49 @@ const Pause = (() => {
     return { an: S.yr, note, rang, vise, fiche: [x.w, x.l, x.o], pts: x.pts, surprises: tri.filter(y => y.e > 0).slice(0, 3), deceptions: tri.filter(y => y.e < 0).slice(-3).reverse(), mot, ...pistes(S) };
   }
 
-  /* ---------- Évolution de mi-saison : qui monte, qui descend ---------- */
+  /* ---------- Évolution aux deux mois : qui monte, qui descend selon ce qu'il a produit ---------- */
+  const PAS = 60;
+  // Écart entre la production depuis le dernier bilan et ce que sa cote promet (null : trop peu joué)
+  function forme(p, cote) {
+    const ref = p.ref || { pj: 0, pts: 0, t: 0, b: 0 }, pj = (p.s?.[0] || 0) - ref.pj;
+    if (p.p === 'G') { const tirs = (p.s?.[4] || 0) - ref.t; return tirs < 150 ? null : (1 - ((p.s?.[5] || 0) - ref.b) / tirs - (.903 + (cote - 75) * .001)) * 18; }
+    if (pj < 10) return null;
+    return (Eng.pts(p.s) - ref.pts) / pj - Math.max(.05, (cote - 62) * (p.p === 'D' ? .022 : .034));
+  }
   function evoluer(S) {
     const R = Math.random, listes = {};
     for (const p of S.P) {
-      if (p.t === -3 || p.p === undefined || !p.a) continue;
-      const cote = Eng.ovr(p), joues = p.s?.[0] || 0, rythme = p.p !== 'G' && joues >= 20 ? Eng.pts(p.s) / joues - Math.max(.05, (cote - 62) * (p.p === 'D' ? .022 : .034)) : 0;
+      if (p.t === -3 || !p.a) continue;
+      const cote = Eng.ovr(p), x = p.t >= 0 ? forme(p, cote) : null, jeune = p.pot && cote < p.pot && p.age <= 23;
       let d = 0;
-      if (p.pot && cote < p.pot && p.age <= 23 && cote < 85) d = R() < .14 + (rythme > .15 ? .2 : 0) ? 1 : 0;
-      else if (p.age <= 27 && cote < 84 && rythme > .3) d = R() < .25 ? 1 : 0;
-      else if (p.age >= 33) d = R() < (rythme < -.2 ? .3 : .1) ? -1 : 0;
+      if (jeune && cote < 85 && R() < .08 + (x > .15 ? .2 : 0) - (x !== null && x < -.2 ? .08 : 0)) d = 1;
+      else if (x !== null && x > .3 && p.age <= 29 && cote < 86 && R() < .2) d = 1;
+      else if (x !== null && x > .15 && p.baisse > 0 && R() < .5) d = 1;
+      else if (x !== null && x < -.25 && R() < (p.age >= 33 ? .35 : p.age >= 24 ? .18 : .1)) d = -1;
+      else if (p.age >= 34 && R() < .06) d = -1;
+      p.ref = { pj: p.s?.[0] || 0, pts: p.p === 'G' ? 0 : Eng.pts(p.s), t: p.s?.[4] || 0, b: p.s?.[5] || 0 };
       if (!d) continue;
-      for (let essai = 0; essai < 4 && Eng.ovr(p) === cote; essai++) p.a = p.a.map(x => R() < .5 ? Math.max(1, Math.min(20, x + d)) : x);
+      for (let essai = 0; essai < 4 && Eng.ovr(p) === cote; essai++) p.a = p.a.map(v => R() < .5 ? Math.max(1, Math.min(20, v + d)) : v);
       const apres = Eng.ovr(p);
       if (apres === cote) continue;
-      // Ce qui est pris maintenant ne sera pas donné deux fois à l'été
-      if (d > 0) p.mi = 1;
+      // Ce qui est pris maintenant ne sera pas donné deux fois à l'été ; une baisse peut se rattraper
+      if (d > 0) { p.mi = 1; if (p.baisse) p.baisse--; } else p.baisse = (p.baisse || 0) + 1;
       if (p.t >= 0 && Eng.humain(S, p.t)) (listes[p.t] ||= []).push({ i: p.i, avant: cote, apres });
     }
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
-      const l = listes[t] || [], monte = l.filter(x => x.apres > x.avant), baisse = l.filter(x => x.apres < x.avant);
+      const l = listes[t] || [], monte = l.filter(y => y.apres > y.avant), baisse = l.filter(y => y.apres < y.avant);
       S.evol = { an: S.yr, l };
       if (!l.length) return;
-      const noms = x => x.map(y => `${nom(S.P[y.i])} (${y.avant} → ${y.apres})`).join(', ');
-      Presse.publier(S, { genre: 'Développement', titre: `Évolution de mi-saison : ${monte.length} en hausse, ${baisse.length} en baisse`, corps: [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean) });
+      const noms = y => y.map(z => `${nom(S.P[z.i])} (${z.avant} → ${z.apres})`).join(', ');
+      Presse.publier(S, { genre: 'Développement', titre: `Évolution aux deux mois : ${monte.length} en hausse, ${baisse.length} en baisse`, corps: [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean) });
     });
+  }
+  function deuxMois(S) {
+    const n = Math.floor(S.d / PAS), vu = S.evolVu?.an === S.yr ? S.evolVu.n : null;
+    // Une partie déjà avancée commence à compter maintenant
+    if (vu === null) { S.evolVu = { an: S.yr, n }; if (S.d > PAS + 10) return; if (!n) return; } else if (n <= vu) return;
+    S.evolVu = { an: S.yr, n };
+    evoluer(S);
   }
 
   function pause(S) {
@@ -212,7 +230,6 @@ const Pause = (() => {
     if (S.d > ETOILES + 20) return;
     S.etoiles = etoiles(S);
     const E3 = S.etoiles;
-    evoluer(S);
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
       S.bilanMi = bilan(S);
       const gagnants = E3.epreuves.map(e => `${e.n} : ${nom(S.P[e.res[0].i])}`).join(' · ');
@@ -224,6 +241,7 @@ const Pause = (() => {
   function jour(S) {
     if (S.ph !== 'season') return;
     mondial(S);
+    deuxMois(S);
     pause(S);
   }
   return { jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan };
