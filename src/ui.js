@@ -63,9 +63,11 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.79.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.81.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.81.0', ['Listes avec bouton : l’abréviation de l’équipe n’est plus cachée derrière']],
+    ['2.80.0', ['Plantage corrigé : l’écran Dépisteurs après un échange']],
     ['2.79.0', ['Date limite, Mon club : « Proposer aux équipes » sur les joueurs du bloc']],
     ['2.78.0', ['Date limite : ouvrir une offre ne fait plus quitter la journée']],
     ['2.77.0', ['Réponse d’un agent : un bouton rouvre la négociation']],

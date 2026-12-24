@@ -160,8 +160,8 @@ const Reaction = (() => {
   const News_ = () => typeof News !== 'undefined' ? News : require('./news.js');
   function suivre(S, { de, donnes, recus, choixDonnes = [], choixRecus = [] }) {
     const val = l => l.reduce((t, c) => t + Dr().valeur(S, c), 0);
-    (S.suivis ||= []).push({ yr: S.yr, d: S.d, de, recu: recus.map(p => p.i), donne: donnes.map(p => p.i), cr: val(choixRecus), cd: val(choixDonnes) });
-    if (S.suivis.length > 20) S.suivis.shift();
+    (S.retro ||= []).push({ yr: S.yr, d: S.d, de, recu: recus.map(p => p.i), donne: donnes.map(p => p.i), cr: val(choixRecus), cd: val(choixDonnes) });
+    if (S.retro.length > 20) S.retro.shift();
   }
   function verdict(S, x) {
     const T = Tr(), somme = (ids, choix) => ids.reduce((t, i) => t + (S.P[i] ? T.valeur(S.P[i]) : 0), choix);
@@ -170,9 +170,9 @@ const Reaction = (() => {
   }
   function verdicts(S) {
     const mur = x => (S.yr > x.yr && S.d >= x.d) || S.yr >= x.yr + 2;
-    const prets = (S.suivis || []).filter(mur);
+    const prets = (S.retro || []).filter(mur);
     if (!prets.length) return [];
-    S.suivis = S.suivis.filter(x => !mur(x));
+    S.retro = S.retro.filter(x => !mur(x));
     return prets.map(x => {
       const v = verdict(S, x), ville = S.teams[x.de].city, noms = ids => ids.map(i => S.P[i] ? nom(S.P[i]) : '').filter(Boolean).join(', ') || 'des choix de repêchage';
       const titre = v > 0 ? `Un an plus tard : tu as gagné l’échange avec ${ville}` : v < 0 ? `Un an plus tard : ${ville} a eu le meilleur sur toi` : `Un an plus tard : match nul avec ${ville}`;

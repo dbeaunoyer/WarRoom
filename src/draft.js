@@ -13,12 +13,19 @@ const Repechage = (() => {
   const Dp = typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
   const MAX_SUIVIS = 5, TAILLE = RONDES * 32 + 20;
 
+  // S.suivis ne garde que des espoirs. Les anciennes parties y mêlaient les retours sur les échanges, ce qui faisait planter le dépistage.
+  function separer(S) {
+    S.suivis ||= [];
+    const retours = S.suivis.filter(x => typeof x === 'object' && x);
+    if (retours.length) (S.retro ||= []).push(...retours);
+    if (S.suivis.some(x => !S.P[x])) S.suivis = S.suivis.filter(x => S.P[x]);
+  }
   /* La cuvée du prochain repêchage existe dès le début de la saison, pour pouvoir la dépister. */
   function preparer(S) {
     Dp.assurer(S);
     // Les espoirs d'une partie commencée avant le dépistage par ville
     if (S.classe) for (const i of S.classe) S.P[i].lieu ??= Dp.tirerLieu();
-    S.suivis ||= [];
+    separer(S);
     if (S.classe || !(S.ph === 'season' || S.ph === 'done') || (S.anRep ?? 0) >= S.yr) return;
     S.classe = [];
     for (let i = 0; i < TAILLE; i++) S.classe.push(espoir(S, i < 3 ? 8.8 + R() * 1.8 : i < 10 ? 7.5 + R() * 1.8 : 4.5 + R() * 3).i);
@@ -76,6 +83,7 @@ const Repechage = (() => {
 
   /* Potentiel des joueurs actifs : la cote qu'ils peuvent encore atteindre. Il reste de la marge surtout aux jeunes. */
   function potentiels(S) {
+    separer(S);
     let n = 0;
     for (const p of S.P) if ((p.t >= -1 || p.t === -4) && p.pot === undefined) {
       const marge = p.age <= 21 ? ri(3, 14) : p.age <= 24 ? ri(1, 9) : p.age <= 27 ? ri(0, 4) : 0;

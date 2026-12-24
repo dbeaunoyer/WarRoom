@@ -108,3 +108,17 @@ test('les suivis sont limités et un joueur suivi est mieux connu', () => {
   D.depister(S);
   assert.ok(S.P[a].vu > 1.2);
 });
+
+test('les retours sur les échanges ne se mêlent pas aux espoirs suivis', () => {
+  const E = require('../src/engine.js'), D = require('../src/draft.js'), R = require('../src/reaction.js'), S = E.newLeague(0);
+  D.assurer(S);
+  const cible = S.classe[0];
+  D.suivre(S, cible);
+  R.suivre(S, { de: 1, donnes: [E.roster(S, 0)[20]], recus: [E.roster(S, 1)[20]] });
+  assert.deepStrictEqual(S.suivis, [cible]);
+  // Une partie déjà abîmée se répare toute seule
+  S.suivis.push({ yr: S.yr, d: 3, de: 2, recu: [], donne: [], cr: 0, cd: 0 });
+  D.potentiels(S);
+  assert.deepStrictEqual(S.suivis, [cible]);
+  assert.strictEqual(S.retro.length, 2);
+});

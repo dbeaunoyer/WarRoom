@@ -225,7 +225,7 @@ const Carriere = (() => {
     if (!S.congedie?.clubs.includes(t)) return false;
     (S.postes ||= []).push({ t: S.me, jusqua: S.yr });
     S.me = t; S.congedie = null;
-    Object.assign(S, { confiance: 58, fans: 48, offres: [], promesses: [], suivis: [], mail: [], majeurs: [], indemnites: [], regain: 0, bal: [], hostiles: [], demandeAn: null, objAn: null });
+    Object.assign(S, { confiance: 58, fans: 48, offres: [], promesses: [], suivis: [], retro: [], mail: [], majeurs: [], indemnites: [], regain: 0, bal: [], hostiles: [], demandeAn: null, objAn: null });
     delete S.courrier; delete S.depart;
     for (const p of Eng.roster(S, t)) { delete p.demande; p.moral = 68; }
     S.capitaine = Eng.roster(S, t).sort((a, b) => b.age + Eng.ovr(b) - a.age - Eng.ovr(a))[0].i;
