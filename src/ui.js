@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.77.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.78.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.78.0', ['Date limite : ouvrir une offre ne fait plus quitter la journée']],
     ['2.77.0', ['Réponse d’un agent : un bouton rouvre la négociation']],
     ['2.76.0', ['Battements de cœur quand un chrono tourne : appel à la date limite et repêchage', 'Texte des onglets centré']],
     ['2.75.0', ['Appel à la date limite : consulter une fiche ne fait plus perdre l’offre, le temps s’arrête']],
@@ -1147,7 +1148,9 @@
     const a = S.offres || [], fini = !Trade.ouvert(S);
     // Ce qui attend une réponse passe avant la table pour en proposer une
     const recues = `<h2>Offres reçues${a.length ? ` (${a.length})` : ''}</h2><p>${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre en attente.</p>'}`;
-    return `${recues}${fini ? '' : proposition()}`;
+    // Le jour de la date limite, la table d'échange garde un chemin direct vers la journée
+    const retour = Trade.enCours(S) ? '<button class="btn large-plein" data-a="retourdl">‹ Retour à la date limite</button>' : '';
+    return `${retour}${recues}${fini ? '' : proposition()}`;
   }
   // Le bloc d'échange : qui est disponible, l'intérêt qu'il suscite, les offres reçues
   // Un choix en pastille : année, ronde et club d'origine s'il vient d'ailleurs
@@ -2274,7 +2277,7 @@
     const course = i => d.recherches.find(r => r.i === i && r.vers === undefined)?.clubs.length || 0;
     const ligne = p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${p.p} · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))}${p.k.an <= 1 && !p.k.prol ? ' · fin de contrat' : ''}${course(p.i) ? ` · <span class="neg">${course(p.i)} club${course(p.i) > 1 ? 's' : ''} dans la course</span>` : ''}</small></div><button class="btn alt" data-a="viser:${p.i}">Proposer</button></li>`;
     const vues = {
-      direct: () => `${ofr.length ? `<h2>Sur ton bureau</h2>${dll(ofr.map(o => `<li ${fond(o.de)}><div><b>${esc(T(o.de).city)}</b> t’a fait une offre<small>${o.h ? `Expire à ${o.h} h.` : 'Elle attend ta réponse.'}</small></div><button class="btn alt" data-a="offres">Voir</button></li>`).join(''))}` : ''}
+      direct: () => `${ofr.length ? `<h2>Sur ton bureau</h2>${dll(ofr.map(o => `<li ${fond(o.de)}><div><b>${esc(T(o.de).city)}</b> t’a fait une offre<small>${o.h ? `Expire à ${o.h} h.` : 'Elle attend ta réponse.'}</small></div><button class="btn alt" data-a="offre:${o.id}">Voir</button></li>`).join(''))}` : ''}
         <h2>Rumeurs</h2>${dll(d.rumeurs.slice(0, 5).map(f => `<li><span class="dlt">${f.h} h</span><div>${esc(f.texte)}</div></li>`).join(''))}
         <h2>Transactions</h2>${dll(d.fil.slice(0, 6).map(f => `<li><span class="dlt">${f.h} h</span><div>${esc(f.texte)}</div></li>`).join(''))}`,
       marche: () => {
@@ -2459,7 +2462,7 @@
     laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, modifier: id => modifier(+id), voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); Camp.ouvrir(S); tab = 'bureau'; sub.bureau = 'auj'; undo = []; save(); draw(true); },
-    offre: id => voirOffre(+id), offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
+    offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
