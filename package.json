@@ -4,6 +4,6 @@
   "version": "2.94.0",
   "scripts": {
     "dev": "python3 -m http.server 8000 --directory src",
-    "test": "node --require ./tests/graine.js --test tests/*.test.js"
+    "test": "node tests/progression.js"
   }
 }
