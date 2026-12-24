@@ -66,7 +66,7 @@
   const VERSION = '2.89.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage']],
+    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage', '1er juillet : le potentiel des agents libres et un filtre « Acceptent 2 volets »']],
     ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
@@ -2434,8 +2434,8 @@
     const carte = (p, sous, bouton) => { const top = Contrats.meilleur(d.rivaux[p.i]); return `<li ${top ? fond(top.t) : ''}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${sous}</small></div>${bouton}</li>`; };
     const vues = {
       libres: () => {
-        const l = S.P.filter(p => p.t === -1 && p.k).sort((a, b) => (d.rivaux[b.i] ? 1 : 0) - (d.rivaux[a.i] ? 1 : 0) || E.ovr(b) - E.ovr(a)).slice(0, 12);
-        return `<h2>Les plus recherchés</h2>${dll(l.map(p => { const r = d.rivaux[p.i] || [], top = Contrats.meilleur(r); return carte(p, `${p.p} · ${p.age} ans · ${r.length ? `<span class="neg">${r.length} club${r.length > 1 ? 's' : ''}</span>, jusqu’à environ ${M$(Math.round(top.sal / 250) * 250)}` : 'personne encore'}`, `<button class="btn alt" data-a="negocier:${p.i}">Offrir</button>`); }).join(''))}<div class="row"><button class="btn alt" data-a="voir:lib">Tous les agents libres</button></div>`;
+        const deux = vueJF.v2, l = S.P.filter(p => p.t === -1 && p.k && (!deux || Contrats.accepte2v(S, p))).sort((a, b) => (d.rivaux[b.i] ? 1 : 0) - (d.rivaux[a.i] ? 1 : 0) || E.ovr(b) - E.ovr(a)).slice(0, 12);
+        return `<h2>Les plus recherchés</h2><div class="sub">${[[0, 'Tous'], [1, 'Acceptent 2 volets']].map(([v, n]) => `<button data-a="jf2:${v}" aria-pressed="${!!deux === !!v}">${n}</button>`).join('')}</div>${dll(l.map(p => { const r = d.rivaux[p.i] || [], top = Contrats.meilleur(r); return carte(p, `${p.p} · ${p.age} ans · Potentiel <b>${Repechage.lettre(p)}</b>${Contrats.accepte2v(S, p) ? ' · 2 volets' : ''}<br>${r.length ? `<span class="neg">${r.length} club${r.length > 1 ? 's' : ''}</span>, jusqu’à environ ${M$(Math.round(top.sal / 250) * 250)}` : 'personne encore'}`, `<button class="btn alt" data-a="negocier:${p.i}">Offrir</button>`); }).join(''))}<div class="row"><button class="btn alt" data-a="voir:lib">Tous les agents libres</button></div>`;
       },
       offres: () => `<h2>Offres en attente</h2>${dll(miennes.map(([i, o]) => carte(P(+i), `${o[S.me].an} an${o[S.me].an > 1 ? 's' : ''} · ${M$(o[S.me].sal)} · réponse à ${d.h + 1} h`, `<button class="btn alt" data-a="jfretirer:${i}">Retirer</button>`)).join('') || '<li class="mut">Aucune offre déposée.</li>')}${engage ? `<p class="mut">Engagé si tous disent oui : ${M$(engage)}.</p>` : ''}
         <h2>Réponses</h2>${fil(res)}`,
@@ -2607,6 +2607,7 @@
     campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
     campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
     retoffre: i => { Negociation.retirerOffre(S, +i); save(); negocier(+i); toast('Offre retirée.'); },
+    jf2: v => { vueJF.v2 = +v; draw(); },
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
     dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },
