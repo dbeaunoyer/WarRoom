@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.86.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.87.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
     ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
     ['2.84.0', ['Match : le bouton dit « Reprendre » une fois la partie commencée']],
@@ -2513,7 +2514,11 @@
     offrirj: i => { const r = Trade.solliciter(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.n ? `${r.n} offre${r.n > 1 ? 's' : ''} reçue${r.n > 1 ? 's' : ''} pour ${P(+i).l}.` : `Personne ne mord pour ${P(+i).l} pour le moment.`); },
     bloc: i => { const r = Trade.annoncer(S, +i); if (!r.ok) return toast(r.raison); save(); const fiche = dlg.open; draw(); if (fiche) player(+i); toast(r.retire ? 'Retiré du bloc.' : `${P(+i).l} est annoncé disponible.`); },
     bloccote: k => { vueBloc.cote = k; draw(); }, blocchoix: id => { const r = Trade.annoncerChoix(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); }, viserchoix: (t, id) => { prop = { ...tableVide(+t), cl: [+id], cote: 'moi' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' }); },
-    dlh: () => { const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) toast('15 h : le marché est fermé. Tu peux reprendre la saison.'); },
+    dlh: () => {
+      const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) return toast('15 h : le marché est fermé. Tu peux reprendre la saison.');
+      // Une offre de l'heure : le téléphone sonne
+      const o = !S.nopop && !dlg.open && (S.offres || []).find(o => o.appel && Trade.valide(S, o)); if (o) voirOffre(o.id);
+    },
     reac: () => montrerReac(),
     campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
     campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
