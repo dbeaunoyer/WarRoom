@@ -34,3 +34,13 @@ test('répondre à une entrevue change les partisans, et une demande expire', ()
   S.d += 6; M.relever(S);
   assert.strictEqual(autre.etat, 'expire');
 });
+
+test('répondre à un agent sans négocier touche le moral du joueur, une seule fois', () => {
+  const S = partie(), p = E.roster(S, S.me)[0];
+  M.relever(S);
+  S.mail.push({ id: 9999, nego: true, joueur: p.i, etat: 'recu' });
+  p.moral = 70;
+  assert.ok(M.prolongation(S, 9999, 'non'));
+  assert.strictEqual(p.moral, 58);
+  assert.strictEqual(M.prolongation(S, 9999, 'tard'), null);
+});

@@ -239,9 +239,22 @@ const Courrier = (() => {
     return suite;
   }
 
+  /* Répondre à l'agent sans ouvrir la négociation : annoncer qu'il n'y aura pas d'offre, ou remettre à plus tard. */
+  const SUITES = {
+    non: { moral: -12, dit: 'Il n’y aura pas d’offre de notre part.', agent: ['Au moins, c’est clair. Mon client va regarder ailleurs.', 'C’est noté. Il va le prendre personnellement, je vous avertis.', 'Merci pour la franchise. On se reverra sur le marché.'] },
+    tard: { moral: -3, dit: 'On en reparlera plus tard.', agent: ['D’accord, mais n’attendez pas trop.', 'Je transmets. Il aimerait savoir avant la fin de la saison.', 'Très bien. Le téléphone reste ouvert.'] },
+  };
+  function prolongation(S, id, choix) {
+    const m = S.mail.find(m => m.id === id), x = SUITES[choix], p = m && S.P[m.joueur];
+    if (!x || !m.nego || m.etat !== 'recu' || !p || p.t !== S.me) return null;
+    p.moral = borne((p.moral ?? 70) + x.moral);
+    m.etat = 'repondu'; m.reponse = x.dit; m.suite = `« ${x.agent[(S.d + m.id) % x.agent.length]} »`;
+    return m.suite;
+  }
+
   const ouvert = m => m.etat !== 'archive' && m.etat !== 'supprime';
   const nonLus = S => (S.mail || []).filter(m => !m.lu && m.etat !== 'archive' && m.etat !== 'supprime').length;
 
-  return { DGS, assurer, relever, repondre, choix, ouvert, nonLus };
+  return { DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;
