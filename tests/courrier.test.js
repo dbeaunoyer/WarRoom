@@ -24,9 +24,10 @@ test('répondre à une entrevue change les partisans, et une demande expire', ()
   S.fans = 50; M.relever(S); S.d += 15; M.relever(S);
   const m = S.mail.find(m => m.entrevue != null);
   assert.ok(m);
+  // L'entrevue est tirée au hasard et certaines réponses ne bougent pas les partisans : on les essaie toutes
+  assert.ok([0, 1, 2].some(c => { const X = JSON.parse(JSON.stringify(S)); M.repondre(X, m.id, c); return X.fans !== 50; }));
   assert.ok(M.repondre(S, m.id, 0));
   assert.strictEqual(m.etat, 'repondu');
-  assert.notStrictEqual(S.fans, 50);
   assert.strictEqual(M.repondre(S, m.id, 1), null);
   S.d += 15; M.relever(S);
   const autre = S.mail.find(x => x.entrevue != null && x.etat === 'recu');
