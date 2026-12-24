@@ -146,7 +146,7 @@ const News = (() => {
   function avantSaison(S) {
     if (S.ph !== 'season' || S.r !== 0 || S.avantS === S.yr) return 0;
     S.avantS = S.yr;
-    const ville = t => S.teams[t].city, ovr = p => Math.round(Eng.ovr(p)), qui = p => `${nom(p)} (${ville(p.t)}, ${ovr(p)})`;
+    const ville = t => S.teams[t].city, ovr = p => Math.round(Eng.ovr(p));
     const actifs = S.P.filter(p => p.t >= 0), meilleurs = l => [...l].sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
     // Une seule mesure pour le classement prévu et les forces par position : les meilleurs à chaque poste
     const groupes = [['à l’attaque', p => p.p !== 'D' && p.p !== 'G', 12], ['en défense', p => p.p === 'D', 6], ['devant le filet', p => p.p === 'G', 2]];
@@ -167,8 +167,8 @@ const News = (() => {
         `Les visages de l’équipe : ${miens.slice(0, 3).map(p => `${nom(p)} (${ovr(p)})`).join(', ')}.`,
         ...(S.obj?.texte ? [`L’objectif fixé par le propriétaire : ${S.obj.texte.toLowerCase()}.`] : [])] },
       { titre: 'Les dix joueurs à surveiller cette saison', corps: [
-        meilleurs(actifs).slice(0, 10).map((p, i) => `${i + 1}. ${qui(p)}`).join(', ') + '.',
-        ...(jeunes.length ? [`Du côté des jeunes : ${jeunes.map(p => `${nom(p)} (${ville(p.t)}, ${p.age} ans)`).join(', ')}.`] : [])] },
+        ...meilleurs(actifs).slice(0, 10).map((p, i) => `${i + 1}. ${nom(p)} — ${ville(p.t)}, ${ovr(p)}`),
+        ...(jeunes.length ? ['Du côté des jeunes :', ...jeunes.map(p => `${nom(p)} — ${ville(p.t)}, ${p.age} ans`)] : [])] },
       ...(mouv.length ? [{ titre: 'Les meilleurs coups de la saison morte', corps: mouv }] : []),
     ];
     // Publiés à rebours : les pronostics se retrouvent à la une
