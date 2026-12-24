@@ -66,7 +66,7 @@
   const VERSION = '2.92.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.92.0', ['Un cahier d’avant-saison : pronostics, joueurs à surveiller et coups de l’été']],
+    ['2.92.0', ['Un cahier d’avant-saison : pronostics, joueurs à surveiller et coups de l’été', 'À la première visite, une fenêtre propose d’installer le jeu ; sur Android, il s’ouvre en plein écran']],
     ['2.91.0', ['Sur téléphone : le menu Plus au nouveau style']],
     ['2.90.0', ['Ligue à deux : le bilan de l’entre-saison et les appels téléphoniques', 'Sur téléphone : nouveau Bureau (l’ancien reste offert dans les Réglages)']],
     ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage', '1er juillet : le potentiel des agents libres et un filtre « Acceptent 2 volets »', 'Un bilan de ton entre-saison, avec une note, au début de la saison']],
@@ -364,8 +364,22 @@
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
   let invite = null;
   const blocInstall = () => invite ? '<div class="compte"><span>Ajoute War Room à ton écran d’accueil : une icône, et ça marche sans réseau.</span><button class="btn alt" data-a="installer">Installer</button></div>' : '';
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; if (S && !enPorte() && (tab === 'bureau' || tab === 'reg')) draw(); });
-  window.addEventListener('appinstalled', () => { invite = null; });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; proposerInstall(); if (S && !enPorte() && (tab === 'bureau' || tab === 'reg')) draw(); });
+  window.addEventListener('appinstalled', () => { invite = null; document.getElementById('inst')?.remove(); });
+  // À la première visite, on propose l'installation une seule fois. Sa propre fenêtre : l'écran de connexion ne la ferme pas
+  const CLE_INSTALL = 'warroom.install';
+  function proposerInstall() {
+    try { if (autonome() || localStorage.getItem(CLE_INSTALL) || document.getElementById('inst')) return; } catch { return; }
+    if (!invite && !surApple()) return;
+    const d = document.createElement('dialog'); d.id = 'inst'; d.setAttribute('aria-labelledby', 'inst-titre');
+    d.innerHTML = `<div class="inst9"><img src="icone-192.png" alt="" width="72" height="72"><h2 id="inst-titre">Installe War Room</h2><p>Une icône sur ton écran, le jeu en plein écran et sans réseau.</p>
+      ${invite ? '<button class="btn large-plein" data-i="oui">Installer</button>' : '<p>Dans Safari : bouton <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</p><p class="mut">L’icône garde sa propre sauvegarde : connecte-toi avec Google pour retrouver ta partie.</p>'}
+      <button class="btn alt large-plein" data-i="non">${invite ? 'Plus tard' : 'J’ai compris'}</button></div>`;
+    d.addEventListener('close', () => { try { localStorage.setItem(CLE_INSTALL, '1'); } catch { } d.remove(); });
+    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); if (b.dataset.i === 'oui') { invite?.prompt(); invite = null; } d.close(); });
+    document.body.append(d); d.showModal();
+  }
+  setTimeout(proposerInstall, 1500);
   if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).catch(() => { });
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
   const keep = () => { try { localStorage.setItem(KEY, ecrire(S)); } catch { } };
@@ -1974,7 +1988,7 @@
   /* ---------- Nouvelles ---------- */
   const nonLus = () => (S.art || []).filter(a => !a.lu).length;
   // La pastille ne compte que la presse qui parle de ton club
-  const autonome = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const autonome = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
   const surApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
   const choixNiveau = (action, courant) => `<div class="puces">${Chronique.DOSES.map((n, k) => `<button data-a="${action}:${k}" aria-pressed="${courant === k}">${n}</button>`).join('')}</div>`;
   function reg() {
