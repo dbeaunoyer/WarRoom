@@ -1017,13 +1017,14 @@
   const lignesTel = () => {
     const vue = vueLignes === 'spe' ? 'spe' : groupeTel;
     const onglets = `<div class="sub groupes-tel">${[['att', 'Attaque'], ['def', 'Défense'], ['gar', 'Gardiens'], ['spe', 'Spéciales']].map(([k, n]) => `<button data-a="groupe:${k}" aria-pressed="${vue === k}">${n}</button>`).join('')}</div>`;
-    return onglets + (vue === 'spe' ? spe() : trios());
+    // Sur téléphone : les actions d'abord, puis les groupes juste au-dessus du contenu qu'ils filtrent
+    return vue === 'spe' ? onglets + spe() : tools() + onglets + trios();
   };
   const lignes = () => ecranCourt() ? lignesTel() : `<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
     const aide = `<details class="aide9"><summary>Comment ça marche</summary><p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p><p><b>Relations</b> : <span class="marques9"><s class="duo9">Duo</s></span> deux joueurs qui jouent bien ensemble. <span class="marques9"><s class="riv9">Rival</s></span> rivalité, bagarre plus probable. <span class="marques9"><s class="compat9">Compat.</s></span> même pays, même club. <span class="marques9"><s class="mentor9">Mentor</s></span> un vétéran aide un jeune.</p></details>`;
-    const haut = ecranCourt() ? tools() : aide + tools(), bas = ecranCourt() ? aide : '';
+    const haut = ecranCourt() ? '' : aide + tools(), bas = ecranCourt() ? aide : '';
     return `${haut}
     <p class="legende9"><i class="pont9 duo9"></i>Duo<i class="pont9 riv9"></i>Rival <span>· les traits relient deux joueurs voisins</span></p>
     <div class="cols" data-groupe="${ecranCourt() ? groupeTel : ''}"><section class="att9"><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}${ponts9(l)}</div>${resume9(l)}`).join('')}</section>
