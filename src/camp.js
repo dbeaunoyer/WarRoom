@@ -21,6 +21,7 @@ const Camp = (() => {
   function ouvrir(S) {
     const l = invites(S);
     // Des vétérans sans contrat viennent tenter leur chance à l'essai
+    Cont().garnirBassin(S);
     const essais = S.P.filter(p => p.t === -1 && p.k && p.age >= 29 && !p.inj && Eng.ovr(p) >= 66 && Eng.ovr(p) <= 77).sort(() => R() - .5).slice(0, 3).map(p => p.i);
     S.camp = { yr: S.yr, jour: 0, fini: false, invites: [...l, ...essais], essais, garde: l.filter(i => S.P[i].t === S.me), notes: {}, fil: [], bilan: [] };
     return S.camp;
