@@ -183,6 +183,9 @@ const Courrier = (() => {
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup
     for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `${p.bil.d < 0 ? 'Bonne nouvelle' : 'Retard'} : ${p.l}`,
       corps: [p.bil.d < 0 ? `${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.` : `La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });
+    // Un de tes jeunes change de trajectoire : ton recruteur te le dit
+    for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', joueur: p.i, suj: `${p.reval.d > 0 ? 'Il éclot' : 'Il plafonne'} : ${p.l}`,
+      corps: [p.reval.d > 0 ? `${p.f} ${p.l} a pris une nouvelle dimension. Je révise son potentiel à la hausse.` : `Je dois être honnête : ${p.f} ${p.l} ne progresse plus comme prévu. Je révise son potentiel à la baisse.`] });
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: moi.city, suj: 'Objectif de la saison', corps: [`Pour cette saison, la consigne tient en une phrase : ${S.obj.texte.toLowerCase()}.`, 'Je ne me mêle pas de tes décisions. Je les juge au classement et dans les gradins.'] });
 
     for (const o of S.offres || []) {

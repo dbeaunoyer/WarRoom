@@ -184,6 +184,14 @@ const Contrats = (() => {
   // Ce que vaut une offre aux yeux du joueur : l'argent d'abord, puis la durée qu'il souhaite
   const poids = (p, o) => o.sal * (1 - .02 * Math.abs(o.an - dureeVoulue(p))) * (.97 + R() * .06);
   const meilleur = l => (l || []).slice().sort((a, b) => b.sal - a.sal)[0];
+  // Ce que la priorité du joueur change quand il compare des offres
+  function gout(S, p, c) {
+    const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), k = Ng.priorite(p);
+    if (k === 'argent') return 1 + (c.sal / (marche(S, p) || 1) - 1) * .5;
+    if (k === 'coupe') { const r = Ng.rangClub(S, c.t); return r < 8 ? 1.12 : r >= 22 ? .9 : 1; }
+    if (k === 'duree') return 1 + (c.an - dureeVoulue(p)) * .035;
+    return 1;
+  }
   function courtiser(S, i, t) {
     const p = S.P[i], an = Math.max(1, Math.min(6, dureeVoulue(p) + ri(-1, 1)));
     const sal = borne(arrondi(demande(S, p, an, null) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr));
@@ -215,8 +223,8 @@ const Contrats = (() => {
   // Le joueur compare les offres des DG à la meilleure des autres clubs
   function trancher(S, i) {
     const p = S.P[i], o = S.jf.offres[i], rival = meilleur(S.jf.rivaux[i]?.filter(x => peutPayer(S, x.t, x.sal)));
-    const choix = Object.entries(o).map(([t, x]) => ({ ...x, t: +t, dg: true, n: poids(p, x) * 1.01 * Eng.chez(S, +t, () => 1 + (Eng.reput(S) - 50) * .002) }));
-    if (rival) choix.push({ ...rival, n: poids(p, rival) });
+    const choix = Object.entries(o).map(([t, x]) => ({ ...x, t: +t, dg: true, n: poids(p, x) * gout(S, p, { ...x, t: +t }) * 1.01 * Eng.chez(S, +t, () => 1 + (Eng.reput(S) - 50) * .002) }));
+    if (rival) choix.push({ ...rival, n: poids(p, rival) * gout(S, p, rival) });
     delete S.jf.offres[i];
     let gagnant = null;
     for (const c of choix.sort((a, b) => b.n - a.n)) {
@@ -279,6 +287,11 @@ const Contrats = (() => {
 
   /* ---------- Entre-saison ---------- */
   function progresser(p) {
+    // Avant 23 ans, rien n'est écrit : certains plafonnent tôt, d'autres éclosent
+    if (p.pot && p.age <= 22) {
+      const r = R(), d = r < .06 ? -ri(4, 9) : r < .11 ? ri(5, 10) : 0;
+      if (d) { const avant = p.pot; p.pot = Math.round(borne(p.pot + d, Eng.ovr(p), 96)); if (p.pot !== avant) p.reval = { d: p.pot - avant, age: p.age }; }
+    }
     // Un jeune avec du potentiel monte vite
     const marge = p.pot && Eng.ovr(p) < p.pot;
     let d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);

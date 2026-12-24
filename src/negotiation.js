@@ -48,6 +48,86 @@ const Negociation = (() => {
       argent: t('argent', 60, 60), role: t('role', p.age <= 29 ? 65 : 45, 60), patience: t('patience', 55, 70)
     };
   }
+  /* Derrière le salaire, chaque joueur a une priorité : son agent la dit, et elle change le prix */
+  const PRIORITES = {
+    argent: ['L’argent', 'Il veut le meilleur salaire possible, où que ce soit.'],
+    coupe: ['Gagner', 'Il accepterait moins pour un aspirant, et demande plus à un club de bas de classement.'],
+    role: ['Son rôle', 'Le temps de glace promis compte plus que le reste.'],
+    rester: ['La stabilité', 'Rester où il est vaut un rabais ; déménager se paie.'],
+    duree: ['La sécurité', 'Il échange du salaire contre des années de contrat.']
+  };
+  function priorite(p) {
+    const poids = { argent: 22, coupe: p.age >= 31 ? 40 : p.age >= 27 ? 18 : 6, role: p.age <= 25 ? 36 : 12, rester: 16, duree: p.age >= 27 && p.age <= 33 ? 28 : 10 };
+    let x = alea(p, 'priorite') * Object.values(poids).reduce((a, b) => a + b, 0);
+    return Object.keys(poids).find(k => (x -= poids[k]) < 0) || 'argent';
+  }
+  // Le rang d'un club : au classement une fois la saison lancée, sinon selon sa force sur papier
+  function rangClub(S, t) {
+    if (S.r >= 10) return Eng.table(S).findIndex(x => x.t === t);
+    const v = i => { const o = Eng.teamOvr(S, i); return o.off + o.def + o.g; };
+    return S.teams.filter(x => v(x.id) > v(t)).length;
+  }
+  function selonPriorite(S, p, off) {
+    const k = priorite(p);
+    if (k === 'argent') return 1.035;
+    if (k === 'coupe') { const r = rangClub(S, S.me); return r < 8 ? .92 : r >= 22 ? 1.08 : 1; }
+    if (k === 'rester') return p.t === S.me ? .94 : 1.035;
+    if (k === 'duree') return off.an >= voulues(S, p) ? .955 : 1.07;
+    return 1 + Math.max(0, attendu(S, p) - off.role) * .05;
+  }
+  /* ---------- Le dossier de l'agent ----------
+     Il ne part pas d'une grille : il regarde la production, les contrats comparables, les salaires
+     du vestiaire, le levier du joueur et sa santé. Chaque élément change le prix et se dit à voix haute. */
+  const mediane = l => { const t = l.slice().sort((a, b) => a - b); return t.length ? t[Math.floor(t.length / 2)] : null; };
+  // La dernière tranche de matchs qui veut dire quelque chose : cette saison, sinon la précédente
+  function fiche(p) {
+    const min = p.p === 'G' ? 10 : 15;
+    if (p.s?.[0] >= min) return { s: p.s, quand: 'cette saison' };
+    const s = p.car?.at(-1)?.s;
+    return s?.[0] >= min ? { s, quand: 'la saison dernière' } : null;
+  }
+  const rendement = (p, s) => p.p === 'G' ? (s[4] ? 1 - s[5] / s[4] : 0) : (s[1] + s[2]) / s[0];
+  // Son rendement comparé à celui des joueurs de même calibre
+  function production(S, p) {
+    const f = fiche(p);
+    if (!f) return null;
+    const cote = Eng.ovr(p), pairs = S.P.filter(x => x !== p && Eng.cat(x) === Eng.cat(p) && Math.abs(Eng.ovr(x) - cote) <= 2).map(x => { const y = fiche(x); return y && y.quand === f.quand ? rendement(x, y.s) : null; }).filter(v => v !== null);
+    const attente_ = mediane(pairs), sien = rendement(p, f.s);
+    if (pairs.length < 4 || !attente_) return null;
+    return { ...f, sien, attente: attente_, ratio: p.p === 'G' ? 1 + (sien - attente_) * 12 : sien / attente_ };
+  }
+  function evaluation(S, p) {
+    const args = []; let f = 1;
+    const arg = (effet, texte) => { f *= effet; args.push({ pour: effet > 1, poids: Math.abs(effet - 1), texte }); };
+    const pr = production(S, p);
+    if (pr && Math.abs(pr.ratio - 1) >= .1) {
+      const dit = p.p === 'G' ? `,${String(Math.round(pr.sien * 1000)).padStart(3, '0')} d’efficacité ${pr.quand}` : `${pr.s[1] + pr.s[2]} points en ${pr.s[0]} matchs ${pr.quand}`;
+      arg(1 + borne((pr.ratio - 1) * .15, -.07, .09), `${dit[0].toUpperCase() + dit.slice(1)} : ${pr.ratio > 1 ? 'mieux' : 'moins'} que les joueurs de son calibre.`);
+    }
+    const comps = comparables(S, p), med = mediane(comps.map(x => x.k.sal)), ref = C.marche(S, p);
+    if (med && Math.abs(med / ref - 1) >= .08) {
+      const x = comps.find(c => c.k.sal === med);
+      arg(1 + borne((med / ref - 1) * .25, -.05, .06), `Ses comparables gagnent ${med > ref ? 'gros' : 'peu'} : ${x.f} ${x.l} touche ${M(med)}.`);
+    }
+    if (!C.autonome(p)) arg(.95, 'Autonome avec restriction : son levier est limité.');
+    if (p.grave || p.graveAn) arg(.96, 'Il sort d’une grosse blessure et cherche de la sécurité.');
+    f = borne(f, .88, 1.14);
+    // Dans le vestiaire : il ne veut pas gagner moins qu'un coéquipier moins fort que lui
+    let plancherClub = 0;
+    if (p.t === S.me) {
+      const moins = Eng.roster(S, S.me).filter(x => x !== p && Eng.cat(x) === Eng.cat(p) && Eng.ovr(x) <= Eng.ovr(p) - 2 && x.k?.an > 0 && x.k.type !== 'ELC').sort((a, b) => b.k.sal - a.k.sal)[0];
+      const base = C.demande(S, p, voulues(S, p), null);
+      if (moins && moins.k.sal > base * f) { plancherClub = Math.min(moins.k.sal * .97, base * 1.15); args.push({ pour: true, poids: plancherClub / base - 1, texte: `${moins.f} ${moins.l} gagne ${M(moins.k.sal)} chez toi et il se juge meilleur.` }); }
+    }
+    return { facteur: f, plancher: plancherClub, args: args.sort((a, b) => b.poids - a.poids) };
+  }
+  /* Parier sur lui-même : un jeune qui connaît une saison du tonnerre à sa dernière année préfère attendre */
+  function pari(S, p) {
+    if (!(p.t === S.me && S.ph === 'season' && p.k?.an === 1 && p.age <= 29 && S.r < 55 && p.s?.[0] >= 15)) return false;
+    const pr = production(S, p);
+    return !!pr && pr.quand === 'cette saison' && pr.ratio >= 1.2 && alea(p, `pari:${S.yr}`) < .6;
+  }
+  const PARI = '« Il connaît la saison de sa vie. On ne négocie pas maintenant : revenez après le 55e match, et le prix aura peut-être monté. »';
   const attendu = (S, p) => { const r = Eng.roster(S, S.me).filter(x => Eng.cat(x) === Eng.cat(p) && x !== p), mieux = r.filter(x => Eng.ovr(x) > Eng.ovr(p)).length; if (p.p === 'G') return 0; return mieux < (p.p === 'D' ? 2 : 3) ? 2 : mieux < (p.p === 'D' ? 4 : 6) ? 1 : 0; };
 
   const cle = S => `${S.yr}:${S.ph}`;
@@ -64,6 +144,7 @@ const Negociation = (() => {
       const g = agent(p), r = relation(S, g.nom);
       if (r >= 3) d.msgs.push([0, '« Content de vous revoir. Ça s’est toujours bien passé entre nous. »']);
       else if (r <= -3) d.msgs.push([0, '« Je n’ai pas oublié notre dernière discussion. Soyez sérieux cette fois. »']);
+      d.msgs.push([0, `« Pour être franc : sa priorité, c’est ${PRIORITES[priorite(p)][0].toLowerCase()}. »`]);
       d.msgs.push([0, `« ${p.f} ${tr.rester >= 65 ? 'veut rester ici' : tr.rester >= 40 ? 'est ouvert à la discussion' : 'va écouter ce que le marché a à offrir'}. Nous voyons ${ans(v.an)} à environ ${M(v.sal)}${v.cl ? ', avec une clause de ' + NOMS_CLAUSES[v.cl] : ''}. »`]);
     }
     return d;
@@ -88,9 +169,10 @@ const Negociation = (() => {
     const manque = attendu(S, p) - off.role;
     f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
     const g = agent(p);
-    f *= g.prix * (1 - relation(S, g.nom) * .004);
+    f *= g.prix * (1 - relation(S, g.nom) * .004) * selonPriorite(S, p, off);
     if (g.long) f *= off.an < voulues(S, p) ? 1.04 : .98;
-    return arrondi(borne(C.demande(S, p, voulues(S, p), off.cl || null) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
+    const ev = evaluation(S, p);
+    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
   }
   // Ce que l'agent réclame à voix haute
   function voulu(S, p, d) {
@@ -119,6 +201,7 @@ const Negociation = (() => {
   /* Envoie l'offre du dossier. L'agent accepte, fait une contre-offre ou claque la porte. */
   function proposer(S, i) {
     const p = S.P[i], d = dossier(S, i), off = d.off, non = raison => ({ ok: false, raison });
+    if (pari(S, p)) return non(PARI);
     if (bloque(S, p, d)) return non(S.ph === 'season' ? `L’agent ne prend plus tes appels avant ${d.rompu - S.d} jours.` : 'L’agent ne veut plus rien entendre avant la prochaine saison.');
     if (d.rompu !== null) { d.rompu = null; d.patience = 2; }
     const max = C.dureeMax(S, p);
@@ -161,8 +244,9 @@ const Negociation = (() => {
     if (annees(S, p, off.an) > 1) points.push(off.an < v.an ? `à ${ans(off.an)}, le prix monte` : `${ans(off.an)}, c’est long pour lui`);
     else if (off.an <= v.an && off.an < max && p.age >= 29) points.push('une année de plus aiderait');
     const contre = arrondi(borne(exige(S, p, off) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr)));
+    const fort = evaluation(S, p).args.find(a => a.pour);
     const phrase = points.length ? points.join(', et ') : 'il manque encore un peu';
-    dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''} »`);
+    dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''}${fort && d.tours === 1 ? ` N’oubliez pas ceci. ${fort.texte}` : ''} »`);
     return { ok: true, accepte: false, contre };
   }
   /* ---------- La réponse ne tombe plus tout de suite ----------
@@ -202,7 +286,7 @@ const Negociation = (() => {
   // Dépose l'offre ; les règles (plafond, effectif, durée) sont vérifiées tout de suite
   function envoyer(S, i) {
     const p = S.P[i], d = dossier(S, i), off = d.off;
-    if (!jours_(S)) return proposer(S, i);
+    if (!jours_(S) || pari(S, p)) return proposer(S, i);
     if (attente(S, i)) return { ok: false, raison: 'Une offre attend déjà sa réponse.' };
     if (bloque(S, p, d)) return proposer(S, i);
     const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte: false }, !!off.v2);
@@ -273,6 +357,6 @@ const Negociation = (() => {
     return { an, cible, role: idee.role, chance: r >= 1.01 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }
 
-  return { AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, delai, risque, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
+  return { evaluation, production, pari, PARI, PRIORITES, priorite, rangClub, AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, delai, risque, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
 })();
 if (typeof module !== 'undefined') module.exports = Negociation;

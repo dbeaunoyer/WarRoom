@@ -20,7 +20,9 @@ const Camp = (() => {
   }
   function ouvrir(S) {
     const l = invites(S);
-    S.camp = { yr: S.yr, jour: 0, fini: false, invites: l, garde: l.filter(i => S.P[i].t === S.me), notes: {}, fil: [], bilan: [] };
+    // Des vétérans sans contrat viennent tenter leur chance à l'essai
+    const essais = S.P.filter(p => p.t === -1 && p.k && p.age >= 29 && !p.inj && Eng.ovr(p) >= 66 && Eng.ovr(p) <= 77).sort(() => R() - .5).slice(0, 3).map(p => p.i);
+    S.camp = { yr: S.yr, jour: 0, fini: false, invites: [...l, ...essais], essais, garde: l.filter(i => S.P[i].t === S.me), notes: {}, fil: [], bilan: [] };
     return S.camp;
   }
   // La note d'une journée, sur 10 : le talent, la fougue des jeunes, et la forme du moment
@@ -42,6 +44,14 @@ const Camp = (() => {
     }).sort((a, b) => b[1] - a[1]);
     const dire = (liste, p) => c.fil.unshift({ j: c.jour, texte: pick(liste).replace('{n}', nom(p)) });
     if (notes.length) { dire(PHRASES_HAUT, notes[0][0]); if (notes.at(-1)[1] < 5) dire(PHRASES_BAS, notes.at(-1)[0]); }
+    // Le duel du jour : le dernier gardé contre le premier coupé, à la même position
+    const garde = new Set(c.garde), valeurCamp = i => (moyenne(S, i) ?? 6) * 3 + Eng.ovr(S.P[i]);
+    for (const cat of ['F', 'D', 'G']) {
+      const de = c.invites.filter(i => Eng.cat(S.P[i]) === cat && !S.P[i].inj), dedans = de.filter(i => garde.has(i)).sort((a, b) => valeurCamp(a) - valeurCamp(b))[0], dehors = de.filter(i => !garde.has(i)).sort((a, b) => valeurCamp(b) - valeurCamp(a))[0];
+      if (dedans === undefined || dehors === undefined || valeurCamp(dehors) <= valeurCamp(dedans)) continue;
+      c.fil.unshift({ j: c.jour, texte: `Duel pour un poste ${cat === 'F' ? 'à l’attaque' : cat === 'D' ? 'à la défense' : 'devant le filet'} : ${nom(S.P[dehors])} pousse ${nom(S.P[dedans])} vers la sortie.` });
+      break;
+    }
     // Le camp fait parfois une victime
     if (notes.length && R() < .12) { const p = pick(notes)[0]; p.inj = 5 + Math.floor(R() * 15); p.iw = 'élongation à l’aine'; c.fil.unshift({ j: c.jour, texte: `${nom(p)} se blesse au camp (${p.inj} jours).` }); }
     return c;
@@ -50,6 +60,16 @@ const Camp = (() => {
     if (!actif(S) || !S.camp.invites.includes(i)) return;
     const g = S.camp.garde, n = g.indexOf(i);
     if (n < 0) g.push(i); else g.splice(n, 1);
+  }
+  // L'avis de l'entraîneur : les meilleurs au talent et au camp, sans dépasser la limite
+  function conseil(S) {
+    const c = S.camp, C = Cont(), surs = Eng.roster(S, S.me).filter(p => !c.invites.includes(p.i));
+    const note = i => (moyenne(S, i) ?? 6) * 3 + Eng.ovr(S.P[i]) - (S.P[i].inj ? 20 : 0);
+    const tri = c.invites.slice().sort((a, b) => note(b) - note(a)), garde = [], n = { F: 0, D: 0, G: 0 };
+    surs.forEach(p => n[Eng.cat(p)]++);
+    const VISE = { F: 13, D: 7, G: 2 };
+    for (const i of tri) { const k = Eng.cat(S.P[i]); if (n[k] < VISE[k] && surs.length + garde.length < C.MAX_EFFECTIF) { garde.push(i); n[k]++; } }
+    c.garde = garde;
   }
   // La formation telle qu'elle serait après les coupures
   function apercu(S) {
@@ -85,6 +105,15 @@ const Camp = (() => {
       p.moral = borne((p.moral ?? 70) + 8, 0, 100);
       if (p.age <= 22) S.fans = borne((S.fans ?? 55) + (note >= 7 ? 3 : 1), 0, 100);
     }
+    // Les essais : un contrat d'un an pour ceux que tu gardes, merci et bonne chance aux autres
+    for (const i of c.essais || []) {
+      const p = S.P[i], C = Cont();
+      if (p.t !== -1) continue;
+      if (!garde.has(i)) { c.bilan.push(`${nom(p)} est libéré de son essai.`); continue; }
+      const sal = Math.max(C.minimum(S.yr), Math.round(C.marche(S, p) * .85 / 25) * 25);
+      if (C.espace(S, S.me) < sal) { c.bilan.push(`${nom(p)} repart : pas assez d’espace sous le plafond.`); continue; }
+      C.engager(S, i, S.me, sal, 1); c.bilan.push(`${nom(p)} décroche un contrat à la fin de son essai.`);
+    }
     // La forme du camp suit les joueurs en début de saison
     for (const i of c.invites) { const p = S.P[i], note = moyenne(S, i); if (p.t === S.me && note) p.fo = +borne((p.fo || 0) + (note - 6) * .25, -2.2, 2.2).toFixed(2); }
     if (!c.bilan.length) c.bilan.push('Aucun changement à la formation.');
@@ -92,6 +121,6 @@ const Camp = (() => {
     c.fini = true;
     return { ok: true, bilan: c.bilan };
   }
-  return { JOURS, actif, ouvrir, avancer, basculer, apercu, obstacles, terminer, moyenne };
+  return { JOURS, actif, ouvrir, avancer, basculer, conseil, apercu, obstacles, terminer, moyenne };
 })();
 if (typeof module !== 'undefined') module.exports = Camp;

@@ -214,3 +214,44 @@ test('en séries, des joueurs jouent diminués', () => {
   for (let j = 0; j < 400 && S.ph !== 'done'; j++) { E.finishDay(S); if (S.ph === 'playoffs') vus = Math.max(vus, S.P.filter(p => p.joue).length); }
   assert.ok(vus > 0);
 });
+
+test('la priorité du joueur change le prix qu’il demande', () => {
+  const S = partie(), eff = E.roster(S, S.me), vues = new Set(S.P.filter(p => p.t >= 0).map(p => N.priorite(p)));
+  assert.strictEqual(vues.size, Object.keys(N.PRIORITES).length);
+  const p = eff.find(x => N.priorite(x) === 'duree');
+  if (p) { const v = N.voulu(S, p, N.dossier(S, p.i)), prix = an => N.exige(S, p, { ...v, an }); assert.ok(prix(1) > prix(v.an) || v.an === 1); }
+});
+
+test('camp : des vétérans à l’essai, et l’avis de l’entraîneur donne une formation valide', () => {
+  const Cp = require('../src/camp.js'), S = partie();
+  Cp.ouvrir(S);
+  assert.ok(S.camp.essais.length > 0 && S.camp.essais.every(i => S.P[i].t === -1 && !S.camp.garde.includes(i)));
+  for (let j = 0; j < Cp.JOURS; j++) Cp.avancer(S);
+  Cp.conseil(S);
+  assert.deepStrictEqual(Cp.obstacles(S), []);
+  const essai = S.camp.essais[0]; if (!S.camp.garde.includes(essai)) S.camp.garde.push(essai);
+  if (!Cp.obstacles(S).length && C.espace(S, S.me) > 3000) { assert.ok(Cp.terminer(S).ok); assert.strictEqual(S.P[essai].t, S.me); }
+});
+
+test('l’agent bâtit un dossier : une grosse saison fait monter le prix, une mauvaise le fait baisser', () => {
+  const S = partie(), eff = E.roster(S, S.me).filter(p => p.p !== 'G' && E.cat(p) === 'F'), p = eff[3];
+  S.P.filter(x => x.p !== 'G').forEach(x => { x.s = [30, 6, 9, 0, 0, 0, 0, 0]; });
+  S.r = 30;
+  const v = N.voulu(S, p, N.dossier(S, p.i)), prix = pts => { p.s = [30, pts, 0, 0, 0, 0, 0, 0]; return N.exige(S, p, v); };
+  assert.ok(prix(35) > prix(15));
+  assert.ok(prix(15) >= prix(3));
+  p.s = [30, 35, 0, 0, 0, 0, 0, 0];
+  assert.ok(N.evaluation(S, p).args.some(a => a.pour && a.texte.includes('35 points')));
+});
+
+test('un jeune en saison du tonnerre à sa dernière année peut attendre', () => {
+  const S = partie(); S.r = 30;
+  S.P.filter(x => x.p !== 'G').forEach(x => { x.s = [30, 6, 9, 0, 0, 0, 0, 0]; });
+  const eff = E.roster(S, S.me).filter(p => p.p !== 'G');
+  eff.forEach(p => { p.age = 25; p.k.an = 1; delete p.k.prol; p.s = [30, 20, 25, 0, 0, 0, 0, 0]; });
+  const attendent = eff.filter(p => N.pari(S, p));
+  assert.ok(attendent.length > 0 && attendent.length < eff.length);
+  assert.strictEqual(N.envoyer(S, attendent[0].i).raison, N.PARI);
+  S.r = 60;
+  assert.ok(!N.pari(S, attendent[0]));
+});
