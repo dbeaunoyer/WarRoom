@@ -116,7 +116,7 @@ const Ferme = (() => {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
     if (p.t !== -4 || p.ferme !== t) return non('Ce joueur n’est pas dans ton club-école.');
-    if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
+    if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`Formation pleine : ${Eng.roster(S, t).length} sur ${C.MAX_EFFECTIF}, blessés compris. Renvoie d’abord un joueur au club-école.`);
     // Ce qu'il compte déjà au plafond comme joueur renvoyé est libéré
     if (C.coup(p) - C.enfoui(S, p) > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
     // Un contrat de la Ligue américaine ne permet pas de jouer dans la LNH : il faut en signer un nouveau
