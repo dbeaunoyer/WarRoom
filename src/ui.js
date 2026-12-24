@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.40.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.41.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.41.0', ['Les agents ont du caractère : prix, patience et rancune différents', 'Ils se souviennent de toi : la relation suit tous leurs clients (Bureau, Mon club)']],
     ['2.40.0', ['Camp d’entraînement avant chaque nouvelle saison : trois jours de bataille pour les derniers postes, puis tes coupures', 'En ligue à deux, le camp avance avec « Prêt »']],
     ['2.39.0', ['Après un échange, les partisans et les médias réagissent : approbation, commentaires et effet sur l’appui du public', 'Réputation du DG (Bureau → Mon club) : elle change le prix des joueurs, l’accueil des autres DG et les offres d’emploi']],
     ['2.38.0', ['Matchs : l’élan change après un but, un gros arrêt ou une bagarre', 'Les gardiens traversent des séquences chaudes et des passages à vide']],
@@ -598,7 +599,7 @@
     const soir = soiree(), volet = x => `<div class="cols"><section>${x[0]}</section><section>${x[1]}</section></div>`;
     if (sub.bureau === 'hier') return strip + sirene() + volet([`<h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}`, soir.reseaux]);
     if (sub.bureau === 'ligue') return volet([`<h2>Classement</h2>${tabClass(TB.filter(x => T(x.t).div === T(S.me).div), 1, 3)}`, `${S.art?.length ? `<h2>À la une</h2>${carte(S.art[0])}` : ''}<h2>En bref</h2><ul class="ls">${S.news.slice(0, 7).map(n => `<li><span class="g">${esc(n[1])}</span><span class="mut">${day(n[0])}</span></li>`).join('')}</ul>`]);
-    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteDg()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
+    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteDg()}${carteAgents()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>
       <h2>Infirmerie et fatigue</h2><ul class="ls infirm9">${inj.map(p => `<li>${lk(p)}<span class="D">${esc(p.iw)}, ${E.duree(p.inj)}</span>${p.ltir ? '<span class="mut">Long terme</span>' : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn alt" data-a="ltir:${p.i}">Long terme (libère ${M$(Contrats.coup(p))})</button>` : ''}</li>`).join('')}${tired.map(p => `<li>${lk(p)}<span>condition ${Math.round(p.c)} %</span></li>`).join('') || (inj.length ? '' : '<li>Tout le monde est en forme.</li>')}</ul>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
@@ -1084,8 +1085,8 @@
     ${bloc('Structure de l’offre', '<b id="ng-total"></b>', '<div class="scroll" id="ng-struct"></div>')}
     ${comp.length ? bloc('Comparables', 'en M$', `<div class="scroll"><table><tr><th>Joueur</th><th>Âge</th><th>Cote</th><th>PTS/PJ</th><th>Ans</th><th>Cap</th><th>% plafond</th></tr>${comp.map(x => rangee(x)).join('')}${rangee(p, true)}</table></div>`) : ''}
     </div><div>
-    ${bloc(esc(g.nom), 'agent · ' + g.style, `<div class="fil">${d.msgs.slice(-5).map(([qui, x]) => `<p class="${qui ? 'moi' : ''}"><b>${qui ? 'Toi' : esc(g.nom.split(' ').pop())}</b>${esc(x)}</p>`).join('')}</div>`)}
-    ${bloc('Lecture du joueur', `patience ${Math.max(0, d.patience)}/${Negociation.PATIENCE}`, `<div class="pad">${jauge_('Envie d’être ici', t.rester)}${jauge_('Importance de l’argent', t.argent)}${jauge_('Importance du rôle', t.role)}${jauge_('Patience', t.patience)}</div>`)}
+    ${bloc(esc(g.nom), 'agent · ' + g.style, `<p class="mut relag">Votre relation : <b>${Negociation.climat(Negociation.relation(S, g.nom))}</b>. ${esc(g.effet)}</p><div class="fil">${d.msgs.slice(-5).map(([qui, x]) => `<p class="${qui ? 'moi' : ''}"><b>${qui ? 'Toi' : esc(g.nom.split(' ').pop())}</b>${esc(x)}</p>`).join('')}</div>`)}
+    ${bloc('Lecture du joueur', `patience ${Math.max(0, d.patience)}/${(d.max || Negociation.PATIENCE)}`, `<div class="pad">${jauge_('Envie d’être ici', t.rester)}${jauge_('Importance de l’argent', t.argent)}${jauge_('Importance du rôle', t.role)}${jauge_('Patience', t.patience)}</div>`)}
     ${bloc('Effet sur le plafond', '', '<div class="scroll" id="ng-cap"></div>')}
     ${bloc('Ton adjoint', '', '<div class="pad" id="ng-avis"></div>')}
     </div></div>
@@ -1377,6 +1378,13 @@
       <ul>${r.com.map(c => `<li class="${c.ton > 0 ? 'oui' : 'non'}"><b>@${esc(c.qui)}</b><p>${esc(c.texte)}</p><small>♥ ${c.j}</small></li>`).join('')}</ul></div>`);
   }
   // La réputation du DG : la note, ce qu'elle change et ce qui l'a fait bouger
+  // Les agents avec qui tu brasses des affaires
+  function carteAgents() {
+    const miens = E.roster(S, S.me).filter(p => p.k);
+    const lignes = Negociation.AGENTS.map(g => ({ g, r: Negociation.relation(S, g.nom), n: miens.filter(p => Negociation.agent(p) === g).length })).sort((a, b) => b.n - a.n);
+    return `<h2>Les agents</h2><p class="mut">La relation suit tous les clients d’un agent : elle change le prix et sa patience.</p><ul class="ls">${lignes.map(x => `<li><span class="g"><b>${esc(x.g.nom)}</b><br><span class="mut">${x.g.style} · ${x.n} de tes joueurs</span></span><span class="${x.r >= 2 ? 'pos' : x.r <= -2 ? 'neg' : 'mut'}">${Negociation.climat(x.r)}</span></li>`).join('')}</ul>`;
+  }
+
   function carteDg() {
     const r = E.reput(S), nom = r >= 80 ? 'Légende' : r >= 65 ? 'Respecté' : r >= 45 ? 'Établi' : r >= 30 ? 'Contesté' : 'Mal vu';
     const prix = Math.round((E.attrait(S) - 1) * 1000) / 10;

@@ -8,7 +8,16 @@ const Negociation = (() => {
   const M = n => (n / 1000).toFixed(n % 100 ? 3 : 1).replace('.', ',') + ' M$';
   const ans = n => `${n} an${n > 1 ? 's' : ''}`;
 
-  const AGENTS = [['Sylvie Caron', 'dure, mais fiable'], ['Marc Deslauriers', 'aime les longs contrats'], ['Josée Bédard', 'pragmatique'], ['Pierre-Luc Amyot', 'patient'], ['Nathalie Roux', 'négocie serré'], ['Kevin O’Connor', 'pressé de conclure']];
+  /* Chaque agent a son caractère. prix : ce qu'il réclame ; patience : les refus qu'il tolère ;
+     rancune : la force de sa mémoire après une chicane ; souple : sa marge pour conclure. */
+  const AGENTS = [
+    { nom: 'Sylvie Caron', style: 'dure, mais fiable', prix: 1.03, patience: 0, rancune: 1.5, souple: 1, effet: 'Elle demande cher, mais elle se souvient longtemps d’un bon dossier comme d’une chicane.' },
+    { nom: 'Marc Deslauriers', style: 'aime les longs contrats', prix: 1, patience: 0, rancune: 1, souple: 1, long: true, effet: 'Offre la durée qu’il veut et le salaire baisse. Plus court, il monte.' },
+    { nom: 'Josée Bédard', style: 'pragmatique', prix: .99, patience: 0, rancune: .5, souple: 1.5, effet: 'Elle conclut près de la cible et pardonne vite.' },
+    { nom: 'Pierre-Luc Amyot', style: 'patient', prix: 1, patience: 2, rancune: .75, souple: 1, effet: 'Tu peux revenir plusieurs fois à la charge.' },
+    { nom: 'Nathalie Roux', style: 'négocie serré', prix: 1.02, patience: 0, rancune: 2, souple: 0, effet: 'Aucun rabais de dernière minute, et elle est très rancunière.' },
+    { nom: 'Kevin O’Connor', style: 'pressé de conclure', prix: .97, patience: -2, rancune: 1, souple: 1, effet: 'Moins cher, mais il raccroche vite.' }
+  ];
   const ROLES = ['Aucune promesse', 'Rôle important (2 premiers trios ou duos)', 'Premier trio ou duo et avantage numérique'];
   const CLAUSES = ['', 'M-NTC', 'NTC', 'NMC'];
   const NOMS_CLAUSES = { '': 'aucune', 'M-NTC': 'non-échange modifiée', NTC: 'non-échange', NMC: 'non-mouvement' };
@@ -16,7 +25,20 @@ const Negociation = (() => {
 
   // Hasard stable : mêmes traits pour le même joueur d'une visite à l'autre
   const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-  const agent = p => { const [nom, style] = AGENTS[Math.floor(alea(p, 'agent') * AGENTS.length)]; return { nom, style }; };
+  const agent = p => AGENTS[Math.floor(alea(p, 'agent') * AGENTS.length)];
+
+  // La relation entre toi et un agent, de -10 à 10 : elle suit tous ses clients
+  const relation = (S, nom) => S.agents?.[nom] || 0;
+  function marquer(S, g, delta) {
+    const v = delta < 0 ? delta * g.rancune : delta;
+    (S.agents ||= {})[g.nom] = +borne(relation(S, g.nom) + v, -10, 10).toFixed(1);
+  }
+  const climat = n => n >= 5 ? 'très bonne' : n >= 2 ? 'bonne' : n > -2 ? 'neutre' : n > -5 ? 'froide' : 'brouillée';
+  // Ta réputation et vos antécédents décident de sa patience
+  function patienceAgent(S, p, tr) {
+    const g = agent(p), r = relation(S, g.nom), rep = E_.reput(S);
+    return Math.max(1, PATIENCE - (tr.patience < 30 ? 2 : tr.patience < 55 ? 1 : 0) + g.patience + (r >= 4 ? 1 : r <= -4 ? -1 : 0) + (rep >= 70 ? 1 : rep < 35 ? -1 : 0));
+  }
 
   // Ce qui compte pour le joueur, de 0 à 100
   function traits(S, p) {
@@ -35,9 +57,13 @@ const Negociation = (() => {
     let d = S.nego[i];
     if (!d || d.cle !== cle(S)) {
       const tr = traits(S, p), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
-      d = S.nego[i] = { cle: cle(S), tours: 0, patience: PATIENCE - (tr.patience < 30 ? 2 : tr.patience < 55 ? 1 : 0), msgs: [], rompu: null };
+      d = S.nego[i] = { cle: cle(S), tours: 0, patience: patienceAgent(S, p, tr), msgs: [], rompu: null };
       const v = voulu(S, p, d);
+      d.max = Math.max(PATIENCE, d.patience);
       d.off = { an, sal: arrondi(borne(C.marche(S, p) * .92, C.minimum(S.yr), C.maximum(S.yr))), sb: 0, cl: '', role: 0, bonis: 0 };
+      const g = agent(p), r = relation(S, g.nom);
+      if (r >= 3) d.msgs.push([0, '« Content de vous revoir. Ça s’est toujours bien passé entre nous. »']);
+      else if (r <= -3) d.msgs.push([0, '« Je n’ai pas oublié notre dernière discussion. Soyez sérieux cette fois. »']);
       d.msgs.push([0, `« ${p.f} ${tr.rester >= 65 ? 'veut rester ici' : tr.rester >= 40 ? 'est ouvert à la discussion' : 'va écouter ce que le marché a à offrir'}. Nous voyons ${ans(v.an)} à environ ${M(v.sal)}${v.cl ? ', avec une clause de ' + NOMS_CLAUSES[v.cl] : ''}. »`]);
     }
     return d;
@@ -61,6 +87,9 @@ const Negociation = (() => {
     f *= 1 - borne(off.sb, 0, 60) / 60 * (tr.argent / 100) * .05;
     const manque = attendu(S, p) - off.role;
     f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
+    const g = agent(p);
+    f *= g.prix * (1 - relation(S, g.nom) * .004);
+    if (g.long) f *= off.an < voulues(S, p) ? 1.04 : .98;
     return arrondi(borne(C.demande(S, p, voulues(S, p), off.cl || null) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
   }
   // Ce que l'agent réclame à voix haute
@@ -76,7 +105,7 @@ const Negociation = (() => {
      surtout si on lui donne autre chose. Sa souplesse ne change pas d'un essai à l'autre. */
   function souplesse(S, p, d, off) {
     const v = voulu(S, p, d);
-    return alea(p, `souple:${S.yr}`) * .025 + (off.an > v.an && p.age >= 29 ? .01 : 0) + (off.sb > v.sb ? .01 : 0) + (off.sal * off.an >= v.sal * v.an * 1.05 ? .01 : 0);
+    return alea(p, `souple:${S.yr}`) * .025 * agent(p).souple + (off.an > v.an && p.age >= 29 ? .01 : 0) + (off.sb > v.sb ? .01 : 0) + (off.sal * off.an >= v.sal * v.an * 1.05 ? .01 : 0);
   }
   const plancher = (S, p, d, off) => arrondi(seuil(S, p, d, off) * (1 - souplesse(S, p, d, off)));
   // Ce que l'offre ne donne pas de la liste de l'agent
@@ -106,6 +135,7 @@ const Negociation = (() => {
     if (essai.ok) {
       if (off.role && !S.promesses?.some(x => x.i === i) && p.t === S.me) (S.promesses ||= []).push({ i, reste: 8, tenus: 0 });
       p.moral = Math.min(100, V.moral(p) + 6);
+      marquer(S, agent(p), 2);
       dire(d, 1, resume(p, off));
       dire(d, 0, liste.length ? `« On n’a pas tout (${liste.join(', ')}), mais l’ensemble lui convient. Marché conclu. »` : '« Marché conclu. Envoyez les papiers. »');
       return { ok: true, accepte: true, ecole: essai.ecole };
@@ -116,8 +146,10 @@ const Negociation = (() => {
     d.tours++;
     const insulte = off.sal < s * .8;
     d.patience -= insulte ? 2 : 1;
+    if (insulte) marquer(S, agent(p), -1);
     if (d.patience <= 0) {
-      d.rompu = S.d + PAUSE; p.moral = Math.max(0, V.moral(p) - (p.t === S.me ? 6 : 0));
+      d.rompu = S.d + Math.round(PAUSE * Math.max(1, agent(p).rancune)); p.moral = Math.max(0, V.moral(p) - (p.t === S.me ? 6 : 0));
+      marquer(S, agent(p), -2);
       dire(d, 0, '« On arrête ici. Rappelez-nous quand vous serez sérieux. »');
       return { ok: true, accepte: false, rompu: true };
     }
@@ -137,7 +169,7 @@ const Negociation = (() => {
 
   function rompre(S, i) {
     const p = S.P[i], d = dossier(S, i);
-    d.rompu = S.d + PAUSE; if (p.t === S.me) p.moral = Math.max(0, V.moral(p) - 5);
+    d.rompu = S.d + Math.round(PAUSE * Math.max(1, agent(p).rancune)); marquer(S, agent(p), -1.5); if (p.t === S.me) p.moral = Math.max(0, V.moral(p) - 5);
     dire(d, 1, 'Tu mets fin aux discussions.');
   }
 
@@ -160,6 +192,6 @@ const Negociation = (() => {
     return { an, cible, role: idee.role, chance: r >= 1.01 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }
 
-  return { ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, rompre, bloque, comparables, engage, avis };
+  return { AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, rompre, bloque, comparables, engage, avis };
 })();
 if (typeof module !== 'undefined') module.exports = Negociation;
