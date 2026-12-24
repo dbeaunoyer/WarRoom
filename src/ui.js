@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.58.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.58.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.58.1', ['Choix au repêchage : des colonnes bien séparées, pour voir à quelle ronde appartient chaque choix']],
     ['2.58.0', ['Pastilles : un chiffre seulement quand une réponse t’attend, un point pour le reste', 'Absents : une ligne par remplacement', 'Espoirs : les boutons passent sous le texte', 'Fil social : plus de commentaire répété']],
     ['2.57.0', ['Date limite : un joueur prolongé n’est plus annoncé en fin de contrat, et le compte de matchs restants est juste', 'Articles et messages plus variés : transactions, rumeurs, blessures, comptes rendus de match, rapports des dépisteurs']],
     ['2.56.0', ['Flèches ▲▼ dans l’effectif et les trios quand une cote a bougé', 'Les autres clubs congédient aussi leur entraîneur en cours de saison', 'Rapport de dépistage par région dans le courrier, chaque mois', 'Propriétaire plus patient quand le club reçu est en reconstruction', 'Congédier l’entraîneur fait réagir : article, partisans et moral des joueurs', 'Les cotes bougent davantage aux deux mois, selon la production', 'Bilan de mi-saison : titres plus clairs et points prévus', 'Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
