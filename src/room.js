@@ -33,7 +33,7 @@ const Vestiaire = (() => {
   const unites = S => { const L = S.teams[S.me].L; return [...L.F, ...L.D]; };
   const cle = u => [...u].sort((a, b) => a - b).join('-');
   // De 0 à 100 : les matchs joués ensemble et le moral du groupe
-  const chimie = (S, u) => Math.round(borne(Math.min(20, S.chim?.[cle(u)] || 0) * 3.5 + (u.reduce((s, i) => s + moral(S.P[i]), 0) / u.length - 70) + 20));
+  const chimie = (S, u) => Math.round(borne(Math.min(20, S.chim?.[cle(u)] || 0) * 3.5 + (u.reduce((s, i) => s + moral(S.P[i]), 0) / u.length - 70) + 20 + 2 * Eng.ambiance(S, S.P[u[0]]?.t)));
   /* ---------- Les jours sans match : pratiques et congés, réglés d'avance au calendrier ---------- */
   // c : forme, chim : matchs de rodage des trios, prep : unités spéciales ou système, risque : blessure par joueur
   const SEANCES = {
@@ -67,7 +67,7 @@ const Vestiaire = (() => {
       if (p.inj) continue;
       p.c = borne(p.c + x.c);
       if (x.moral) p.moral = borne(moral(p) + x.moral);
-      if (x.jeunes && p.age <= 23 && (p.pot || 0) > Eng.ovr(p) && R() < x.jeunes) { const k = ri(0, p.a.length - 1); if (p.a[k] < 20) p.a[k]++; }
+      if (x.jeunes && p.age <= 23 && (p.pot || 0) > Eng.ovr(p) && R() < x.jeunes * (Eng.mentor(S, p) ? 1.6 : 1)) { const k = ri(0, p.a.length - 1); if (p.a[k] < 20) p.a[k]++; }
       if (x.risque && R() < x.risque) {
         p.inj = ri(3, 12); p.iw = 'Blessure à l’entraînement';
         const texte = `${nom(p)} s’est blessé à l’entraînement.`;
@@ -91,7 +91,7 @@ const Vestiaire = (() => {
     for (const p of S.P) if (p.chim) p.chim = 0;
     for (const u of unites(S)) for (const i of u) S.P[i].chim = (chimie(S, u) - 40) * .0004;
   }
-  const equipe = S => { const r = Eng.roster(S, S.me); return Math.round(r.reduce((s, p) => s + moral(p), 0) / r.length); };
+  const equipe = S => { const r = Eng.roster(S, S.me); return Math.round(r.reduce((s, p) => s + moral(p), 0) / r.length + 2 * Eng.ambiance(S, S.me)); };
 
   // Les joueurs qui s'attendent à un grand rôle : six meilleurs attaquants, quatre meilleurs défenseurs
   function attentes(S) {

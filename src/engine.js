@@ -399,6 +399,11 @@ const E = (() => {
   // Ils sont liés aux joueurs et non aux équipes : un échange ne les efface pas.
   const LIEN = { duo: 40, riv: 30 };
   const rivaux = (S, a, b, n) => { const r = (S.liens ||= {})[paire(a, b)] ||= { f: 0, h: 0, yr: S.yr }; r.h = Math.min(100, r.h + n); r.yr = S.yr; };
+  // Mentor : un vétéran du même poste et du même club, nettement meilleur, aide un jeune qui a encore du potentiel
+  const groupe = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
+  const mentor = (S, p) => { if (!p || p.t < 0 || p.age > 23 || !((p.pot || 0) > ovr(p))) return null; const m = S.P.filter(q => q.t === p.t && q.i !== p.i && q.age >= 29 && groupe(q) === groupe(p) && ovr(q) >= ovr(p) + 5).sort((a, b) => ovr(b) - ovr(a))[0]; return m || null; };
+  // Ambiance d'équipe : les duos et les mentors la soutiennent, les rivalités la minent (bornées à +/-3)
+  const ambiance = (S, t) => { const T = S.P.filter(p => p.t === t).map(p => p.i), dans = new Set(T); let bon = 0, mal = 0; for (const [k, r] of Object.entries(S.liens || {})) { const [a, b] = k.split('-').map(Number); if (!dans.has(a) || !dans.has(b)) continue; if (r.f >= LIEN.duo) bon++; if (r.h >= LIEN.riv) mal++; } for (const i of T) if (mentor(S, S.P[i])) bon++; return Math.max(-3, Math.min(3, bon - mal)); };
   const liens = (S, i) => Object.entries(S.liens || {}).map(([k, r]) => { const [a, b] = k.split('-').map(Number); return { j: a === i ? b : a, f: r.f, h: r.h, duo: r.f >= LIEN.duo, riv: r.h >= LIEN.riv, yr: r.yr }; }).filter(x => (x.j !== i) && (x.duo || x.riv) && (S.liens[paire(i, x.j)])).sort((x, y) => y.f + y.h - (x.f + x.h));
   // Qui sera devant le filet : la consigne du match d'abord, sinon le plan de l'équipe
   function gardienPrevu(S, t, playoff, L = gameLines(S, t)) {
@@ -1317,6 +1322,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { liens, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

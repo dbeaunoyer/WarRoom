@@ -2211,9 +2211,13 @@
   document.addEventListener('pointerdown', viserProgression);
   // Relations : duos (joueurs qui jouent ensemble) et rivalités (gestes salauds), où qu'ils soient
   function blocLiens(p) {
-    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays) : [];
-    if (!l.length && !comp.length) return '';
-    return `<section class="liens9"><h2>Relations</h2>${l.map(x => { const q = P(x.j), t = q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>'; return `<p><b class="${x.riv ? 'riv9' : 'duo9'}">${x.riv ? 'Rival' : 'Duo'}</b> ${lk(q)}${t}</p>`; }).join('')}${comp.map(q => `<p><b class="compat9">Compatriote</b> ${lk(q)} <span class="mut">${esc(q.pays)}</span></p>`).join('')}</section>`;
+    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays && !l.some(x => x.j === q.i)) : [], m = E.mentor(S, p);
+    if (!l.length && !comp.length && !m) return '';
+    // Une ligne par type : les relations de même nature sont regroupées
+    const groupe = (badge, cls, liste, detail) => liste.length ? `<p class="${cls}"><b>${badge}${liste.length > 1 ? ` (${liste.length})` : ''}</b><span class="noms9">${liste.map(q => `<span class="it9">${lk(q)}${detail(q)}</span>`).join('')}</span></p>` : '';
+    const club = q => q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>';
+    const duos = l.filter(x => x.duo && !x.riv).map(x => P(x.j)), rivaux = l.filter(x => x.riv).map(x => P(x.j));
+    return `<section class="liens9"><h2>Relations</h2>${groupe('Duo', 'duo9', duos, club)}${groupe('Rival', 'riv9', rivaux, club)}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}</section>`;
   }
   function dossier(p) {
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
