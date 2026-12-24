@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.75.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.76.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.76.0', ['Battements de cœur quand un chrono tourne : appel à la date limite et repêchage', 'Texte des onglets centré']],
     ['2.75.0', ['Appel à la date limite : consulter une fiche ne fait plus perdre l’offre, le temps s’arrête']],
     ['2.74.0', ['Les joueurs ont de la mémoire : après un coup salaud, le coupable est visé au prochain duel']],
     ['2.73.0', ['Punitions selon le règlement de la LNH : toutes les infractions, la mineure du gardien purgée par un coéquipier, le jeu à 4 contre 4']],
@@ -1311,6 +1312,10 @@
   }
 
   let appel = null;
+  // Le même cœur qu'à la reprise vidéo : deux coups rapprochés, de plus en plus vite. Sans vibration sur iPhone.
+  const pouls = () => { try { navigator.vibrate?.([50, 110, 80]); } catch { /* appareil sans vibreur */ } };
+  const cadence = (reste, total) => Math.round(430 + 670 * Math.max(0, reste) / total);
+  const calmer = () => { dlg.classList.remove('chrono9'); try { navigator.vibrate?.(0); } catch { } };
   function sonner(o) {
     appel = { id: o.id, ecoule: 0, quand: Date.now() };
     montrerAppel(o);
@@ -1323,10 +1328,11 @@
   function sonnerie() {
     if (!appel) return;
     const o = (S.offres || []).find(o => o.id === appel.id), maintenant = Date.now(), devant = dlg.open && !!$('decompte');
-    if (!o) { appel = null; return; }
+    if (!o) { appel = null; return calmer(); }
     if (devant) { appel.ecoule += maintenant - appel.quand; appel.fiche = false; }
     appel.quand = maintenant;
     if (!devant) {
+      if (dlg.classList.contains('chrono9')) calmer();
       if (!dlg.open) { if (appel.fiche) montrerAppel(o); else appel = null; return; }
       appel.fiche = true;
       const corps = dlg.querySelector('.db');
@@ -1336,6 +1342,9 @@
     const reste = 45 - Math.floor(appel.ecoule / 1000);
     if (reste <= 0) { Trade.refuser(S, appel.id); appel = null; dlg.close(); save(); draw(); return toast('Trop tard : il a raccroché.'); }
     $('decompte').textContent = reste;
+    const d = cadence(reste, 45);
+    dlg.classList.add('chrono9'); dlg.style.setProperty('--pouls', `${d}ms`);
+    if (maintenant >= (appel.prochain || 0)) { pouls(); appel.prochain = maintenant + d; }
   }
   setInterval(sonnerie, 250);
   function voirOffre(id) {
@@ -1678,6 +1687,9 @@
       salle.dernier = Date.now(); salle.reste--;
       if (salle.reste <= 0) { act.adjoint(); return toast('Temps écoulé : ton adjoint a choisi.'); }
       const h = $('horloge'); if (h) h.textContent = mmssBas(salle.reste);
+      // Les trente dernières secondes, le cœur s'emballe
+      h?.classList.toggle('chrono9', salle.reste <= 30);
+      if (salle.reste <= 30 && (salle.reste <= 12 || salle.reste % 2 === 0)) pouls();
     } else if (!salle.pause && passe >= DELAI[salle.vite]) {
       salle.dernier = Date.now(); Repechage.pas(S); save(); draw();
       if (Repechage.auTour(S)) toast('C’est à ton tour.');
