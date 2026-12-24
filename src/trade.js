@@ -597,7 +597,8 @@ const Trade = (() => {
     V.apres(S, matchs, ph);
     // Les agents qui avaient demandé du temps répondent
     const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), Rx = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
-    for (const r of Ng.repondre(S)) { Cr.signale(S, r.i, r.ok && r.accepte ? `C’est oui. ${r.dernier}` : r.ok ? r.dernier : `L’offre ne tient plus : ${r.raison}`); S.reponses9 = (S.reponses9 || 0) + 1; }
+    for (const r of Ng.repondre(S)) {
+      if (r.perdu) { const p = S.P[r.i]; Presse.publier(S, { genre: 'Signature', titre: `${p.l} choisit ${r.perdu}`, corps: [`${p.f} ${p.l} s’entend avec ${r.perdu}. Ton offre était aussi sur la table.`] }); } Cr.signale(S, r.i, r.ok && r.accepte ? `C’est oui. ${r.dernier}` : r.ok ? r.dernier : `L’offre ne tient plus : ${r.raison}`); S.reponses9 = (S.reponses9 || 0) + 1; }
     Rx.signatures(S);
     B.apres(S, matchs, ph);
     Rec.apres(S, matchs);
@@ -616,7 +617,9 @@ const Trade = (() => {
     C.assurer(S); D.assurer(S);
     // Les DG à qui je n'ai pas répondu relancent, puis retirent leur offre
     if (ouvert(S)) for (const o of offres(S)) {
-      if (Eng.humain(S, o.de) || !valide(S, o)) continue;
+      if (Eng.humain(S, o.de)) continue;
+      // Une offre relancée qui ne tient plus : le DG le dit, sans rancune
+      if (!valide(S, o)) { if (o.relance) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).dg(S, o.de, 'Offre retirée', 'Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.'); continue; }
       const retrait = o.fin <= S.d;
       if (!retrait && (o.relance || o.fin - S.d > 5)) continue;
       o.relance = true;

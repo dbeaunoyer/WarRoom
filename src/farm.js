@@ -34,13 +34,12 @@ const Ferme = (() => {
     if (S.ph !== 'season' || S.org === S.yr) return false;
     S.org = S.yr;
     const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
-    const used = Eng.pris(S.P);
     // Les joueurs de profondeur sans contrat sont repris avant qu'on en crée de nouveaux
     const libres = S.P.filter(p => p.t === -1 && p.age <= 31 && Eng.ovr(p) < 62);
     const ajouter = (t, n, ahl) => {
       const repris = libres.pop();
       if (repris) { repris.t = -4; repris.ferme = t; repris.k = ahl ? { sal: C.minimum(S.yr), an: 1, type: 'AHL', cl: null, ret: [] } : { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] }; return; }
-      const p = Eng.newPlayer(S.P.length, -4, POSTES[n % POSTES.length], (ahl ? 4 : 4.8) + R() * (ahl ? 2.4 : 3), used, new Set());
+      const p = Eng.newPlayer(S.P.length, -4, POSTES[n % POSTES.length], (ahl ? 4 : 4.8) + R() * (ahl ? 2.4 : 3), Eng.pris(S.P), new Set());
       p.ferme = t; p.age = ri(20, ahl ? 31 : 27); p.sais = Math.max(0, p.age - 20);
       p.k = ahl ? { sal: C.minimum(S.yr), an: 1, type: 'AHL', cl: null, ret: [] } : p.age <= 23 ? { ...C.entree(S, p), an: ri(1, 3) } : { sal: C.minimum(S.yr), an: ri(1, 2), type: 'STD', cl: null, ret: [] };
       S.P.push(p);

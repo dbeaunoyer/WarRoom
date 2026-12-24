@@ -215,6 +215,18 @@ const Negociation = (() => {
     return { ok: true, differe: true, jours: x.n, mot: phrase };
   }
   const retirerOffre = (S, i) => { if (S.offresK) delete S.offresK[i]; };
+  /* Un agent libre n'attend pas que toi : plus il est bon et moins l'offre est forte, plus on peut te le souffler. */
+  const PERDU = ['Désolé, {v} a fait mieux et il a signé.', 'J’avais prévenu : {v} est arrivé avec plus. C’est signé.', 'Il a choisi {v}. Rien contre vous, le projet lui parlait davantage.', 'Trop tard : la poignée de main est donnée à {v}.', '{v} a mis sur la table ce que vous n’avez pas voulu mettre.'];
+  const risque = (S, p, off) => borne(.05 + (Eng.ovr(p) - 70) * .018 - (off.sal / (seuil(S, p, dossier(S, p.i), off) || 1) - 1) * 1.5, 0, .6);
+  function souffle(S, i, off) {
+    const p = S.P[i];
+    if (p.t !== -1 || Math.random() >= risque(S, p, off)) return null;
+    const sal = arrondi(borne(off.sal * (1.03 + Math.random() * .12), C.minimum(S.yr), C.maximum(S.yr)));
+    const clubs = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && C.espace(S, t) >= sal + 500 && Eng.roster(S, t).length < C.MAX_EFFECTIF).sort(() => Math.random() - .5);
+    if (!clubs.length) return null;
+    C.engager(S, i, clubs[0], sal, off.an);
+    return S.teams[clubs[0]].city;
+  }
   // Les réponses arrivées à échéance, pour le club dont le bureau est ouvert
   function repondre(S) {
     const faites = [];
@@ -222,6 +234,13 @@ const Negociation = (() => {
       if (x.t !== S.me || (x.yr === S.yr && jours_(S) && S.d < x.jour)) continue;
       delete S.offresK[i];
       const d = dossier(S, +i); d.off = { ...x.off };
+      const ville = souffle(S, +i, x.off);
+      if (ville) {
+        const phrase = `« ${PERDU[Math.floor(Math.random() * PERDU.length)].replace('{v}', ville)} »`;
+        dire(d, 0, phrase);
+        faites.push({ i: +i, ok: true, accepte: false, perdu: ville, dernier: phrase });
+        continue;
+      }
       const r = proposer(S, +i);
       faites.push({ i: +i, ...r, dernier: d.msgs.at(-1)?.[1] || '' });
     }
@@ -254,6 +273,6 @@ const Negociation = (() => {
     return { an, cible, role: idee.role, chance: r >= 1.01 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }
 
-  return { AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, delai, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
+  return { AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, delai, risque, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
 })();
 if (typeof module !== 'undefined') module.exports = Negociation;

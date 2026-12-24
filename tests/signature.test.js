@@ -60,7 +60,8 @@ test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le
   const p = E.roster(S, S.me).filter(x => x.k?.an && !x.k.cl && x.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a))[1];
   assert.ok(T.solliciter(S, p.i).n > 0);
   const Ca = require('../src/carriere.js'), o = S.offres[0], avant = Ca.relation(S, o.de);
-  for (let n = 0; n < 12 && S.offres.some(x => x.id === o.id); n++) T.jouer(S);
+  // Des blessures en cours de route rendraient l’offre impossible : ce n’est pas ce qu’on vérifie ici
+  for (let n = 0; n < 12 && S.offres.some(x => x.id === o.id); n++) { for (const q of S.P) q.inj = 0; T.jouer(S); }
   assert.ok(!S.offres.some(x => x.id === o.id));
   const mails = S.mail.filter(m => m.suj === 'Offre retirée' || m.suj === 'Toujours intéressé?').map(m => m.suj);
   assert.ok(mails.includes('Toujours intéressé?') && mails.includes('Offre retirée'), mails.join(' ; '));
@@ -74,4 +75,26 @@ test('hors Montréal, les journaux et les journalistes sont anglophones', () => 
     assert.ok(/^(The |Faceoff|Blue Zone)/.test(Pr.publier(tor, { titre: 'x', corps: [] }).media));
     assert.ok(!/^The /.test(Pr.publier(mtl, { titre: 'x', corps: [] }).media));
   }
+});
+
+test('les noms complets restent uniques, même après plusieurs repêchages', () => {
+  const D = require('../src/draft.js'), S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S);
+  const doubles = () => S.P.length - new Set(S.P.map(p => `${p.f} ${p.l}`)).size;
+  assert.strictEqual(doubles(), 0);
+  S.P[5].f = S.P[9].f; S.P[5].l = S.P[9].l;
+  const relu = E.etendre(JSON.parse(JSON.stringify(E.compacter(S))));
+  assert.strictEqual(relu.P.length - new Set(relu.P.map(p => `${p.f} ${p.l}`)).size, 0);
+});
+
+test('un agent libre convoité peut signer ailleurs pendant que son agent réfléchit', () => {
+  const N = require('../src/negotiation.js'), S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  const p = E.roster(S, 5).sort((a, b) => E.ovr(b) - E.ovr(a))[0]; p.t = -1; p.k = { sal: 0, an: 0, cl: null, ret: [] };
+  const d = N.dossier(S, p.i);
+  d.off = { ...d.off, sal: C.minimum(S.yr), an: 1 };
+  assert.ok(N.risque(S, p, d.off) > N.risque(S, p, { ...d.off, sal: C.maximum(S.yr) }));
+  S.offresK = { [p.i]: { jour: S.d, yr: S.yr, t: S.me, off: { ...d.off } } };
+  const hasard = Math.random; Math.random = () => 0;
+  let r; try { r = N.repondre(S)[0]; } finally { Math.random = hasard; }
+  assert.ok(r.perdu, JSON.stringify(r));
+  assert.ok(p.t >= 0 && p.t !== S.me);
 });

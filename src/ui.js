@@ -4,6 +4,8 @@
   const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class', nouv: 'club', dep: 'cuv' }, month = null, seen = null, undo = [], pickMe = 0, ldr = 'apercu';
   const P = i => S.P[i], T = i => S.teams[i], me = () => S.teams[S.me];
+  // Une liste de joueurs se lit par position
+  const parPoste = (l, titre, rendu, de = x => x) => [['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([c, n]) => { const g = l.filter(x => E.cat(de(x)) === c); return g.length ? titre(n) + g.map(rendu).join('') : ''; }).join('');
   const nm = p => esc(p.f[0] + '. ' + p.l), full = p => esc(p.f + ' ' + p.l), sg = n => (n > 0 ? '+' : '') + n, pct = x => x.toFixed(3).replace('0.', ',').replace('1.', '1,'), dec = (x, n = 2) => x.toFixed(n).replace('.', ',');
   const day = (d, o = { day: 'numeric', month: 'short' }) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { ...o, timeZone: 'UTC' });
   const ords = n => n === 1 ? '1er' : n + 'e', mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
@@ -61,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.55.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.56.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.56.0', ['Listes de joueurs classées par position : table d’échange, bloc, agents libres et ballottage', 'Agents libres : un autre club peut te souffler le joueur pendant que son agent réfléchit', 'Les homonymes reçoivent une initiale', 'Table d’échange : la boîte vide prend moins de place']],
     ['2.55.1', ['Échanges : les joueurs sont classés par position dans la table', 'Courrier : le nom d’un joueur dans un message ouvre sa fiche', 'Médias : journaux et journalistes anglophones pour les clubs hors Montréal']],
     ['2.55.0', ['Échanges : les offres reçues sont en haut ; sans réponse, le DG relance puis retire son offre', 'Agents : ils ne donnent plus de date, ils te disent où ils en sont', 'Choix au repêchage : le rang de leur club au classement est affiché', 'Calendrier : aucun match les 24, 25 et 26 décembre', 'Échanges : le petit rond étrange sous la liste des joueurs est corrigé', 'Plafond : les autres clubs le respectent au retour de leurs blessés']],
     ['2.54.0', ['Ta partie : télécharge une copie et restaure-la (Plus, Réglages)', 'Longues parties : les buts restent autour de six par match et la sauvegarde grossit moins vite', 'Évolution aux deux mois : moins de baisses']],
@@ -711,7 +714,7 @@
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
-    return `${sommaireCap()}<p class="mut">Réclame un joueur avant la prochaine journée de matchs. La priorité va au club le moins bien classé ; personne n’en veut après ${Gestion.DUREE} jours, il descend au club-école.</p>${l.length ? l.map(b => { const p = P(b.i); return `<div class="offre" style="--c1:${T(b.de).c1};--eqc:${T(b.de).c1};border-left:6px solid ${T(b.de).c1}"><p>${crest(T(b.de), 26)} ${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · au ballottage par ${esc(T(b.de).city)}</span></p><p>${M$(Contrats.coup(p))} par saison, encore ${ans(p.k.an)}.</p><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Annuler la réclamation' : 'Réclamer'}</button></div>`; }).join('') : '<p>Personne au ballottage pour le moment.</p>'}`;
+    return `${sommaireCap()}<p class="mut">Réclame un joueur avant la prochaine journée de matchs. La priorité va au club le moins bien classé ; personne n’en veut après ${Gestion.DUREE} jours, il descend au club-école.</p>${l.length ? parPoste(l, n => `<h3 class="div-titre">${n}</h3>`, b => { const p = P(b.i); return `<div class="offre" style="--c1:${T(b.de).c1};--eqc:${T(b.de).c1};border-left:6px solid ${T(b.de).c1}"><p>${crest(T(b.de), 26)} ${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · au ballottage par ${esc(T(b.de).city)}</span></p><p>${M$(Contrats.coup(p))} par saison, encore ${ans(p.k.an)}.</p><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Annuler la réclamation' : 'Réclamer'}</button></div>`; }, b => P(b.i)) : '<p>Personne au ballottage pour le moment.</p>'}`;
   }
   // Liste des blessés à long terme, sur le Bureau et dans la fiche
   function longTerme() {
@@ -1050,9 +1053,9 @@
     };
     const reste = E.roster(S, S.me).filter(p => p.k?.an && !l.includes(p)).sort((a, b) => E.ovr(b) - E.ovr(a));
     return `${onglets}<p>Les joueurs sur le bloc sont annoncés à toute la ligue : les clubs intéressés te font des offres au fil des jours. Un joueur n’aime pas l’apprendre. ${l.length} sur ${Trade.MAX_BLOC}.</p>${Trade.ouvert(S) ? '' : '<p class="neg">Le marché est fermé : aucune offre avant sa réouverture.</p>'}
-    ${l.length ? `<ul class="blesses">${l.map(p => ligne(p, true)).join('')}</ul>` : '<p class="mut">Personne sur le bloc.</p>'}
+    ${l.length ? `<ul class="blesses">${parPoste(l.slice().sort((a, b) => E.ovr(b) - E.ovr(a)), n => `<li class="poste9">${n}</li>`, p => ligne(p, true))}</ul>` : '<p class="mut">Personne sur le bloc.</p>'}
  <h3 class="titre-choix">Mes choix au repêchage</h3>${choixParAn()}<p class="mut">Touche un choix pour l’annoncer disponible.</p>
-    <details class="autres-scores" data-k="bloc" ${l.length ? '' : 'open'}><summary>Ajouter un joueur</summary><ul class="blesses">${reste.map(p => ligne(p, false)).join('')}</ul></details>`;
+    <details class="autres-scores" data-k="bloc" ${l.length ? '' : 'open'}><summary>Ajouter un joueur</summary><ul class="blesses">${parPoste(reste, n => `<li class="poste9">${n}</li>`, p => ligne(p, false))}</ul></details>`;
   }
   const volet = p => p.k?.an && (p.k.v2 || p.k.type === 'ELC') ? ' · 2 volets' : '';
   // Retenue de salaire : on tape le montant, le jeu calcule le pourcentage (50 % au plus)
@@ -1082,7 +1085,7 @@
       const picks = Repechage.choixDe(S, t);
       const rangee = (cle, val, gros, nom, detail, pris) => `<li class="${pris ? 'pris' : ''}"><b class="cote9">${gros}</b><button class="corps" data-a="${val}"><span>${nom}</span><small>${detail}</small></button><button class="plus9" data-a="tbl:${cle}" aria-pressed="${pris}" aria-label="${pris ? 'Retirer' : 'Ajouter'}">${pris ? '✓' : '+'}</button></li>`;
       return `<div class="col9 ${k}"><h3>${k === 'moi' ? 'Mes joueurs' : `${esc(T(t).city)}`}</h3><details class="picks" data-k="${k}" ${prop.picks?.[k] ?? prop[choisis].length > 0 ? 'open' : ''}><summary>Choix au repêchage (${picks.length})</summary><ul class="rangs">${picks.map(c => rangee(`${choisis}:${c.id}`, `tbl:${choisis}:${c.id}`, '·', `${esc(Repechage.nomChoix(S, c))}${rangChoix(c) ? ` <em>${S.teams[c.orig].ab} ${rangChoix(c)}</em>` : ''}`, 'Choix', prop[choisis].includes(c.id))).join('')}</ul></details>
-      <ul class="rangs">${[['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([c, titre]) => `<li class="poste9">${titre}</li>` + E.roster(S, t).filter(p => E.cat(p) === c).sort((a, b) => E.ovr(b) - E.ovr(a)).map(p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · blessé' : ''}`, prop[ids].includes(p.i))).join('')).join('')}</ul></div>`;
+      <ul class="rangs">${parPoste(E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a)), n => `<li class="poste9">${n}</li>`, p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · blessé' : ''}`, prop[ids].includes(p.i)))}</ul></div>`;
     };
     const puce = (cle, id, texte, p) => `<div class="puce9"><span>${texte}</span><button data-a="tbl:${cle}:${id}" aria-label="Retirer">×</button></div>${p && !entre() ? `<details class="ret9" ${prop.ret[p.i] ? 'open' : ''}><summary>Retenue de salaire</summary>${retenue(cle === 'miens' ? 'Tu retiens' : 'Ils retiennent', `data-prop="ret:${p.i}"`, p, prop.ret[p.i])}</details>` : ''}`;
     const bac = (titre, joueurs, choix, ids, idc) => `<div><small class="lbl9">${titre}</small>${ids.map(i => puce(joueurs, i, `${esc(P(i).l)} <em>${E.ovr(P(i))} · ${Repechage.lettre(P(i))}</em>`, P(i))).join('')}${idc.map(id => puce(choix, id, (c => `${esc(Repechage.nomChoix(S, c))}${rangChoix(c) ? ` <em>${S.teams[c.orig].ab} ${rangChoix(c)}</em>` : ''}`)(Repechage.parId(S, id)))).join('')}${ids.length + idc.length ? '' : '<p class="mut">Rien</p>'}</div>`;
@@ -1225,7 +1228,7 @@
   }
   function lib() {
     const a = S.P.filter(p => p.t === -1).sort((x, y) => E.ovr(y) - E.ovr(x)).slice(0, 40);
-    return `${sommaireCap()}<p class="mut">Un agent libre signe pour au plus 6 ans avec une nouvelle équipe.</p>${a.length ? `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>Demande</th></tr>${a.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td><td>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</td></tr>`).join('')}</table></div>` : '<p>Aucun agent libre pour le moment. Le marché se remplit à l’entre-saison.</p>'}`;
+    return `${sommaireCap()}<p class="mut">Un agent libre signe pour au plus 6 ans avec une nouvelle équipe.</p>${a.length ? `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>Demande</th></tr>${parPoste(a, n => `<tr class="poste9"><th colspan="6">${n}</th></tr>`, p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td><td>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</td></tr>`)}</table></div>` : '<p>Aucun agent libre pour le moment. Le marché se remplit à l’entre-saison.</p>'}`;
   }
   const negociable = p => Contrats.prolongeable(S, p) || Contrats.enSuspens(S, p) || p.t === -1;
   // Bloc « contrat » de la fiche d'un joueur

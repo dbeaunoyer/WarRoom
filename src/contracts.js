@@ -204,6 +204,8 @@ const Contrats = (() => {
     noter(S, S.jf.fil, 'Le marché des agents libres est ouvert.');
     return S.jf;
   }
+  // Un club mené par la machine embauche un agent libre hors du marché de juillet
+  function engager(S, i, t, sal, an) { const p = S.P[i]; p.t = t; p.k = contrat(S, p, sal, an, null); }
   function signerRival(S, i, o) {
     const p = S.P[i];
     p.t = o.t; p.k = contrat(S, p, o.sal, o.an, clause(p, o.sal));
@@ -481,6 +483,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

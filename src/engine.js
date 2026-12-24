@@ -48,18 +48,32 @@ const E = (() => {
   };
   const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SUI: 'Suisse', GER: 'Allemagne', SVK: 'Slovaquie', LAT: 'Lettonie', DEN: 'Danemark', AUT: 'Autriche', NOR: 'Norvège', FRA: 'France', BLR: 'Biélorussie' };
   // Donne un nom et un pays au joueur ; `parmi` restreint les réservoirs (dépistage par région)
+  const LETTRES = 'JMPADLRCSTEBGNHFVKW';
+  const initiale = (f, l, used) => { for (const x of LETTRES) if (!used.has(`=${f} ${x}. ${l}`)) return `${f} ${x}.`; return f; };
+  // Les parties déjà commencées : les homonymes reçoivent une initiale, le plus connu garde son nom
+  function distinguer(P) {
+    const rang = p => (p.t >= 0 ? 3000 : p.t === -4 ? 2000 : p.t === -2 ? 0 : 1000) + (p.a ? p.a.reduce((s, x) => s + x, 0) : 0);
+    const vus = new Map();
+    for (const p of P) { const k = `${p.f} ${p.l}`; vus.has(k) ? vus.get(k).push(p) : vus.set(k, [p]); }
+    const pris_ = new Set([...vus.keys()].map(k => `=${k}`));
+    for (const l of vus.values()) if (l.length > 1) for (const p of l.sort((a, b) => rang(b) - rang(a) || a.i - b.i).slice(1)) { p.f = initiale(p.f, p.l, pris_); pris_.add(`=${p.f} ${p.l}`); }
+  }
   function nommer(p, used, parmi) {
     const [code, , prenoms, familles] = NATIONS[wpick(parmi || Object.keys(NATIONS), k => NATIONS[k][1])], P1 = prenoms.split(','), P2 = familles.split(',');
     let f, l; let essais = 0; // après bien des essais, un homonyme vaut mieux qu'une recherche sans fin
     // Un nom de famille reste dans un seul pays : deux homonymes peuvent ainsi être parents
     const ailleurs = () => used.has('@' + l) && !used.has(`@${l}|${code}`);
-    do { f = pick(P1); l = pick(P2); } while ((used.has(l + f[0]) || ailleurs()) && ++essais < 200); used.add(l + f[0]); used.add('@' + l); used.add(`@${l}|${code}`);
+    do { f = pick(P1); l = pick(P2); } while ((used.has(l + f[0]) || ailleurs()) && ++essais < 200);
+    // Réservoir épuisé : au moins le nom complet reste unique, quitte à ajouter une initiale
+    for (let n = 0; used.has(`=${f} ${l}`) && n < 200; n++) { f = pick(P1); l = pick(P2); }
+    if (used.has(`=${f} ${l}`)) f = initiale(f, l, used);
+    used.add(l + f[0]); used.add('@' + l); used.add(`@${l}|${code}`); used.add(`=${f} ${l}`);
     p.f = f; p.l = l; p.pays = code;
     return p;
   }
 
   // Les noms déjà pris dans une ligue, pour en tirer de nouveaux
-  const pris = P => new Set(P.flatMap(p => [p.l + p.f[0], '@' + p.l, `@${p.l}|${p.pays}`]));
+  const pris = P => new Set(P.flatMap(p => [p.l + p.f[0], '@' + p.l, `@${p.l}|${p.pays}`, `=${p.f} ${p.l}`]));
   /* Les frères : p.frere pointe vers l'autre. Ils ont le même nom et le même pays. */
   const jumeler = (a, b) => { b.pays = a.pays; a.frere = b.i; b.frere = a.i; };
   // Dans un même club, deux homonymes partagent leur pays ; proches en âge, ce sont des frères
@@ -1113,8 +1127,9 @@ const E = (() => {
     if (S?.P) S.P = S.P.map(p => p.g ? revenant(p) : p);
     for (const p of S?.P || []) if (p.z) { OMIS.forEach(([k, , defaut], i) => { if (p.z & 1 << i) p[k] = defaut(); }); if (p.z & 1 << OMIS.length) p.k.ret = []; delete p.z; }
     if (S?.P && !S.freres) lierFreres(S);
+    if (S?.P) distinguer(S.P);
     return S;
   }
-  return { anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
