@@ -2163,7 +2163,7 @@
     const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
-    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}`)}
+    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocLiens(p)}${blocMoral(p)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}${progression(p)}`)}
     ${volet('st', `${stats}${carriere(p)}${blessures(p)}`)}`);
@@ -2208,6 +2208,12 @@
   }
   document.addEventListener('pointermove', viserProgression);
   document.addEventListener('pointerdown', viserProgression);
+  // Relations : duos (joueurs qui jouent ensemble) et rivalités (gestes salauds), où qu'ils soient
+  function blocLiens(p) {
+    const l = E.liens(S, p.i);
+    if (!l.length) return '';
+    return `<section class="liens9"><h2>Relations</h2>${l.map(x => { const q = P(x.j), t = q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>'; return `<p><b class="${x.riv ? 'riv9' : 'duo9'}">${x.riv ? 'Rival' : 'Duo'}</b> ${lk(q)}${t}</p>`; }).join('')}</section>`;
+  }
   function dossier(p) {
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
     return `<div class="bandeau" style="--n:${sous ? 5 : 3}">${c('Cote', E.ovr(p))}${c('Potentiel', Repechage.lettre(p))}${sous ? c('Cap', M$(Contrats.coup(p))) + c('Contrat', ans(p.k.an)) : ''}${c('Statut', p.inj ? `Blessé, ${E.duree(p.inj)}` : p.sus ? `Suspendu, ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'En santé', p.inj || p.sus ? 'D' : '')}</div>`;

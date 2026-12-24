@@ -395,6 +395,11 @@ const E = (() => {
   const ARBITRES = [['Marc Joannette', 1.3, 'sévère, il siffle tout'], ['Kelly Sutherland', 1, 'dans la moyenne'], ['Wes McCauley', .8, 'il laisse jouer'], ['Jean Hébert', 1.15, 'pointilleux sur les bâtons'], ['Chris Rooney', .9, 'tolérant sur la robustesse'], ['Francis Charron', 1, 'dans la moyenne']];
   const arbitre = (S, h) => ARBITRES[(S.yr * 3 + S.d * 5 + h) % ARBITRES.length];
   const paire = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+  // Liens entre joueurs (S.liens, clé = paire de joueurs) : un duo se forme sur la même ligne, une rivalité naît des gestes salauds.
+  // Ils sont liés aux joueurs et non aux équipes : un échange ne les efface pas.
+  const LIEN = { duo: 40, riv: 30 };
+  const rivaux = (S, a, b, n) => { const r = (S.liens ||= {})[paire(a, b)] ||= { f: 0, h: 0, yr: S.yr }; r.h = Math.min(100, r.h + n); r.yr = S.yr; };
+  const liens = (S, i) => Object.entries(S.liens || {}).map(([k, r]) => { const [a, b] = k.split('-').map(Number); return { j: a === i ? b : a, f: r.f, h: r.h, duo: r.f >= LIEN.duo, riv: r.h >= LIEN.riv, yr: r.yr }; }).filter(x => (x.j !== i) && (x.duo || x.riv) && (S.liens[paire(i, x.j)])).sort((x, y) => y.f + y.h - (x.f + x.h));
   // Qui sera devant le filet : la consigne du match d'abord, sinon le plan de l'équipe
   function gardienPrevu(S, t, playoff, L = gameLines(S, t)) {
     const T = S.teams[t].T, prev = S.lastG?.[t], c = S.teams[t].gs, pret = !absent(S, S.P[L.G[1]]);
@@ -519,10 +524,24 @@ const E = (() => {
     }
     rate(s, u) {
       const f = [], d = []; u.forEach((i, x) => (this.p(i).p === 'D' ? d : f).push(i));
-      const sl = ['AG', 'C', 'AD'], e = (i, k) => this.ef(s, i, k) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
+      const sl = ['AG', 'C', 'AD'], lien = i => { const g = f.includes(i) ? f : d; return g.some(j => j !== i && this.duoDe(i, j)) ? .01 : 0; }, e = (i, k) => this.ef(s, i, k) * (1 + lien(i)) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
       const off = i => .25 * e(i, 0) + .25 * e(i, 1) + .2 * e(i, 2) + .15 * e(i, 3) + .15 * e(i, 4), df = i => .5 * e(i, 8) + .2 * e(i, 4) + .15 * e(i, 6) + .1 * e(i, 7) + .05 * e(i, 9);
       const o = f.length ? avg(f.map(off)) * .7 + (d.length ? avg(d.map(off)) : 9) * .3 : avg(d.map(off)), q = (f.length ? avg(f.map(df)) : 10) * .4 + (d.length ? avg(d.map(df)) : 9) * .6;
       return { o, d: q };
+    }
+    duoDe(i, j) { const r = this.S.liens?.[paire(i, j)]; return !!r && r.f >= LIEN.duo; }
+    riv(u) { const [a = [], b = []] = u; return a.some(i => b.some(j => (this.S.liens?.[paire(i, j)]?.h || 0) >= LIEN.riv)); }
+    // Fin de match : deux joueurs sur une même ligne se rapprochent ; ceux qui se séparent, un peu ; les rancunes s'estompent
+    liensMaj() {
+      const S = this.S, R = S.liens ||= {}, vus = new Set(), equipes = new Set(this.sd.map(s => s.t));
+      for (const s of this.sd) for (const ligne of [s.L.F[0], s.L.F[1], s.L.D[0]]) for (let x = 0; x < ligne.length; x++) for (let y = x + 1; y < ligne.length; y++) {
+        const k = paire(ligne[x], ligne[y]); vus.add(k); const r = R[k] ||= { f: 0, h: 0, yr: S.yr }; r.f = Math.min(100, r.f + 2); r.yr = S.yr; }
+      for (const k in R) {
+        const [a, b] = k.split('-').map(Number), r = R[k];
+        if (!vus.has(k) && S.P[a]?.t >= 0 && S.P[a].t === S.P[b]?.t && equipes.has(S.P[a].t)) r.f = Math.max(0, r.f - 1);
+        r.h = Math.max(0, r.h - .2);
+        if (!r.f && !r.h) delete R[k];
+      }
     }
     swapGoalie(k) { const s = this.sd[k], o = s.L.G.find(i => i !== s.g); if (o === undefined || this.p(o).inj || s.hurt.has(o)) return false; s.g = o; if (!s.used.includes(o)) s.used.push(o); s.gd = N(0, 1.2); this.pushLog('info', k, `${this.nm(o)} prend la place devant le filet.`);
       // Un changement de gardien réveille le banc, mais une seule fois par match
@@ -770,6 +789,7 @@ const E = (() => {
       if (f.some(i => i === undefined)) return false;
       if (!f.every(i => this.p(i).a[12] >= 9)) return false;
       f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); });
+      rivaux(this.S, f[0], f[1], 25);
       const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1;
       this.pushLog('pen', w, `${mot}Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`);
       this.chaud = Math.max(0, this.chaud - .3); // les poings règlent une partie du compte
@@ -841,7 +861,7 @@ const E = (() => {
           this.pushLog('pen', k, banc ? `Mineure au banc des ${this.S.teams[s.t].nick} : ${w}. ${this.nm(i)} la purge.` : `${this.nm(i)}, ${double ? 'double mineure (4 minutes)' : '2 minutes'} pour ${w}.`);
           if (!banc && R() < .03) { s.sit[i] = { left: 600 + min * 60, mot: `${this.nm(i)} a purgé son inconduite et revient au banc.` }; this.pens.push([k, this.per, this.t + STEP, i, 'inconduite', 10]); s.b[i][4] += 10; this.pushLog('pen', k, `${this.nm(i)} écope aussi d’une inconduite de 10 minutes.`); }
         }
-        if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * 1.05 * (1 + chaleur)) this.jeter(u, '');
+        if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * 1.05 * (this.riv(u) ? 1.5 : 1) * (1 + chaleur)) this.jeter(u, '');
         // Geste dangereux : 5 minutes et expulsion, parfois suivie d'une suspension
         if (s.pen.length < 2 && R() < .00013 * (1 + (s.T.phys - 3) * .3)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), [w, min, max] = wpick(GESTES, x => x[3]), matchs = R() < .27 ? ri(min, max) : 0;
@@ -852,7 +872,7 @@ const E = (() => {
           }
           s.pen.push({ i, left: 300 + STEP }); this.pens.push([k, this.per, this.t + STEP, i, w, 5]); s.b[i][4] += 5; if (this.strength(o) > this.strength(s)) o.pp[1]++; s.hurt.add(i); (this.exp ||= []).push([i, w, matchs]); this.pushLog('pen', k, `${this.nm(i)} est expulsé : 5 minutes pour ${w}.`);
           // La victime, parfois blessée ; son club ne laisse pas passer ça
-          const vise = pick(u[1 - k]), qui = this.nm(vise), fait = R() < .4 && !o.hurt.has(vise);
+          const vise = pick(u[1 - k]), qui = this.nm(vise), fait = R() < .4 && !o.hurt.has(vise); rivaux(this.S, i, vise, 15);
           if (fait) this.blesser(1 - k, vise);
           this.chauffer(fait ? 2 : 1.4); this.riposte = { k: 1 - k, qui, reste: 12 };
           this.sale = { n: fait || matchs ? 2 : 1, mot: `le geste de ${this.nm(i)} contre ${qui}` };
@@ -964,7 +984,7 @@ const E = (() => {
       this.sd[sc[0] > sc[1] ? 0 : 1].sc++; this.finish('TB');
     }
     finish(x) {
-      this.over = true; this.x = x; const w = this.sd[0].sc > this.sd[1].sc ? 0 : 1, W = this.sd[w], L = this.sd[1 - w];
+      this.over = true; this.liensMaj(); this.x = x; const w = this.sd[0].sc > this.sd[1].sc ? 0 : 1, W = this.sd[w], L = this.sd[1 - w];
       const gw = this.goals.filter(g => g[0] === w)[L.sc]; if (gw && x !== 'TB') W.b[gw[3]][9]++;
       this.sd.forEach((s, k) => { [...s.L.F.flat(), ...s.L.D.flat()].forEach(i => s.b[i][0] = 1); s.used.forEach(i => { if (s.b[i][7] > 0) s.b[i][0] = 1; }); const dec = gw && x !== 'TB' ? this.filet?.[this.goals.indexOf(gw)]?.[k] ?? s.g : s.g, g = s.b[dec]; if (k === w) g[1] = 1; else if (x && !this.po) g[3] = 1; else g[2] = 1; if (this.sd[1 - k].sc - (x === 'TB' && k !== w ? 1 : 0) === 0 && s.used.length === 1) g[6] = 1; });
       const v = []; this.sd.forEach((s, k) => { for (const i in s.b) { const p = this.p(i), b = s.b[i]; if (p.p === 'G') { if (b[7]) v.push([+i, (b[4] - b[5]) * .1 - b[5] * .75 + (k === w ? .8 : 0) + (b[6] ? 1.2 : 0)]); } else v.push([+i, b[1] * 1.5 + b[2] + b[3] * .15 + b[5] * .06 + b[9] * .5 + (k === w ? .3 : 0)]); } });
@@ -1295,6 +1315,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { liens, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
