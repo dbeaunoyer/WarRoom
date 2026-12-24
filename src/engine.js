@@ -287,6 +287,8 @@ const E = (() => {
   const soVal = p => p.a[0] + p.a[2] + dh(p, 'fei') + dh(p, 'ppr');
   // Les anciennes parties n'ont pas encore de liste de tireurs : on la crée à la première visite
   function tireurs(S, t) { const L = S.teams[t].L; L.SO ||= units(S, L.F.flat(), L.D.flat()).SO; return L.SO[0]; }
+  // Le patineur de plus, en ordre de priorité ; par défaut, les trois plus dangereux
+  function sixiemes(S, t) { const L = S.teams[t].L, v = i => { const a = S.P[i].a; return a[0] + a[1] + a[2]; }; L.SX ||= [[...L.F.flat(), ...L.D.flat()].sort((x, y) => v(y) - v(x)).slice(0, 3)]; return L.SX[0]; }
   function units(S, f, d) {
     const by = (a, v) => [...a].sort((x, y) => v(S.P[y]) - v(S.P[x])), pf = by(f, ppVal), pd = by(d, ppVal), kf = by(f, pkVal), kd = by(d, pkVal);
     return { SO: [by([...f, ...d], soVal).slice(0, 5)], PP: [[...pf.slice(0, 4), pd[0]], [...pf.slice(4, 8), pd[1]]], PK: [[kf[0], kf[1], kd[0], kd[1]], [kf[2], kf[3], kd[2], kd[3]]] };
@@ -419,6 +421,8 @@ const E = (() => {
         if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.conf === 'def') { l = this.defensif(s, L.F, [0, 1, 2]); d = this.defensif(s, L.D, [0, 1, 2]); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
         s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], L.D[d % 2][0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
       u = u.filter(ok).slice(0, n + (s.pulled ? 1 : 0)); const want = n + (s.pulled ? 1 : 0);
+      // Le gardien au banc : le patineur de plus suit la liste de priorité du DG
+      if (s.pulled) for (const i of L.SX?.[0] || []) if (u.length < want && ok(i) && !u.includes(i)) u.push(i);
       if (u.length < want) for (const i of [...L.F.flat(), ...L.D.flat()]) { if (u.length >= want) break; if (ok(i) && !u.includes(i)) u.push(i); }
       return u;
     }
@@ -429,15 +433,25 @@ const E = (() => {
       const o = f.length ? avg(f.map(off)) * .7 + (d.length ? avg(d.map(off)) : 9) * .3 : avg(d.map(off)), q = (f.length ? avg(f.map(df)) : 10) * .4 + (d.length ? avg(d.map(df)) : 9) * .6;
       return { o, d: q };
     }
-    swapGoalie(k) { const s = this.sd[k], o = s.L.G.find(i => i !== s.g); if (o === undefined || this.p(o).inj || s.hurt.has(o)) return false; s.g = o; if (!s.used.includes(o)) s.used.push(o); s.gd = N(0, 1.2); this.pushLog('info', k, `${this.nm(o)} prend la place devant le filet.`); return true; }
+    swapGoalie(k) { const s = this.sd[k], o = s.L.G.find(i => i !== s.g); if (o === undefined || this.p(o).inj || s.hurt.has(o)) return false; s.g = o; if (!s.used.includes(o)) s.used.push(o); s.gd = N(0, 1.2); this.pushLog('info', k, `${this.nm(o)} prend la place devant le filet.`);
+      // Un changement de gardien réveille le banc, mais une seule fois par match
+      if (!s.reveil) { s.reveil = true; this.elan(k, .3); } return true; }
 
     // Un but, un gros arrêt ou une bagarre font pencher la glace, puis l'élan retombe
     elan(k, x) {
       this.mom = clamp(this.mom + (k ? -x : x), -1, 1);
       if (Math.abs(this.mom) > .7 && this.pris !== Math.sign(this.mom)) { this.pris = Math.sign(this.mom); const s = this.sd[this.pris > 0 ? 0 : 1]; this.pushLog('info', s.k, `Les ${this.S.teams[s.t].nick} ont le vent dans les voiles.`); }
     }
+    // Le temps d'arrêt, une fois par match : on calme le jeu et on relance les siens
+    tempsArret(k) {
+      const s = this.sd[k]; if (s.to || this.over) return false;
+      s.to = true; this.mom *= .3; this.elan(k, Math.max(.1, .25 + ((s.coach?.mot ?? 13) - 13) * .02));
+      this.pushLog('info', k, `Temps d’arrêt des ${this.S.teams[s.t].nick}.`); return true;
+    }
     step() {
       if (this.over) return; this.mom *= .95; const [A, B] = this.sd, left = this.len() - this.t, S = this.S;
+      // Le banc adverse (ou les deux, en simulation) prend son temps d'arrêt quand la glace penche trop
+      for (const s of this.sd) if (s.k !== this.dg && !s.to && this.per === 3 && (s.k ? this.mom : -this.mom) > .45 && s.sc <= this.sd[1 - s.k].sc) this.tempsArret(s.k);
       for (const s of this.sd) { // retrait du gardien
         const o = this.sd[1 - s.k], df = o.sc - s.sc, auto = this.per === 3 && df > 0 && df <= 2 && s.T.pull > 0 && left <= s.T.pull * 60 + (df === 2 ? 40 : 0), was = s.pulled;
         s.pulled = this.per === 3 && df > 0 ? (s.man ?? auto) : false; if (s.pulled && !was) this.pushLog('info', s.k, `Le gardien des ${S.teams[s.t].nick} se rend au banc pour un sixième patineur.`);
@@ -779,6 +793,8 @@ const E = (() => {
       this.pushLog('per', null, this.per < 3 ? `Fin de la ${this.per === 1 ? '1re' : '2e'} période : ${T[a.t].ab} ${a.sc}, ${T[b.t].ab} ${b.sc}.` : 'Égalité. On va en prolongation' + (this.po ? '.' : ' à 3 contre 3.'));
       this.ajuster();
       this.mom *= .4; // l'entracte casse l'élan
+      // Le discours dans le vestiaire : le club qui tire de l'arrière repart avec plus de mordant
+      if (a.sc !== b.sc) { const s = a.sc < b.sc ? a : b, x = .15 + ((s.coach?.mot ?? 13) - 13) * .02; if (x > .05) { this.elan(s.k, x); this.pushLog('info', s.k, `Les ${T[s.t].nick} reviennent du vestiaire avec du mordant.`); } }
       this.per++; this.t = 0; this.sd.forEach(s => { s.sog[this.per - 1] = 0; if (this.per === 4 && !this.po) s.pen = []; });
     }
     shootout() {
@@ -1084,6 +1100,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

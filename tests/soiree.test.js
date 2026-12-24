@@ -33,3 +33,15 @@ test('bâton brisé, dégagement refusé et foule apparaissent dans les matchs',
   }
   assert.strictEqual(vu.size, 3, [...vu].join());
 });
+
+test('temps d’arrêt une seule fois, et le patineur de plus suit la priorité du DG', () => {
+  const S = E.newLeague(0), g = E.today(S).find(x => x.h === S.me || x.a === S.me), k = g.h === S.me ? 0 : 1;
+  E.sixiemes(S, S.me);
+  const choisi = S.teams[S.me].L.F[3][2]; S.teams[S.me].L.SX = [[choisi]];
+  const m = E.mk(S, g); m.dg = k; m.mom = k ? .8 : -.8;
+  assert.ok(m.tempsArret(k));
+  assert.ok((k ? -m.mom : m.mom) > 0);
+  assert.ok(!m.tempsArret(k));
+  const s = m.sd[k]; s.pulled = true;
+  for (let n = 0; n < 20; n++) assert.ok(m.ice(s, 5, 5).includes(choisi));
+});

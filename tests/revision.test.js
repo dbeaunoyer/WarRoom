@@ -13,7 +13,12 @@ test('reprise vidéo : le pointage reste juste et les contestations perdues coû
     for (const r of m.revues || []) { if (!r.auto && r.motif !== 'majeure') { contestes++; if (r.perdu) perdus++; if (r.minutes === 4) doubles++; } if (r.annule && r.motif !== 'majeure') refuses++; }
     for (const k of [0, 1]) assert.strictEqual(m.pens.filter(p => p[0] === k && /contestation/.test(p[4])).length, m.sd[k].rates || 0);
   }
-  assert.ok(contestes > 40 && perdus > 5 && doubles > 0 && refuses > 10, `${contestes} ${perdus} ${doubles} ${refuses}`);
+  assert.ok(contestes > 40 && perdus > 5 && refuses > 10, `${contestes} ${perdus} ${doubles} ${refuses}`);
+  // Deux contestations perdues dans le même match sont rares : la règle se vérifie directement
+  const m = E.mk(S, { h: 0, a: 1 });
+  assert.strictEqual(m.minutesDefi(0), 2);
+  m.sd[0].rates = 1;
+  assert.strictEqual(m.minutesDefi(0), 4);
 });
 
 test('reprise vidéo : une simulation complète ne reste jamais en attente', () => {
