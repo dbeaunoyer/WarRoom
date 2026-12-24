@@ -66,7 +66,7 @@
   const VERSION = '2.89.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir']],
+    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée']],
     ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
