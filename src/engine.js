@@ -764,6 +764,7 @@ const E = (() => {
       if (this.jeter(u, `On vient chercher réparation pour ${x.qui}. `)) return;
       const m = u.map(l => pick(l));
       m.forEach((i, j) => { this.sd[j].b[i][4] += 2; this.pens.push([j, this.per, this.t + STEP, i, 'rudesse', 2]); });
+      if (this.sd.every(q => !q.pen.length)) m.forEach((i, j) => this.sd[j].pen.push({ i, left: 120 + STEP, minor: true }));
       this.pushLog('pen', x.k, `Mêlée après le geste contre ${x.qui}. ${this.nm(m[0])} et ${this.nm(m[1])} écopent de 2 minutes chacun.`);
     }
     extras(u, n) {
@@ -776,7 +777,25 @@ const E = (() => {
         if (this.per > 3 && R() > .45) return;
         if (s.pen.length < 2 && R() < .0178 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, double = !banc && R() < .06;
-          const w = banc ? 'trop de joueurs sur la glace' : double ? pick(['bâton élevé', 'rudesse', 'cinglage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : pick(['avoir fait trébucher', 'avoir accroché', 'avoir retenu', 'bâton élevé', 'obstruction', 'cinglage', 'rudesse', 'double échec', 'coup de coude', 'coup de genou', 'mise en échec contre la bande', 'plongeon', 'retard de jeu', 'conduite antisportive']), min = double ? 4 : 2;
+          const w = banc ? wpick(BANCS, x => x[1])[0] : double ? pick(['bâton élevé', 'rudesse', 'cinglage', 'coup de tête', 'coup avec le bout du bâton', 'dardage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : wpick(MINEURES, x => x[1])[0], min = double ? 4 : 2;
+          // Règle 27.1 : le gardien ne va jamais au cachot, un coéquipier purge sa mineure
+          if (!banc && !double && R() < .02) {
+            const w2 = pick(DU_GARDIEN), qui = pick(u[k].filter(x => !s.hurt.has(x)));
+            if (qui !== undefined) {
+              s.pen.push({ i: qui, left: 120 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, s.g, w2, 2]); if (this.strength(o) > this.strength(s)) o.pp[1]++;
+              this.pushLog('pen', k, `${this.nm(s.g)}, 2 minutes pour ${w2}. ${this.nm(qui)} purge la punition du gardien.`);
+              return;
+            }
+          }
+          // Règle 19 : une mineure de chaque côté à forces égales, on joue à 4 contre 4
+          if (!banc && !double && !s.pen.length && !o.pen.length && R() < .04) {
+            const j = pick(u[1 - k].filter(x => !o.hurt.has(x)));
+            if (j !== undefined) {
+              for (const [q, x, c] of [[s, i, k], [o, j, 1 - k]]) { q.pen.push({ i: x, left: 120 + STEP, minor: true }); this.pens.push([c, this.per, this.t + STEP, x, 'rudesse', 2]); q.b[x][4] += 2; }
+              this.pushLog('pen', k, `${this.nm(i)} et ${this.nm(j)} écopent chacun de 2 minutes pour rudesse : on joue à 4 contre 4.`);
+              return;
+            }
+          }
           // Punition à retardement : le gardien adverse file au banc, et un but efface la mineure
           if (!banc && !double && this.per <= 3 && R() < .3) {
             const libres = u[1 - k].filter(x => !o.hurt.has(x));
@@ -1019,7 +1038,14 @@ const E = (() => {
   // discret : au courrier seulement, sans fenêtre qui interrompt
   function majeur(S, genre, i, texte, bilan, discret) { (S.majeurs ||= []).push({ genre, i, texte, bilan, d: S.d, ...(discret ? { discret: true } : {}) }); if (S.majeurs.length > 8) S.majeurs.shift(); }
   // Gestes qui mènent à l'expulsion : [motif, matchs min, matchs max, fréquence]
-  const GESTES = [['un coup à la tête', 2, 4, 25], ['une mise en échec par-derrière', 2, 8, 18], ['un coup de bâton', 2, 6, 15], ['un double échec au visage', 2, 6, 12], ['un coup de coude', 2, 8, 10], ['un coup de genou', 2, 5, 10], ['un croc-en-jambe dangereux', 2, 5, 6], ['un coup de six-pouces', 2, 5, 3], ['avoir dardé un adversaire', 3, 6, 2], ['rudesse excessive', 1, 2, 4]];
+  /* Les mineures du règlement de la LNH, avec leur poids relatif : les plus courantes en tête. Le total des punitions ne change pas. */
+  const MINEURES = [['avoir fait trébucher', 14], ['avoir accroché', 11], ['avoir retenu', 10], ['bâton élevé', 10], ['obstruction', 9], ['cinglage', 9], ['rudesse', 7], ['double échec', 6],
+    ['rondelle par-dessus la baie vitrée', 4], ['obstruction sur le gardien', 3], ['mise en échec contre la bande', 3], ['coup de coude', 2], ['retard de jeu', 2], ['conduite antisportive', 2], ['avoir retenu le bâton', 2],
+    ['assaut', 1.5], ['plongeon', 1], ['coup de genou', 1], ['mise en échec par-derrière', 1], ['coup à la tête', 1], ['avoir fermé la main sur la rondelle', 1], ['coup bas à la hauteur des genoux', .7],
+    ['avoir joué avec un bâton brisé', .5], ['équipement non conforme', .3], ['avoir lancé son bâton', .3], ['abus envers les officiels', .3]];
+  const BANCS = [['trop de joueurs sur la glace', 80], ['substitution illégale', 8], ['avoir quitté le banc', 4], ['abus envers les officiels', 8]];
+  const DU_GARDIEN = ['retard de jeu', 'avoir fait trébucher', 'rudesse', 'bâton élevé', 'rondelle par-dessus la baie vitrée', 'cinglage'];
+  const GESTES = [['un coup de patin', 4, 10, 1], ['un fauchage par-derrière', 2, 5, 2], ['un coup de tête', 3, 8, 1], ['un dardage', 2, 6, 2], ['un coup avec le bout du bâton', 2, 5, 1], ['une charge violente', 2, 5, 4], ['un coup à la tête', 2, 4, 25], ['une mise en échec par-derrière', 2, 8, 18], ['un coup de bâton', 2, 6, 15], ['un double échec au visage', 2, 6, 12], ['un coup de coude', 2, 8, 10], ['un coup de genou', 2, 5, 10], ['un croc-en-jambe dangereux', 2, 5, 6], ['un coup de six-pouces', 2, 5, 3], ['avoir dardé un adversaire', 3, 6, 2], ['rudesse excessive', 1, 2, 4]];
   // Très rares, hors de la glace : [motif, matchs]
   const HORS_GLACE = [['un test positif à une substance interdite', 20], ['un manquement à la règle sur les paris sportifs', 41]];
   function horsGlace(S) {

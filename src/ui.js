@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.72.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.73.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.73.0', ['Punitions selon le règlement de la LNH : toutes les infractions, la mineure du gardien purgée par un coéquipier, le jeu à 4 contre 4']],
     ['2.72.0', ['Plus de vie en match : blessure à l’échauffement, instigateur, but après la sirène, passes avec la main, annonces, cérémonies et retour d’un ancien']],
     ['2.71.0', ['En match : un gardien peut être chassé, punitions à retardement, ton entraîneur brasse aussi tes trios']],
     ['2.70.0', ['Rapport de dépistage mieux présenté : une rangée par joueur, potentiel en couleur']],

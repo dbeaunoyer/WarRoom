@@ -357,3 +357,14 @@ test('échauffement : le blessé sort des feuilles de match et son remplaçant y
   }
   assert.ok(vu);
 });
+
+test('punitions du règlement : gardien remplacé au cachot, jeu à 4 contre 4, nouveaux motifs', () => {
+  const S = partie(); let gardien = false, quatre = false; const motifs = new Set();
+  for (let r = 0; r < 300; r++) {
+    const m = new E.Match(S, r % 32, (r + 1) % 32, false).run();
+    for (const p of m.pens) motifs.add(p[4]);
+    for (const l of m.log) { if (/punition du gardien/.test(l.x)) gardien = true; if (/4 contre 4/.test(l.x)) quatre = true; }
+  }
+  assert.ok(gardien && quatre);
+  for (const w of ['rondelle par-dessus la baie vitrée', 'avoir retenu le bâton', 'obstruction sur le gardien', 'assaut']) assert.ok(motifs.has(w), w);
+});
