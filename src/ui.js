@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.89.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.90.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.90.0', ['Ligue à deux : le bilan de l’entre-saison et les appels téléphoniques']],
     ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage', '1er juillet : le potentiel des agents libres et un filtre « Acceptent 2 volets »', 'Un bilan de ton entre-saison, avec une note, au début de la saison']],
     ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
@@ -383,7 +384,7 @@
   const POINT = '<span class="badge point" role="img" aria-label="nouveau"></span>';
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? POINT : ''}</button>`).join('')}</div>`);
   function draw(top) {
-    // Le bilan de l’entre-saison : photo du club à la fin de la saison, note quand la suivante commence (partie solo)
+    // Le bilan de l’entre-saison : photo du club à la fin de la saison, note quand la suivante commence (en ligue, c’est Ligue.avancer)
     if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
     else if (S && !lg && S.ete && S.ph === 'season') { Reaction.bilanEte(S); delete S.ete; save(); }
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu) montrerReac(); }, 450);
@@ -403,7 +404,7 @@
     const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
     plier();
-    if (!lg) setTimeout(telephoner, 700);
+    setTimeout(telephoner, 700);
   }
   /* Les longues pages : les listes s'arrêtent après quelques rangées, les sections de tactique se referment */
   const deplie = new Set();

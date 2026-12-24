@@ -444,3 +444,15 @@ test('le bilan de l’entre-saison note mieux un renfort qu’une perte', () => 
   assert.ok(mieux.score > pire.score && mieux.ete.note !== pire.ete.note);
   assert.ok(pire.ete.dep !== 'personne' && mieux.ete.arr !== 'personne');
 });
+
+test('en ligue, chaque DG a son bilan de l’entre-saison et reçoit ses appels', () => {
+  const E = require('../src/engine.js'), D = require('../src/draft.js'), L = require('../src/ligue.js'), A = require('../src/appels.js');
+  const S = require('../src/contracts.js').assurer(E.newLeague(0)); D.assurer(S); L.creer(S, [5]);
+  S.ph = 'done'; L.avancer(S);
+  for (const t of [0, 5]) E.chez(S, t, () => assert.ok(S.ete?.r.length > 15));
+  S.ph = 'season'; L.avancer(S);
+  for (const t of [0, 5]) E.chez(S, t, () => { assert.ok(S.reac?.ete?.note); assert.ok(!S.ete); });
+  const vedette = S.P.filter(p => p.t === S.me).sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+  S.offres = [{ id: 1, de: 7, veut: vedette.i, donne: null }]; S.ph = 'season';
+  assert.equal(A.sonnerie(S)?.id, 1);
+});

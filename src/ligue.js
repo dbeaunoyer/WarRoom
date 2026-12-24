@@ -13,6 +13,7 @@ const Ligue = (() => {
   const Mail = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   const Back = typeof Coulisses !== 'undefined' ? Coulisses : require('./backstage.js');
   const Cmp = typeof Camp !== 'undefined' ? Camp : require('./camp.js');
+  const Reac = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js');
   const DELAIS = [24, 48, 72, 0]; // heures ; 0 : la ligue attend toujours tout le monde
   const HEURE = 3600000, DUREE_OFFRE = 7;
 
@@ -97,6 +98,13 @@ const Ligue = (() => {
   function avancer(S) {
     const e = etape(S), deja = e === 'semaine' ? saison(S).length : 0;
     jouer(S, e);
+    // Le bilan de l’entre-saison, pour chaque DG : photo à la fin de la saison, note quand la suivante commence.
+    // Fait ici, une seule fois et sur la partie commune, pour que les deux appareils ne l’écrivent pas en même temps
+    const ete = ['done', 'repechage', 'intersaison'].includes(S.ph);
+    for (const t of humains(S)) Eng.chez(S, t, () => {
+      if (ete && !S.ete) S.ete = Reac.photo(S);
+      else if (S.ph === 'season' && S.ete) { Reac.bilanEte(S); delete S.ete; }
+    });
     if (e === 'semaine') {
       const joues = saison(S).slice(deja);
       if (joues.length) prevenir(S, joues.length > 1 ? 'Résultats de vos matchs' : 'Résultat de votre match', joues.map(m => `${pointage(S, m)}.`));

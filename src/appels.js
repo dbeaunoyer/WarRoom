@@ -231,7 +231,7 @@ const Appels = (() => {
 
   /* Un DG qui fait sonner le téléphone pour un gros dossier. La date limite a déjà ses propres appels */
   function sonnerie(S) {
-    if (S.ligue || (S.ph !== 'season' && S.ph !== 'intersaison') || Tr().enCours(S)) return null;
+    if ((S.ph !== 'season' && S.ph !== 'intersaison') || Tr().enCours(S)) return null;
     return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 82) || null;
   }
   // Refuser ou laisser sonner : le DG le prend mal
