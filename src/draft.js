@@ -77,6 +77,28 @@ const Repechage = (() => {
       forces: k >= .35 ? tri.slice(0, 3).map(x => x[1]) : [], faiblesses: k >= .6 ? tri.slice(-2).map(x => x[1]) : [],
     };
   }
+  // Le mot du recruteur-chef : rien que ce que le rapport et l'entrevue permettent de savoir. `x` : le profil de la salle.
+  function motChef(S, p, x) {
+    const r = rapport(S, p), nom = p.l, pige = (l, sel) => l[Math.floor(fige(p.i + sel, 3) * l.length)];
+    const liste = l => l.join(', ').toLowerCase(), note = t => t.charAt(0).toLowerCase() + t.slice(1);
+    const blesse = !/^Aucune/.test(x.sante), doute = /trop au goût|Nerveux|encadrer|pas l’air/.test(x.entrevue);
+    const risques = (r.connu < .35 ? 2 : r.connu < .6 ? 1 : 0) + (blesse ? 1 : 0) + (doute ? 1 : 0), risque = risques >= 3 ? 'élevé' : risques ? 'moyen' : 'faible';
+    const arrivee = { 'prêt à jouer maintenant': 'dès cet automne', 'à une ou deux saisons': '1 à 2 ans', 'projet à long terme': '3 ans et plus' }[r.niveau] || 'trop tôt pour le dire';
+    const rang = (S.rep ? disponibles(S) : S.classe.map(i => S.P[i])).map(q => rapport(S, q).estime).filter(e => e > r.estime).length;
+    const avis = r.connu < .15 ? 'à revoir' : rang === 0 ? 'à prendre' : rang < 5 ? 'dans mon groupe de tête' : 'il y a mieux';
+    const phrases = [];
+    if (r.connu < .15) phrases.push(pige([`${nom}, je l’ai vu trop peu pour me mouiller.`, `Franchement, on n’a presque rien sur ${nom}.`], 1), `La rumeur parle d’un profil « ${r.potentiel} », mais je ne mettrais pas mon nom là-dessus.`);
+    else {
+      phrases.push(avis === 'à prendre' ? pige([`${nom}, c’est celui que je prendrais.`, `Mon premier nom sur le tableau, c’est ${nom}.`], 1) : avis === 'il y a mieux' ? pige([`${nom} est correct, mais il reste mieux sur le tableau.`, `Je ne me battrais pas pour ${nom} à ce rang-ci.`], 1) : pige([`${nom} est dans mon petit groupe de tête.`, `Je serais à l’aise avec ${nom}.`], 1));
+      phrases.push(`Je projette : ${r.potentiel}.`);
+      if (r.forces.length) phrases.push(`Ses points forts : ${liste(r.forces)}.`);
+      phrases.push(r.faiblesses.length ? `À travailler avant de monter : ${liste(r.faiblesses)}.` : 'Je ne l’ai pas assez vu pour cerner ses lacunes.');
+    }
+    phrases.push(`Notes d’entrevue : ${note(x.entrevue)}`);
+    if (blesse) phrases.push(`Au dossier médical : ${note(x.sante)}`);
+    if (r.connu >= .15) phrases.push(r.niveau === 'prêt à jouer maintenant' ? 'Il pourrait se battre pour un poste au prochain camp.' : r.niveau === 'projet à long terme' ? 'Il faudra être patient : si tu veux de l’aide tout de suite, ce n’est pas lui.' : 'Laisse-lui le temps de mûrir avant de compter dessus.');
+    return { texte: phrases.join(' '), avis, risque, arrivee };
+  }
   // Le classement public de la centrale : utile, mais imparfait. Les autres équipes s'y fient.
   const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
   const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
@@ -252,6 +274,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { conditionnable, prime, meilleurDe,  juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { conditionnable, prime, meilleurDe,  juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

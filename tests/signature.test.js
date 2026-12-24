@@ -420,3 +420,13 @@ test('les anciens noms de trophées sont remplacés une fois', () => {
   assert.deepEqual([S.aw[0][0], S.awc[0][0], S.P[0].fil[0][1]], ['Trophée du Marqueur', 'Coupe War Room', 'Champion de la Coupe War Room']);
   assert.equal(Trophees.renommer(S), false);
 });
+
+test('le recruteur-chef reste prudent sur un espoir jamais vu', () => {
+  const E = require('../src/engine.js'), D = require('../src/draft.js'), Salle = require('../src/draftroom.js');
+  const S = require('../src/contracts.js').assurer(E.newLeague(0)); D.assurer(S);
+  const p = S.P[S.classe[0]];
+  p.vu = 0; const peu = D.motChef(S, p, Salle.profil(p));
+  assert.equal(peu.avis, 'à revoir'); assert.ok(!/points forts/.test(peu.texte));
+  p.vu = 100; const bien = D.motChef(S, p, Salle.profil(p));
+  assert.ok(/points forts/.test(bien.texte) && /À travailler/.test(bien.texte) && bien.avis !== 'à revoir');
+});

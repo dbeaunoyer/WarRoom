@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.88.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.89.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir']],
     ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
@@ -1726,6 +1727,10 @@
     <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `<b>${esc(t.city)} ${esc(t.nick)}</b><small>${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
     <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Passer au repêchage</button>' : `<button class="btn" data-a="loterie:suite">${lot ? `Dévoiler le ${nieme(n - lot)} choix` : `Dévoiler du ${nieme(n)} au 4e choix`}</button><button class="btn alt" data-a="loterie:fin">Tout passer</button>`}</div>`;
   }
+  function motDuChef(p, x) {
+    const m = Repechage.motChef(S, p, x);
+    return `<div class="mot9"><small>Le mot du recruteur-chef</small><p>« ${esc(m.texte)} »</p><b>Avis : ${m.avis} · Risque : ${m.risque} · Arrivée : ${m.arrivee}</b></div>`;
+  }
   function repechage() {
     if (loterieEnCours()) return loterie();
     const r = S.rep, fin = Repechage.termine(S), t = !fin && r.tours[r.n], moi = !fin && Repechage.auTour(S);
@@ -1744,7 +1749,7 @@
     const etroit = telephone();
     if (vise) {
       const x = Salle.profil(vise), rap = Repechage.rapport(S, vise);
-      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
+      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${motDuChef(vise, x)}${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
     }
     const faits = tableChoix(r.faits.slice(-(etroit ? 4 : 8)).reverse());
     // Sur téléphone : une carte par espoir, le dossier s'ouvre sous celui qu'on touche
