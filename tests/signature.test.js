@@ -381,3 +381,12 @@ test('après un coup salaud, le coupable est visé au prochain match entre les d
   const autre = new E.Match(S, 2, a, false);
   assert.ok(!autre.cible, 'les autres clubs n’ont rien contre lui');
 });
+
+test('la durée demandée dépend de l’âge, de la cote et du joueur', () => {
+  const S = partie(), C = require('../src/contracts.js'), l = S.P.filter(p => p.t >= 0 && p.k);
+  const durees = f => new Set(l.filter(f).map(C.dureeVoulue));
+  for (const d of durees(p => p.age <= 25 && E.ovr(p) < 80 && (p.pot || 0) < 86)) assert.ok(d === 2 || d === 3);
+  for (const d of durees(p => p.age <= 25 && E.ovr(p) >= 80)) assert.strictEqual(d, 6);
+  assert.ok(durees(p => p.age >= 26 && p.age <= 29).size >= 3);
+  for (const d of durees(p => p.age >= 33)) assert.ok(d === 1 || d === 2);
+});

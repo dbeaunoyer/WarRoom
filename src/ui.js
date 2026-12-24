@@ -63,9 +63,11 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.84.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.86.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
+    ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
     ['2.84.0', ['Match : le bouton dit « Reprendre » une fois la partie commencée']],
     ['2.83.0', ['Fin de contrat : tous les joueurs, classés par cote, avec filtres par position']],
     ['2.82.0', ['Agents libres : nouveau bouton « Fin de contrat » pour voir qui n’a rien signé pour l’an prochain']],
@@ -1083,7 +1085,7 @@
     if (ldr === 'apercu') return chips + cartesStats(S.P.filter(p => p.t >= 0), true);
     if (ldr === 'gk') return chips + goalT(S.P.filter(p => p.t >= 0 && p.p === 'G' && p.s[0] >= S.r * .3).sort((a, b) => E.sv(b.s) - E.sv(a.s)), 1);
     const [n, f, v] = LD[ldr], q = ldr === 'po' ? 'q' : 's', a = S.P.filter(p => p.t >= 0 && p.p !== 'G' && f(p) !== -1).sort((x, y) => f(y) - f(x)).slice(0, 25);
-    return chips + `<table class="meneurs"><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : ({ Passes: 'P', 'Mises en échec': 'MÉ', 'Tirs bloqués': 'TB', 'Mises au jeu': '% MJ' })[n] || n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}"><td>${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
+    return chips + `<table class="meneurs"><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : ({ Passes: 'P', 'Mises en échec': 'MÉ', 'Tirs bloqués': 'TB', 'Mises au jeu': '% MJ' })[n] || n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}" style="--eqc:${T(p.t).c1}"><td data-ab="${esc(T(p.t).ab)}">${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
   }
   const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section class="eqc9" style="--a:${T(x.t).c1}" data-b1="${esc(T(x.t).ab)}"><button class="lk" data-a="team:${x.t}"><h3>${esc(T(x.t).city)} ${esc(T(x.t).nick)}</h3></button>${x.t === S.me || E.humain(S, x.t) ? '' : `<div class="dg9"><b>${Carriere.nomDG(x.t)}</b><span>${Carriere.DESCRIPTION(S.dgs[x.t].style)[0]} · relation ${Carriere.LIEN(Carriere.relation(S, x.t)).toLowerCase()} · ${Trade.SITUATIONS[Trade.situation(S, x.t)].toLowerCase()} · ${Carriere.PLANS[Carriere.planDe(S, x.t)][0].toLowerCase()}</span></div>`}${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
   const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';

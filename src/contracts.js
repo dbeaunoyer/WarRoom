@@ -93,7 +93,15 @@ const Contrats = (() => {
 
   /* ---------- Négociation ---------- */
   const dureeMax = (S, p) => p.t === S.me ? 7 : 6;
-  const dureeVoulue = p => p.age <= 25 ? 6 : p.age <= 29 ? 5 : p.age <= 32 ? 3 : p.age <= 35 ? 2 : 1;
+  /* La durée voulue : un jeune signe un pont de 2 ou 3 ans, sauf les vedettes ; en pleine force de l'âge,
+     certains veulent la sécurité et d'autres parient sur eux. Le tempérament est propre au joueur, sans hasard. */
+  function dureeVoulue(p) {
+    const cote = Eng.ovr(p), g = (p.i * 7 + 3) % 10;
+    if (p.age <= 25) return cote >= 80 || (p.pot || 0) >= 86 ? 6 : 2 + g % 2;
+    if (p.age <= 29) return g === 0 ? 3 : (cote >= 80 ? 5 : cote >= 72 ? 4 : 3) + (g >= 5 ? 1 : 0);
+    if (p.age <= 32) return cote >= 80 ? 4 : cote >= 72 ? 3 : 2;
+    return p.age <= 35 && cote >= 78 ? 2 : 1;
+  }
   // Salaire exigé pour une durée et une clause données (sans hasard)
   function demande(S, p, an, cl) {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
