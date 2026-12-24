@@ -149,7 +149,10 @@ const Chronique = (() => {
     if (p && p.age <= 22 && r < .5) return publier(S, { ...partisan(), joueur: p.i, texte: `Tout l’aréna criait « ${p.l} ! ${p.l} ! » ce soir. Le jeune est là pour rester.` });
     if (!gagne && froid && r < .5) return publier(S, { ...partisan(), joueur: froid.i, texte: `${froid.l} s’est fait huer à sa dernière présence. Difficile de leur donner tort.` });
     if (r < .2) { const j = pick(Eng.roster(S, S.me)); return publier(S, { qui: nom(j), compte: `${j.f}${j.n}`.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''), joueur: j.i, texte: pick(gagne ? ['Quelle ambiance ce soir. Merci d’être là.', 'Deux points. On continue.'] : ['Pas la soirée qu’on voulait. On revient plus forts.', 'On vous doit mieux.']) }); }
-    publier(S, { ...partisan(), texte: pick(gagne ? [`Ça, c’est du hockey. Allez les ${club} !`, 'J’ose à peine le dire, mais cette équipe-là a quelque chose.', 'Enfin un match où personne n’a dormi.'] : ['Quelqu’un peut réveiller le banc ?', `J’aime les ${club}, mais là c’est pénible.`, 'On a payé pour ça ?']) });
+    const banque = gagne ? [`Ça, c’est du hockey. Allez les ${club} !`, 'J’ose à peine le dire, mais cette équipe-là a quelque chose.', 'Enfin un match où personne n’a dormi.', `Les ${club} ce soir : de la vraie belle ouvrage.`, 'Je rentre à la maison sans voix.', 'Encore dix comme ça et je réserve pour les séries.', 'Ma voisine pense que je suis fou. J’ai crié tout le match.', 'On en veut d’autres de même.'] : ['Quelqu’un peut réveiller le banc ?', `J’aime les ${club}, mais là c’est pénible.`, 'On a payé pour ça ?', 'Trois périodes à chercher la rondelle.', 'Mon abonnement et moi, on doit se parler.', 'Demain est un autre jour. Heureusement.', `Allez les ${club}… quand ça vous tentera.`, 'J’ai déjà vu plus d’intensité dans une file d’attente.'];
+    // Ce qui est déjà dans le fil ne se répète pas
+    const neufs = banque.filter(t => !(S.fil || []).some(f => f.texte === t));
+    publier(S, { ...partisan(), texte: pick(neufs.length ? neufs : banque) });
   }
   const RIPOSTES = ['Remercier', 'Répondre avec humour', 'Défendre le club'];
   function reagir(S, id, n) {

@@ -157,3 +157,9 @@ test('les rumeurs de la date limite ignorent les joueurs prolongés et comptent 
   assert.ok(rumeurs.length, 'aucune rumeur');
   for (const a of rumeurs) { const t = [a.titre, ...a.corps].join(' '); assert.ok(!/-\d+ match/.test(t), t); assert.ok(!prolonges.some(p => a.corps[0].includes(`${p.f} ${p.l}`)), t); }
 });
+
+test('le chiffre du courrier ne compte que ce qui attend une réponse, même déjà lu', () => {
+  const Cr = require('../src/courrier.js'), S = { me: 0, P: [], offres: [], mail: [
+    { etat: 'recu', lu: false }, { etat: 'recu', lu: true, choix: ['a'] }, { etat: 'repondu', options: [] }, { etat: 'archive', entrevue: 1 }, { etat: 'recu', offre: 9 }] };
+  assert.strictEqual(Cr.aRepondre(S), 1);
+});
