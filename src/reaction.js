@@ -18,6 +18,7 @@ const Reaction = (() => {
     vedette: [[1, '{a} CHEZ NOUS. J’appelle au travail demain : malade.'], [1, 'Enfin un DG qui va chercher une vraie vedette.'], [1, 'Je viens d’acheter deux billets. {a}, mesdames et messieurs.'], [-1, '{a} est bon, mais à quel prix? J’attends de voir.']],
     perte: [[-1, 'Donner {p} pour ça? Qui a approuvé ça?'], [-1, '{v} doit encore rire. On s’est fait avoir.'], [-1, 'Je veux revoir la transaction. Il doit manquer une page.'], [1, 'Tout le monde capote, mais {p} avait plafonné.']],
     jeune: [[1, '{a}, retenez ce nom. Dans trois ans vous allez me remercier.'], [1, 'Du sang neuf! On en avait besoin.'], [-1, 'Encore un projet. Moi, je veux gagner maintenant.']],
+    phenomene: [[1, '{a} est déjà bon et il n’a même pas fini de grandir. Volé!'], [1, 'On vient de régler un poste pour dix ans.'], [1, 'À son âge, {a} joue déjà comme un grand. Je signe où?'], [-1, 'Un jeune, c’est une promesse. {p}, c’était une certitude.']],
     vieux: [[-1, '{a} a l’âge de mon divan. Et il est aussi rapide.'], [-1, 'On rajeunit pas, là. On collectionne.'], [1, 'L’expérience de {a}, ça ne s’achète pas. Bien, là, oui.']],
     contrat: [[1, 'Se débarrasser du contrat de {p}, c’est de la magie.'], [1, 'De l’espace sous le plafond! Je verse une larme.'], [-1, 'On a payé pour le faire partir. Qui l’avait signé, ce contrat-là?']],
     cher: [[-1, 'Le salaire de {a}, sérieux? Le plafond vient de crier.'], [-1, 'On a hérité du problème des autres.']],
@@ -34,6 +35,7 @@ const Reaction = (() => {
     vedette: ['L’arrivée de {a} change la conversation autour de ce club. Les attentes aussi.', 'Avec {a}, plus d’excuses : il faut gagner.'],
     perte: ['Sur papier, {v} sort gagnant. Le DG devra avoir raison contre tout le monde.'],
     jeune: ['{a} ne réglera rien ce soir. Jugez cet échange dans trois ans.'],
+    phenomene: ['{a} joue déjà dans la cour des grands, avec ses meilleures années devant lui.'],
     vieux: ['{a} apporte du métier, pas des jambes. Le pari a une date d’expiration.'],
     contrat: ['Le vrai gain ne porte pas de chandail : c’est la marge sous le plafond.'],
     cher: ['Le DG absorbe un salaire lourd. Il faudra couper ailleurs.'],
@@ -45,8 +47,13 @@ const Reaction = (() => {
     neutre: ['Un échange d’équilibre, sans gagnant évident pour l’instant.', 'Rien pour renverser le classement, mais la logique se défend.']
   };
 
-  // Ce qu'un partisan voit dans un joueur : le talent d'abord, la jeunesse ensuite
-  const aura = p => Math.pow(Math.max(1, Eng.ovr(p) - 55), 1.7) * (p.age <= 23 ? 1.2 : p.age >= 34 ? .6 : p.age >= 31 ? .85 : 1);
+  // Ce qu'un partisan voit dans un joueur : le talent, les années devant lui et, chez un jeune, ce qu'il peut devenir
+  const PROMESSE = { A: 9, B: 5, C: 2 };
+  const annees = age => age <= 20 ? 1.35 : age <= 21 ? 1.25 : age <= 23 ? 1.15 : age <= 27 ? 1.05 : age <= 29 ? 1 : age <= 31 ? .85 : age <= 33 ? .7 : .55;
+  const aura = p => {
+    const elan = Math.max(0, Math.min(1, (25 - p.age) / 5)) * (PROMESSE[Dr().lettre(p)] || 0);
+    return Math.pow(Math.max(1, Eng.ovr(p) + elan - 55), 1.7) * annees(p.age);
+  };
   const auraChoix = c => [0, 130, 45, 20, 10, 6, 4, 3][c.ronde] || 3;
 
   /* À appeler avant que les joueurs changent de club. `donnes` partent, `recus` arrivent. */
@@ -73,7 +80,7 @@ const Reaction = (() => {
       recu += v;
     }
     if (a && Eng.ovr(a) >= 82) faits.push('vedette');
-    if (a && a.age <= 23) faits.push('jeune');
+    if (a && a.age <= 23) faits.push(Eng.ovr(a) >= 80 ? 'phenomene' : 'jeune');
     if (a && a.age >= 33) faits.push('vieux');
     if (choixRecus.some(c => c.ronde <= 2) || choixRecus.length >= 2) faits.push('choix');
     // Le contexte : un club de tête doit ajouter, un club de fond a le droit de bâtir pour plus tard
