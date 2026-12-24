@@ -51,6 +51,17 @@ const Carriere = (() => {
     g.insulte = jour; g.rancune = Math.min(.18, g.rancune + .04); fait(S, g, 'Tu lui as fait une offre insultante.');
     return true;
   }
+  /* Une offre restée sans réponse : un rappel, puis il la retire. La rancune s'efface avec les mois. */
+  const RAPPELS = ['Toujours là? Mon offre pour {p} attend une réponse.', 'Je relance, au cas où mon message se serait perdu : {p}, oui ou non?', 'Il me reste quelques jours à tenir cette offre pour {p}. Après, je regarde ailleurs.',
+    'Un petit signe de vie? J’ai d’autres dossiers qui avancent pendant que tu réfléchis à {p}.', 'Mon propriétaire me demande où on en est pour {p}. Je n’ai rien à lui dire.'];
+  const RETRAITS = ['Écoute, tu ne m’es pas revenu, donc je retire l’offre pour {p}.', 'J’ai compris le message : le silence, c’est un non. L’offre pour {p} ne tient plus.', 'Douze jours sans nouvelles. La prochaine fois, un simple « non merci » ferait l’affaire. Offre retirée.',
+    'J’ai passé à autre chose. N’attends plus rien de moi pour {p}.', 'Mes dépisteurs ont eu le temps de faire le tour de la ligue pendant que j’attendais. Offre pour {p} retirée.', 'Tu dois être très occupé. Moi aussi. L’offre pour {p} est morte.'];
+  function silence(S, o, retrait) {
+    const g = assurer(S).dgs[o.de], cible = o.veut != null ? nom(S.P[o.veut]) : 'ton choix au repêchage', l = retrait ? RETRAITS : RAPPELS;
+    g.tour = (g.tour || 0) + 1;
+    if (retrait) { g.rancune = Math.min(.18, g.rancune + .03); g.bon = Math.max(0, (g.bon || 0) - .02); fait(S, g, 'Tu n’as jamais répondu à une de ses offres.'); }
+    return l[(g.tour + o.de) % l.length].replace('{p}', cible);
+  }
   // Chaque jour, le temps efface un peu ; un joueur que j'ai refilé qui se blesse laisse une trace
   function jour(S) {
     for (const [t, g] of assurer(S).dgs.entries()) {
@@ -187,6 +198,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { STYLES, DESCRIPTION, DGS, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

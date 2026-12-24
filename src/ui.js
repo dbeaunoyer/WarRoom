@@ -61,11 +61,12 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.54.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.55.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.55.0', ['Échanges : les offres reçues sont en haut ; sans réponse, le DG relance puis retire son offre', 'Agents : ils ne donnent plus de date, ils te disent où ils en sont', 'Choix au repêchage : le rang de leur club au classement est affiché', 'Calendrier : aucun match les 24, 25 et 26 décembre', 'Échanges : le petit rond étrange sous la liste des joueurs est corrigé', 'Plafond : les autres clubs le respectent au retour de leurs blessés']],
     ['2.54.0', ['Ta partie : télécharge une copie et restaure-la (Plus, Réglages)', 'Longues parties : les buts restent autour de six par match et la sauvegarde grossit moins vite', 'Évolution aux deux mois : moins de baisses']],
-    ['2.53.0', ['Aux deux mois : des joueurs montent ou descendent selon leurs statistiques', 'Gardiens : après 5 départs de suite, la fatigue coûte des buts', 'Échanges : « Proposer aux équipes » sonde la ligue et les offres arrivent tout de suite', 'Contrats : l’agent répond après 1 à 5 jours selon l’intérêt pour le joueur', 'Signatures : un article et les réactions des partisans', 'Match : un temps d’arrêt par équipe, et le changement de gardien comme l’entracte peuvent relancer le club', 'Sixième patineur : choisis qui embarque quand tu retires ton gardien', 'Fiche de l’entraîneur : victoires et défaites cette saison et en carrière, Coupes comprises', 'Entraîneurs : une cote globale et cinq habiletés (attaque, défense, unités spéciales, développement, motivation) qui comptent pendant les matchs', 'Alignement : trios et unités spéciales dans un seul onglet, avec un filtre']],
+    ['2.53.0', ['Aux deux mois : des joueurs montent ou descendent selon leurs statistiques', 'Gardiens : après 5 départs de suite, la fatigue coûte des buts', 'Échanges : « Proposer aux équipes » sonde la ligue et les offres arrivent tout de suite', 'Contrats : l’agent prend le temps de réfléchir avant de répondre', 'Signatures : un article et les réactions des partisans', 'Match : un temps d’arrêt par équipe, et le changement de gardien comme l’entracte peuvent relancer le club', 'Sixième patineur : choisis qui embarque quand tu retires ton gardien', 'Fiche de l’entraîneur : victoires et défaites cette saison et en carrière, Coupes comprises', 'Entraîneurs : une cote globale et cinq habiletés (attaque, défense, unités spéciales, développement, motivation) qui comptent pendant les matchs', 'Alignement : trios et unités spéciales dans un seul onglet, avec un filtre']],
     ['2.52.1', ['Sur PC, les pastilles de nouvelles restent sur leur onglet', 'Espoirs et choix : tes choix au repêchage en grille, par année et par ronde']],
     ['2.52.0', ['Courrier d’un agent : réponds « pas de prolongation » ou « on en reparlera », avec l’effet sur le moral du joueur', 'Fin de saison : le Bureau dit clairement que tu es éliminé, et par qui', 'Calendrier comme la LNH : saison d’octobre à la mi-avril, matchs plus rapprochés, date limite en mars', 'Onglet Équipe allégé : les trios apparaissent plus vite', 'Manchettes de match beaucoup moins répétitives', 'Effectif : monte ou descends un joueur d’un seul toucher, rangés par attaquants, défenseurs et gardiens', 'Le compteur de formation affiche 23/23']],
     ['2.51.0', ['Réaction des partisans : l’âge et le potentiel comptent, un jeune vedette n’est plus jugé comme un recul', 'Table d’échange : le comparatif de joueurs reste fermé tant que tu ne l’ouvres pas', 'Table d’échange : les choix de repêchage sont en haut de chaque liste, et s’ouvrent d’eux-mêmes quand une offre en contient', 'Tirs de barrage : tu choisis tes cinq tireurs et leur ordre dans les lignes, avec les unités spéciales', 'Bâtons brisés, surtout coûteux en désavantage numérique', 'Dégagement refusé : les joueurs épuisés restent sur la glace', 'La foule réagit : ovations, huées et le nom du gardien scandé']],
@@ -561,7 +562,7 @@
   // La date du match de la date limite, et les jours qu'il reste
   function joursLimite() {
     let d = S.d;
-    for (let r = S.r; r < Trade.limite(S) - 1; r++) d += E.GAP[r % 8];
+    d += E.jourDe(Trade.limite(S) - 1) - E.jourDe(S.r);
     return { d, reste: d - S.d };
   }
   function dateLimite() {
@@ -833,7 +834,7 @@
   }
 
   // Le calendrier en mois : un coup d'œil sur le rythme, une touche pour changer une journée
-  const moisMatchs = () => { let d = 0; return S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; }); };
+  const moisMatchs = () => { const base = S.d - E.jourDe(S.r); return S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d: base + E.jourDe(i), h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; return o; }); };
   const COURT = { repos: 'congé', leger: 'léger', trios: 'chimie', speciales: 'unités', systeme: 'système', intense: 'intense' };
   function cal() {
     const P9 = Vestiaire.plan(S), G = moisMatchs(), cle = d => day(d, { month: 'long', year: 'numeric' });
@@ -991,7 +992,10 @@
   /* ---------- Échanges ---------- */
   const nbOffres = () => (S.offres || []).length;
   const fiche = (i, sens) => { const p = P(i), s = p.s; return `<button class="jt ${sens}" data-a="player:${i}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${full(p)}</b><small>${p.p} · cote ${E.ovr(p)} · pot. ${Repechage.lettre(p)} · ${p.age} ans</small><small>${M$(Contrats.coup(p))} × ${p.k.an} an${p.k.an > 1 ? 's' : ''}${volet(p)}${p.k.cl ? ' · ' + p.k.cl : ''}</small><small>${p.p === 'G' ? `${s[0]} PJ, ${s[4] ? pct(E.sv(s)) : '-'}` : `${s[0]} PJ, ${s[1]} B, ${s[2]} A`}${p.inj ? ` · blessé ${p.inj} j` : ''}</small></button>`; };
-  const jeton = (id, sens) => { const c = Repechage.parId(S, id); return c ? `<div class="jt ${sens}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${esc(Repechage.nomChoix(S, c))}</b></div>` : ''; };
+  // La valeur d'un choix dépend du club d'où il vient : son rang au classement
+  const rangClub = t => { const T = E.table(S), x = T.find(l => l.t === t); return x && x.w + x.l + x.o ? T.indexOf(x) + 1 : 0; };
+  const rangChoix = c => { const r = rangClub(c.orig); return r ? `${r}${r === 1 ? 'er' : 'e'} sur ${S.teams.length}` : ''; };
+  const jeton = (id, sens) => { const c = Repechage.parId(S, id); return c ? `<div class="jt ${sens}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${esc(Repechage.nomChoix(S, c))}</b><small>Choix de ${esc(S.teams[c.orig].city)}${rangChoix(c) ? ` · ${rangChoix(c)} au classement` : ''}</small></div>` : ''; };
   const lot = (i, id, sens) => `<div class="lot">${i != null ? fiche(i, sens) : ''}${id != null ? jeton(id, sens) : ''}</div>`;
   /* Comparaison habileté par habileté : un tableau, la barre part du centre vers le meilleur des deux. */
   function comparer(i, j) {
@@ -1011,7 +1015,9 @@
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
-    return `${fini ? '' : proposition()}<h2>Offres sur la table</h2><p>Les autres équipes te font des offres, souvent après une rumeur. ${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre sur la table.</p>'}`;
+    // Ce qui attend une réponse passe avant la table pour en proposer une
+    const recues = `<h2>Offres reçues${a.length ? ` (${a.length})` : ''}</h2><p>${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre en attente.</p>'}`;
+    return `${recues}${fini ? '' : proposition()}`;
   }
   // Le bloc d'échange : qui est disponible, l'intérêt qu'il suscite, les offres reçues
   // Un choix en pastille : année, ronde et club d'origine s'il vient d'ailleurs
@@ -1072,11 +1078,11 @@
     const liste = (t, k, ids, choisis) => {
       const picks = Repechage.choixDe(S, t);
       const rangee = (cle, val, gros, nom, detail, pris) => `<li class="${pris ? 'pris' : ''}"><b class="cote9">${gros}</b><button class="corps" data-a="${val}"><span>${nom}</span><small>${detail}</small></button><button class="plus9" data-a="tbl:${cle}" aria-pressed="${pris}" aria-label="${pris ? 'Retirer' : 'Ajouter'}">${pris ? '✓' : '+'}</button></li>`;
-      return `<div class="col9 ${k}"><h3>${k === 'moi' ? 'Mes joueurs' : `${esc(T(t).city)}`}</h3><details class="picks" data-k="${k}" ${prop.picks?.[k] ?? prop[choisis].length > 0 ? 'open' : ''}><summary>Choix au repêchage (${picks.length})</summary><ul class="rangs">${picks.map(c => rangee(`${choisis}:${c.id}`, `tbl:${choisis}:${c.id}`, '·', esc(Repechage.nomChoix(S, c)), 'Choix', prop[choisis].includes(c.id))).join('')}</ul></details>
+      return `<div class="col9 ${k}"><h3>${k === 'moi' ? 'Mes joueurs' : `${esc(T(t).city)}`}</h3><details class="picks" data-k="${k}" ${prop.picks?.[k] ?? prop[choisis].length > 0 ? 'open' : ''}><summary>Choix au repêchage (${picks.length})</summary><ul class="rangs">${picks.map(c => rangee(`${choisis}:${c.id}`, `tbl:${choisis}:${c.id}`, '·', `${esc(Repechage.nomChoix(S, c))}${rangChoix(c) ? ` <em>${S.teams[c.orig].ab} ${rangChoix(c)}</em>` : ''}`, 'Choix', prop[choisis].includes(c.id))).join('')}</ul></details>
       <ul class="rangs">${E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a)).map(p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · blessé' : ''}`, prop[ids].includes(p.i))).join('')}</ul></div>`;
     };
     const puce = (cle, id, texte, p) => `<div class="puce9"><span>${texte}</span><button data-a="tbl:${cle}:${id}" aria-label="Retirer">×</button></div>${p && !entre() ? `<details class="ret9" ${prop.ret[p.i] ? 'open' : ''}><summary>Retenue de salaire</summary>${retenue(cle === 'miens' ? 'Tu retiens' : 'Ils retiennent', `data-prop="ret:${p.i}"`, p, prop.ret[p.i])}</details>` : ''}`;
-    const bac = (titre, joueurs, choix, ids, idc) => `<div><small class="lbl9">${titre}</small>${ids.map(i => puce(joueurs, i, `${esc(P(i).l)} <em>${E.ovr(P(i))} · ${Repechage.lettre(P(i))}</em>`, P(i))).join('')}${idc.map(id => puce(choix, id, esc(Repechage.nomChoix(S, Repechage.parId(S, id))))).join('')}${ids.length + idc.length ? '' : '<p class="mut">Rien</p>'}</div>`;
+    const bac = (titre, joueurs, choix, ids, idc) => `<div><small class="lbl9">${titre}</small>${ids.map(i => puce(joueurs, i, `${esc(P(i).l)} <em>${E.ovr(P(i))} · ${Repechage.lettre(P(i))}</em>`, P(i))).join('')}${idc.map(id => puce(choix, id, (c => `${esc(Repechage.nomChoix(S, c))}${rangChoix(c) ? ` <em>${S.teams[c.orig].ab} ${rangChoix(c)}</em>` : ''}`)(Repechage.parId(S, id)))).join('')}${ids.length + idc.length ? '' : '<p class="mut">Rien</p>'}</div>`;
     const complet = prop.miens.length + prop.cm.length && prop.leurs.length + prop.cl.length, x = complet ? Trade.evaluer(S, offreTable()) : null;
     const ajout = x && !entre() && !x.accepte && !x.raison ? Trade.manque(S, offreTable()) : null;
     const avis = entre() ? `<p class="${x?.raison ? 'neg' : 'mut'}">${x?.raison ? esc(x.raison) : 'Entre DG : jusqu’à trois par côté, sans retenue. C’est lui qui décide.'}</p>`
@@ -1089,7 +1095,7 @@
     return `<div class="row" style="margin-top:14px"><button class="btn alt" data-a="trois">Négocier un échange à trois équipes</button></div><h2 style="margin-top:14px">Table d’échange</h2>
     <select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>
     ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Mes joueurs</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Leurs joueurs</button></div>
-    ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'vide'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}
+    ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}
     <button class="btn large-plein" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button></div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}</div>`;
   }
   // Un toucher dans la table : ajouter, retirer, changer de côté
@@ -1279,14 +1285,14 @@
     ${bloc('Effet sur le plafond', '', '<div class="scroll" id="ng-cap"></div>')}
     ${bloc('Ton adjoint', '', '<div class="pad" id="ng-avis"></div>')}
     </div></div>
-    <div class="actions">${signe ? '<p class="V">Contrat signé.</p>' : ferme_ ? `<p class="neg">Les discussions sont rompues. ${S.ph === 'season' ? `Tu pourras rappeler dans ${d.rompu - S.d} jour${d.rompu - S.d > 1 ? 's' : ''}.` : 'Tu pourras rappeler une fois la saison commencée ou la prochaine saison.'}</p>` : Negociation.attente(S, i) ? `<p class="rep">Offre envoyée. Réponse attendue ${Negociation.attente(S, i).jour - S.d > 1 ? `dans ${Negociation.attente(S, i).jour - S.d} jours` : 'demain'}.</p><button class="btn alt" data-a="retoffre:${i}">Retirer l’offre</button>` : `${!lg && (S.ph === 'season' || S.ph === 'playoffs') ? (x => `<p class="mut delai9">Réponse prévue dans ${x.n} jour${x.n > 1 ? 's' : ''}${x.raisons.length ? ` : ${x.raisons.join(', ')}` : ''}.</p>`)(Negociation.delai(S, p, d, o)) : ''}<button class="btn" data-a="signer:${i}">Envoyer l’offre</button><button class="btn alt" data-a="rompre:${i}">Rompre les discussions</button>`}</div>`);
+    <div class="actions">${signe ? '<p class="V">Contrat signé.</p>' : ferme_ ? `<p class="neg">Les discussions sont rompues. ${S.ph === 'season' ? `Tu pourras rappeler dans ${d.rompu - S.d} jour${d.rompu - S.d > 1 ? 's' : ''}.` : 'Tu pourras rappeler une fois la saison commencée ou la prochaine saison.'}</p>` : Negociation.attente(S, i) ? `<p class="rep">Offre envoyée. L’agent : « ${Negociation.attente(S, i).mot || 'On y réfléchit.'} »</p><button class="btn alt" data-a="retoffre:${i}">Retirer l’offre</button>` : `<button class="btn" data-a="signer:${i}">Envoyer l’offre</button><button class="btn alt" data-a="rompre:${i}">Rompre les discussions</button>`}</div>`);
     dlg.dataset.neg = i; dlg.classList.add('large'); dlg.scrollTop = haut;
     chiffres(i);
   }
   function signer(i) {
     const r = lg ? Negociation.proposer(S, i) : Negociation.envoyer(S, i);
     if (!r.ok) { save(); return toast(r.raison); }
-    if (r.differe) { dlg.close(); save(); draw(); return toast(`Offre envoyée. Réponse ${r.jours > 1 ? `dans ${r.jours} jours` : 'demain'}.`); }
+    if (r.differe) { dlg.close(); save(); draw(); return toast(`Offre envoyée. « ${r.mot} »`); }
     Reaction.signatures(S);
     if (r.attente) { dlg.close(); save(); draw(); return toast('Offre déposée. Réponse à l’heure suivante.'); }
     if (r.accepte) { News.note(S, `${full(P(i))} a signé un contrat.`); dlg.close(); save(); draw(); return toast(`${P(i).f} ${P(i).l} a signé.${r.ecole ? ' Il se rapporte au club-école.' : ''}`); }

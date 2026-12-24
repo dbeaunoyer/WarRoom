@@ -103,3 +103,20 @@ test('plusieurs saisons de suite avec entre-saison', () => {
     assert.ok(Math.max(...S.teams.flatMap(t => E.roster(S, t.id)).map(p => p.age)) < 41);
   }
 });
+
+test('un club de l’ordinateur garde le plafond quand son blessé à long terme revient', () => {
+  const S = partie(0), t = S.teams.find(x => x.id !== S.me).id, star = E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+  star.inj = 60;
+  C.conformer(S);
+  assert.ok(star.ltir);
+  star.inj = 10;
+  assert.ok(C.allegement(S, t) >= C.coup(star), 'le répit dure jusqu’au retour');
+  // Le club a dépensé le répit, puis le joueur revient
+  const autre = E.roster(S, t).filter(p => p !== star).sort((a, b) => E.ovr(a) - E.ovr(b))[0];
+  autre.k.sal += C.espace(S, t) - C.coup(star) + 500;
+  star.inj = 0;
+  C.conformer(S);
+  assert.ok(!star.ltir);
+  assert.ok(C.espace(S, t) >= 0, `espace ${C.espace(S, t)}`);
+  assert.strictEqual(star.t, t, 'la vedette reste');
+});

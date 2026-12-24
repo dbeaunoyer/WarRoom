@@ -181,6 +181,24 @@ const Negociation = (() => {
   }
   const attente = (S, i) => S.offresK?.[i];
   const jours_ = S => S.ph === 'season' || S.ph === 'playoffs';
+  /* L'agent ne donne jamais de date : il laisse entendre où il en est. */
+  const PENSER = {
+    chaud: ['C’est intéressant. On va y penser sérieusement.', 'Il y a du bon là-dedans. Laissez-nous en parler à la maison.', 'On n’est pas loin de quelque chose. Je vous reviens.', 'Mon client a aimé ce qu’il a lu. Il veut dormir là-dessus.',
+      'Ça mérite réflexion. Il aime la ville, il faut le dire.', 'Je regarde les chiffres avec lui et on se reparle.', 'Bonne base de discussion. Donnez-nous un peu de temps.', 'Il veut en parler avec sa conjointe avant de dire quoi que ce soit.'],
+    tiede: ['Hmm. On va l’examiner, sans promesse.', 'Je transmets. Je ne vous cache pas qu’on attendait un peu mieux.', 'Il va y réfléchir, mais ne retenez pas votre souffle.', 'C’est noté. Il a des questions sur son avenir ici.',
+      'On prend le temps de voir ce que ça veut dire pour lui.', 'Pas un non, pas un oui. Laissez-moi travailler.'],
+    autonomeChaud: ['Vous êtes la meilleure offre jusqu’à maintenant.', 'Belle proposition. Laissez-moi écouter les autres et je vous reviens.', 'Vous êtes dans le portrait, c’est sûr. J’ai encore deux ou trois appels à retourner.', 'Il aime votre projet. On veut juste voir ce qui rentre encore.',
+      'Sérieuse offre. Je ne vous ferai pas attendre pour rien.', 'Pour l’instant, c’est vous qui menez. Pour l’instant.', 'Il veut visiter la ville dans sa tête avant de signer. On se reparle.'],
+    autonomeTiede: ['J’ai d’autres clubs au bout du fil. Je vous reviens.', 'On garde votre offre sur la table, mais il y a plus haut.', 'Laissez-moi écouter ce que le marché a à dire.', 'Merci de l’intérêt. Il n’est pas pressé.',
+      'C’est un début. D’autres ont des arguments, je vous avertis.', 'Il veut jouer pour un gagnant. Convainquez-moi un peu plus, ou donnez-moi du temps.'],
+  };
+  function mot(S, p, d, off) {
+    const chaud = off.sal >= seuil(S, p, d, off) * .95, l = PENSER[p.t === -1 ? (chaud ? 'autonomeChaud' : 'autonomeTiede') : chaud ? 'chaud' : 'tiede'];
+    // Les dernières phrases entendues ne reviennent pas tout de suite
+    const vus = (S.motsAgent ||= []), neufs = l.filter(x => !vus.includes(x)), choix = neufs.length ? neufs : l, x = choix[Math.floor(Math.random() * choix.length)];
+    vus.push(x); if (vus.length > 14) vus.shift();
+    return x;
+  }
   // Dépose l'offre ; les règles (plafond, effectif, durée) sont vérifiées tout de suite
   function envoyer(S, i) {
     const p = S.P[i], d = dossier(S, i), off = d.off;
@@ -190,10 +208,11 @@ const Negociation = (() => {
     const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte: false }, !!off.v2);
     if (!essai.ok && essai.raison !== 'refus') return essai;
     const x = delai(S, p, d, off);
-    (S.offresK ||= {})[i] = { jour: S.d + x.n, yr: S.yr, t: S.me, off: { ...off } };
+    const phrase = mot(S, p, d, off);
+    (S.offresK ||= {})[i] = { jour: S.d + x.n, yr: S.yr, t: S.me, off: { ...off }, mot: phrase };
     dire(d, 1, resume(p, off));
-    dire(d, 0, `« Bien reçu. Laissez-nous ${x.n > 1 ? `${x.n} jours` : 'jusqu’à demain'} pour y penser. »`);
-    return { ok: true, differe: true, jours: x.n, raisons: x.raisons };
+    dire(d, 0, `« ${phrase} »`);
+    return { ok: true, differe: true, jours: x.n, mot: phrase };
   }
   const retirerOffre = (S, i) => { if (S.offresK) delete S.offresK[i]; };
   // Les réponses arrivées à échéance, pour le club dont le bureau est ouvert

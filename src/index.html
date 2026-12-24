@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.54.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.55.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -406,7 +406,7 @@ input.retenue+small{display:block;margin-top:2px}
 .deux9{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:4px}.fl9{color:#d4a44c;text-align:center;padding-top:20px}.lbl9{font-weight:700;letter-spacing:.06em;color:var(--mut);font-size:11px}
 .puce9{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--soft);border-radius:4px;padding:2px 2px 2px 8px;margin-top:4px;font-size:13px}.puce9 em{font-style:normal;color:var(--mut)}.puce9 button{width:40px;min-height:40px;background:none;border:0;color:#e2686d;font-size:18px;cursor:pointer}
 .ligne9{display:grid;grid-template-columns:44px 1fr 44px;text-align:center;padding:2px 0;font-size:13px}.ligne9 b.mieux{color:#5dbb8b}
-.table9{display:flex;flex-direction:column}.table9 .col9{order:1}.bac9{order:2}.extra9{order:3}.bac9.vide{position:static}
+.table9{display:flex;flex-direction:column}.table9 .col9{order:1}.bac9{order:2}.extra9{order:3}.bac9.sans9{position:static}
 .rangs .plus9,.puce9 button{display:grid;place-items:center;padding:0;line-height:1}.puce9 span{flex:1;min-width:0}.puce9 button{flex:none}
 @media(min-width:900px){.table9{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"moi bac eux" "moi extra eux";column-gap:14px;align-items:start}.onglets9{display:none!important}
 .table9 .col9 h3{display:block}.table9 .col9.moi,.table9 .col9.eux{display:block!important}.table9 .col9.moi{grid-area:moi}.table9 .col9.eux{grid-area:eux}.col9>.rangs{max-height:max(360px,calc(100vh - 260px));overflow-y:auto}
@@ -535,32 +535,32 @@ table.fiche9{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}tab
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.54.0"></script>
-<script src="trophees.js?v=2.54.0"></script>
-<script src="coachs.js?v=2.54.0"></script>
-<script src="contracts.js?v=2.54.0"></script>
-<script src="depistage.js?v=2.54.0"></script>
-<script src="draft.js?v=2.54.0"></script>
-<script src="farm.js?v=2.54.0"></script>
-<script src="gestion.js?v=2.54.0"></script>
-<script src="news.js?v=2.54.0"></script>
-<script src="room.js?v=2.54.0"></script>
-<script src="backstage.js?v=2.54.0"></script>
-<script src="ambiance.js?v=2.54.0"></script>
-<script src="recits.js?v=2.54.0"></script>
-<script src="pause.js?v=2.54.0"></script>
-<script src="reprise.js?v=2.54.0"></script>
-<script src="camp.js?v=2.54.0"></script>
-<script src="reaction.js?v=2.54.0"></script>
-<script src="trade.js?v=2.54.0"></script>
-<script src="negotiation.js?v=2.54.0"></script>
-<script src="draftroom.js?v=2.54.0"></script>
-<script src="threeway.js?v=2.54.0"></script>
-<script src="courrier.js?v=2.54.0"></script>
-<script src="carriere.js?v=2.54.0"></script>
-<script src="chronique.js?v=2.54.0"></script>
-<script src="ligue.js?v=2.54.0"></script>
-<script src="nuage.js?v=2.54.0"></script>
-<script src="ui.js?v=2.54.0"></script>
+<script src="engine.js?v=2.55.0"></script>
+<script src="trophees.js?v=2.55.0"></script>
+<script src="coachs.js?v=2.55.0"></script>
+<script src="contracts.js?v=2.55.0"></script>
+<script src="depistage.js?v=2.55.0"></script>
+<script src="draft.js?v=2.55.0"></script>
+<script src="farm.js?v=2.55.0"></script>
+<script src="gestion.js?v=2.55.0"></script>
+<script src="news.js?v=2.55.0"></script>
+<script src="room.js?v=2.55.0"></script>
+<script src="backstage.js?v=2.55.0"></script>
+<script src="ambiance.js?v=2.55.0"></script>
+<script src="recits.js?v=2.55.0"></script>
+<script src="pause.js?v=2.55.0"></script>
+<script src="reprise.js?v=2.55.0"></script>
+<script src="camp.js?v=2.55.0"></script>
+<script src="reaction.js?v=2.55.0"></script>
+<script src="trade.js?v=2.55.0"></script>
+<script src="negotiation.js?v=2.55.0"></script>
+<script src="draftroom.js?v=2.55.0"></script>
+<script src="threeway.js?v=2.55.0"></script>
+<script src="courrier.js?v=2.55.0"></script>
+<script src="carriere.js?v=2.55.0"></script>
+<script src="chronique.js?v=2.55.0"></script>
+<script src="ligue.js?v=2.55.0"></script>
+<script src="nuage.js?v=2.55.0"></script>
+<script src="ui.js?v=2.55.0"></script>
 </body>
 </html>

@@ -614,6 +614,15 @@ const Trade = (() => {
   }
   function marche(S, avant) {
     C.assurer(S); D.assurer(S);
+    // Les DG à qui je n'ai pas répondu relancent, puis retirent leur offre
+    if (ouvert(S)) for (const o of offres(S)) {
+      if (Eng.humain(S, o.de) || !valide(S, o)) continue;
+      const retrait = o.fin <= S.d;
+      if (!retrait && (o.relance || o.fin - S.d > 5)) continue;
+      o.relance = true;
+      const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+      Cr.dg(S, o.de, retrait ? 'Offre retirée' : 'Toujours intéressé?', DG().silence(S, o, retrait), retrait ? undefined : o.id);
+    }
     S.offres = offres(S).filter(o => ouvert(S) && o.fin > S.d && valide(S, o));
     if (!ouvert(S)) return null;
     // Une rumeur sur un de mes joueurs amène souvent une offre de l'équipe nommée.

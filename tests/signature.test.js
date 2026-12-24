@@ -45,3 +45,24 @@ test('un gardien qui enchaîne les départs est usé, et l’évolution aux deux
   console.log('hausses', hauts, 'baisses', bas, vus.map(v => v.l.map(x => x.apres - x.avant).join(' ')).join(' | '));
   assert.ok(bas > 0 && hauts > 0);
 });
+
+test('aucun match les 24, 25 et 26 décembre, et la ligue joue pendant le mondial junior', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  const jours = [];
+  for (let n = 0; n < 250 && S.ph === 'season'; n++) { jours.push(S.d); T.jouer(S); }
+  assert.ok(!jours.some(d => d >= 83 && d <= 85), jours.filter(d => d > 75 && d < 95).join(' '));
+  assert.ok(jours.some(d => d > 85 && d <= 95), 'des matchs pendant le mondial');
+  assert.deepStrictEqual(jours.slice(0, -1), jours.slice(0, -1).map((_, r) => E.jourDe(r)));
+});
+
+test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le DG', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  const p = E.roster(S, S.me).filter(x => x.k?.an && !x.k.cl && x.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a))[1];
+  assert.ok(T.solliciter(S, p.i).n > 0);
+  const Ca = require('../src/carriere.js'), o = S.offres[0], avant = Ca.relation(S, o.de);
+  for (let n = 0; n < 12 && S.offres.some(x => x.id === o.id); n++) T.jouer(S);
+  assert.ok(!S.offres.some(x => x.id === o.id));
+  const mails = S.mail.filter(m => m.suj === 'Offre retirée' || m.suj === 'Toujours intéressé?').map(m => m.suj);
+  assert.ok(mails.includes('Toujours intéressé?') && mails.includes('Offre retirée'), mails.join(' ; '));
+  assert.ok(Ca.relation(S, o.de) < avant, `${avant} → ${Ca.relation(S, o.de)}`);
+});

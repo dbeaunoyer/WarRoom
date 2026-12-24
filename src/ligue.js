@@ -57,7 +57,7 @@ const Ligue = (() => {
 
   /* ---------- Les matchs entre DG ---------- */
   // Le jour du calendrier d'une ronde, et sa date écrite
-  const jourDe = r => { let d = 0; for (let i = 0; i < r; i++) d += Eng.GAP[i % 8]; return d; };
+  const jourDe = Eng.jourDe;
   const date = (yr, d) => new Date(Date.UTC(2025 + yr, 9, 2 + d)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const entreDg = (S, a, b) => a !== b && Eng.humain(S, a) && Eng.humain(S, b);
   // Les matchs entre DG de la saison en cours, lus au calendrier et dans les séries

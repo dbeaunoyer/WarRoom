@@ -829,6 +829,9 @@ const E = (() => {
 
   /* ---------- Saison ---------- */
   const GAP = [2, 2, 3, 2, 2, 3, 2, 2];
+  // Aucun match les 24, 25 et 26 décembre (jours 83 à 85 quand la saison ouvre le 2 octobre)
+  const ecart = (d, r) => { const g = GAP[r % 8]; return d + g >= 83 && d + g <= 85 ? 86 - d : g; };
+  const jourDe = r => { let d = 0; for (let i = 0; i < r; i++) d += ecart(d, i); return d; };
   // 84 matchs, comme dans la LNH : 4 contre chaque rival de division, 3 contre l'autre division
   // de l'association, 2 contre chaque club de l'autre association. Seize matchs par journée.
   function schedule() {
@@ -1013,7 +1016,7 @@ const E = (() => {
     const gs = today(S), out = gs.map(g => { const m = live && live.sd[0].t === g.h && live.sd[1].t === g.a ? live.run() : mk(S, g).run(); return commit(S, m, g.ser); });
     horsGlace(S);
     let gap = 2;
-    if (S.ph === 'season') { S.res[S.r] = out; alleger(S, S.r - 12); gap = GAP[S.r % 8]; S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
+    if (S.ph === 'season') { S.res[S.r] = out; alleger(S, S.r - 12); gap = ecart(S.d, S.r); S.r++; if (S.r >= S.sched.length) { endSeason(S); gap = 5; } }
     else if (S.ph === 'playoffs' && S.po[S.po.length - 1].every(serOver)) { nextRound(S); gap = 4; }
     riposter(S);
     S.gap = gap; S.d += gap;
@@ -1110,6 +1113,6 @@ const E = (() => {
     if (S?.P && !S.freres) lierFreres(S);
     return S;
   }
-  return { sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

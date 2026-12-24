@@ -88,7 +88,7 @@ const Contrats = (() => {
   // Liste des blessés à long terme : un blessé pour 24 jours ou plus libère son salaire
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
-  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir : p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
+  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
   const espace = (S, t) => plafond(S.yr) + allegement(S, t) - masse(S, t);
 
   /* ---------- Négociation ---------- */
@@ -436,6 +436,28 @@ const Contrats = (() => {
       if (!ballottage(p)) { p.t = -4; p.ferme = t; } else { p.t = -1; p.k.an = 0; p.k.ret = []; }
     }
   }
+  /* Les clubs de l'ordinateur gardent le plafond toute la saison : un blessé à long terme le reste
+     jusqu'à son retour, et ce retour oblige à faire de la place. */
+  function conformer(S) {
+    for (const { id: t } of S.teams) {
+      if (Eng.humain(S, t)) continue;
+      for (const p of Eng.roster(S, t)) { if (p.inj >= LTIR_JOURS) p.ltir = true; else if (!p.inj && p.ltir) p.ltir = false; }
+      let bouge = false;
+      for (let n = 0; espace(S, t) < 0 && n < 14; n++) {
+        const sains = {}; for (const p of Eng.roster(S, t)) if (!p.inj) sains[Eng.cat(p)] = (sains[Eng.cat(p)] || 0) + 1;
+        const relevant = p => S.P.filter(x => x.t === -4 && x.ferme === t && !x.inj && x.k.an > 0 && x.k.type !== 'AHL' && Eng.cat(x) === Eng.cat(p) && coup(x) < coup(p)).sort((a, b) => coup(a) - coup(b) || Eng.ovr(b) - Eng.ovr(a))[0];
+        // D'abord celui qui coûte le plus cher pour ce qu'il donne
+        const p = Eng.roster(S, t).filter(p => !p.inj && !p.ltir && Eng.ovr(p) < 82 && coup(p) > minimum(S.yr) + 100).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 55, 2) - coup(a) / Math.pow(Eng.ovr(a) - 55, 2))
+          .find(p => sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || relevant(p));
+        if (!p) break;
+        // Sous le minimum pour jouer, un réserviste moins cher monte à sa place
+        if (sains[Eng.cat(p)] <= EN_UNIFORME[Eng.cat(p)]) relevant(p).t = t;
+        p.t = -4; p.ferme = t; bouge = true;
+      }
+      if (bouge) S.teams[t].L = Eng.autoLines(S, t);
+    }
+  }
+  const EN_UNIFORME = { F: 12, D: 6, G: 2 };
   /* Commence la saison suivante. Les équipes repassent sous le plafond et complètent leur effectif. */
   const LIBRES_MAX = 220;
   function commencer(S) {
@@ -459,6 +481,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner };
+  return { enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

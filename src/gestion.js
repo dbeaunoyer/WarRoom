@@ -105,6 +105,7 @@ const Gestion = (() => {
   // Appelé après chaque journée : règle les réclamations et renouvelle la liste
   function jour(S) {
     assurer(S);
+    if (S.ph === 'season' || S.ph === 'playoffs') C.conformer(S);
     if (S.ph !== 'season') { S.bal = []; return S; }
     S.bal = S.bal.filter(b => {
       const p = S.P[b.i];
