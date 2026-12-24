@@ -66,7 +66,7 @@
   const VERSION = '2.65.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.65.0', ['Contacts : appelle ou texte les DG, tes joueurs, leurs agents et les journalistes', 'Le téléphone sonne pour les gros dossiers et à la date limite']],
+    ['2.65.0', ['Offres reçues : « Comparer les habiletés » montre de nouveau le bon tableau', 'Contacts : appelle ou texte les DG, tes joueurs, leurs agents et les journalistes', 'Le téléphone sonne pour les gros dossiers et à la date limite']],
     ['2.64.0', ['Contrats : les joueurs à échéance sont listés à part, en premier', 'Courrier : onglet « À répondre » et délai affiché ; sans réponse, le message tombe, avec des conséquences', 'Journalistes : une relation avec chacun, selon que tu réponds, déclines ou ignores']],
     ['2.63.0', ['Échanges : chaque club est vendeur, acheteur ou indécis, et le prix suit sa situation', 'Locations à la date limite, contrats boulets, urgences devant le filet, rancunes et rivalités', 'Le DG adverse dit pourquoi il hésite']],
     ['2.62.0', ['Négociation : l’agent bâtit son dossier (production, comparables, salaires de ton vestiaire, restriction, blessures) et cite ses arguments', 'Un jeune en saison du tonnerre peut refuser de négocier avant le 55e match']],
@@ -374,7 +374,7 @@
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
     const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
-    if (!lg) setTimeout(sonner, 700);
+    if (!lg) setTimeout(telephoner, 700);
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
@@ -415,7 +415,7 @@
     const d = dlg.querySelector('.db'); d.scrollTop = d.scrollHeight;
   }
   // Le téléphone sonne : un DG veut parler d'un gros dossier
-  function sonner() {
+  function telephoner() {
     const o = !dlg.open && Appels.sonnerie(S);
     if (!o) return;
     o.sonne = true; save();
@@ -1062,7 +1062,7 @@
   const jeton = (id, sens) => { const c = Repechage.parId(S, id); return c ? `<div class="jt ${sens}"><span class="lbl">${sens === 'in' ? 'Tu reçois' : 'Tu cèdes'}</span><b>${esc(Repechage.nomChoix(S, c))}</b><small>Choix de ${esc(S.teams[c.orig].city)}${rangChoix(c) ? ` · ${rangChoix(c)} au classement` : ''}</small></div>` : ''; };
   const lot = (i, id, sens) => `<div class="lot">${i != null ? fiche(i, sens) : ''}${id != null ? jeton(id, sens) : ''}</div>`;
   /* Comparaison habileté par habileté : un tableau, la barre part du centre vers le meilleur des deux. */
-  function comparer(i, j) {
+  function faceAface(i, j) {
     const a = P(i), b = P(j), N = a.p === 'G' ? E.GK : E.SK, rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
     const mixte = (a.p === 'G') !== (b.p === 'G');
     // ecart > 0 : le joueur reçu est meilleur ; ech = écart qui remplit la moitié de la barre ; delta = texte de la colonne Écart
@@ -1076,7 +1076,7 @@
     ${mixte ? '<p class="neg" role="note"><b>Échange impossible tel quel.</b> Un gardien s’échange seulement contre un gardien ou des choix de repêchage. Leurs habiletés ne se comparent pas.</p>' : `<h2>Habiletés (sur 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
     <p class="mut">${plus} familles à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
   }
-  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${comparer(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${faceAface(o.veut, o.donne)}</details>` : ''}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     // Ce qui attend une réponse passe avant la table pour en proposer une

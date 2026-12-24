@@ -30,3 +30,8 @@ test('le journal des nouveautés commence par la version publiée', () => {
   const v = require('../package.json').version;
   assert.ok(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`const NOUVEAUTES = [\n    ['${v}', [`));
 });
+
+test('aucune fonction de l’interface n’est déclarée deux fois au même niveau', () => {
+  const noms = [...fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]);
+  assert.deepStrictEqual(noms.filter((n, k) => noms.indexOf(n) !== k), []);
+});
