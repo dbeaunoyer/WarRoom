@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.78.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.79.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.79.0', ['Date limite, Mon club : « Proposer aux équipes » sur les joueurs du bloc']],
     ['2.78.0', ['Date limite : ouvrir une offre ne fait plus quitter la journée']],
     ['2.77.0', ['Réponse d’un agent : un bouton rouvre la négociation']],
     ['2.76.0', ['Battements de cœur quand un chrono tourne : appel à la date limite et repêchage', 'Texte des onglets centré']],
@@ -2295,7 +2296,7 @@
       club: () => {
         const c = d.convoites.filter(x => P(x.i).t === S.me), bloc = Trade.bloc(S).map(P);
         return `<h2>Tes joueurs convoités</h2>${dll(c.map(x => `<li ${fond(x.t)}><b class="cote9">${E.ovr(P(x.i))}</b><div>${lk(P(x.i))}<small>${esc(T(x.t).city)} s’y intéresse</small></div><span class="deux9"><button class="btn alt" data-a="jaser:${x.i}">Lui parler</button><button class="btn alt" data-a="bloc:${x.i}">${bloc.includes(P(x.i)) ? 'Retirer' : 'Annoncer'}</button></span></li>`).join('') || '<li class="mut">Personne pour l’instant.</li>')}
-          <h2>Ton bloc</h2>${dll(bloc.map(p => `<li ${fond(S.me)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${Trade.interet(S, p).texte}</small></div><button class="btn alt" data-a="jaser:${p.i}">Lui parler</button></li>`).join('') || '<li class="mut">Vide.</li>')}<div class="row"><button class="btn alt" data-a="voir:dispo">Gérer mon bloc</button></div>`;
+          <h2>Ton bloc</h2>${dll(bloc.map(p => `<li ${fond(S.me)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${Trade.interet(S, p).texte}</small></div><span class="deux9"><button class="btn alt" data-a="offrirj:${p.i}">Proposer aux équipes</button><button class="btn alt" data-a="jaser:${p.i}">Lui parler</button></span></li>`).join('') || '<li class="mut">Vide.</li>')}<div class="row"><button class="btn alt" data-a="voir:dispo">Gérer mon bloc</button></div>`;
       },
     };
     return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>Date limite des échanges</small><div class="dlh"><b>${d.h} h 00</b><span>${15 - d.h} heure${15 - d.h > 1 ? 's' : ''} restante${15 - d.h > 1 ? 's' : ''}<br>Plafond libre : ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[9, 10, 11, 12, 13, 14, 15].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
