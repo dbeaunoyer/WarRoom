@@ -697,11 +697,11 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li ${bande(b.h)}><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    const groupes = [['Alignement', [['trios', 'Trios'], ['bles', `Blessures${E.roster(S, S.me).filter(p => p.inj).length ? ` (${E.roster(S, S.me).filter(p => p.inj).length})` : ''}`], ['spe', 'Unités spéciales'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', 'Entraîneur'], ['ferme', 'Club-école']]],
+    const groupes = [['Alignement', [['trios', 'Lignes'], ['bles', `Blessures${E.roster(S, S.me).filter(p => p.inj).length ? ` (${E.roster(S, S.me).filter(p => p.inj).length})` : ''}`], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', 'Entraîneur'], ['ferme', 'Club-école']]],
       ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['dispo', `Bloc${Trade.bloc(S).length + Trade.blocChoix(S).length ? ` (${Trade.bloc(S).length + Trade.blocChoix(S).length})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
       ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
-    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios, dispo: blocEchange, bles, spe, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, dispo: blocEchange, bles, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -729,6 +729,9 @@
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${s === '*' ? p.p : s}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Hors de combat</small>' : p.c < 80 ? `<small class="forme">Forme ${Math.round(p.c)} %</small>` : ''}<div class="bar" title="Forme physique" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
   const tools = () => `<div class="row" style="margin:10px 0 16px">${Gestion.absents(S).length ? '<button class="btn" data-a="releve">Remplacer les absents</button>' : ''}${Gestion.revenus(S) ? '<button class="btn" data-a="retablir">Remettre l’alignement d’avant</button>' : ''}<button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
+  // Les trios et les unités spéciales : un seul onglet, un filtre pour passer de l'un à l'autre
+  let vueLignes = 'trios';
+  const lignes = () => `<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
     return `<details class="aide9"><summary>Comment ça marche</summary><p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p></details>${tools()}
@@ -865,7 +868,7 @@
     fenetre('Étoiles', `${carte9('Joueur par excellence', full(P(x.mvp)), `Division ${div(x.champion)} championne`)}
       ${volets('etoiles', [['hab', 'Habiletés', habiletes], ['tour', 'Tournoi', tournoi]])}<div class="row"><button class="btn alt" data-a="miparcours">Ton bilan de mi-saison</button></div>`);
   }
-  const OU = { trios: 'Trios', spe: 'Unités spéciales', eff: 'Effectif', ent: 'Entraîneur', cal: 'Calendrier' };
+  const OU = { trios: 'Lignes', spe: 'Unités spéciales', eff: 'Effectif', ent: 'Entraîneur', cal: 'Calendrier' };
   function voirBilan() {
     const b = S.bilanMi; if (!b || b.an !== S.yr) return toast('Le bilan arrive à la pause des étoiles.');
     const liste = (titre, l) => l.length ? `<h3>${titre}</h3><ul class="ls">${l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span>${y.pts} pts en ${y.pj} PJ</span></li>`).join('')}</ul>` : '';
@@ -2183,7 +2186,7 @@
     lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
     vp: (ecran, k) => { vueP[ecran] = k; ({ etoiles: voirEtoiles, bilan: voirBilan, mondial: voirMondial })[ecran](); },
-    aller: v => { dlg.close(); if (v === 'cal') { tab = 'cal'; draw(true); } else { tab = 'equipe'; sub.equipe = v; draw(true); } },
+    aller: v => { dlg.close(); if (v === 'cal') { tab = 'cal'; draw(true); } else { tab = 'equipe'; if (v === 'spe' || v === 'trios') vueLignes = v; sub.equipe = v === 'spe' ? 'trios' : v; draw(true); } },
     etoiles: () => voirEtoiles(), mondial: () => voirMondial(), miparcours: () => voirBilan(), jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },
     of: k => { ongletF = k; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
@@ -2201,6 +2204,7 @@
     histoire: (id, n) => { if (Chronique.repondre(S, +id, +n) === null) return; save(); draw(); },
     dose: n => { S.dose = +n; save(); draw(); }, bles: n => { S.blessures = +n; save(); draw(); },
     prol: (id, c) => { if (Courrier.prolongation(S, +id, c) !== null) { save(); draw(); } },
+    vuelignes: v => { vueLignes = v; draw(); },
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr), o.sal + +d)); save(); negocier(+i); },
     negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
     vc: k => { vueClass = k; draw(); },
