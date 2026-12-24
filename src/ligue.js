@@ -71,7 +71,7 @@ const Ligue = (() => {
   const duels = S => [...(S.ligue.duels || []), ...saison(S)];
   // Ceux qui s'en viennent : au calendrier, ou la série en cours
   function prochains(S) {
-    if (S.ph === 'season') return S.sched.slice(S.r).flatMap((jour, k) => jour.filter(g => entreDg(S, g[0], g[1])).map(g => ({ h: g[0], a: g[1], d: jourDe(S.r + k) })));
+    if (S.ph === 'season') return S.sched.slice(S.r).flatMap((jour, k) => jour.filter(g => entreDg(S, g[0], g[1])).map(g => ({ h: g[0], a: g[1], d: S.d + jourDe(S.r + k) - jourDe(S.r) })));
     const serie = S.ph === 'playoffs' && S.po[S.po.length - 1].find(x => entreDg(S, x.a, x.b) && Math.max(...x.w) < 4);
     return serie ? [{ serie: true, h: serie.a, a: serie.b, w: [...serie.w] }] : [];
   }
