@@ -1898,18 +1898,20 @@
     live.querySelectorAll('.volets-m button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === `lv:${k}`));
   }
   // La bannière de but, par-dessus la glace ; rien quand plusieurs buts tombent d'un coup (« Finir »)
+  // La même heure que le fil : le temps qui reste à la période
+  const heureButs = () => M.log.filter(e => e.ty === 'goal').map(e => mmss(Math.max(0, (e.per <= 3 || M.po ? 1200 : 300) - e.t)));
   function annoncerBut() {
     const n = M.goals.length, neufs = n - butsVus; butsVus = n;
     if (neufs !== 1) return;
     const [k, per, t, sh, a1, a2] = M.goals[n - 1], club = T(M.sd[k].t), aides = [a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)), e = $('but');
     e.style.setProperty('--a', club.c1);
-    e.innerHTML = `<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : ords(per) + ' période'}, ${mmss(t)}</span>`;
+    e.innerHTML = `<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : ords(per) + ' période'}, ${heureButs()[n - 1]}</span>`;
     e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500);
   }
   function sommaireDirect() {
     const s = M.sd, col = [...new Set([1, 2, 3, M.per])];
     const tirs = k => col.map(i => `<td>${s[k].sog[i - 1] || 0}</td>`).join('');
-    const buts = [...M.goals].reverse().map(([k, per, t, sh, a1, a2]) => `<li ${bande(s[k].t)}><span class="g"><b>${nm(P(sh))}</b><br><span class="mut">${[a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)).join(', ') || 'sans aide'}</span></span><span class="mut">${per > 3 ? 'P' : per} · ${mmss(t)}</span></li>`).join('');
+    const heures = heureButs(), buts = M.goals.map(([k, per, , sh, a1, a2], i) => `<li ${bande(s[k].t)}><span class="g"><b>${nm(P(sh))}</b><br><span class="mut">${[a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)).join(', ') || 'sans aide'}</span></span><span class="mut">${per > 3 ? 'P' : per} · ${heures[i]}</span></li>`).reverse().join('');
     $('som').innerHTML = `<table class="tirs9"><tr><th>Tirs</th>${col.map(i => `<th>${i > 3 ? 'Pr.' : i}</th>`).join('')}<th>Pun.</th></tr>${[1, 0].map(k => `<tr><th>${esc(T(s[k].t).ab)}</th>${tirs(k)}<td>${M.pens.filter(x => x[0] === k).length}</td></tr>`).join('')}</table>${buts ? `<ul class="ls">${buts}</ul>` : '<p class="mut">Aucun but encore.</p>'}`;
   }
   /* Derrière le banc : changer les trios et clouer un joueur, pour ce match seulement */
