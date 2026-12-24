@@ -66,7 +66,7 @@
   const VERSION = '2.64.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.64.0', ['Courrier : onglet « À répondre » et délai affiché ; sans réponse, le message tombe, avec des conséquences', 'Journalistes : une relation avec chacun, selon que tu réponds, déclines ou ignores']],
+    ['2.64.0', ['Contrats : les joueurs à échéance sont listés à part, en premier', 'Courrier : onglet « À répondre » et délai affiché ; sans réponse, le message tombe, avec des conséquences', 'Journalistes : une relation avec chacun, selon que tu réponds, déclines ou ignores']],
     ['2.63.0', ['Échanges : chaque club est vendeur, acheteur ou indécis, et le prix suit sa situation', 'Locations à la date limite, contrats boulets, urgences devant le filet, rancunes et rivalités', 'Le DG adverse dit pourquoi il hésite']],
     ['2.62.0', ['Négociation : l’agent bâtit son dossier (production, comparables, salaires de ton vestiaire, restriction, blessures) et cite ses arguments', 'Un jeune en saison du tonnerre peut refuser de négocier avant le 55e match']],
     ['2.61.0', ['Agents : chaque joueur a une priorité (argent, gagner, rôle, stabilité, sécurité) qui change son prix', 'Jeunes : certains plafonnent, d’autres éclosent, et la centrale rate des perles', 'Camp : des vétérans à l’essai, des duels pour les derniers postes et l’avis de l’entraîneur']],
@@ -1256,7 +1256,10 @@
   const situation = p => p.k.an === 0 ? `<b class="neg">Sans contrat (${Contrats.statut(p)})</b>` : `${ans(p.k.an)}${p.k.prol ? ' + prolongé' : p.k.an === 1 ? ` · ${Contrats.statut(p)}` : ''}`;
   function ctr() {
     const r = E.roster(S, S.me).sort((a, b) => Contrats.coup(b) - Contrats.coup(a)), f = Contrats.frais(S, S.me);
-    return `${sommaireCap()}<p class="mut">Touche un joueur pour voir son contrat. ${r.length} joueurs.</p><div class="scroll"><table><tr><th>Joueur</th><th>Salaire</th><th>Contrat</th><th>Âge</th><th>Clause</th></tr>${r.map(p => `<tr><td>${lk(p)}</td><td><b>${p.k.an ? M$(Contrats.coup(p)) : '-'}</b></td><td>${situation(p)}${p.k.type === 'ELC' && p.k.an ? ' · entrée' : ''}${p.k.v2 && p.k.an ? ' <small class="mut">2 volets</small>' : ''}</td><td>${p.age}</td><td>${p.k.cl || ''}</td></tr>`).join('')}</table></div>${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
+    // Ceux qui attendent une décision passent devant, à part
+    const echus = r.filter(p => p.k.an === 0 || (p.k.an === 1 && !p.k.prol));
+    const tableCtr = (l, titre) => l.length ? `${titre ? `<h2>${titre} <span class="mut">${l.length}</span></h2>` : ''}<div class="scroll"><table><tr><th>Joueur</th><th>Salaire</th><th>Contrat</th><th>Âge</th><th>Clause</th></tr>${l.map(p => `<tr><td>${lk(p)}</td><td><b>${p.k.an ? M$(Contrats.coup(p)) : '-'}</b></td><td>${situation(p)}${p.k.type === 'ELC' && p.k.an ? ' · entrée' : ''}${p.k.v2 && p.k.an ? ' <small class="mut">2 volets</small>' : ''}</td><td>${p.age}</td><td>${p.k.cl || ''}</td></tr>`).join('')}</table></div>` : '';
+    return `${sommaireCap()}<p class="mut">Touche un joueur pour voir son contrat. ${r.length} joueurs.</p>${tableCtr(echus, 'À échéance')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Sous contrat' : '')}${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
   }
   function lib() {
     const a = S.P.filter(p => p.t === -1).sort((x, y) => E.ovr(y) - E.ovr(x)).slice(0, 40);
