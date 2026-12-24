@@ -271,3 +271,16 @@ test('échanges : un vendeur brade ses locations, un acheteur les paie, un boule
   const r = T.evaluer(S, { t: bas, miens: [x.i], leurs: [a.i], cm: [], cl: [], ret: {}, tiers: null });
   if (!r.raison) assert.ok(!r.accepte && r.motifs.some(m => m.includes('boulet')), JSON.stringify(r.motifs));
 });
+
+test('courrier : sans réponse le message tombe, et le journaliste ignoré s’en souvient', () => {
+  const M = require('../src/courrier.js'), S = partie();
+  S.mail = [{ id: 1, yr: S.yr, d: S.d, de: 'Julie Fontaine', role: 'Le Continent sportif', etat: 'recu', entrevue: 0, fin: S.d + 5 },
+    { id: 2, yr: S.yr, d: S.d, de: 'Un joueur', role: 'Joueur', etat: 'recu', options: [['Oui', 1, 'ok']], pour: E.roster(S, S.me)[0].i }];
+  S.courrier = { vu: {}, n: 2, entrevue: S.d, tuyau: S.d };
+  assert.strictEqual(M.aRepondre(S), 2);
+  M.relever(S);
+  assert.ok(M.reste(S, S.mail.find(m => m.id === 2)) === 7);
+  S.d += 8; M.relever(S);
+  assert.ok([1, 2].every(id => S.mail.find(m => m.id === id).etat === 'expire'));
+  assert.ok(M.relationPresse(S, 'Julie Fontaine') < 0);
+});

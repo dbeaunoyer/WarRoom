@@ -75,7 +75,7 @@ const Trade = (() => {
   /* La valeur d'un joueur aux yeux d'un club : recoit = il l'obtiendrait, sinon il le céderait */
   function vuPar(S, t, p, recoit) {
     let m = 1; const motifs = [];
-    if (Eng.humain(S, t)) return { m, motifs };
+    if (!S.teams[t] || Eng.humain(S, t)) return { m, motifs };
     const sit = situation(S, t), u = urgence(S, t), location = S.ph === 'season' && p.k?.an === 1 && !p.k.prol, proche = S.ph === 'season' ? Math.min(1, S.r / limite(S)) : 0, note = Eng.ovr(p);
     const pese = (x, texte) => { m *= x; if (texte) motifs.push({ x, texte }); };
     if (recoit) {

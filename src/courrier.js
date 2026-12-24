@@ -237,8 +237,48 @@ const Courrier = (() => {
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });
     }
     textes(S);
-    for (const m of S.mail) if (m.entrevue != null && m.etat === 'recu' && (m.yr !== S.yr || S.d > m.fin)) m.etat = 'expire';
+    echeances(S);
     return c.n !== avant;
+  }
+
+  /* ---------- Les délais : un message sans réponse finit par tomber ---------- */
+  const DELAIS = { options: 7, choix: 7, nego: 14 };
+  const relationPresse = (S, qui) => S.journalistes?.[qui] || 0;
+  const climatPresse = n => n >= 4 ? 'très bonne' : n >= 1.5 ? 'bonne' : n > -1.5 ? 'neutre' : n > -4 ? 'froide' : 'brouillée';
+  // Chaque journaliste se souvient. Très froissé, il écrit ; très bien traité, il te donne un coup de pouce
+  function noterPresse(S, m, delta) {
+    const n = Math.max(-8, Math.min(8, relationPresse(S, m.de) + delta)), P = typeof News !== 'undefined' ? News : require('./news.js');
+    (S.journalistes ||= {})[m.de] = n;
+    if (n <= -4) {
+      S.fans = borne((S.fans ?? 55) - 3); S.journalistes[m.de] = n + 2.5;
+      P.publier(S, { genre: 'Chronique', titre: `${m.de} : « Le DG se cache »`, corps: [`Au micro de ${m.role}, ${m.de} dénonce le silence de la direction de ${S.teams[S.me].city}.`, 'Les partisans commencent à se poser des questions.'] });
+    } else if (n >= 4) {
+      S.fans = borne((S.fans ?? 55) + 2); S.journalistes[m.de] = n - 2.5;
+      P.publier(S, { genre: 'Chronique', titre: `${m.de} salue la transparence à ${S.teams[S.me].city}`, corps: [`« Un DG qui répond, ça change tout », écrit ${m.de}.`] });
+    }
+  }
+  function echeances(S) {
+    for (const m of S.mail) {
+      if (m.etat !== 'recu') continue;
+      const genre = m.entrevue != null ? 'entrevue' : m.options ? 'options' : m.choix ? 'choix' : m.nego ? 'nego' : null;
+      if (!genre) continue;
+      // Les messages déjà là au moment de la mise à jour reçoivent un délai complet
+      m.fin ??= S.d + DELAIS[genre];
+      if (!(S.d > m.fin || (genre !== 'nego' && m.yr !== S.yr))) continue;
+      m.etat = 'expire';
+      if (m.yr !== S.yr) continue;
+      const p = m.joueur != null ? S.P[m.joueur] : null;
+      if (genre === 'entrevue') { m.suite = `${m.de} n’a jamais eu de réponse et le prend mal.`; noterPresse(S, m, -2); }
+      else if (genre === 'nego') {
+        if (!p || p.t !== S.me) continue;
+        const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), g = Ng.agent(p);
+        (S.agents ||= {})[g.nom] = Math.max(-10, (S.agents[g.nom] || 0) - g.rancune); p.moral = borne((p.moral ?? 70) - 4);
+        m.suite = 'L’agent a compris le message. La relation se refroidit.';
+      } else {
+        for (const x of eff(S)) if (m.pour == null || x.i === m.pour) x.moral = borne((x.moral ?? 70) - (m.pour == null ? 2 : 5));
+        m.suite = m.pour == null ? 'Sans réponse, le groupe reste avec sa question.' : 'Sans réponse, il se sent ignoré.';
+      }
+    }
   }
 
   const choix = m => ENTREVUES[m.entrevue][2].map(x => x[0]);
@@ -253,11 +293,11 @@ const Courrier = (() => {
       return m.suite;
     }
     if (!m || m.entrevue == null || m.etat !== 'recu') return null;
-    if (n < 0) { m.etat = 'decline'; m.suite = 'Demande déclinée.'; return m.suite; }
+    if (n < 0) { m.etat = 'decline'; m.suite = 'Demande déclinée.'; noterPresse(S, m, -.5); return m.suite; }
     const [ton, fans, conf, moral, suite] = ENTREVUES[m.entrevue][2][n];
     S.fans = borne((S.fans ?? 55) + fans); S.confiance = borne((S.confiance ?? 60) + conf);
     for (const p of eff(S)) p.moral = borne((p.moral ?? 70) + moral);
-    m.etat = 'repondu'; m.reponse = ton; m.suite = suite;
+    m.etat = 'repondu'; m.reponse = ton; m.suite = suite; noterPresse(S, m, 1);
     return suite;
   }
 
@@ -278,8 +318,11 @@ const Courrier = (() => {
   const nonLus = S => (S.mail || []).filter(m => !m.lu && m.etat !== 'archive' && m.etat !== 'supprime').length;
 
   // Ce qui attend une réponse de ta part : le seul compte qui mérite un chiffre
-  const aRepondre = S => (S.mail || []).filter(m => m.etat === 'recu' && (m.entrevue != null || m.options || m.choix || m.vrai !== undefined
-    || (m.nego && S.P[m.joueur]?.t === S.me) || (m.offre != null && (S.offres || []).some(o => o.id === m.offre)))).length;
+  const attend = (S, m) => m.etat === 'recu' && (m.entrevue != null || !!m.options || !!m.choix || m.vrai !== undefined
+    || (!!m.nego && S.P[m.joueur]?.t === S.me) || (m.offre != null && (S.offres || []).some(o => o.id === m.offre)));
+  const aRepondre = S => (S.mail || []).filter(m => attend(S, m) && ouvert(m)).length;
+  // Jours qu'il reste pour répondre, ou null s'il n'y a pas de délai
+  const reste = (S, m) => { const fin = m.offre != null ? (S.offres || []).find(o => o.id === m.offre)?.fin : m.fin; return attend(S, m) && fin != null ? Math.max(0, fin - S.d) : null; };
 
   // Le compte rendu de l'adjoint quand il a remplacé les absents à ta place
   function adjoint(S, fait) {
@@ -290,6 +333,6 @@ const Courrier = (() => {
     return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Blessures : c’est réglé', corps });
   }
 
-  return { adjoint, aRepondre, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { adjoint, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;
