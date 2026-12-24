@@ -144,3 +144,16 @@ test('une formule d’article ne revient pas avant que les autres aient servi', 
   const vus = Array.from({ length: 40 }, () => Pr.varie(S, 'x', l));
   for (let n = 3; n < vus.length; n++) assert.strictEqual(new Set(vus.slice(n - 3, n + 1)).size, 4, vus.join(''));
 });
+
+test('les rumeurs de la date limite ignorent les joueurs prolongés et comptent juste', () => {
+  const B = require('../src/backstage.js'), S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  const limite = Math.round(S.sched.length * .81), eff = E.roster(S, S.me);
+  eff.forEach(p => { p.k.an = 1; delete p.k.prol; });
+  const prolonges = eff.filter((p, n) => n % 2); prolonges.forEach(p => p.k.prol = { sal: 5000, an: 4 });
+  S.art = []; S.r = limite - 3;
+  const hasard = Math.random; let g = 0;
+  for (let n = 0; n < 300; n++) { Math.random = () => (g = (g + .137) % 1) * .9; try { B.apres(S, [], 'season'); } finally { Math.random = hasard; } }
+  const rumeurs = S.art.filter(a => a.genre === 'Date limite');
+  assert.ok(rumeurs.length, 'aucune rumeur');
+  for (const a of rumeurs) { const t = [a.titre, ...a.corps].join(' '); assert.ok(!/-\d+ match/.test(t), t); assert.ok(!prolonges.some(p => a.corps[0].includes(`${p.f} ${p.l}`)), t); }
+});

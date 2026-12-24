@@ -32,9 +32,10 @@ const Coulisses = (() => {
       if (S.fans < 25) S.confiance = borne(S.confiance - .5);
     }
     // La date limite approche : la machine à rumeurs s'emballe
-    if (ph === 'season' && S.r >= Math.round(S.sched.length * .6) && S.r < Math.round(S.sched.length * .81) && R() < .35 * marche.f) {
-      const autres = S.teams.filter(t => t.id !== S.me), t = pick(autres), miens = Eng.roster(S, S.me).filter(p => p.k.an === 1 && Eng.ovr(p) >= 72);
-      if (miens.length) { const p = pick(miens); Presse.publier(S, { genre: 'Date limite', titre: Presse.varie(S, 'dlT', [`${p.l} pourrait partir avant la date limite`, `${t.city} tourne autour de ${p.l}`, `Le compte à rebours est lancé pour ${p.l}`, `${p.l} : rester ou partir ?`, `L’avenir de ${p.l} s’écrit cette semaine`]), corps: [Presse.varie(S, 'dlA', [`${nom(p)} écoule la dernière année de son contrat et ${t.city} serait intéressé.`, `Sans prolongation en vue, ${nom(p)} attire l’attention de ${t.city}.`, `${t.city} verrait en ${nom(p)} le renfort qu’il lui manque pour le printemps.`]), Presse.varie(S, 'dlB', [`À ${40 - S.r} match${40 - S.r > 1 ? 's' : ''} de la date limite, le téléphone ne dérougit pas.`, `Il reste ${40 - S.r} match${40 - S.r > 1 ? 's' : ''} avant que la porte se ferme.`, 'La direction devra choisir entre une chance immédiate et un retour pour l’avenir.'])] }); }
+    const limite = Math.round(S.sched.length * .81), reste = limite - S.r; // la même date limite que le marché des échanges
+    if (ph === 'season' && S.r >= Math.round(S.sched.length * .6) && reste > 0 && R() < .35 * marche.f) {
+      const autres = S.teams.filter(t => t.id !== S.me), t = pick(autres), miens = Eng.roster(S, S.me).filter(p => p.k.an === 1 && !p.k.prol && Eng.ovr(p) >= 72);
+      if (miens.length) { const p = pick(miens); Presse.publier(S, { genre: 'Date limite', titre: Presse.varie(S, 'dlT', [`${p.l} pourrait partir avant la date limite`, `${t.city} tourne autour de ${p.l}`, `Le compte à rebours est lancé pour ${p.l}`, `${p.l} : rester ou partir ?`, `L’avenir de ${p.l} s’écrit cette semaine`]), corps: [Presse.varie(S, 'dlA', [`${nom(p)} écoule la dernière année de son contrat et ${t.city} serait intéressé.`, `Sans prolongation en vue, ${nom(p)} attire l’attention de ${t.city}.`, `${t.city} verrait en ${nom(p)} le renfort qu’il lui manque pour le printemps.`]), Presse.varie(S, 'dlB', [`À ${reste} match${reste > 1 ? 's' : ''} de la date limite, le téléphone ne dérougit pas.`, `Il reste ${reste} match${reste > 1 ? 's' : ''} avant que la porte se ferme.`, 'La direction devra choisir entre une chance immédiate et un retour pour l’avenir.'])] }); }
     }
     if (ph === 'season' && S.ph !== 'season' && !S.bilanDemande) {
       S.bilanDemande = true;
