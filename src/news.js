@@ -6,6 +6,7 @@ const News = (() => {
   const Cont = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)], sum = a => a.reduce((x, y) => x + (y || 0), 0);
   const PRESSE = [['Marie-Ève Desbiens', 'Le Continent sportif'], ['Réjean Castonguay', 'La Mise au jeu'], ['Karine Phaneuf', 'Radio Zone Bleue'], ['Alexandre Vézina', 'Le Banc des pénalités']];
+  const PRESSE_EN = [['Megan Whitfield', 'The Continental Sports'], ['Doug Harrington', 'Faceoff Weekly'], ['Priya Nolan', 'Blue Zone Radio'], ['Tyler McAllister', 'The Penalty Box']];
   const de = x => (/^[aeiouhâàéèêîôû]/i.test(x) ? 'd’' : 'de ') + x;
   const nom = p => `${p.f} ${p.l}`, but = n => `${n} but${n > 1 ? 's' : ''}`, pl = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`;
   const rangs = n => n === 1 ? '1er' : n + 'e';
@@ -15,7 +16,7 @@ const News = (() => {
   const nommes = (S, texte) => S.P.filter(p => texte.includes(nom(p))).map(p => [p.i, p.t >= 0 ? p.t : p.t === -4 ? p.ferme : p.droits ?? null]);
 
   function publier(S, a) {
-    const [by, media] = a.by || pick(PRESSE);
+    const [by, media] = a.by || pick(Eng.anglophone(S) ? PRESSE_EN : PRESSE);
     S.art ||= [];
     S.nArt = (S.nArt || 0) + 1;
     S.art.unshift({ ...a, joueurs: nommes(S, (a.corps || []).join(' ')), id: S.nArt, d: S.d, by, media, lu: false });

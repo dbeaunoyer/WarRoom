@@ -66,3 +66,12 @@ test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le
   assert.ok(mails.includes('Toujours intéressé?') && mails.includes('Offre retirée'), mails.join(' ; '));
   assert.ok(Ca.relation(S, o.de) < avant, `${avant} → ${Ca.relation(S, o.de)}`);
 });
+
+test('hors Montréal, les journaux et les journalistes sont anglophones', () => {
+  const Pr = require('../src/news.js'), mtl = E.newLeague(1), tor = E.newLeague(0);
+  assert.strictEqual(mtl.teams[mtl.me].city, 'Montréal');
+  for (let n = 0; n < 12; n++) {
+    assert.ok(/^(The |Faceoff|Blue Zone)/.test(Pr.publier(tor, { titre: 'x', corps: [] }).media));
+    assert.ok(!/^The /.test(Pr.publier(mtl, { titre: 'x', corps: [] }).media));
+  }
+});

@@ -210,6 +210,7 @@ const Chronique = (() => {
     if (f.length === 10 && v <= 3) out.push({ cle: `equipe:${Math.floor(S.r / 20)}`, poids: 4, p: null, type: 'equipe', suj: `${v} victoire${v > 1 ? 's' : ''} en 10 matchs`, fait: `Les ${S.teams[S.me].nick} ont ${v} victoire${v > 1 ? 's' : ''} à leurs 10 derniers matchs.`, q: 'Qui est responsable ?' });
     return out;
   }
+  const PLUMES_EN = [['Claire Bennett', 'The Continental Sports'], ['Kevin Marsh', 'Blue Line Radio'], ['Hannah Cole', 'The Hockey Tribune']];
   const PLUMES = [['Julie Fontaine', 'Le Continent sportif'], ['Kevin Marsh', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey']];
   function apres(S) {
     if (S.ph !== 'season') return;
@@ -221,7 +222,7 @@ const Chronique = (() => {
     const genre = x => x.cle.split(':')[0];
     const s = sujets(S).filter(x => !S.courrier.vu[`hist:${S.yr}:${x.cle}`] && genre(x) !== S.chronGenre).sort((a, b) => b.poids + R() * 3 - a.poids - R() * 3)[0];
     if (!s) return;
-    const [de, role] = pick(PLUMES), rep = s.type ? REPONSES[s.type] : null;
+    const [de, role] = pick(Eng.anglophone(S) ? PLUMES_EN : PLUMES), rep = s.type ? REPONSES[s.type] : null;
     S.chron = S.d; S.chronGenre = s.cle.split(':')[0]; S.courrier.vu[`hist:${S.yr}:${s.cle}`] = 1;
     S.mail.unshift({ id: ++S.courrier.n, d: S.d, yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'media', de, role, suj: s.suj, joueur: s.p?.i, corps: [s.fait, ...(s.q ? [s.q] : [])], rep: s.type, cible: s.p?.i ?? null, choix: rep ? rep.map(x => x[0]) : null });
     if (S.mail.length > 80) S.mail.length = 80;

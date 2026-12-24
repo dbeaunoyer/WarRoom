@@ -9,6 +9,7 @@ const Reaction = (() => {
   const nom = p => `${p.f} ${p.l}`;
 
   const PSEUDOS = ['BancDesPunitions', 'La_Zamboni', 'TuqueAuCoin', 'Section_312', 'MononcHockey', 'PoteauRentrant', 'Ginette_PP', 'LigneBleue77', 'AbonneDepuis92', 'LeGerantDeSalon', 'Mise_au_jeu', 'CasqueVintage', 'SoirDeGame', 'Stats_et_Poutine', 'LaGrandeSamantha', 'TiGuy_Defense', 'Filet_Desert', 'RondelleLibre'];
+  const MEDIAS_EN = [['Claire Bennett', 'The Continental Sports'], ['Marcus Doyle', 'Blue Line Radio'], ['Hannah Cole', 'The Hockey Tribune'], ['Sam Okafor', 'The Ice Network'], ['Jenna Price', 'The Faceoff Podcast'], ['Derek Sullivan', 'The Northern Daily']];
   const MEDIAS = [['Julie Fontaine', 'Le Continent sportif'], ['Martin Lacroix', 'Ligne bleue'], ['Isabelle Côté', 'La Tribune du hockey'], ['Sam Okafor', 'Le Réseau des glaces'], ['Véronique Duval', 'Mise au jeu'], ['Pierre-Luc Simard', 'Le Quotidien du Nord']];
 
   /* Chaque fait a ses phrases : [ton, texte]. ton 1 : content ; -1 : fâché. {p} : parti, {a} : arrivé, {v} : l'autre ville. */
@@ -124,7 +125,7 @@ const Reaction = (() => {
       }
     }
     const sujet = ['capitaine', 'favori', 'vedette', 'perte', 'pousse', 'contrat', 'rival', 'demandait', 'cher', 'vieux', 'blesse', 'choix', 'jeune'].find(f => faits.includes(f)) || 'neutre';
-    const [auteur, media] = pick(MEDIAS);
+    const [auteur, media] = pick(Eng.anglophone(S) ? MEDIAS_EN : MEDIAS);
     S.reac = { yr: S.yr, d: S.d, score, pct, effet, resume, titre: TITRES.find(t => score >= t[0])[1], media: { qui: auteur, media, texte: dire(neuve(S, `m:${sujet}:`, MEDIA[sujet])) }, com: com.sort((x, y) => y.j - x.j), vu: false };
     return S.reac;
   }

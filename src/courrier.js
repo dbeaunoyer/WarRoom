@@ -9,6 +9,7 @@ const Courrier = (() => {
   const MEDECIN = 'Dre Karine Phaneuf';
   const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   const nomCoach = S => Entr.assurer(S) && Entr.coach(S).nom;
+  const JOURNALISTES_EN = [['Claire Bennett', 'The Continental Sports'], ['Marcus Doyle', 'Blue Line Radio'], ['Hannah Cole', 'The Hockey Tribune'], ['Sam Okafor', 'The Ice Network'], ['Jenna Price', 'The Faceoff Podcast'], ['Derek Sullivan', 'The Northern Daily']];
   const JOURNALISTES = [['Julie Fontaine', 'Le Continent sportif'], ['Martin Lacroix', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey'], ['Sam Okafor', 'Le Réseau des glaces'], ['Véronique Duval', 'Balado Mise au jeu'], ['Pierre-Luc Simard', 'Le Quotidien du Nord']];
   // [sujet, question, [ton, partisans, confiance du propriétaire, moral, ce qui en sort][]]
   const ENTREVUES = [
@@ -211,7 +212,7 @@ const Courrier = (() => {
 
     if (S.ph === 'season' && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
       c.entrevue = S.d;
-      const { n, joueur } = choisirEntrevue(S), [j, media] = pick(JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
+      const { n, joueur } = choisirEntrevue(S), [j, media] = pick(Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });
     }
     textes(S);
