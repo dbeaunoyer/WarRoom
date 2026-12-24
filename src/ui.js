@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.49.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.50.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.50.0', ['Contestations : tu décides, avec l’avis de ton entraîneur vidéo ; perdre coûte 2 puis 4 minutes', 'Reprise vidéo avec angles de caméra et suspense, plus longue quand tout se joue', 'L’arbitre signale le verdict et le téléphone bat comme un cœur pendant l’attente (Android ; on peut couper la vibration)', 'La salle de Toronto vérifie aussi certains buts et des punitions majeures']],
     ['2.49.0', ['Écran de match : bannière à chaque but, logo au centre de la glace et onglets Fil du match, Banc et Sommaire']],
     ['2.48.0', ['Séries : matchs en noir et or, victoires en pastilles et bannière quand tout se joue', 'Entre deux matchs, ton adjoint propose des ajustements qui changent vraiment le match suivant', 'L’adversaire mené dans la série ajuste lui aussi', 'Résultats de la série toujours visibles et arbre des séries']],
     ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison : ta note, quoi améliorer et un bouton pour y aller']],
@@ -1881,12 +1882,13 @@
     if (lg) return toast('En ligue, les matchs se jouent quand la semaine avance.');
     const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
-    voletM = 'fil'; butsVus = 0;
+    voletM = 'fil'; butsVus = 0; vuesR = 0; arretR?.(); arretR = null;
+    M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
     // Au centre de la glace : le logo du club local, ou le mot Séries au printemps
     const centre = `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'SÉRIES' : esc(T(s[0].t).ab)}</text></g>`;
     live.innerHTML = `${sr ? `<div class="enjeu9"><b>${enjeu(sr)[0]}</b></div>` : ''}<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[1].t)) : ''}<small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[0].t)) : ''}<small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
     <div class="elan" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><p><b id="el1"></b><span>Élan des 4 dernières minutes</span><b id="el0"></b></p><div class="pousse" role="img" id="elb" aria-label="Élan"><i></i></div><div class="frise" id="frise"></div></div>
-    <div class="lv"><div class="lg"><div><div class="glace9">${rink(centre + '<g id="dots"></g>')}<div class="but9" id="but" role="status" hidden></div></div></div><div>
+    <div class="rv" id="rv" hidden></div><div class="lv"><div class="lg"><div><div class="glace9">${rink(centre + '<g id="dots"></g>')}<div class="but9" id="but" role="status" hidden></div></div></div><div>
     <div class="tabs9 volets-m">${[['fil', 'Fil du match'], ['banc', 'Banc'], ['som', 'Sommaire']].map(([k, n]) => `<button data-a="lv:${k}" aria-pressed="${k === 'fil'}">${n}</button>`).join('')}</div>
     <div data-lv="banc" hidden><p class="mut" id="ice" style="min-height:3em"></p><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="banc" style="grid-column:1/-1">Trios et banc</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed" data-lv="fil"></ul><div id="som" data-lv="som" hidden></div></div></div></div>
     <div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
@@ -1949,9 +1951,32 @@
     choisi = null; paint(); banc();
   }
   const ctl = () => { $('ct').innerHTML = M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button>`; };
-  const run = () => { clearTimeout(clock); clock = setTimeout(tick, speed); ctl(); };
+  const run = () => { if (M.attente || arretR) return; clearTimeout(clock); clock = setTimeout(tick, speed); ctl(); };
+  /* ---------- Reprise vidéo pendant le match ---------- */
+  let vuesR = 0, arretR = null;
+  const couleurs = k => ({ attaque: T(M.sd[k].t).c1, defense: T(M.sd[1 - k].t).c1 });
+  function ecranReprise(on) { $('rv').hidden = !on; live.querySelector('.lv').hidden = on; $('ct').hidden = on; if (!on) $('rv').innerHTML = ''; }
+  function reprendre() { arretR = null; ecranReprise(false); paint(); if (M.over) return ctl(); run(); }
+  function diffuser(r) {
+    ecranReprise(true);
+    arretR = Reprise.montrer($('rv'), r, { ...couleurs(r.k), minutes: r.minutes }, reprendre);
+  }
+  function demanderDefi() {
+    const r = M.attente, b = r.but, club = T(M.sd[r.k].t);
+    ecranReprise(true);
+    Reprise.demander($('rv'), r, { but: `But de ${nm(P(b.sh))} (${esc(club.city)}), ${M.per > 3 ? 'en prolongation' : ords(M.per) + ' période'}, ${mmss(Math.max(0, M.len() - M.t))}.`, minutes: M.minutesDefi(r.defi) }, oui => {
+      M.decider(oui);
+      const neuve = (M.revues || []).length > vuesR; vuesR = (M.revues || []).length;
+      if (neuve) return diffuser(M.revues.at(-1));
+      reprendre();
+    });
+  }
   function tick() {
-    const per = M.per; M.step(); const g = M.log.slice(seen).some(x => x.big); paint();
+    const per = M.per; M.step();
+    if (M.attente) { clock = null; paint(); return demanderDefi(); }
+    // Une reprise passe avant le pointage : on ne dévoile rien d'avance
+    if ((M.revues || []).length > vuesR) { clock = null; vuesR = M.revues.length; return diffuser(M.revues.at(-1)); }
+    const g = M.log.slice(seen).some(x => x.big); paint();
     if (M.over || M.per !== per) { clock = null; return ctl(); } clock = setTimeout(tick, g ? speed * 4 : speed);
   }
   // Élan : les tirs récents pèsent plus que les vieux ; un but compte triple, un tir raté à moitié
@@ -2139,7 +2164,7 @@
     'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
-    pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; M.run(); paint(); ctl(); },
+    pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); paint(); ctl(); },
     banc: () => { choisi = null; banc(); }, bsel: i => bsel(+i), clouer: i => clouer(+i), gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },
     liveend: () => { const avant = S.nArt || 0, o = Trade.jouer(S, M).offre; M = null; live.close(); save(); tab = 'bureau'; draw(true); annoncer(avant, o); },
     oui: id => { const r = Trade.accepter(S, +id); if (dlg.open) dlg.close(); if (!r) return toast('Cette offre n’est plus valide.'); undo = []; save(); draw(); toast(r.arrive ? `Échange conclu : ${r.arrive.l} se joint à ton équipe.` : 'Échange conclu.'); },

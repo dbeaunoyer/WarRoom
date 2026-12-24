@@ -442,7 +442,16 @@ const E = (() => {
       this.sd.forEach((s, k) => { u[k].forEach(i => s.b[i][14] += STEP); if (!s.pulled) s.b[s.g][7] += STEP; });
       const stop = this.t % 60 === 0; if (stop) this.faceoff(u);
       const order = R() < .5 ? [0, 1] : [1, 0];
-      for (const k of order) { if (this.attempt(k, u, n, rt)) { if (this.per > 3) return this.finish(this.po ? 'P' : 'P'); break; } }
+      for (const k of order) {
+        const but = this.attempt(k, u, n, rt);
+        if (this.attente) return;
+        this.apres?.(); this.apres = null;
+        if (but) { if (this.per > 3) return this.finish('P'); break; }
+      }
+      this.suite(u, n);
+    }
+    // La fin de la tranche de jeu, après les tirs
+    suite(u, n) {
       this.extras(u, n);
       if (this.over) return;
       this.arrets();
@@ -498,15 +507,90 @@ const E = (() => {
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
       }
-      // Contestation d'un entraîneur : la révision vidéo peut annuler le but
-      if (goal && this.per <= 3 && R() < .02) {
-        const motif = pick(['un hors-jeu', 'de l’obstruction sur le gardien', 'un bâton élevé sur la rondelle']), annule = R() < .55;
-        this.pushLog('info', 1 - k, `Les ${this.S.teams[o.t].nick} contestent le but pour ${motif}. Révision vidéo : ${annule ? 'but refusé.' : 'but accordé.'}`);
-        if (annule) { s.b[sh][5]--; s.sog[this.per - 1]--; if (!o.pulled) o.b[o.g][4]--; return false; }
+      if (goal) {
+        const but = { k, x, y, z, sh, pass, helpers, u, n, en: o.pulled };
+        const r = this.revision(but);
+        if (r === 'attente') return true;
+        if (r === 'annule') { this.annulerTir(but); return false; }
+        this.compter(but); return true;
       }
-      this.shots.push({ k, x, y, r: goal ? 'g' : 's', per: this.per, t: this.t, i: sh });
-      if (goal) this.elan(k, .45);
-      if (goal) this.goal(k, sh, pass, helpers, u, n, o.pulled, z); return goal;
+      this.shots.push({ k, x, y, r: 's', per: this.per, t: this.t, i: sh });
+      return false;
+    }
+    compter(b) {
+      this.shots.push({ k: b.k, x: b.x, y: b.y, r: 'g', per: this.per, t: this.t, i: b.sh });
+      this.elan(b.k, .45);
+      this.goal(b.k, b.sh, b.pass, b.helpers, b.u, b.n, b.en, b.z);
+    }
+    annulerTir(b) {
+      const s = this.sd[b.k], o = this.sd[1 - b.k];
+      s.b[b.sh][5]--; s.sog[this.per - 1]--; if (!b.en) o.b[o.g][4]--;
+    }
+    /* ---------- Reprise vidéo ----------
+       Règle 38 : un entraîneur conteste, et une contestation perdue coûte 2 puis 4 minutes.
+       Règle 37 : la salle de Toronto vérifie certains buts d'elle-même. `dg` : le banc dirigé à la main. */
+    enjeu() {
+      const [a, b] = this.sd, serie = this.po && this.decisif;
+      return !!serie || this.per >= 3 && Math.abs(a.sc - b.sc) <= 1;
+    }
+    revision(but) {
+      const k = but.k, x = R();
+      // Rondelle sur la ligne, coup de patin ou bâton élevé : Toronto regarde, personne ne choisit
+      if (x < .025) {
+        const motif = pick(['ligne', 'patin', 'baton']), annule = R() < .35;
+        this.reprise({ motif, k, auto: true, annule, sh: but.sh });
+        return annule ? 'annule' : null;
+      }
+      if (x > .085) return null;
+      const motif = pick(['obstruction', 'obstruction', 'horsjeu', 'horsjeu', 'arret']);
+      // Sur la glace : but accordé le plus souvent, parfois refusé pour obstruction
+      const refuse = motif === 'obstruction' && R() < .2, defi = refuse ? k : 1 - k;
+      const renverse = R() < .5, signal = clamp(N(renverse ? .68 : .34, .17), .02, .98);
+      const avis = signal >= .6 ? 'favorable' : signal >= .42 ? 'serré' : 'peu de chances';
+      const rev = { motif, k, defi, refuse, renverse, avis, force: signal >= .6 ? 3 : signal >= .42 ? 2 : 1, sh: but.sh, but };
+      // En fin de match, hors-jeu et arrêt manqué relèvent de la salle de Toronto
+      if (motif !== 'obstruction' && (this.per > 3 || (this.per === 3 && this.len() - this.t <= 60))) {
+        this.reprise({ ...rev, auto: true, annule: renverse });
+        return renverse ? 'annule' : null;
+      }
+      if (this.dg === defi) { this.attente = rev; return 'attente'; }
+      // L'adjoint adverse conteste quand la reprise lui paraît assez claire
+      if (signal < .58) return refuse ? 'annule' : null;
+      return this.trancher(rev, true);
+    }
+    minutesDefi(k) { return (this.sd[k].rates || 0) ? 4 : 2; }
+    trancher(rev, conteste) {
+      const bon = rev.refuse ? conteste && rev.renverse : !(conteste && rev.renverse);
+      if (!conteste) return bon ? null : 'annule';
+      const s = this.sd[rev.defi], o = this.sd[1 - rev.defi];
+      this.reprise({ ...rev, auto: false, annule: !bon, perdu: !rev.renverse, minutes: rev.renverse ? 0 : this.minutesDefi(rev.defi) });
+      // La punition tombe après le but : un but accordé ne l'efface pas
+      if (!rev.renverse) this.apres = () => {
+        const min = this.minutesDefi(rev.defi), i = pick(this.on[rev.defi]);
+        s.rates = (s.rates || 0) + 1;
+        s.pen.push({ i, left: min * 60 + STEP, minor: true }); this.pens.push([rev.defi, this.per, this.t + STEP, i, 'retarder le match (contestation)', min]);
+        if (this.strength(s) < this.strength(o)) o.pp[1]++;
+        this.pushLog('pen', rev.defi, `Contestation perdue : ${min} minutes aux ${this.S.teams[s.t].nick}. ${this.nm(i)} les purge.`);
+      };
+      return bon ? null : 'annule';
+    }
+    reprise(r) {
+      const nick = k => this.S.teams[this.sd[k].t].nick;
+      const MOTIFS = { obstruction: 'obstruction sur le gardien', horsjeu: 'un hors-jeu', arret: 'un arrêt de jeu manqué', ligne: 'la ligne de but', patin: 'un coup de patin', baton: 'un bâton élevé', majeure: 'la punition majeure' };
+      r.texte = MOTIFS[r.motif]; r.grave = this.enjeu(); r.per = this.per; r.reste = Math.max(0, this.len() - this.t);
+      (this.revues ||= []).push(r);
+      if (r.motif !== 'majeure') this.pushLog('info', r.auto ? null : r.defi, `${r.auto ? `Toronto vérifie ${r.texte}` : `Les ${nick(r.defi)} contestent pour ${r.texte}`}. Révision vidéo : ${r.annule ? 'but refusé.' : 'but accordé.'}`);
+    }
+    // La réponse du DG devant la reprise
+    decider(conteste) {
+      const rev = this.attente;
+      if (!rev) return;
+      this.attente = null;
+      const issue = this.trancher(rev, conteste);
+      if (issue === 'annule') this.annulerTir(rev.but); else this.compter(rev.but);
+      this.apres?.(); this.apres = null;
+      if (issue !== 'annule' && this.per > 3) return this.finish('P');
+      this.suite(this.on, this.n);
     }
     // Ce qu'un but change dans les livres : premier but, jalons, séquences et records
     annonce(k, i, texte, record) { this.pushLog('record', k, texte); (this.faits ||= []).push([i, texte, !!record]); }
@@ -586,6 +670,11 @@ const E = (() => {
         // Geste dangereux : 5 minutes et expulsion, parfois suivie d'une suspension
         if (s.pen.length < 2 && R() < .00013 * (1 + (s.T.phys - 3) * .3)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), [w, min, max] = wpick(GESTES, x => x[3]), matchs = R() < .27 ? ri(min, max) : 0;
+          if (R() < .2) {
+            this.reprise({ motif: 'majeure', k, auto: true, annule: true });
+            s.pen.push({ i, left: 120 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, i, w, 2]); s.b[i][4] += 2; if (this.strength(o) > this.strength(s)) o.pp[1]++;
+            return this.pushLog('pen', k, `Après révision, la majeure à ${this.nm(i)} pour ${w} est ramenée à 2 minutes.`);
+          }
           s.pen.push({ i, left: 300 + STEP }); this.pens.push([k, this.per, this.t + STEP, i, w, 5]); s.b[i][4] += 5; if (this.strength(o) > this.strength(s)) o.pp[1]++; s.hurt.add(i); (this.exp ||= []).push([i, w, matchs]); this.pushLog('pen', k, `${this.nm(i)} est expulsé : 5 minutes pour ${w}.`);
           // La victime, parfois blessée ; son club ne laisse pas passer ça
           const vise = pick(u[1 - k]), qui = this.nm(vise), fait = R() < .4 && !o.hurt.has(vise);
@@ -674,7 +763,8 @@ const E = (() => {
       if (!this.po) { const g = this.p(W.g), b = W.b[W.g]; for (const [cle, col, quoi] of [['saisonVict', 1, 'victoires'], ['saisonBl', 6, 'blanchissages']]) { const r = this.S.records?.[cle]?.v, v = g.s[col] + b[col]; if (r && b[col] && v === r + 1) this.annonce(w, W.g, `Record battu ! ${this.nm(W.g)} atteint ${v} ${quoi} en une saison.`, true); } }
       this.pushLog('per', null, `Fin du match${x === 'P' ? ' en prolongation' : x === 'TB' ? ' en tirs de barrage' : ''}. Étoiles : ${this.st.map(i => this.nm(i)).join(', ')}.`);
     }
-    run() { while (!this.over) this.step(); return this; }
+    // Sans DG devant l'écran, l'adjoint conteste quand la reprise lui paraît favorable
+    run() { this.dg = undefined; while (!this.over) { if (this.attente) this.decider(this.attente.force === 3); else this.step(); } return this; }
     box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, pn: this.pens, g: [a.g, b.g], st: this.st, stt: this.st.map(i => this.p(i).t), pp: [a.pp, b.pp] }; }
   }
 
