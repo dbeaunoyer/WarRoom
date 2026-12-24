@@ -171,6 +171,8 @@ const Negociation = (() => {
     const g = agent(p);
     f *= g.prix * (1 - relation(S, g.nom) * .004) * selonPriorite(S, p, off);
     if (g.long) f *= off.an < voulues(S, p) ? 1.04 : .98;
+    // Une sortie publique du DG fait plier l'agent, ou le braque
+    if (S.pression?.[p.i]?.yr === S.yr) f *= S.pression[p.i].x;
     const ev = evaluation(S, p);
     return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
   }

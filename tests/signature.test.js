@@ -300,3 +300,19 @@ test('contacts et appels : chaque liste se remplit, et une offre se conclut au t
   A.repondre(S, 'off:oui');
   assert.ok(S.conv.fini && !S.offres.some(x => x.id === o.id));
 });
+
+test('journalistes : chaque message a son effet', () => {
+  const A = require('../src/appels.js'), S = partie();
+  S.bloc = [E.roster(S, S.me)[5].i];
+  E.roster(S, S.me)[6].k.an = 1; delete E.roster(S, S.me)[6].k.prol;
+  const appel = code => { S.appelsPresse = {}; A.ouvrir(S, 'media', 0); assert.ok(S.conv.choix.some(x => x[0] === code), code); const v = { ...S.conv.vise }; A.repondre(S, code); assert.ok(S.conv.fini); return v; };
+  let v = appel('m:defendre');
+  assert.ok(S.P[v.bas].moral > 70 - 30);
+  v = appel('m:dementir');
+  assert.ok(!S.bloc.includes(v.vise));
+  appel('m:vestiaire');
+  v = appel('m:agent');
+  const p = S.P[v.contrat], d = N.dossier(S, p.i), x = S.pression[p.i].x, avec = N.exige(S, p, d.off);
+  delete S.pression[p.i];
+  assert.ok(x < 1 ? avec <= N.exige(S, p, d.off) : avec >= N.exige(S, p, d.off));
+});

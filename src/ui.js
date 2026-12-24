@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.65.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.66.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.66.0', ['Journalistes : défendre un joueur, secouer le vestiaire, démentir une rumeur, mettre de la pression sur un agent']],
     ['2.65.0', ['Offres reçues : « Comparer les habiletés » montre de nouveau le bon tableau', 'Contacts : appelle ou texte les DG, tes joueurs, leurs agents et les journalistes', 'Le téléphone sonne pour les gros dossiers et à la date limite']],
     ['2.64.0', ['Contrats : les joueurs à échéance sont listés à part, en premier', 'Courrier : onglet « À répondre » et délai affiché ; sans réponse, le message tombe, avec des conséquences', 'Journalistes : une relation avec chacun, selon que tu réponds, déclines ou ignores']],
     ['2.63.0', ['Échanges : chaque club est vendeur, acheteur ou indécis, et le prix suit sa situation', 'Locations à la date limite, contrats boulets, urgences devant le filet, rancunes et rivalités', 'Le DG adverse dit pourquoi il hésite']],

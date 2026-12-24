@@ -32,6 +32,14 @@ const Appels = (() => {
     };
   };
 
+  // Ce dont on peut parler à un journaliste : seulement ce qui existe vraiment dans la partie
+  function sujets(S) {
+    const club = Eng.roster(S, S.me), bas = club.slice().sort((a, b) => Vs().moral(a) - Vs().moral(b))[0];
+    const vise = (S.bloc || []).map(i => S.P[i]).find(p => p.t === S.me) || (S.offres || []).map(o => o.veut != null ? S.P[o.veut] : null).find(Boolean);
+    const contrat = club.filter(p => p.k && p.k.an <= 1 && !p.k.prol && S.pression?.[p.i]?.yr !== S.yr).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+    return { bas, vise, contrat };
+  }
+
   function choixOffre(S, c, o) {
     c.choix = [['off:oui', 'Marché conclu.', 'l’échange se fait']];
     if (!o.lot && o.cl == null && !c.ajoute) c.choix.push(['off:plus', 'Ajoute un choix et on jase.', '']);
@@ -79,7 +87,14 @@ const Appels = (() => {
       } else if (S.appelsPresse?.[n] !== undefined && S.d >= S.appelsPresse[n] && S.d - S.appelsPresse[n] < 7) finir(c, 'On s’est parlé cette semaine. Rappelle-moi quand tu auras du neuf.');
       else {
         lui(c, pick(['Un DG qui m’appelle ? Ça, c’est une nouvelle.', 'Je t’écoute. C’est officiel ou entre nous ?', 'J’ai mon calepin. Vas-y.']));
-        c.choix = [['m:couler', 'Entre nous : j’écoute les offres.', 'les DG appellent'], ['m:vanter', 'Parlons du bon travail du groupe.', 'les partisans aiment'], ['fin', 'Finalement, rien. Bonne journée.', '']];
+        const x = sujets(S);
+        c.vise = { bas: x.bas?.i, vise: x.vise?.i, contrat: x.contrat?.i };
+        c.choix = [['m:couler', 'Entre nous : j’écoute les offres.', 'les DG appellent'], ['m:vanter', 'Parlons du bon travail du groupe.', 'les partisans aiment'],
+          ...(x.bas ? [['m:defendre', `Je tiens à défendre ${x.bas.l}.`, 'son moral monte']] : []),
+          ['m:vestiaire', 'Certains doivent se regarder dans le miroir.', 'risqué'],
+          ...(x.vise ? [['m:dementir', `${x.vise.l} ne s’en va nulle part.`, 'il est rassuré']] : []),
+          ...(x.contrat ? [['m:agent', `Les demandes pour ${x.contrat.l} sont exagérées.`, 'pression sur son agent']] : []),
+          ['fin', 'Finalement, rien. Bonne journée.', '']];
       }
     }
     return c;
@@ -141,7 +156,27 @@ const Appels = (() => {
         S.fans = Math.max(0, (S.fans ?? 55) - 2);
         const n = Tr().appels(S, 4);
         finir(c, n ? 'Ça, ça va faire du bruit. Attends-toi à des appels.' : 'Noté. Je sors ça demain.');
-      } else { Cr().toucherPresse(S, c.nom, c.sous, .5); S.fans = Math.min(100, (S.fans ?? 55) + 2); finir(c, 'Bon angle. Je le prends.'); }
+      } else if (arg === 'vanter') { Cr().toucherPresse(S, c.nom, c.sous, .5); S.fans = Math.min(100, (S.fans ?? 55) + 2); finir(c, 'Bon angle. Je le prends.'); }
+      else {
+        Cr().toucherPresse(S, c.nom, c.sous, .5);
+        const bouger = (p, x) => { p.moral = Math.max(0, Math.min(100, Vs().moral(p) + x)); };
+        if (arg === 'defendre') { bouger(S.P[c.vise.bas], 8); finir(c, 'Un DG qui défend son gars, ça se cite bien.'); }
+        else if (arg === 'vestiaire') {
+          const porte = Math.random() < .6;
+          for (const p of Eng.roster(S, S.me)) bouger(p, porte ? 3 : -4);
+          finir(c, porte ? 'Ouf. Le message va se rendre : ça devrait réveiller du monde.' : 'Ouf. Pas sûr que le vestiaire va l’apprécier.');
+        } else if (arg === 'dementir') {
+          const p = S.P[c.vise.vise];
+          S.bloc = (S.bloc || []).filter(i => i !== p.i);
+          S.offres = (S.offres || []).filter(o => o.veut !== p.i);
+          bouger(p, 10); finir(c, 'C’est clair. J’enterre la rumeur.');
+        } else {
+          const p = S.P[c.vise.contrat], g = Ng().agent(p), plie = Math.random() < .55;
+          (S.pression ||= {})[p.i] = { yr: S.yr, x: plie ? .95 : 1.04 };
+          (S.agents ||= {})[g.nom] = Math.max(-10, Ng().relation(S, g.nom) - 1);
+          finir(c, plie ? `Je publie ça. ${g.nom} va devoir ajuster son discours.` : `Je publie ça. Mais ${g.nom} n’est pas du genre à plier…`);
+        }
+      }
     }
     return {};
   }
