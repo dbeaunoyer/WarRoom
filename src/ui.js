@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.44.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.45.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.45.0', ['Bloc d’échange : plus d’air avant tes choix, classés par année']],
     ['2.44.0', ['Boutons de simulation plus compacts : chaque tuile dit où tu t’arrêtes']],
     ['2.43.0', ['Comparer deux joueurs face à face, à partir de la fiche', 'Fiche de joueur en onglets, avec les gestes au bas de l’écran', 'Sous-menus Équipe et Ligue en grille']],
     ['2.42.0', ['Capitaine et deux assistants : leur leadership compte dans le vestiaire', 'Un an après un échange, on juge qui l’a gagné', 'Ménage des doublons : blessures dans Équipe, agents avec les contrats, finances allégées']],
@@ -843,6 +844,12 @@
   // Un choix en pastille : année, ronde et club d'origine s'il vient d'ailleurs
   const court = c => `${2026 + c.an} · ${c.ronde === 1 ? '1re' : c.ronde + 'e'}${c.orig !== c.t ? ` ${T(c.orig).ab}` : ''}`;
   const pastilleChoix = (id, act, pris) => `<button data-a="${act}" aria-pressed="${!!pris}">${court(Repechage.parId(S, id))}</button>`;
+  // Une rangée par année : la liste des choix reste courte
+  function choixParAn() {
+    const ans_ = {};
+    for (const c of Repechage.choixDe(S, S.me)) { const [an, ...reste] = court(Repechage.parId(S, c.id)).split(' · '); (ans_[an] ||= []).push(`<button data-a="blocchoix:${c.id}" aria-pressed="${Trade.blocChoix(S).includes(c.id)}">${reste.join(' · ')}</button>`); }
+    return Object.entries(ans_).map(([an, l]) => `<div class="an9"><b>${an}</b><div>${l.join('')}</div></div>`).join('');
+  }
   // Le bloc des autres, une équipe à la fois
   const vueBloc = { cote: 'moi', t: null };
   function blocAutres() {
@@ -862,7 +869,7 @@
     const reste = E.roster(S, S.me).filter(p => p.k?.an && !l.includes(p)).sort((a, b) => E.ovr(b) - E.ovr(a));
     return `${onglets}<p>Les joueurs sur le bloc sont annoncés à toute la ligue : les clubs intéressés te font des offres au fil des jours. Un joueur n’aime pas l’apprendre. ${l.length} sur ${Trade.MAX_BLOC}.</p>${Trade.ouvert(S) ? '' : '<p class="neg">Le marché est fermé : aucune offre avant sa réouverture.</p>'}
     ${l.length ? `<ul class="blesses">${l.map(p => ligne(p, true)).join('')}</ul>` : '<p class="mut">Personne sur le bloc.</p>'}
- <h3>Mes choix au repêchage</h3><div class="pastilles">${Repechage.choixDe(S, S.me).map(c => pastilleChoix(c.id, `blocchoix:${c.id}`, Trade.blocChoix(S).includes(c.id))).join('')}</div><p class="mut">Touche un choix pour l’annoncer disponible.</p>
+ <h3 class="titre-choix">Mes choix au repêchage</h3>${choixParAn()}<p class="mut">Touche un choix pour l’annoncer disponible.</p>
     <details class="autres-scores" data-k="bloc" ${l.length ? '' : 'open'}><summary>Ajouter un joueur</summary><ul class="blesses">${reste.map(p => ligne(p, false)).join('')}</ul></details>`;
   }
   const volet = p => p.k?.an && (p.k.v2 || p.k.type === 'ELC') ? ' · 2 volets' : '';
