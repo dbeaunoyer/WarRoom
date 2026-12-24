@@ -49,6 +49,64 @@ const Trade = (() => {
       && viable(S, S.me, mien, leur) && viable(S, o.de, leur, mien) && sousPlafond(S, mien, leur, o.ret || SANS, o.de);
   };
   const SANS = { mien: 0, leur: 0 };
+  /* ---------- Le contexte : qui achète, qui vend, et pourquoi ---------- */
+  const SITUATIONS = { acheteur: 'Acheteur', vendeur: 'Vendeur', indecis: 'Indécis' };
+  function situation(S, t) {
+    const rang = Eng.table(S).findIndex(x => x.t === t), plan = DG().planDe(S, t);
+    if (S.ph === 'season' && S.r >= 25) return rang < 8 || (plan === 'course' && rang < 16) ? 'acheteur' : rang >= 22 || (plan === 'reconstruction' && rang >= 12) ? 'vendeur' : 'indecis';
+    return plan === 'course' ? 'acheteur' : plan === 'reconstruction' ? 'vendeur' : 'indecis';
+  }
+  // Un gardien partant à l'infirmerie, ou presque plus de place sous le plafond
+  function urgence(S, t) {
+    const g = Eng.roster(S, t).filter(p => p.p === 'G').sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 2);
+    return { gardien: g.some(p => p.inj >= 10), plafond: C.espace(S, t) < 800 };
+  }
+  // Un DG dont le club déçoit beaucoup joue son poste : il force les choses
+  function sellette(S, t) {
+    const prevu = (S.pred || []).indexOf(t);
+    return S.ph === 'season' && S.r > 30 && prevu >= 0 && Eng.table(S).findIndex(x => x.t === t) - prevu >= 10;
+  }
+  // Un salaire bien au-dessus du marché, pour des années : personne n'en veut gratuitement
+  function boulet(S, p) {
+    if (!p.k?.an) return 0;
+    const trop = C.coup(p) - C.marche(S, p) * 1.3;
+    return trop > 0 ? trop / 1000 * Math.min(4, p.k.an) * .5 : 0;
+  }
+  /* La valeur d'un joueur aux yeux d'un club : recoit = il l'obtiendrait, sinon il le céderait */
+  function vuPar(S, t, p, recoit) {
+    let m = 1; const motifs = [];
+    if (Eng.humain(S, t)) return { m, motifs };
+    const sit = situation(S, t), u = urgence(S, t), location = S.ph === 'season' && p.k?.an === 1 && !p.k.prol, proche = S.ph === 'season' ? Math.min(1, S.r / limite(S)) : 0, note = Eng.ovr(p);
+    const pese = (x, texte) => { m *= x; if (texte) motifs.push({ x, texte }); };
+    if (recoit) {
+      if (sit === 'acheteur' && location && note >= 70) pese(1 + .18 * proche, 'Une location comme lui nous aide à gagner maintenant.');
+      if (sit === 'acheteur' && Eng.cat(p) === besoin(S, t).c) pese(1.08, `Il comble notre besoin : il nous faut ${besoin(S, t).quoi}.`);
+      if (sit === 'vendeur' && (p.age >= 30 || (location && p.age >= 27))) pese(.75, 'On reconstruit : un vétéran ne nous sert à rien.');
+      if (sit === 'vendeur' && p.age <= 24) pese(1.1, 'Les jeunes comme lui nous intéressent beaucoup.');
+      if (u.gardien && p.p === 'G') pese(1.2, 'Notre gardien est blessé : on a besoin d’aide tout de suite.');
+      if (u.plafond && p.k?.an && C.coup(p) > 3000) pese(.85, 'On n’a presque plus de place sous le plafond.');
+    } else {
+      if (sit === 'vendeur' && location && p.age >= 27) pese(S.dl?.yr === S.yr && S.dl.h >= 13 ? .76 : .86);
+      if (sit === 'vendeur' && p.age >= 31) pese(.9);
+      if (sit === 'vendeur' && p.age <= 24 && (p.pot || 0) - note >= 5) pese(1.15, 'On ne cède pas notre relève.');
+      if (sit === 'acheteur' && location && note >= 72) pese(1.15, 'On veut gagner cette année : on ne s’affaiblit pas.');
+      if (sit === 'acheteur' && p.age >= 28 && note >= 78) pese(1.08, 'Il fait partie de notre noyau.');
+      if (u.plafond && p.k?.an && C.coup(p) > 3000) pese(.9);
+      if (p.demande) pese(.87);
+    }
+    return { m: Math.max(.72, Math.min(1.22, m)), motifs };
+  }
+  // Les choix de repêchage : un vendeur les collectionne, un acheteur les dépense
+  const choixVu = (S, t, recoit) => Eng.humain(S, t) ? 1 : { vendeur: recoit ? 1.12 : 1.1, acheteur: recoit ? .9 : .92, indecis: 1 }[situation(S, t)];
+  // Ce qui durcit ou adoucit un DG en tant que personne
+  function humeurContexte(S, t, cible) {
+    if (Eng.humain(S, t)) return { x: 0, motifs: [] };
+    let x = 0; const motifs = [];
+    if (S.rancunes?.[t] >= S.yr - 1) { x += .06; motifs.push({ x: 1.06, texte: 'La dernière fois, vous avez eu le meilleur. On se méfie.' }); }
+    if (t >> 3 === S.me >> 3) { x += .04; motifs.push({ x: 1.04, texte: 'Entre rivaux de division, ça se paie plus cher.' }); }
+    if (sellette(S, t) && cible && Eng.ovr(cible) >= 75) x -= .06;
+    return { x, motifs };
+  }
   // Valeur d'un côté de l'échange
   const cote = (S, i, id, pct = 0) => (J(S, i) ? valeur(S.P[i], S, pct) : 0) + (X(S, id) ? D.valeur(S, X(S, id)) : 0);
 
@@ -77,13 +135,17 @@ const Trade = (() => {
     const pris = new Set(offres(S).flatMap(o => [o.veut, o.donne])), prisChoix = new Set(offres(S).map(o => o.cl));
     const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && (!pris.has(p.i) || (encore && p.i === veut)) && (Eng.ovr(p) >= 62 || p.i === veut));
     if (encore) offres(S).filter(o => o.veut === veut).forEach(o => pris.add(o.donne));
-    const cible = veut !== undefined ? miens.find(p => p.i === veut) : miens.length ? pick(miens) : null;
+    // Quand mon club est vendeur, les appels visent surtout mes vétérans en fin de contrat
+    const locations = situation(S, S.me) === 'vendeur' ? miens.filter(p => p.k?.an === 1 && p.age >= 28) : [];
+    const cible = veut !== undefined ? miens.find(p => p.i === veut) : locations.length && R() < .6 ? pick(locations) : miens.length ? pick(miens) : null;
     if (!cible) return null;
-    const vaut = valeur(cible, S), juste = x => x / vaut >= bande[0] && x / vaut <= bande[1];
+    const brut = valeur(cible, S); let vaut = brut; const juste = x => x / vaut >= bande[0] && x / vaut <= bande[1];
     const envie = new Map(S.teams.map(t => [t.id, R() - DG().relation(S, t.id) * 3 - (DG().assurer(S).dgs[t.id].style === 'impulsif' ? .15 : 0)]));
     const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && (DG().relation(S, t) > -.12 || R() < .2)).sort((a, b) => envie.get(a) - envie.get(b));
     for (const t of equipes) {
       if (refuseClause(S, cible, t) || (encore && offres(S).some(o => o.veut === veut && o.de === t))) continue;
+      vaut = brut * vuPar(S, t, cible, true).m - boulet(S, cible);
+      if (vaut <= 0) continue;
       const libres = Eng.roster(S, t).filter(p => (p.p === 'G') === (cible.p === 'G') && !p.inj && !pris.has(p.i) && echangeable(S, p) && !refuseClause(S, p, S.me));
       const choix = D.choixDe(S, t).filter(c => !prisChoix.has(c.id));
       const unPourUn = libres.filter(p => juste(valeur(p, S))).map(p => [p.i, null]);
@@ -226,8 +288,9 @@ const Trade = (() => {
     const mien = J(S, i), leur = J(S, j), cm = X(S, choix.mien), cl = X(S, choix.leur);
     const de = leur ? leur.t : cl ? cl.t : S.me, non = empechement(S, de, mien, leur, cm, cl, ret);
     if (non) return { reponse: 'non', raison: non };
-    const demande = cote(S, j, choix.leur, ret.tiers ? 0 : ret.leur), offert = cote(S, i, choix.mien, ret.mien);
-    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm) - mefiance(S, de)), rapport = offert / demande;
+    const demande = cote(S, j, choix.leur, ret.tiers ? 0 : ret.leur) * (leur ? vuPar(S, de, leur, false).m : choixVu(S, de, false)) - (leur ? boulet(S, leur) : 0);
+    const offert = cote(S, i, choix.mien, ret.mien) * (mien ? vuPar(S, de, mien, true).m : choixVu(S, de, true)) - (mien ? boulet(S, mien) : 0);
+    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm) + humeurContexte(S, de, leur).x - mefiance(S, de)), rapport = offert / Math.max(.3, demande);
     if (rapport >= seuil) {
       const o = ajouter(S, de, i ?? null, j ?? null, false, choix.mien ?? null, choix.leur ?? null);
       o.ret = effectif(ret);
@@ -241,11 +304,11 @@ const Trade = (() => {
     };
     // Contre-proposition : d'abord ajouter un de mes choix, le moins précieux qui suffit
     if (!cm) {
-      const c = D.choixDe(S, S.me).filter(c => offert + D.valeur(S, c) >= demande * seuil).sort((a, b) => D.valeur(S, a) - D.valeur(S, b))[0];
-      if (c && offert + D.valeur(S, c) <= demande * 1.6) return contre(i ?? null, c.id);
+      const c = D.choixDe(S, S.me).filter(c => offert + D.valeur(S, c) * choixVu(S, de, true) >= demande * seuil).sort((a, b) => D.valeur(S, a) - D.valeur(S, b))[0];
+      if (c && offert + D.valeur(S, c) * choixVu(S, de, true) <= demande * 1.6) return contre(i ?? null, c.id);
     }
     // Sinon un autre de mes joueurs
-    const vaut = p => valeur(p, S) + (cm ? D.valeur(S, cm) : 0);
+    const vaut = p => valeur(p, S) * vuPar(S, de, p, true).m - boulet(S, p) + (cm ? D.valeur(S, cm) * choixVu(S, de, true) : 0);
     const autre = Eng.roster(S, S.me).filter(p => p !== mien && !empechement(S, de, p, leur, cm, cl) && vaut(p) >= demande * (leur ? exigence(S, leur, p) : 1.03)).sort((a, b) => valeur(a, S) - valeur(b, S))[0];
     if (!autre || vaut(autre) > demande * 1.6) return { reponse: 'non', raison: 'Pas à ce prix-là.' };
     return contre(autre.i, choix.mien ?? null);
@@ -262,8 +325,9 @@ const Trade = (() => {
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null, sous = (T.cond || []).map(id => X(S, id)).filter(c => c && D.conditionnable(S, c)), extra = c => sous.includes(c) ? D.prime(S, c) : 0;
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
-    const demande = somme([...leurs.map(p => valeur(p, S, tiers ? 0 : pct(p))), ...cl.map(c => (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1))]);
-    const offert = somme([...miens.map(p => valeur(p, S, pct(p))), ...cm.map(c => D.valeur(S, c) + extra(c))]);
+    const eux_ = leurs.map(p => vuPar(S, de, p, false)), nous = miens.map(p => vuPar(S, de, p, true)), poids = l => l.reduce((t, p) => t + boulet(S, p), 0);
+    const demande = Math.max(leurs.length + cl.length ? .3 : 0, somme([...leurs.map((p, n) => valeur(p, S, tiers ? 0 : pct(p)) * eux_[n].m), ...cl.map(c => choixVu(S, de, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1))]) - (Eng.humain(S, de) ? 0 : poids(leurs)));
+    const offert = Math.max(0, somme([...miens.map((p, n) => valeur(p, S, pct(p)) * nous[n].m), ...cm.map(c => choixVu(S, de, true) * (D.valeur(S, c) + extra(c)))]) - (Eng.humain(S, de) ? 0 : poids(miens)));
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
     const base = { offert, demande, apres, interet: 0, accepte: false, raison: null, prix: null };
@@ -299,10 +363,14 @@ const Trade = (() => {
     }
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
     const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);
+    const perso = humeurContexte(S, de, cible); seuil += perso.x;
     const course = enCours(S) ? leurs.reduce((n, p) => n + (S.dl.recherches.find(r => r.i === p.i && r.vers === undefined)?.clubs.length || 0), 0) : 0;
     seuil += course * .025;
     const ratio = demande ? offert / (demande * seuil) : 0;
-    return { ...base, seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
+    // Les raisons qui pèsent le plus, dites par le DG
+    const lourd = miens.find(p => boulet(S, p) > .5), motifs = [...(lourd && !Eng.humain(S, de) ? [{ x: 2, texte: `Le contrat de ${lourd.l} est un boulet : il faudrait ajouter un choix pour qu’on le prenne.` }] : []), ...nous.flatMap(x => x.motifs), ...eux_.flatMap(x => x.motifs), ...perso.motifs]
+      .sort((a, b) => Math.abs(b.x - 1) - Math.abs(a.x - 1)).map(x => x.texte);
+    return { ...base, motifs: [...new Set(motifs)].slice(0, 2), seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
   }
   // Ce que l'autre DG ajouterait de ton côté pour dire oui : le moins précieux qui suffit
   function manque(S, T) {
@@ -331,6 +399,10 @@ const Trade = (() => {
     for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }
     for (const p of leurs) { retenir(S, p, T.tiers ? T.tiers.t : de, T.tiers ? T.tiers.pct : ret[p.i]); changer(S, p, S.me); }
     if (T.tiers) D.parId(S, x.prix).t = T.tiers.t;
+    if (!Eng.humain(S, de)) {
+      const poids = (l, c) => l.reduce((t, p) => t + valeur(p, S), 0) + c.reduce((t, x) => t + D.valeur(S, x), 0);
+      if (poids(leurs, cl) > poids(miens, cm) * 1.12) (S.rancunes ||= {})[de] = S.yr;
+    }
     for (const c of [...cm, ...cl]) if ((T.cond || []).includes(c.id) && D.conditionnable(S, c)) c.cond = { de: c.t, yr: S.yr };
     for (const c of cm) c.t = de;
     for (const c of cl) c.t = S.me;
@@ -616,7 +688,12 @@ const Trade = (() => {
     const suite = vus.map(x => proposer(S, x.joueur, x.equipe)).find(Boolean);
     // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
     let appel = null;
-    if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6 * volume(S)) { appel = proposer(S); if (appel) appel.appel = true; }
+    // Un club qui perd son gardien partant n'attend pas
+    if (ouvert(S) && S.ph === 'season' && R() < .08 * volume(S)) {
+      const coince = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && urgence(S, t).gardien), second = Eng.roster(S, S.me).filter(p => p.p === 'G' && !p.inj).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[1];
+      if (coince.length && second) { appel = proposer(S, second.i, pick(coince)); if (appel) appel.appel = true; }
+    }
+    if (ouvert(S) && S.r >= limite(S) - 5 && R() < .6 * volume(S) && !appel) { appel = proposer(S); if (appel) appel.appel = true; }
     return appel || offre || suite || duBloc;
   }
   function marche(S, avant) {
@@ -639,6 +716,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

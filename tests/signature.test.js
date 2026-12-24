@@ -255,3 +255,19 @@ test('un jeune en saison du tonnerre à sa dernière année peut attendre', () =
   S.r = 60;
   assert.ok(!N.pari(S, attendent[0]));
 });
+
+test('échanges : un vendeur brade ses locations, un acheteur les paie, un boulet ne passe pas seul', () => {
+  const S = partie(); S.r = 40;
+  const rang = E.table(S).map(x => x.t).filter(t => t !== S.me), bas = rang.at(-1), haut = rang[0];
+  assert.strictEqual(T.situation(S, haut), 'acheteur');
+  assert.strictEqual(T.situation(S, bas), 'vendeur');
+  const veteran = t => { const p = E.roster(S, t).filter(x => x.p !== 'G')[0]; p.age = 33; p.k.an = 1; delete p.k.prol; delete p.demande; return p; };
+  const a = veteran(bas), b = veteran(haut);
+  assert.ok(T.vuPar(S, bas, a, false).m < 1 && T.vuPar(S, haut, b, false).m >= 1);
+  assert.ok(T.vuPar(S, haut, a, true).m > T.vuPar(S, bas, a, true).m);
+  const x = E.roster(S, S.me).filter(p => p.p !== 'G')[8];
+  assert.strictEqual(T.boulet(S, x) > 0, C.coup(x) > C.marche(S, x) * 1.3);
+  x.k.sal = C.marche(S, x) * 3; x.k.an = 5; x.k.ret = [];
+  const r = T.evaluer(S, { t: bas, miens: [x.i], leurs: [a.i], cm: [], cl: [], ret: {}, tiers: null });
+  if (!r.raison) assert.ok(!r.accepte && r.motifs.some(m => m.includes('boulet')), JSON.stringify(r.motifs));
+});
