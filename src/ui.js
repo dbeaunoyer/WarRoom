@@ -64,7 +64,7 @@
   const VERSION = '2.50.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.50.0', ['Contestations : tu décides, avec l’avis de ton entraîneur vidéo ; perdre coûte 2 puis 4 minutes', 'Reprise vidéo avec angles de caméra et suspense, plus longue quand tout se joue', 'L’arbitre signale le verdict et le téléphone bat comme un cœur pendant l’attente (Android ; on peut couper la vibration)', 'La salle de Toronto vérifie aussi certains buts et des punitions majeures']],
+    ['2.50.0', ['Contestations : tu décides, avec l’avis de ton entraîneur vidéo ; perdre coûte 2 puis 4 minutes', 'Reprise vidéo avec angles de caméra et suspense, plus longue quand tout se joue', 'L’arbitre signale le verdict et le téléphone bat comme un cœur pendant l’attente (Android)', 'La salle de Toronto vérifie aussi certains buts et des punitions majeures']],
     ['2.49.0', ['Écran de match : bannière à chaque but, logo au centre de la glace et onglets Fil du match, Banc et Sommaire']],
     ['2.48.0', ['Séries : matchs en noir et or, victoires en pastilles et bannière quand tout se joue', 'Entre deux matchs, ton adjoint propose des ajustements qui changent vraiment le match suivant', 'L’adversaire mené dans la série ajuste lui aussi', 'Résultats de la série toujours visibles et arbre des séries']],
     ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison : ta note, quoi améliorer et un bouton pour y aller']],

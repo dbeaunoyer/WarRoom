@@ -40,8 +40,7 @@ const Reprise = (() => {
   }
   // La vibration suit un cœur : deux coups rapprochés, de plus en plus vite. Sans effet sur iPhone.
   const COUPS = [50, 110, 80];
-  const vibre = motif => { if (voulue() && typeof navigator !== 'undefined') try { navigator.vibrate?.(motif); } catch (e) { /* appareil sans vibreur */ } };
-  const voulue = () => { try { return localStorage.getItem('warroom.vibration') !== 'non'; } catch (e) { return true; } };
+  const vibre = motif => { if (typeof navigator !== 'undefined') try { navigator.vibrate?.(motif); } catch (e) { /* appareil sans vibreur */ } };
 
   const $ = (e, q) => e.querySelector(q);
   function placer(e, plan) {
@@ -66,13 +65,12 @@ const Reprise = (() => {
     boite.innerHTML = `<div class="rv-ecran coeur"><h4 class="rv-titre">Révision vidéo</h4><div class="rv-angle"></div>
       <div class="rv-cadre"><svg viewBox="0 0 200 120" role="img" aria-label="Reprise vidéo"><rect width="200" height="120" fill="#fff"/><g class="cam bouge">${sc.svg}</g></svg></div>
       <div class="rv-balance"><i></i></div><div class="rv-bouts"><span>${maj ? 'Ramenée à 2' : 'But refusé'}</span><span>${maj ? 'Maintenue' : 'But accordé'}</span></div>
-      <p class="rv-dit"></p><button class="rv-passer">Passer</button><button class="rv-vib">Vibration : ${voulue() ? 'oui' : 'non'}</button></div>`;
+      <p class="rv-dit"></p><button class="rv-passer">Passer</button></div>`;
     const e = $(boite, '.rv-ecran'), dit = x => { $(e, '.rv-dit').textContent = x; }, angle = x => { $(e, '.rv-angle').textContent = x; }, aig = x => { $(e, '.rv-balance i').style.left = x + '%'; };
     placer(e, sc.plans[0]);
     dit(r.auto ? 'La salle de Toronto demande à revoir la séquence.' : 'Les arbitres mettent le casque. La foule retient son souffle.');
     let termine = false;
     const sortir = () => { if (termine) return; termine = true; t.forEach(clearTimeout); vibre(0); fini(); };
-    $(boite, '.rv-vib').onclick = ev => { const non = voulue(); try { localStorage.setItem('warroom.vibration', non ? 'non' : 'oui'); } catch (e) { /* mode privé */ } if (non) navigator.vibrate?.(0); ev.target.textContent = `Vibration : ${non ? 'non' : 'oui'}`; };
     const coeur = (ecart, fin) => { if (ecart > fin) return; t.push(setTimeout(() => { vibre(COUPS); const d = Math.max(430, 1100 - ecart / 14 / rythme); t.push(setTimeout(() => coeur(ecart + d, fin), d)); }, 0)); };
     coeur(0, 11400 * rythme - 900);
     const verdict = () => {
