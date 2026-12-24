@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.69.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.70.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.70.0', ['Rapport de dépistage mieux présenté : une rangée par joueur, potentiel en couleur']],
     ['2.69.0', ['Corrigé : plantage pendant un match quand le gardien était retiré']],
     ['2.68.0', ['En cas de plantage, un code indique l’endroit exact, avec un bouton pour le copier']],
     ['2.67.0', ['Conversations plus variées, selon le caractère et la situation', 'Les contacts se souviennent de vos derniers échanges, avec un historique', 'Pages plus courtes : listes et tactiques se déplient', 'Toute la rangée d’un joueur ouvre sa fiche', 'Séries et Palmarès cachés tant qu’ils sont vides']],
@@ -490,6 +491,19 @@
     const texte = dernier.textContent; dernier.textContent = '…'; suite.hidden = true; dernier.scrollIntoView({ block: 'nearest' });
     setTimeout(() => { dernier.textContent = texte; suite.hidden = false; voir(); }, Math.min(2200, 500 + texte.length * 12));
   }
+  // Le rapport du recruteur-chef, rangée par rangée. Il se lit à partir du texte : les rapports déjà reçus en profitent.
+  function rapportDepistage(m) {
+    if (m.role !== 'Dépistage' || !/région/.test(m.suj)) return '';
+    const noms = new Map((S.classe || S.rep?.classe || []).map(i => [`${P(i).f} ${P(i).l}`, i]));
+    const couleur = { A: 'a', B: 'b', C: 'c' }, [intro, ...suite] = m.corps;
+    return `<p>${esc(intro)}</p><p class="mut">Rang · joueur · potentiel (A à D)</p>${suite.map(t => {
+      const x = t.match(/^(.+), (\S+) : potentiel (\S+) \((.+)\), rang (\d+)(, encore peu vu)?\.$/);
+      if (!x) return `<h3 class="reg9">${esc(t)}</h3>`;
+      const [, nom, pos, lettre, role, rang, peu] = x, i = noms.get(nom);
+      const dedans = `<span class="r">${rang}</span><span class="n"><b>${esc(nom)}</b><small>${esc(pos)} · ${esc(role)}${peu ? ' · peu vu' : ''}</small></span><span class="pot9 ${couleur[lettre[0]] || ''}">${esc(lettre)}</span>`;
+      return i == null ? `<div class="rang9">${dedans}</div>` : `<button class="rang9" data-a="player:${i}">${dedans}</button>`;
+    }).join('')}`;
+  }
   function lecture(m) {
     if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
     const p = m.joueur != null ? P(m.joueur) : null, o = m.offre != null ? (S.offres || []).find(o => o.id === m.offre) : null;
@@ -505,7 +519,7 @@
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<div class="tons"><button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>${m.etat === 'recu' ? `<button class="btn alt" data-a="prol:${m.id}:tard">On en reparlera plus tard</button><button class="btn alt" data-a="prol:${m.id}:non">Pas de prolongation</button>` : ''}</div>`;
     if (m.etat === 'expire') geste = `<p class="rep">Trop tard. ${esc(m.suite || 'Le délai est passé.')}</p>`;
     if (m.entrevue != null) geste += `<p class="mut">Relation avec ${esc(m.de)} : ${Courrier.climatPresse(Courrier.relationPresse(S, m.de))}.</p>`;
-    return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${(x => `${x.map(t => `<p>${t}</p>`).join('')}${p && !x.join('').includes(`data-a="player:${p.i}"`) ? `<p>Fiche : ${lk(p)}</p>` : ''}`)(lier({ corps: m.corps, joueurs: News.nommes(S, m.corps.join(' ')).map(([i]) => [i, null])
+    return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${rapportDepistage(m) || (x => `${x.map(t => `<p>${t}</p>`).join('')}${p && !x.join('').includes(`data-a="player:${p.i}"`) ? `<p>Fiche : ${lk(p)}</p>` : ''}`)(lier({ corps: m.corps, joueurs: News.nommes(S, m.corps.join(' ')).map(([i]) => [i, null])
       // Des homonymes existent : le dernier l'emporte (le joueur du message, puis mon club, puis la grande ligue)
       .sort(([a], [b]) => (x => x(a) - x(b))(i => i === m.joueur ? 3 : P(i).t === S.me ? 2 : P(i).t >= 0 ? 1 : 0)) }))}</div>${geste}<div class="row outils"><button class="btn alt" data-a="mdrap:${m.id}">${m.drap ? 'Retirer le drapeau' : 'Marquer à suivre'}</button><button class="btn alt" data-a="march:${m.id}">${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}</button><button class="btn alt" data-a="msup:${m.id}">Supprimer</button></div>`;
   }
