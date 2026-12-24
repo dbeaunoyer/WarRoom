@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.66.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.67.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.67.0', ['Conversations plus variées, selon le caractère et la situation', 'Les contacts se souviennent de vos derniers échanges, avec un historique', 'Pages plus courtes : listes et tactiques se déplient', 'Toute la rangée d’un joueur ouvre sa fiche', 'Séries et Palmarès cachés tant qu’ils sont vides']],
     ['2.66.0', ['Journalistes : défendre un joueur, secouer le vestiaire, démentir une rumeur, mettre de la pression sur un agent']],
     ['2.65.0', ['Offres reçues : « Comparer les habiletés » montre de nouveau le bon tableau', 'Contacts : appelle ou texte les DG, tes joueurs, leurs agents et les journalistes', 'Le téléphone sonne pour les gros dossiers et à la date limite']],
     ['2.64.0', ['Contrats : les joueurs à échéance sont listés à part, en premier', 'Courrier : onglet « À répondre » et délai affiché ; sans réponse, le message tombe, avec des conséquences', 'Journalistes : une relation avec chacun, selon que tu réponds, déclines ou ignores']],
@@ -375,7 +376,32 @@
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
     const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
+    plier();
     if (!lg) setTimeout(telephoner, 700);
+  }
+  /* Les longues pages : les listes s'arrêtent après quelques rangées, les sections de tactique se referment */
+  const deplie = new Set();
+  function plier() {
+    const listes = { fin: '.scroll tbody', contacts: '.cont9 ul', ligue: sub.ligue === 'eq' ? '.cols' : sub.ligue === 'hist' ? 'ul.ls' : '', equipe: sub.equipe === 'eff' ? '.scroll tbody' : sub.equipe === 'ctr' ? '.scroll tbody' : '' }[tab];
+    if (listes) app.querySelectorAll(listes).forEach((l, n) => {
+      const rangees = [...l.children].filter(x => !x.querySelector(':scope > th')), cle = `${tab}:${sub[tab] || ''}:${n}`;
+      if (rangees.length <= 12) return;
+      const ouvert = deplie.has(cle);
+      rangees.slice(10).forEach(x => x.hidden = !ouvert);
+      const b = document.createElement('button');
+      b.className = 'btn alt voirplus9'; b.textContent = ouvert ? 'Réduire' : `Voir les ${rangees.length - 10} autres`;
+      b.onclick = () => { if (!deplie.delete(cle)) deplie.add(cle); draw(); };
+      (l.closest('.scroll') || l).after(b);
+    });
+    if (tab === 'tact') [...app.querySelectorAll(':scope > h2')].forEach((h, n) => {
+      const corps = [];
+      for (let e = h.nextElementSibling; e && e.tagName !== 'H2'; e = e.nextElementSibling) corps.push(e);
+      const cle = `tact:${n}`, ouvert = n === 0 ? !deplie.has(cle) : deplie.has(cle);
+      corps.forEach(e => e.hidden = !ouvert);
+      h.classList.add('pli9'); h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-expanded', ouvert);
+      h.onclick = () => { if (!deplie.delete(cle)) deplie.add(cle); draw(); };
+      h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); h.onclick(); } };
+    });
   }
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
@@ -406,10 +432,16 @@
     return `<div class="cont9"><div class="ong">${Object.entries(Appels.GROUPES).map(([k, n]) => `<button data-a="cont:${k}" aria-pressed="${k === ongletC}">${n}</button>`).join('')}</div>
       <ul>${l.map(x => `<li><span class="rond9">${esc(x.ab)}</span><span class="qui"><b>${esc(x.nom)}</b><span>${esc(x.sous)}</span></span>${x.sms ? bouton(x, 'sms', 'Texter') : ''}${x.tel ? bouton(x, 'tel', 'Appeler') : ''}</li>`).join('') || '<li class="mut">Personne à joindre ici pour le moment.</li>'}</ul></div>`;
   }
+  // Les derniers échanges avec ce contact, à déplier
+  function histoAppels(c) {
+    const l = Appels.historique(S, c).filter(x => !(x.yr === S.yr && x.d === S.d));
+    return l.length ? `<details class="histo9"><summary>Derniers échanges (${l.length})</summary><ul>${l.map(x => `<li><span class="mut">${x.yr === S.yr ? day(x.d, { day: 'numeric', month: 'short' }) : `saison ${2026 + x.yr}`}</span> ${esc(x.dit)}</li>`).join('')}</ul></details>` : '';
+  }
   function conversation() {
     const c = S.conv;
     if (!c) return;
     fenetre(c.mode === 'sms' ? 'Textos' : 'En ligne', `<div class="tete9"><span class="rond9">${esc(c.ab)}</span><div><b>${esc(c.nom)}</b><span>${esc(c.sous)}</span></div></div>
+      ${histoAppels(c)}
       ${c.lignes.map(([q, t]) => `<p class="bul9 ${q}">${esc(t)}</p>`).join('')}
       <div>${c.choix.map(([k, t, n]) => `<button class="rep9" data-a="dire:${k}">${esc(t)}${n ? ` <small>· ${esc(n)}</small>` : ''}</button>`).join('')}${c.fini ? `<button class="rep9" data-a="close">${c.mode === 'sms' ? 'Fermer' : 'Raccrocher'}</button>` : ''}</div>`);
     dlg.classList.add('tel9');
@@ -1019,7 +1051,11 @@
   }
   const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section class="eqc9" style="--a:${T(x.t).c1}" data-b1="${esc(T(x.t).ab)}"><button class="lk" data-a="team:${x.t}"><h3>${esc(T(x.t).city)} ${esc(T(x.t).nick)}</h3></button>${x.t === S.me || E.humain(S, x.t) ? '' : `<div class="dg9"><b>${Carriere.nomDG(x.t)}</b><span>${Carriere.DESCRIPTION(S.dgs[x.t].style)[0]} · relation ${Carriere.LIEN(Carriere.relation(S, x.t)).toLowerCase()} · ${Trade.SITUATIONS[Trade.situation(S, x.t)].toLowerCase()} · ${Carriere.PLANS[Carriere.planDe(S, x.t)][0].toLowerCase()}</span></div>`}${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
   const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';
-  function ligue(TB) { return subs('ligue', [['class', 'Classement'], ['men', 'Meneurs'], ['eq', 'Équipes'], ['ser', 'Séries'], ['pal', 'Palmarès'], ['hist', 'Histoire']]) + { hist: histoire, class: () => classement(TB), men: meneurs, eq: equipes, ser: series, pal: palm }[sub.ligue](); }
+  function ligue(TB) {
+    // Séries et Palmarès n'apparaissent que lorsqu'il y a quelque chose à voir
+    const vides = { ser: !S.po, pal: !S.hist.length };
+    if (vides[sub.ligue]) sub.ligue = 'class';
+    return subs('ligue', [['class', 'Classement'], ['men', 'Meneurs'], ['eq', 'Équipes'], ['ser', 'Séries'], ['pal', 'Palmarès'], ['hist', 'Histoire']].filter(x => !vides[x[0]])) + { hist: histoire, class: () => classement(TB), men: meneurs, eq: equipes, ser: series, pal: palm }[sub.ligue](); }
 
   /* ---------- Histoire ---------- */
   const LIBELLES = { saisonPts: 'Points en une saison', saisonButs: 'Buts en une saison', saisonVict: 'Victoires d’un gardien', saisonBl: 'Blanchissages en une saison', matchPts: 'Points en un match', matchButs: 'Buts en un match', seriePts: 'Matchs d’affilée avec un point' };
@@ -2439,6 +2475,12 @@
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; if (lg && SOLO.includes(f)) return toast('Pas encore offert dans la ligue à deux.'); act[f](...a);
     try { sessionStorage.setItem('warroom.vue', JSON.stringify({ tab, sub })); } catch { }
     if (!b.isConnected && !dlg.open) app.querySelector(`[data-a="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
+  // Toucher n'importe où sur la rangée d'un joueur ouvre sa fiche
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-a], button, a, input, select, label, summary')) return;
+    const rangee = e.target.closest('tr, li'), l = rangee?.querySelectorAll('[data-a^="player:"]');
+    if (l?.length === 1) l[0].click();
+  });
   addEventListener('beforeunload', e => { if (M && !M.over) e.preventDefault(); });
   /* Le bouton retour du téléphone : ferme la fiche ouverte, sinon revient à l'écran précédent.
      Chaque écran visité ajoute une entrée à l'historique du navigateur. */

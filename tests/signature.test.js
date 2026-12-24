@@ -316,3 +316,12 @@ test('journalistes : chaque message a son effet', () => {
   delete S.pression[p.i];
   assert.ok(x < 1 ? avec <= N.exige(S, p, d.off) : avec >= N.exige(S, p, d.off));
 });
+
+test('les contacts se souviennent : l’historique se garde et la dernière réplique revient', () => {
+  const A = require('../src/appels.js'), S = partie(), t = S.teams.find(x => x.id !== S.me).id;
+  A.ouvrir(S, 'dg', t); A.repondre(S, 'dg:salut');
+  assert.strictEqual(A.historique(S, S.conv).length, 1);
+  S.d += 10;
+  const c = A.ouvrir(S, 'dg', t);
+  assert.ok(['T’appelles souvent ces temps-ci, ça me va.', 'Rebonjour, voisin.'].includes(c.lignes[0][1]));
+});

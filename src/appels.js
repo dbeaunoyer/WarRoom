@@ -8,7 +8,39 @@ const Appels = (() => {
   const Vs = () => typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
   const D = () => typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
   const nom = p => `${p.f} ${p.l}`, sigle = n => n.split(/[\s-]+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const News_ = () => typeof News !== 'undefined' ? News : require('./news.js');
+  // Une réplique ne revient pas avant que les autres soient passées
+  const dis = (S, cle, liste) => News_().varie(S, `tel:${cle}`, liste);
   const pick = a => a[Math.floor(Math.random() * a.length)];
+
+  /* ---------- La mémoire des conversations ---------- */
+  const cleMem = c => `${c.type}:${c.type === 'media' ? c.nom : c.cle}`;
+  const historique = (S, c) => S.memoire?.[cleMem(c)] || [];
+  function retenir(S, c, code, dit) {
+    const l = ((S.memoire ||= {})[cleMem(c)] ||= []);
+    l.unshift({ yr: S.yr, d: S.d, code, dit });
+    l.length = Math.min(l.length, 6);
+  }
+  // Ce qu'il te ressort de la dernière fois, si c'est encore frais et s'il y a de quoi
+  function rappel(S, c) {
+    const x = historique(S, c)[0];
+    if (!x || x.yr !== S.yr || x.d >= S.d || S.d - x.d > 45) return null;
+    const R = {
+      'off:non': ['La dernière fois, t’as dit non. J’espère que t’as réfléchi.', 'Tu m’as fermé la porte l’autre jour. Je suis pas rancunier… pas trop.'],
+      'off:attends': ['Tu devais y penser. C’est tout réfléchi ?', 'J’attends encore ta réponse de l’autre fois.'],
+      'off:oui': ['Content de notre dernier échange. On remet ça ?', 'Ton gars s’adapte bien chez nous.'],
+      'dg:salut': ['T’appelles souvent ces temps-ci, ça me va.', 'Rebonjour, voisin.'],
+      'j:promesse': ['Vous m’aviez parlé d’un grand rôle. Je l’ai pas oublié.', 'Ma place, boss : on en est où avec ce que vous m’avez dit ?'],
+      'j:defi': ['J’ai pris votre défi au sérieux.', 'Depuis notre discussion, je me lève plus tôt au gym.'],
+      'j:feliciter': ['Vos bons mots de l’autre fois m’ont fait du bien.', 'Merci encore pour l’autre jour.'],
+      'a:tard': ['Vous deviez nous revenir. Le temps passe.', 'On attend toujours votre proposition.'],
+      'a:prix': ['Vous connaissez nos chiffres. Ils n’ont pas fondu.', 'Depuis notre dernier appel, d’autres clubs ont posé des questions.'],
+      'm:couler': ['Ta dernière fuite a fait jaser. T’en as une autre ?', 'Mon patron a aimé ton tuyau de l’autre fois.'],
+      'm:vestiaire': ['Ton « miroir » de l’autre jour, les gars en parlent encore.', 'T’as secoué le vestiaire la dernière fois. Et là ?'],
+      'm:defendre': ['Tu avais défendu ton gars. Tu maintiens ?', 'Ta sortie pour ton joueur a été remarquée.']
+    }[x.code];
+    return R ? dis(S, `rap:${x.code}`, R) : null;
+  }
   const GROUPES = { dg: 'DG', joueurs: 'Joueurs', agents: 'Agents', medias: 'Médias' };
   const medias = S => Cr().journalistes(S);
 
@@ -56,25 +88,38 @@ const Appels = (() => {
       if (o) {
         c.offre = o.id; c.entrant = true;
         const x = nomOffre(S, o);
-        lui(c, pick(['Salut. Je ne tournerai pas autour du pot.', 'T’as deux minutes ? J’ai quelque chose pour toi.', 'Je voulais te l’offrir de vive voix.']));
+        lui(c, rappel(S, c) || dis(S, 'offre', ['Salut. Je ne tournerai pas autour du pot.', 'T’as deux minutes ? J’ai quelque chose pour toi.', 'Je voulais te l’offrir de vive voix.', 'J’ai parlé à mon monde ce matin. Écoute ça.', 'Avant qu’un autre t’appelle, voici mon offre.', 'Ferme ta porte, on va jaser.']));
         lui(c, o.lot ? 'Regarde l’offre que je t’ai envoyée : plusieurs joueurs sont en jeu.' : `Je veux ${x.veut}. Je te donne ${x.donne}.`);
         choixOffre(S, c, o);
       } else {
         const froid = Ca().relation(S, cle) < -.02;
-        lui(c, froid ? 'Oui ? Fais ça vite.' : pick(['Hé, bonne surprise. Qu’est-ce qui t’amène ?', 'Je t’écoute.', 'Salut ! On parle affaires ou on prend des nouvelles ?']));
+        const sit = Tr().situation(S, cle);
+        lui(c, rappel(S, c) || (froid ? dis(S, 'dgfroid', ['Oui ? Fais ça vite.', 'Toi. Qu’est-ce que tu veux ?', 'J’ai pas grand temps. Vas-y.', 'Si c’est pour me refaire le coup, raccroche.'])
+          : dis(S, `dg:${sit}`, { acheteur: ['Si t’appelles pour me vendre un joueur, t’as mon attention.', 'On pousse pour la coupe ici. Qu’est-ce que t’as ?', 'Salut ! Je magasine, tu tombes bien.'],
+            vendeur: ['Ici, tout est discutable. Qu’est-ce qui t’intéresse ?', 'On rebâtit. Parle-moi de tes jeunes et de tes choix.', 'Salut. J’imagine que t’as vu notre classement.'],
+            indecis: ['Hé, bonne surprise. Qu’est-ce qui t’amène ?', 'Je t’écoute.', 'Salut ! On parle affaires ou on prend des nouvelles ?', 'On se demande encore de quel bord aller. Et toi ?'] }[sit])));
         c.choix = [['dg:dispo', 'Qui est disponible chez vous ?', ''], ['dg:besoin', 'Qu’est-ce que tu cherches ?', ''], ['table', 'J’ai une proposition.', 'ouvre la table'], ['dg:salut', 'Je prenais juste des nouvelles.', '']];
       }
     } else if (type === 'joueur') {
       const p = S.P[cle];
       c.nom = nom(p); c.sous = 'Ton joueur'; c.ab = sigle(nom(p));
-      lui(c, p.inj ? 'Salut boss. Je fais mes traitements, ça avance.' : Vs().moral(p) < 45 ? 'Ouais… vous vouliez me parler ?' : pick(['Salut boss !', 'Bonjour. Tout va bien ?', 'Oui patron, je vous écoute.']));
+      const humeur = p.inj ? 'inj' : Vs().moral(p) < 45 ? 'bas' : Vs().caractere(p);
+      lui(c, rappel(S, c) || dis(S, `j:${humeur}`, {
+        inj: ['Salut boss. Je fais mes traitements, ça avance.', 'Je m’ennuie de la glace. La doc dit d’être patient.', 'Bonjour. Je fais mes exercices, promis.'],
+        bas: ['Ouais… vous vouliez me parler ?', 'Si c’est pour mes chiffres, je le sais déjà.', 'Pas ma meilleure passe, hein.'],
+        competiteur: ['Boss. On gagne-tu bientôt ?', 'Donnez-moi plus de glace, je suis prêt.', 'Salut. J’haïs perdre, vous le savez.'],
+        sensible: ['Bonjour… j’ai-tu fait quelque chose ?', 'Salut boss. J’aime ça quand vous prenez des nouvelles.', 'Oui ? Tout est correct ?'],
+        jeune: ['Oh ! Salut monsieur. Je vous écoute.', 'Boss ! J’apprends chaque jour ici.', 'Salut ! Ma mère va capoter que vous m’ayez appelé.'],
+        veteran: ['Salut. Tu veux mon avis sur les jeunes ?', 'J’en ai vu, des DG. Vas-y.', 'Bonjour. Le vieux est encore debout.'],
+        egal: ['Salut boss !', 'Bonjour. Tout va bien ?', 'Oui patron, je vous écoute.', 'Hé ! Je sortais justement de la douche.'] }[humeur]));
       if (Vs().peutRencontrer(S, p)) c.choix = Vs().approches(p).map(([g, n]) => [`j:${g}`, n, '']);
       else finir(c, 'On s’est parlé il n’y a pas longtemps. Je vous reviens si ça change.');
       if (!c.fini) c.choix.push(['fin', 'Rien de spécial, bonne journée.', '']);
     } else if (type === 'agent') {
       const p = S.P[cle], g = Ng().agent(p);
       c.nom = g.nom; c.sous = `Agent de ${nom(p)}`; c.ab = sigle(g.nom);
-      lui(c, Ng().relation(S, g.nom) <= -3 ? 'J’espère que vous appelez avec du sérieux.' : `Bonjour. C’est au sujet de ${p.f}, j’imagine ?`);
+      lui(c, rappel(S, c) || (Ng().relation(S, g.nom) <= -3 ? dis(S, 'afroid', ['J’espère que vous appelez avec du sérieux.', 'Après notre dernière discussion, je suis surpris.', 'Soyez bref.'])
+        : dis(S, 'agent', [`Bonjour. C’est au sujet de ${p.f}, j’imagine ?`, `Je m’attendais à votre appel. ${p.f} aussi.`, `Ah, le patron. On parle de ${p.f} ?`, `Bonjour ! ${p.f} m’en parlait hier.`])));
       c.choix = [['a:prix', 'Où en êtes-vous ?', ''], ['nego', 'Voici une offre.', 'ouvre la négociation'], ['a:tard', 'On en reparlera plus tard.', '']];
     } else {
       const [n, media] = medias(S)[cle];
@@ -82,11 +127,13 @@ const Appels = (() => {
       const m = (S.mail || []).find(x => x.de === n && x.entrevue != null && x.etat === 'recu');
       if (m) {
         c.mail = m.id;
+        const avant = rappel(S, c);
+        if (avant) lui(c, avant);
         lui(c, m.suj);
         c.choix = [...Cr().choix(m).map((t, k) => [`e:${k}`, t, '']), ['e:-1', 'Pas de commentaire.', '']];
       } else if (S.appelsPresse?.[n] !== undefined && S.d >= S.appelsPresse[n] && S.d - S.appelsPresse[n] < 7) finir(c, 'On s’est parlé cette semaine. Rappelle-moi quand tu auras du neuf.');
       else {
-        lui(c, pick(['Un DG qui m’appelle ? Ça, c’est une nouvelle.', 'Je t’écoute. C’est officiel ou entre nous ?', 'J’ai mon calepin. Vas-y.']));
+        lui(c, rappel(S, c) || dis(S, 'media', ['Un DG qui m’appelle ? Ça, c’est une nouvelle.', 'Je t’écoute. C’est officiel ou entre nous ?', 'J’ai mon calepin. Vas-y.', 'Tu tombes bien, j’ai une page à remplir.', 'Attends, je ferme la radio. Vas-y.', 'On enregistre ou pas ?']));
         const x = sujets(S);
         c.vise = { bas: x.bas?.i, vise: x.vise?.i, contrat: x.contrat?.i };
         c.choix = [['m:couler', 'Entre nous : j’écoute les offres.', 'les DG appellent'], ['m:vanter', 'Parlons du bon travail du groupe.', 'les partisans aiment'],
@@ -106,14 +153,15 @@ const Appels = (() => {
     if (!choix) return {};
     moi(c, choix[1]);
     const [genre, arg] = code.split(':');
-    if (code === 'fin') finir(c, 'Parfait. Bonne journée.');
+    if (genre !== 'fin') retenir(S, c, code, choix[1]);
+    if (code === 'fin') finir(c, dis(S, 'fin', ['Parfait. Bonne journée.', 'C’est bon. À la prochaine.', 'Entendu. Salut.', 'Ça marche. Bye.']));
     else if (code === 'table') { finir(c, 'Envoie, je regarde.'); return { table: c.cle }; }
     else if (code === 'nego') { finir(c, 'Je vous écoute.'); return { nego: c.cle }; }
     else if (genre === 'off') {
       const T = Tr(), o = (S.offres || []).find(x => x.id === c.offre);
       if (!o) finir(c, 'Trop tard, cette offre ne tient plus.');
       else if (arg === 'oui') finir(c, T.accepter(S, o.id) ? 'Excellent. J’envoie les papiers.' : 'Attends… ça ne passe plus. On oublie ça.');
-      else if (arg === 'non') { T.refuser(S, o.id); finir(c, 'Dommage. Tu sais où me trouver.'); }
+      else if (arg === 'non') { T.refuser(S, o.id); finir(c, dis(S, 'non', ['Dommage. Tu sais où me trouver.', 'Comme tu veux. Tu vas le regretter.', 'Correct. Je vais voir ailleurs.'])); }
       else if (arg === 'attends') finir(c, 'Prends pas trop de temps.');
       else {
         c.ajoute = true;
@@ -189,6 +237,6 @@ const Appels = (() => {
   // Refuser ou laisser sonner : le DG le prend mal
   function ignorer(S, o) { o.sonne = true; Ca().toucher(S, o.de, -.015); }
 
-  return { GROUPES, contacts, ouvrir, repondre, sonnerie, ignorer };
+  return { historique, GROUPES, contacts, ouvrir, repondre, sonnerie, ignorer };
 })();
 if (typeof module !== 'undefined') module.exports = Appels;
