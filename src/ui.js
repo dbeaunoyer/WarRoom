@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.74.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.75.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.75.0', ['Appel à la date limite : consulter une fiche ne fait plus perdre l’offre, le temps s’arrête']],
     ['2.74.0', ['Les joueurs ont de la mémoire : après un coup salaud, le coupable est visé au prochain duel']],
     ['2.73.0', ['Punitions selon le règlement de la LNH : toutes les infractions, la mineure du gardien purgée par un coéquipier, le jeu à 4 contre 4']],
     ['2.72.0', ['Plus de vie en match : blessure à l’échauffement, instigateur, but après la sirène, passes avec la main, annonces, cérémonies et retour d’un ancien']],
@@ -1311,15 +1312,30 @@
 
   let appel = null;
   function sonner(o) {
-    appel = { id: o.id, reste: 45, quand: Date.now() };
-    fenetre(`Appel du DG : ${esc(T(o.de).city)}`, `<p class="decompte"><b id="decompte">45</b> secondes pour répondre</p><p><b>${esc(Trois.dg(o.de))}</b> : « J’ai une offre sur la table et deux autres appels à faire. C’est oui ou c’est non ? »</p>${offre(o)}`);
+    appel = { id: o.id, ecoule: 0, quand: Date.now() };
+    montrerAppel(o);
   }
+  function montrerAppel(o) {
+    const reste = 45 - Math.floor(appel.ecoule / 1000);
+    fenetre(`Appel du DG : ${esc(T(o.de).city)}`, `<p class="decompte"><b id="decompte">${reste}</b> secondes pour répondre</p><p><b>${esc(Trois.dg(o.de))}</b> : « J’ai une offre sur la table et deux autres appels à faire. C’est oui ou c’est non ? »</p>${offre(o)}`);
+  }
+  // Le décompte ne tourne que devant l'offre : consulter une fiche met l'appel en attente, sans le perdre
   function sonnerie() {
     if (!appel) return;
-    if (!dlg.open || !(S.offres || []).some(o => o.id === appel.id)) { appel = null; return; }
-    const reste = 45 - Math.floor((Date.now() - appel.quand) / 1000);
+    const o = (S.offres || []).find(o => o.id === appel.id), maintenant = Date.now(), devant = dlg.open && !!$('decompte');
+    if (!o) { appel = null; return; }
+    if (devant) { appel.ecoule += maintenant - appel.quand; appel.fiche = false; }
+    appel.quand = maintenant;
+    if (!devant) {
+      if (!dlg.open) { if (appel.fiche) montrerAppel(o); else appel = null; return; }
+      appel.fiche = true;
+      const corps = dlg.querySelector('.db');
+      if (corps && !$('retour-offre')) corps.insertAdjacentHTML('afterbegin', '<button id="retour-offre" class="btn large-plein" data-a="retouroffre">‹ Retour à l’offre (le temps est arrêté)</button>');
+      return;
+    }
+    const reste = 45 - Math.floor(appel.ecoule / 1000);
     if (reste <= 0) { Trade.refuser(S, appel.id); appel = null; dlg.close(); save(); draw(); return toast('Trop tard : il a raccroché.'); }
-    const h = $('decompte'); if (h) h.textContent = reste;
+    $('decompte').textContent = reste;
   }
   setInterval(sonnerie, 250);
   function voirOffre(id) {
@@ -2385,6 +2401,7 @@
       if (r.nego !== undefined) { dlg.close(); draw(); return negocier(r.nego); }
       draw(); conversation();
     },
+    retouroffre: () => { const o = appel && (S.offres || []).find(o => o.id === appel.id); if (o) { appel.fiche = false; appel.quand = Date.now(); montrerAppel(o); } },
     decrocher: id => { const o = S.offres?.find(x => x.id === +id); if (!o) { dlg.close(); return toast('Il a raccroché.'); } Appels.ouvrir(S, 'dg', o.de, 'appel', o.id); save(); conversation(); },
     refuserappel: id => { const o = S.offres?.find(x => x.id === +id); if (o) Appels.ignorer(S, o); dlg.close(); save(); draw(); toast('Appel refusé. Son offre reste dans ta boîte.'); },
     mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
