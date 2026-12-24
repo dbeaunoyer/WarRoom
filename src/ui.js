@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.82.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.83.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.83.0', ['Fin de contrat : tous les joueurs, classés par cote, avec filtres par position']],
     ['2.82.0', ['Agents libres : nouveau bouton « Fin de contrat » pour voir qui n’a rien signé pour l’an prochain']],
     ['2.81.0', ['Listes avec bouton : l’abréviation de l’équipe n’est plus cachée derrière']],
     ['2.80.0', ['Plantage corrigé : l’écran Dépisteurs après un échange']],
@@ -1387,14 +1388,15 @@
     const tableCtr = (l, titre) => l.length ? `${titre ? `<h2>${titre} <span class="mut">${l.length}</span></h2>` : ''}<div class="scroll"><table><tr><th>Joueur</th><th>Salaire</th><th>Contrat</th><th>Âge</th><th>Clause</th></tr>${l.map(p => `<tr><td>${lk(p)}</td><td><b>${p.k.an ? M$(Contrats.coup(p)) : '-'}</b></td><td>${situation(p)}${p.k.type === 'ELC' && p.k.an ? ' · entrée' : ''}${p.k.v2 && p.k.an ? ' <small class="mut">2 volets</small>' : ''}</td><td>${p.age}</td><td>${p.k.cl || ''}</td></tr>`).join('')}</table></div>` : '';
     return `${sommaireCap()}<p class="mut">Touche un joueur pour voir son contrat. ${r.length} joueurs.</p>${tableCtr(echus, 'À échéance')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Sous contrat' : '')}${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
   }
-  let vueLib = 'libres';
+  let vueLib = 'libres', posFin = '';
   // Ceux dont le contrat finit cette saison, chez nous comme ailleurs
   const echeants = () => S.P.filter(p => p.t >= 0 && p.k?.an <= 1 && !p.k.prol);
   function lib() {
     const fin = echeants(), onglets = `<div class="sub">${[['libres', 'Libres maintenant'], ['fin', `Fin de contrat (${fin.length})`]].map(([k, n]) => `<button data-a="libv:${k}" aria-pressed="${vueLib === k}">${n}</button>`).join('')}</div>`;
     if (vueLib === 'fin') {
-      const l = fin.sort((x, y) => E.ovr(y) - E.ovr(x)).slice(0, 40);
-      return `${sommaireCap()}${onglets}<p class="mut">Sans contrat pour l’an prochain. Les 40 meilleurs.</p>${dll(l.map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${p.p} · ${p.age} ans · ${p.t === S.me ? 'ton club' : esc(T(p.t).city)} · ${M$(Contrats.coup(p))} · ${Contrats.statut(p)}</small></div></li>`).join('') || '<li class="mut">Personne : tout le monde est sous contrat.</li>')}`;
+      const l = fin.filter(p => !posFin || (posFin === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === posFin)).sort((x, y) => E.ovr(y) - E.ovr(x));
+      const filtres = `<div class="pastilles">${[['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défense'], ['G', 'Gardiens']].map(([k, n]) => `<button data-a="finpos:${k}" aria-pressed="${posFin === k}">${n}</button>`).join('')}</div>`;
+      return `${sommaireCap()}${onglets}<p class="mut">Sans contrat pour l’an prochain : ${l.length}, classés par cote.</p>${filtres}${dll(l.map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${p.p} · ${p.age} ans · ${p.t === S.me ? 'ton club' : esc(T(p.t).city)} · ${M$(Contrats.coup(p))} · ${Contrats.statut(p)}</small></div></li>`).join('') || '<li class="mut">Personne : tout le monde est sous contrat.</li>')}`;
     }
     const a = S.P.filter(p => p.t === -1).sort((x, y) => E.ovr(y) - E.ovr(x)).slice(0, 40);
     return `${sommaireCap()}${onglets}<p class="mut">Un agent libre signe pour au plus 6 ans avec une nouvelle équipe.</p>${a.length ? `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>Demande</th></tr>${parPoste(a, n => `<tr class="poste9"><th colspan="6">${n}</th></tr>`, p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td><td>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</td></tr>`)}</table></div>` : '<p>Aucun agent libre pour le moment. Le marché se remplit à l’entre-saison.</p>'}`;
@@ -2474,7 +2476,7 @@
     laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, modifier: id => modifier(+id), voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); Camp.ouvrir(S); tab = 'bureau'; sub.bureau = 'auj'; undo = []; save(); draw(true); },
-    libv: k => { vueLib = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
+    libv: k => { vueLib = k; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
