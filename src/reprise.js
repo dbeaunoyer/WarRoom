@@ -22,25 +22,21 @@ const Reprise = (() => {
       plans: [{ a: [66, 86], g: [156, 60], c: [118, 38], r: [88, 92] }, { a: [126, 76], g: [156, 60], c: [136, 46], r: [146, 80] }, { a: [(126 + fin.a[0]) / 2, (76 + fin.a[1]) / 2], r: [158, 68], zoom: [1.8, 156, 62] }, { ...fin, c: [142, 44], zoom: [2.2, 164, 60] }],
     };
   }
-  // L'arbitre et son signal : le bras pointé vers le filet, ou les deux bras qui balaient à l'horizontale
+  // L'arbitre en plan rapproché : un bras tendu à l'horizontale pour le bon but, les deux qui balaient pour le refus
   function arbitre(bon) {
-    const N = '#14161a', PEAU = '#d9a07a';
-    // Une manche rayée qui s'affine, le brassard orange, puis la main à plat
-    const manche = (x1, y1, x2, y2) => {
-      const dx = x2 - x1, dy = y2 - y1, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, ang = Math.atan2(dy, dx) * 180 / Math.PI;
-      const pt = (d, c) => `${(x1 + ux * d - uy * c).toFixed(1)},${(y1 + uy * d + ux * c).toFixed(1)}`;
-      const bande = (a, b, coul) => `<polygon points="${pt(a, 8.5 - 3.5 * a / l)} ${pt(b, 8.5 - 3.5 * b / l)} ${pt(b, -(8.5 - 3.5 * b / l))} ${pt(a, -(8.5 - 3.5 * a / l))}" fill="${coul}"/>`;
-      let h = `<circle cx="${x1}" cy="${y1}" r="8.5" fill="#f7f7f5"/>` + bande(0, l, '#f7f7f5');
-      for (let d = 4; d < l - 16; d += 11) h += bande(d, d + 5, N);
-      return h + bande(l - 15, l - 7, '#ff6d12') + bande(l - 3, l + 1, N) + `<g transform="translate(${x2} ${y2}) rotate(${ang.toFixed(1)})"><path d="M0-4.5h8q5 0 5 4.5t-5 4.5H0z" fill="${PEAU}"/><path d="M2 4q5 5 9 2" stroke="${PEAU}" stroke-width="3" stroke-linecap="round" fill="none"/></g>`;
-    };
-    const patin = (x, sens) => `<g transform="translate(${x} 150) scale(${sens} 1)"><path d="M-7-8h13l9 8q1 4-4 4H-8z" fill="${N}"/><path d="M-10 9h25" stroke="#8d99a6" stroke-width="2.5" stroke-linecap="round"/><path d="M-4 4v5M9 4v5" stroke="#8d99a6" stroke-width="2"/></g>`;
-    const jambes = `<path d="M84 98h32l3 14 9 32-13 4-13-31h-4l-13 31-13-4 9-32z" fill="${N}"/><path d="M100 108v8" stroke="#2b2f36" stroke-width="2"/>${patin(78, -1)}${patin(122, 1)}`;
-    const tronc = `<clipPath id="rv-chandail"><path d="M86 46q14-6 28 0l9 6-5 16-2 32H84l-2-32-5-16z"/></clipPath><g clip-path="url(#rv-chandail)"><rect x="70" y="36" width="60" height="70" fill="#f7f7f5"/>${[76, 87, 98, 109, 120].map(x => `<rect x="${x}" y="36" width="5" height="70" fill="${N}"/>`).join('')}</g><path d="M84 96h32v7H84z" fill="${N}"/><path d="M93 44l7 9 7-9z" fill="${N}"/>`;
-    const tete = `<path d="M94 36h12v10q-6 5-12 0z" fill="${PEAU}"/><ellipse cx="100" cy="27" rx="11" ry="12.5" fill="${PEAU}"/><path d="M87.500 26q-1-18 12.500-18t12.500 18l-4-4q-8-3-17 0z" fill="${N}"/><path d="M89 22q11-4 22 0l-1 7q-10-3-20 0z" fill="#9fd0ee" opacity=".55"/><path d="M89 28q1 10 9 12M111 28q-1 10-9 12" stroke="${N}" stroke-width="1" fill="none"/><path d="M96 34q4 2 8 0" stroke="#7a4a35" stroke-width="1.3" fill="none"/>`;
-    const filet = '<path d="M168 112h26v38h-26" fill="none" stroke="#d0213a" stroke-width="3"/><path d="M172 112l18 38M180 112l12 26M168 124l14 26M194 118l-20 32M188 112l-20 40" stroke="#aab4bf" stroke-width=".8"/>';
-    const signe = bon ? `<g class="pointe">${manche(114, 53, 160, 90)}</g>${manche(86, 53, 73, 94)}` : `<g class="bg">${manche(87, 54, 38, 55)}</g><g class="bd">${manche(113, 54, 162, 55)}</g>`;
-    return `<svg class="rv-arbitre" viewBox="0 0 200 170" role="img" aria-label="${bon ? 'L’arbitre signale un bon but' : 'L’arbitre signale : pas de but'}"><rect width="200" height="170" fill="#dde8f2"/><path d="M0 128h200v42H0z" fill="#f6f9fc"/><path d="M0 128h200" stroke="#2456b8" stroke-width="2" opacity=".35"/><ellipse cx="100" cy="160" rx="46" ry="5" fill="#000" opacity=".12"/>${bon ? filet : ''}${jambes}${tronc}${tete}${signe}</svg>`;
+    const N = '#101215', B = '#f4f4f2', O = '#ff7a12', PEAU = '#d7a07c', OMBRE = '#b98161';
+    // Bras vers la gauche, depuis l'épaule (78, 92) ; on le retourne pour le côté droit
+    const main = `<g fill="${PEAU}" stroke="${OMBRE}" stroke-width=".7"><path d="M22 84l-9-2q-6 1-7 7l1 7q3 5 10 4l9-2z"/>${[[14, 83, 2, 77], [11, 87, -3, 84], [11, 92, -2, 92], [13, 96, 3, 100], [17, 85, 12, 72]].map(([x1, y1, x2, y2]) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="${PEAU}" stroke-width="4.6" stroke-linecap="round" fill="none"/>`).join('')}</g>`;
+    const bras = `<path d="M82 80L50 81 22 84v12l28 6 30 8z" fill="${N}"/><path d="M78 84L56 86l-30 1v3l30-1 22-2z" fill="${B}"/><path d="M26 93l20 4 4 1 1-3-25-4z" fill="${B}"/><path d="M54 80.800l13-.3 6 28.5-13-3.5z" fill="${O}"/><path d="M54 98l-30-6v3l28 7 9 1z" fill="${O}"/>${main}`;
+    // L'autre bras, au repos le long du corps
+    const repos = `<path d="M118 82q16 3 20 18l8 52h-20l-6-40z" fill="${N}"/><path d="M123 86q9 5 11 16l6 46h-4l-8-42z" fill="${B}"/><path d="M129.500 112l13-2 3 17-13 2z" fill="${O}"/>`;
+    const torse = `<clipPath id="rv-chandail"><path d="M72 84q12-8 20-9h18q10 2 18 9l-6 34 2 40H76l2-40z"/></clipPath><g clip-path="url(#rv-chandail)"><rect x="66" y="70" width="70" height="90" fill="${B}"/>${[68, 82, 96, 110, 124].map(x => `<path d="M${x} 70h7l-2 90h-7z" fill="${N}"/>`).join('')}</g><path d="M88 73l13 14 13-14-6-5H94z" fill="${N}"/><path d="M113 98h10v7q-1 5-5 7-4-2-5-7z" fill="${O}" stroke="${N}" stroke-width="1"/>`;
+    const tete = `<path d="M92 58h18v17q-9 8-18 0z" fill="${OMBRE}"/><path d="M84 40q0-8 17-8t17 8l-1 16q-3 13-16 15-13-2-16-15z" fill="${PEAU}"/><path d="M92 49h6M105 49h6" stroke="#4a3226" stroke-width="2" stroke-linecap="round"/><path d="M101 49v9l-3 1" stroke="${OMBRE}" stroke-width="1.4" fill="none"/><path d="M95 63q6 2 12 0" stroke="#7a4636" stroke-width="1.6" fill="none"/>
+      <path d="M81 43q-4-33 20-33t20 33l-4-3q-16-7-32 0z" fill="${N}"/><path d="M90 16q10-4 21 0M88 22q13-4 26 0" stroke="#3b4048" stroke-width="2" fill="none"/><path d="M83 40q18-6 36 0l-2 12q-6 5-12 2l-4-3-4 3q-6 3-12-2z" fill="#cfe9fb" opacity=".32" stroke="#e8f4ff" stroke-width=".8"/><path d="M84 45q2 18 17 27 15-9 17-27" stroke="${N}" stroke-width="1.2" fill="none"/>`;
+    const miroir = x => `<g transform="translate(200 0) scale(-1 1)">${x}</g>`;
+    const signe = bon ? `${repos}${torse}<g class="pointe">${bras}</g>${tete}` : `${torse}<g class="bg">${bras}</g>${miroir(`<g class="bg">${bras}</g>`)}${tete}`;
+    const foule = [[14, 34, 11], [44, 22, 9], [60, 52, 10], [146, 28, 11], [176, 46, 10], [188, 18, 8], [30, 130, 13], [170, 122, 14], [52, 140, 10], [152, 62, 9]].map(([x, y, r], n) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${['#6b4a3d', '#3d4a63', '#7a3b2e', '#515761'][n % 4]}" opacity=".45"/><ellipse cx="${x}" cy="${y + r * 1.9}" rx="${r * 1.5}" ry="${r}" fill="${['#3d4a63', '#7a3b2e', '#515761', '#6b4a3d'][n % 4]}" opacity=".3"/>`).join('');
+    return `<svg class="rv-arbitre" viewBox="-10 0 220 150" role="img" aria-label="${bon ? 'L’arbitre signale un bon but' : 'L’arbitre signale : pas de but'}"><rect x="-10" width="220" height="150" fill="#1b1e25"/>${foule}${signe}</svg>`;
   }
   // La vibration suit un cœur : deux coups rapprochés, de plus en plus vite. Sans effet sur iPhone.
   const COUPS = [50, 110, 80];
