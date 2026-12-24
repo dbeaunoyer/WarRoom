@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.92.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.93.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.93.0', ['Sur téléphone : le nouveau style sur les autres écrans', 'La page Lignes est plus courte : un groupe à la fois']],
     ['2.92.0', ['Un cahier d’avant-saison : pronostics, joueurs à surveiller et coups de l’été', 'À la première visite, une fenêtre propose d’installer le jeu ; sur Android, il s’ouvre en plein écran']],
     ['2.91.0', ['Sur téléphone : le menu Plus au nouveau style']],
     ['2.90.0', ['Ligue à deux : le bilan de l’entre-saison et les appels téléphoniques', 'Sur téléphone : nouveau Bureau (l’ancien reste offert dans les Réglages)']],
@@ -988,17 +989,27 @@
   }
   const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${s === '*' ? p.p : s}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Hors de combat</small>' : p.joue ? '<small class="forme">Diminué</small>' : p.c < 80 ? `<small class="forme">Forme ${Math.round(p.c)} %</small>` : ''}<div class="bar" title="Forme physique" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
-  const tools = () => `<div class="row" style="margin:10px 0 16px">${Gestion.absents(S).length ? '<button class="btn" data-a="releve">Remplacer les absents</button>' : ''}${Gestion.revenus(S) ? '<button class="btn" data-a="retablir">Remettre l’alignement d’avant</button>' : ''}<button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
+  const tools = () => `<div class="row outils9" style="margin:10px 0 16px">${Gestion.absents(S).length ? `<button class="btn" data-a="releve">${ecranCourt() ? 'Absents' : 'Remplacer les absents'}</button>` : ''}${Gestion.revenus(S) ? `<button class="btn" data-a="retablir">${ecranCourt() ? 'Rétablir' : 'Remettre l’alignement d’avant'}</button>` : ''}<button class="btn" data-a="auto">${ecranCourt() ? 'Auto' : 'Alignement automatique'}</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
   // Les trios et les unités spéciales : un seul onglet, un filtre pour passer de l'un à l'autre
   let vueLignes = 'trios';
-  const lignes = () => `<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
+  // Sur téléphone au nouveau style, la page Lignes montre un groupe à la fois
+  let groupeTel = 'att';
+  const ecranCourt = () => !large.matches && nouveauTel();
+  const lignesTel = () => {
+    const vue = vueLignes === 'spe' ? 'spe' : groupeTel;
+    const onglets = `<div class="sub groupes-tel">${[['att', 'Attaque'], ['def', 'Défense'], ['gar', 'Gardiens'], ['spe', 'Spéciales']].map(([k, n]) => `<button data-a="groupe:${k}" aria-pressed="${vue === k}">${n}</button>`).join('')}</div>`;
+    return onglets + (vue === 'spe' ? spe() : trios());
+  };
+  const lignes = () => ecranCourt() ? lignesTel() : `<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
-    return `<details class="aide9"><summary>Comment ça marche</summary><p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p></details>${tools()}
-    <div class="cols"><section><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}</div>`).join('')}</section>
-    <section><h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span><span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}</div>`).join('')}
-    <h2>Gardiens</h2><div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>${L.G.map(P).filter(g => g?.ds >= 4).map(g => `<p class="neg">${esc(g.l)} : ${g.ds} départs de suite. ${me().T.g === 'one' ? 'La fatigue va lui coûter des buts.' : 'Il soufflera au prochain match.'}</p>`).join('')}
-    <h2>Réservistes</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${p.p} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>`;
+    const aide = `<details class="aide9"><summary>Comment ça marche</summary><p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p></details>`;
+    const haut = ecranCourt() ? tools() : aide + tools(), bas = ecranCourt() ? aide : '';
+    return `${haut}
+    <div class="cols" data-groupe="${ecranCourt() ? groupeTel : ''}"><section class="att9"><h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} % du temps</span><span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}</div>`).join('')}</section>
+    <section class="def9"><h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span><span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}</div>`).join('')}
+    ${ecranCourt() ? '</section><section class="gar9">' : ''}<h2>Gardiens</h2><div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>${L.G.map(P).filter(g => g?.ds >= 4).map(g => `<p class="neg">${esc(g.l)} : ${g.ds} départs de suite. ${me().T.g === 'one' ? 'La fatigue va lui coûter des buts.' : 'Il soufflera au prochain match.'}</p>`).join('')}
+    ${ecranCourt() ? '</section><section class="res9">' : ''}<h2>Réservistes</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${p.p} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>${bas}`;
   }
   function spe() {
     const L = me().L, d = new Set([...L.F.flat(), ...L.D.flat()]);
@@ -2584,6 +2595,7 @@
     dose: n => { S.dose = +n; save(); draw(); }, bles: n => { S.blessures = +n; save(); draw(); },
     prol: (id, c) => { if (Courrier.prolongation(S, +id, c) !== null) { save(); draw(); } },
     vuelignes: v => { vueLignes = v; draw(); },
+    groupe: v => { vueLignes = v === 'spe' ? 'spe' : 'trios'; if (v !== 'spe') groupeTel = v; draw(); },
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr), o.sal + +d)); save(); negocier(+i); },
     negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
     vc: k => { vueClass = k; draw(); },
