@@ -180,7 +180,8 @@ const Appels = (() => {
         else finir(c, 'Encore toi ? J’ai une équipe à diriger.');
         return {};
       }
-      c.choix = c.choix.filter(x => x[0] !== code);
+      // Après une première question, on peut raccrocher poliment
+      c.choix = c.choix.filter(x => x[0] !== code).map(x => x[0] === 'dg:salut' ? ['fin', 'OK, merci. Bye !', ''] : x);
     } else if (genre === 'j') {
       const r = Vs().rencontrer(S, c.cle, arg);
       finir(c, r.ok ? r.mot : r.raison);
@@ -191,7 +192,7 @@ const Appels = (() => {
         else {
           const v = N.voulu(S, p, N.dossier(S, p.i));
           lui(c, `Sa priorité : ${N.PRIORITES[N.priorite(p)][0].toLowerCase()}. On regarde ${v.an} an${v.an > 1 ? 's' : ''} autour de ${(v.sal / 1000).toFixed(2).replace('.', ',')} M$.`);
-          c.choix = c.choix.filter(x => x[0] !== code);
+          c.choix = c.choix.filter(x => x[0] !== code).map(x => x[0] === 'a:tard' ? ['fin', 'OK, merci. Bye !', ''] : x);
         }
       } else { p.moral = Math.max(0, Vs().moral(p) - 2); finir(c, 'Entendu. N’attendez pas trop.'); }
     } else if (genre === 'e') {

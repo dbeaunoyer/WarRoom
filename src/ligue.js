@@ -81,7 +81,7 @@ const Ligue = (() => {
   const cetteSemaine = S => prochains(S).filter(m => m.serie || m.d < S.d + 7);
   const nomClub = (S, t) => `${S.teams[t].city} ${S.teams[t].nick}`;
   const pointage = (S, m) => `${nomClub(S, m.a)} ${m.s[1]}, ${nomClub(S, m.h)} ${m.s[0]}${m.x ? ' (prolongation)' : ''}`;
-  // Un mot de la ligue dans le courrier de chaque DG
+  // Un mot de la ligue dans le courriel de chaque DG
   function prevenir(S, suj, corps) {
     for (const t of humains(S)) Eng.chez(S, t, () => {
       Mail.assurer(S);
@@ -184,7 +184,7 @@ const Ligue = (() => {
     });
   }
 
-  /* Un vrai message d'un DG à l'autre : il arrive dans son courrier. */
+  /* Un vrai message d'un DG à l'autre : il arrive dans son courriel. */
   const LONGUEUR = 1000;
   function ecrire(S, de, a, sujet, texte) {
     if (de === a || !Eng.humain(S, de) || !Eng.humain(S, a)) return { ok: false, raison: 'Ce message va d’un DG à un autre.' };

@@ -302,9 +302,13 @@ const E = (() => {
     const pool = need('F', 12);
     if (pool.length < 12) pool.push(...all.filter(p => p.p !== 'G' && !pool.includes(p)).slice(0, 12 - pool.length));
     const val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
-    const take = (s) => { pool.sort((a, b) => val(b, s) - val(a, s)); return pool.shift()?.i ?? all[0].i; };
-    for (const L of F) { const c = take('C'), g = take('AG'), d = take('AD'); L.push(g, c, d); }
-    const ds = need('D', 6).sort((a, b) => val(b, 'D') - val(a, 'D')).slice(0, 6).map(p => p.i), D = [[ds[0], ds[1]], [ds[2], ds[3]], [ds[4], ds[5]]];
+    // Les relations départagent deux joueurs de cote proche, sans jamais combler un grand écart (en points de cote)
+    const affinite = (p, ligne) => ligne.reduce((n, i) => { const r = S.liens?.[p.i < i ? `${p.i}-${i}` : `${i}-${p.i}`]; return n + (r?.h >= LIEN.riv ? -2 : r?.f >= LIEN.duo ? 2 : 0) + (S.P[i].pays === p.pays ? .5 : 0); }, 0) / 3.75; // une cote vaut 1/3,75 de la note brute
+    const take = (s, ligne = []) => { pool.sort((a, b) => val(b, s) + affinite(b, ligne) - val(a, s) - affinite(a, ligne)); return pool.shift()?.i ?? all[0].i; };
+    for (const L of F) { const c = take('C'), g = take('AG', [c]), d = take('AD', [c, g]); L.push(g, c, d); }
+    const six = need('D', 6).sort((a, b) => val(b, 'D') - val(a, 'D')).slice(0, 6), D = [];
+    for (let k = 0; k < 3; k++) { const a = six.shift(); if (a) six.sort((x, y) => val(y, 'D') + affinite(y, [a.i]) - val(x, 'D') - affinite(x, [a.i])); D.push([a?.i, six.shift()?.i]); }
+    const ds = D.flat();
     const G = need('G', 2).sort((a, b) => raw(b) - raw(a)).map(p => p.i);
     return { F, D, G, ...units(S, F.flat(), ds) };
   }
@@ -1099,7 +1103,7 @@ const E = (() => {
   const mk = (S, g) => new Match(S, g.h, g.a, S.ph === 'playoffs');
 
   // Les événements qui méritent d'interrompre le DG après le match
-  // discret : au courrier seulement, sans fenêtre qui interrompt
+  // discret : au courriel seulement, sans fenêtre qui interrompt
   function majeur(S, genre, i, texte, bilan, discret) { (S.majeurs ||= []).push({ genre, i, texte, bilan, d: S.d, ...(discret ? { discret: true } : {}) }); if (S.majeurs.length > 8) S.majeurs.shift(); }
   // Gestes qui mènent à l'expulsion : [motif, matchs min, matchs max, fréquence]
   /* Les mineures du règlement de la LNH, avec leur poids relatif : les plus courantes en tête. Le total des punitions ne change pas. */
