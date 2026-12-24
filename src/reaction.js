@@ -217,6 +217,44 @@ const Reaction = (() => {
     miennes.forEach(x => S.P[x.i]?.k && signature(S, x.i));
     return miennes.length;
   }
-  return { limogeage, signature, signatures, juger, publier, echange, suivre, verdicts, FANS, MEDIA };
+  /* ---------- Le bilan de l’entre-saison : la photo au début de l’été, la note au début de la saison ---------- */
+  const organisation = S => S.P.filter(p => p.t === S.me || (p.t === -4 && p.ferme === S.me));
+  const photo = S => ({ r: organisation(S).map(p => p.i), d: Dr().espoirs(S, S.me).map(p => p.i) });
+  const ETE = {
+    oui: ['Enfin un DG qui bouge avant septembre.', 'Cet été-là, on va s’en rappeler.', 'J’ai déjà hâte au camp.', 'On est meilleurs qu’au printemps, point.', 'Les jeunes repêchés, j’embarque.'],
+    non: ['C’est tout ? Tout l’été pour ça ?', 'On a perdu au change, et pas à peu près.', 'Réveillez-moi à la date limite.', 'Le plafond sert à quelque chose, utilisez-le.', 'Je garde mes billets, mais je garde aussi mes attentes.'],
+  };
+  function bilanEte(S) {
+    const avant = S.ete, apres = organisation(S), ids = new Set(apres.map(p => p.i)), espoirs = Dr().espoirs(S, S.me).filter(p => !avant.d.includes(p.i));
+    const Co = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+    const arr = apres.filter(p => !avant.r.includes(p.i) && !avant.d.includes(p.i)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)), dep = avant.r.filter(i => !ids.has(i)).map(i => S.P[i]).filter(Boolean).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+    // La force des vingt meilleurs, cotes d’aujourd’hui des deux côtés : seul le mouvement compte, pas le vieillissement
+    const force = l => l.map(p => Eng.ovr(p)).sort((a, b) => b - a).slice(0, 20).reduce((t, x) => t + x, 0) / 20;
+    const delta = force(apres) - force(avant.r.map(i => S.P[i]).filter(Boolean));
+    const payes = arr.filter(p => p.k?.sal && Eng.ovr(p) >= 68), aubaine = payes.length ? payes.reduce((t, p) => t + borne((Co.marche(S, p) || p.k.sal) / p.k.sal - 1, -.4, .4), 0) / payes.length : 0;
+    const releve = Math.min(20, espoirs.reduce((t, p) => t + (p.pot >= 86 ? 8 : p.pot >= 80 ? 5 : 1), 0));
+    const n = f => apres.filter(p => p.t === S.me && f(p)).length, trous = (n(p => p.p === 'G') < 2) + (n(p => p.p === 'D') < 6) + (n(p => p.p !== 'D' && p.p !== 'G') < 12);
+    const score = Math.round(borne(delta * 22 + aubaine * 60 + releve - 6 - trous * 25, -100, 100));
+    const note = score >= 55 ? 'A+' : score >= 35 ? 'A' : score >= 15 ? 'B+' : score >= -5 ? 'B' : score >= -25 ? 'C' : score >= -50 ? 'D' : 'E';
+    const effet = Math.round(borne(score / 13 * Room().MARCHES[S.me].f, -9, 9));
+    S.fans = borne((S.fans ?? 55) + effet, 0, 100);
+    const court = p => `${p.f[0]}. ${p.l} (${p.p})`, liste = (l, k, extra) => [...l.slice(0, k).map(court), l.length > k ? `${l.length - k} autre${l.length - k > 1 ? 's' : ''}` : '', extra || ''].filter(Boolean).join(', ') || 'personne';
+    const mots = [delta > .6 ? 'Un été qui renforce le club.' : delta < -.6 ? 'Le club sort de l’été affaibli.' : 'Le club change peu de visage.'];
+    if (arr[0] && Eng.ovr(arr[0]) >= 76) mots.push(`La prise : ${arr[0].f} ${arr[0].l}.`);
+    if (dep[0] && Eng.ovr(dep[0]) >= 76) mots.push(`Le départ de ${dep[0].f} ${dep[0].l} va paraître.`);
+    if (espoirs.length) mots.push(releve >= 10 ? 'Le repêchage apporte de la vraie relève.' : 'Au repêchage, rien d’éclatant.');
+    mots.push(trous ? 'Et il reste des postes à combler avant le premier match.' : `Reste à surveiller : ${Tr().besoin(S, S.me).quoi}.`);
+    const humeur = score >= 0 ? 'oui' : 'non', com = [], pris = new Set();
+    for (const ton of [humeur, humeur, humeur === 'oui' ? 'non' : 'oui']) {
+      const texte = pick(ETE[ton].filter(x => !pris.has(x)));
+      let qui; do qui = pick(PSEUDOS); while (com.some(c => c.qui === qui));
+      pris.add(texte); com.push({ qui, texte, ton: ton === 'oui' ? 1 : -1, j: Math.round(20 + R() * R() * 900) });
+    }
+    const [qui, media] = pick(MEDIAS);
+    S.reac = { yr: S.yr, d: S.d, score, pct: Math.round(borne(50 + score * .46, 3, 97)), effet, titre: TITRES.find(t => score >= t[0])[1], media: { qui, media, texte: mots.join(' ') }, com: com.sort((a, b) => b.j - a.j), vu: false,
+      ete: { note, arr: liste(arr, 3, espoirs.length ? `${espoirs.length} espoir${espoirs.length > 1 ? 's' : ''} repêché${espoirs.length > 1 ? 's' : ''}` : ''), dep: liste(dep, 3), libre: Co.espace(S, S.me) } };
+    return S.reac;
+  }
+  return { photo, bilanEte, limogeage, signature, signatures, juger, publier, echange, suivre, verdicts, FANS, MEDIA };
 })();
 if (typeof module !== 'undefined') module.exports = Reaction;

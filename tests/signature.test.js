@@ -430,3 +430,17 @@ test('le recruteur-chef reste prudent sur un espoir jamais vu', () => {
   p.vu = 100; const bien = D.motChef(S, p, Salle.profil(p));
   assert.ok(/points forts/.test(bien.texte) && /À travailler/.test(bien.texte) && bien.avis !== 'à revoir');
 });
+
+test('le bilan de l’entre-saison note mieux un renfort qu’une perte', () => {
+  const E = require('../src/engine.js'), D = require('../src/draft.js'), Re = require('../src/reaction.js');
+  require('../src/trade.js');
+  const note = faire => {
+    const S = require('../src/contracts.js').assurer(E.newLeague(0)); D.assurer(S); S.ete = Re.photo(S);
+    faire(S); return Re.bilanEte(S);
+  };
+  const tri = (S, f) => S.P.filter(f).sort((a, b) => E.ovr(b) - E.ovr(a));
+  const mieux = note(S => tri(S, p => p.t === 5).slice(0, 3).forEach(p => p.t = S.me));
+  const pire = note(S => tri(S, p => p.t === S.me && p.p !== 'G').slice(0, 3).forEach(p => p.t = 5));
+  assert.ok(mieux.score > pire.score && mieux.ete.note !== pire.ete.note);
+  assert.ok(pire.ete.dep !== 'personne' && mieux.ete.arr !== 'personne');
+});

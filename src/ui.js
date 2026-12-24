@@ -66,7 +66,7 @@
   const VERSION = '2.89.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage', '1er juillet : le potentiel des agents libres et un filtre « Acceptent 2 volets »']],
+    ['2.89.0', ['Repêchage : le mot du recruteur-chef sur chaque espoir', 'Sur ordinateur : la table de négociation est bien alignée', 'Corrigé : l’onglet Échanges ne plante plus après le repêchage', '1er juillet : le potentiel des agents libres et un filtre « Acceptent 2 volets »', 'Un bilan de ton entre-saison, avec une note, au début de la saison']],
     ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
@@ -383,6 +383,9 @@
   const POINT = '<span class="badge point" role="img" aria-label="nouveau"></span>';
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? POINT : ''}</button>`).join('')}</div>`);
   function draw(top) {
+    // Le bilan de l’entre-saison : photo du club à la fin de la saison, note quand la suivante commence (partie solo)
+    if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
+    else if (S && !lg && S.ete && S.ph === 'season') { Reaction.bilanEte(S); delete S.ete; save(); }
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu) montrerReac(); }, 450);
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
@@ -1846,7 +1849,8 @@
     if (!r || dlg.open) return;
     r.vu = true; save();
     const pos = (r.score + 100) / 2, ton = r.score >= 20 ? 'oui' : r.score <= -20 ? 'non' : 'moyen';
-    fenetre('Réaction des partisans', `<div class="reac9 ${ton}"><p class="mut">Tu reçois : ${esc(r.resume.recu)}<br>Tu cèdes : ${esc(r.resume.donne)}</p>
+    const e = r.ete, tete = e ? `<p class="mut"><b>Arrivées :</b> ${esc(e.arr)}<br><b>Départs :</b> ${esc(e.dep)}<br><b>Masse salariale :</b> ${M$(e.libre)} libres</p><div class="verdict"><b>${e.note}</b><span>Note de ton été</span></div>` : `<p class="mut">Tu reçois : ${esc(r.resume.recu)}<br>Tu cèdes : ${esc(r.resume.donne)}</p>`;
+    fenetre(e ? 'Bilan de l’entre-saison' : 'Réaction des partisans', `<div class="reac9 ${ton}">${tete}
       <div class="verdict"><b>${r.pct} %</b><span>${esc(r.titre)}</span></div>
       <div class="jauge9" role="img" aria-label="${r.pct} % d’approbation"><i style="--p:${pos}%"></i></div><div class="lab9"><span>Tollé</span><span>Partagé</span><span>Euphorie</span></div>
       <p class="effet9">Appui des partisans <b class="${r.effet < 0 ? 'neg' : ''}">${r.effet > 0 ? '+' : r.effet < 0 ? '−' : ''}${Math.abs(r.effet)}</b></p>
@@ -1864,7 +1868,7 @@
   function carteDg() {
     const r = E.reput(S), nom = r >= 80 ? 'Légende' : r >= 65 ? 'Respecté' : r >= 45 ? 'Établi' : r >= 30 ? 'Contesté' : 'Mal vu';
     const prix = Math.round((E.attrait(S) - 1) * 1000) / 10;
-    const dern = S.reac ? `<div class="row"><button class="btn alt" data-a="reac">Revoir la réaction au dernier échange</button></div>` : '';
+    const dern = S.reac ? `<div class="row"><button class="btn alt" data-a="reac">${S.reac.ete ? 'Revoir le bilan de l’entre-saison' : 'Revoir la réaction au dernier échange'}</button></div>` : '';
     return `<h2>Ta réputation</h2><div class="rep9"><b>${Math.round(r)}</b><div><strong>${nom}</strong><i><em style="width:${r}%"></em></i></div></div>
       <p class="mut">${prix < 0 ? `Les joueurs acceptent ${String(-prix).replace('.', ',')} % de moins pour venir chez toi, et les autres DG sont plus ouverts.` : prix > 0 ? `Les joueurs demandent ${String(prix).replace('.', ',')} % de plus, et les autres DG se méfient.` : 'Les joueurs et les autres DG te traitent comme n’importe quel DG.'}</p>
       <ul class="ls">${(S.reputFil || []).slice(0, 5).map(x => `<li><span class="g">${esc(x.motif)}<br><span class="mut">${2025 + x.yr}-${String(26 + x.yr).slice(-2)}</span></span><b class="${x.v < 0 ? 'neg' : ''}">${x.v > 0 ? '+' : '−'}${String(Math.abs(x.v)).replace('.', ',')}</b></li>`).join('') || '<li class="mut">Objectifs, promesses, échanges et championnats la font bouger.</li>'}</ul>${dern}`;
