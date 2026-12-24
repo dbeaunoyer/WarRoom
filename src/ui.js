@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.87.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.88.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.88.0', ['Trophées et coupe renommés, sans noms de personnes réelles', 'Page de confidentialité, et un bouton pour effacer ta sauvegarde en ligne']],
     ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
     ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
@@ -318,7 +319,7 @@
   function blocSemaine() {
     const prets = lg.fiche.prets || {}, r = Ligue.peutAvancer(S, prets, Date.now()), autre = autreDg(), e = Ligue.etape(S), qui = esc(nomLigue(autre));
     const ecrireBtn = `<button class="btn alt" data-a="lgecrire">Écrire à ${qui}</button><button class="btn alt" data-a="tab:face">Face-à-face</button>`;
-    if (e === 'repechage') { const t = Ligue.auMicro(S); return `<div class="ligue-semaine"><p><b>${t === S.me ? 'C’est ton tour de repêcher.' : `${qui} est au micro (${esc(T(t).city)}).`}</b></p><p class="mut">La salle attend le DG au micro. L’ordinateur choisit pour les autres clubs.</p><div class="row">${ecrireBtn}</div></div>`; }
+    if (e === 'repechage') { const t = Ligue.auMicro(S); return `<div class="ligue-semaine"><p><b>${t === S.me ? 'C’est ton tour de repêcher.' : `${qui} est au micro (${esc(T(t).city)}).`}</b></p><p class="mut">La salle attend le DG au micro. L’ordinateur choisit pour les autres clubs.</p><div class="row">${ecrireBtn}</div><p class="mut"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité : ce qui est conservé</a></p></div>`; }
     const manque = e === 'depart' ? Ligue.obstacles(S, S.me) : [];
     const quand = r.attente === 'delai' ? `La semaine avancera d’elle-même le ${new Date(r.fin).toLocaleString('fr-CA', { weekday: 'long', hour: '2-digit', minute: '2-digit' })}.` : e === 'semaine' && Ligue.grandMoment(S) ? 'La date limite approche : la ligue attend les deux DG.' : manque.length ? 'Règle d’abord ce qui empêche ton club de commencer la saison.' : '';
     const duel = e === 'semaine' && Ligue.cetteSemaine(S)[0];
@@ -386,7 +387,7 @@
     document.body.classList.toggle('ligue', !!lg);
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
-    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Contrats.volets(S)) save(); if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } if (Contrats.volets(S)) save(); if (S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     const maSerie = E.serieDe(S, S.me);
@@ -445,7 +446,7 @@
       fin: ['Sous le plafond', 'Finances', [['Masse', M$(Contrats.masse(S, S.me))], ['Espace', M$(Contrats.espace(S, S.me))]]],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
       face: ['Toi contre ton ami', 'Face-à-face', []],
-      ligue: ['Coupe Stanford', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
+      ligue: ['Coupe War Room', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', ords(k + 1)]]],
     }[tab];
     return `<section class="affiche banniere ${tab === 'equipe' ? 'mince' : ''}" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>${sur}</small><b>${titre}</b></div><div class="chiffres">${chiffres.map(([n, v]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div></section>`;
   }
@@ -878,7 +879,7 @@
     return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
   }
   // Les plus attendus à la fin : on garde la coupe pour le dernier
-  const ORDRE = ['Lady Bing', 'Fondation', 'O’Roy', 'Marc Mercier', 'King Clancey', 'Masterson', 'Jim Grégoire', 'Jack Adamson', 'Jenkins', 'Selby', 'Vézeau', 'Morris', 'Caldwell', 'Maurice Ricard', 'Art Rose', 'Ted Lindsey', 'Harte', 'Président', 'Prince de Gaule', 'Clarence-Campeau', 'Conn Smith', 'Stanford'];
+  const ORDRE = ['Gentilhomme', 'Fondation', 'Ouverture', 'Leadership', 'Engagement', 'Persévérance', 'du DG', 'Entraîneur', 'Muraille', 'Attaquant défensif', 'du Gardien', 'Défenseur', 'Recrue', 'Franc-tireur', 'Marqueur', 'des Joueurs', 'Joueur utile', 'Président', 'de l’Est', 'de l’Ouest', 'des Séries', 'War Room'];
   function trophees() {
     const joueur = a => ({ titre: a[0], qui: lk(P(a[1]), full(P(a[1]))), note: [T(P(a[1]).t)?.ab, a[3]].filter(Boolean).map(esc).join(' · '), fiche: a[2], mien: P(a[1]).t === S.me, t: P(a[1]).t });
     const club = a => ({ titre: a[0], qui: `<b>${esc(a[1])}</b>`, note: esc(a[3]), fiche: a[2], mien: a[4] === S.me, t: a[4], club: true });
@@ -895,7 +896,7 @@
   }
   function champion() {
     const c = T(S.champ), mineW = S.champ === S.me;
-    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe Stanford est à toi!' : `${esc(c.city)} gagne la Coupe Stanford`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
+    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe War Room est à toi!' : `${esc(c.city)} gagne la Coupe War Room`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
     ${trophees()}
     ${lg ? '' : `<div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>`}`;
   }
@@ -1957,6 +1958,7 @@
     <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>
     ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}
     ${Nuage.actif() ? '<h2>En ligne</h2>' : ''}${blocCompte()}${blocLigue()}
+    ${compte ? '<p><button class="btn alt" data-a="effacer">Effacer ma sauvegarde en ligne et mon compte</button></p>' : ''}<p class="mut"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité : ce qui est conservé</a></p>
     <h2>Notes de mise à jour</h2>${NOUVEAUTES.slice(0, 3).map(([v, l], i) => `<details class="notes" ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}<p><button class="btn alt" data-a="nouveautes">Toutes les versions</button></p>
     <h2>Ta partie</h2><p class="mut"><span id="st">${stat}</span></p>${lg ? '' : `<p class="mut">Garde une copie dans un fichier : tu pourras la restaurer si ton navigateur efface tes données ou si tu changes d’appareil.</p><div class="row"><button class="btn" data-a="exporter">Télécharger une copie</button><button class="btn alt" data-a="importer">Restaurer une copie</button></div>`}<p style="margin-top:12px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>${pied()}`;
   }
@@ -2576,6 +2578,7 @@
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
     deconnecter: () => Nuage.deconnecter(),
+    effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(() => toast('Ta sauvegarde en ligne est effacée.')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
     virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast('Dépisteur congédié.'); },
     embdep: id => { const r = Depistage.embaucher(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); toast('Dépisteur embauché. Envoie-le quelque part.'); },

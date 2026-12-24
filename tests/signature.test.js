@@ -412,3 +412,11 @@ test('après la date limite, le capitaine ne réclame plus de renfort', () => {
   assert.strictEqual(S.evt, null);
   assert.strictEqual(S.renfort, undefined);
 });
+
+test('les anciens noms de trophées sont remplacés une fois', () => {
+  const Trophees = require('../src/trophees.js');
+  const S = { aw: [['Trophée Art Rose', 0, '', '']], awc: [['Coupe Stanford', 'x', '', '', 0]], P: [{ fil: [[2027, 'Champion de la Coupe Stanford']] }, {}] };
+  assert.equal(Trophees.renommer(S), true);
+  assert.deepEqual([S.aw[0][0], S.awc[0][0], S.P[0].fil[0][1]], ['Trophée du Marqueur', 'Coupe War Room', 'Champion de la Coupe War Room']);
+  assert.equal(Trophees.renommer(S), false);
+});

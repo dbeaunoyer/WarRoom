@@ -10,7 +10,7 @@ const Nuage = (() => {
     appId: '1:617878388810:web:fa54331bf809c50bcfa6b3',
   };
   const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/', MORCEAU = 900000; // un document est limité à 1 Mo
-  let auth = null, outils = null, ligues = null;
+  let auth = null, outils = null, ligues = null, fichiers = null;
   const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude && /^https?:/.test(location.protocol);
 
   /* Même forme que la base de l'artefact : doc(chemin).get() et .set(). Une grosse partie est découpée. */
@@ -69,13 +69,20 @@ const Nuage = (() => {
     if (!actif()) return;
     const [A, U, F] = await Promise.all(['app', 'auth', 'firestore'].map(m => import(`${SDK}firebase-${m}.js`)));
     const app = A.initializeApp(CONFIG), fs = F.getFirestore(app);
-    auth = U.getAuth(app); outils = U;
+    auth = U.getAuth(app); outils = U; fichiers = { F, fs };
     U.onAuthStateChanged(auth, u => {
       ligues = u ? salon(F, fs, u.uid) : null;
       if (!u) return quand(null, null);
       const ref = chemin => F.doc(fs, `parties/${u.uid}/${chemin}`);
       quand({ nom: u.displayName || u.email, courriel: u.email }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
     });
+  }
+  // Efface la partie solo gardée en ligne, puis le compte du jeu ; si Google exige une connexion récente, on se déconnecte
+  async function effacer() {
+    const u = auth.currentUser, ref = c => fichiers.F.doc(fichiers.fs, `parties/${u.uid}/${c}`);
+    const tous = await fichiers.F.getDocs(fichiers.F.collection(fichiers.fs, `parties/${u.uid}/saves`));
+    for (const d of tous.docs) await fichiers.F.deleteDoc(ref(`saves/${d.id}`));
+    try { await outils.deleteUser(u); } catch { await outils.signOut(auth); }
   }
   const connecter = () => outils.signInWithPopup(auth, new outils.GoogleAuthProvider());
   const deconnecter = () => outils.signOut(auth);
@@ -89,6 +96,6 @@ const Nuage = (() => {
     return enLigne > ici ? 'charger' : 'envoyer';
   }
 
-  return { actif, base, demarrer, connecter, deconnecter, decider, salon, ligues: () => ligues, MORCEAU };
+  return { actif, base, demarrer, connecter, deconnecter, effacer, decider, salon, ligues: () => ligues, MORCEAU };
 })();
 if (typeof module !== 'undefined') module.exports = Nuage;

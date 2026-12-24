@@ -1249,7 +1249,7 @@ const E = (() => {
     const mvp = Prix_().series(S, last[0]);
     const nm = i => S.P[i].f + ' ' + S.P[i].l;
     S.hist.unshift({ yr: S.yr, champ: S.teams[c].city + ' ' + S.teams[c].nick, ct: c, my: my + 1, rec: `${r.w}-${r.l}-${r.o}`, pts: r.pts, top: nm(S.aw[0][1]) + ', ' + S.aw[0][2], mvp: mvp ? nm(mvp.i) : '' });
-    news(S, `Les ${S.teams[c].nick} de ${S.teams[c].city} remportent la Coupe Stanford!`, c);
+    news(S, `Les ${S.teams[c].nick} de ${S.teams[c].city} remportent la Coupe War Room!`, c);
   }
   // Version 1 : on rejoue une saison avec les mêmes joueurs (pas encore de vieillissement ni de repêchage)
   function replay(S) {
