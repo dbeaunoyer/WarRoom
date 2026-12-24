@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.45.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.46.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.46.0', ['Calendrier en vue d’un mois : touche une journée libre pour choisir l’entraînement']],
     ['2.45.0', ['Bloc d’échange : plus d’air avant tes choix, classés par année']],
     ['2.44.0', ['Boutons de simulation plus compacts : chaque tuile dit où tu t’arrêtes']],
     ['2.43.0', ['Comparer deux joueurs face à face, à partir de la fiche', 'Fiche de joueur en onglets, avec les gestes au bas de l’écran', 'Sous-menus Équipe et Ligue en grille']],
@@ -351,7 +352,8 @@
   // La même affiche en tête de chaque section ; le Bureau a déjà celle du match
   function banniere(TB) {
     if (tab === 'bureau' && S.ph !== 'repechage' && S.ph !== 'intersaison') return '';
-    if (tab === 'bureau' && Contrats.enJuillet(S)) return ''; // la journée a sa propre horloge
+    if (tab === 'bureau' && Contrats.enJuillet(S)) return '';
+    if (tab === 'cal') return ''; // la journée a sa propre horloge
     const k = TB.findIndex(x => x.t === S.me), m = TB[k], eff = E.roster(S, S.me), o = E.teamOvr(S, S.me);
     const [sur, titre, chiffres] = {
       bureau: S.ph === 'repechage' ? ['Soirée du repêchage', `Repêchage ${2026 + S.yr}`, []] : S.ph === 'intersaison' ? ['Le marché est ouvert', 'Entre-saison', []] : ['Ta saison', 'Statistiques', [['Buts pour', m.gf], ['Buts contre', m.ga], ['Rang', ords(k + 1)]]],
@@ -736,22 +738,37 @@
     <h2>${E.TAC.conf.n}</h2>${choix('conf', t)}<h2>${E.TAC.g.n}</h2>${choix('g', t)}<div class="crans">${crans('pull', 'Retirer le gardien', PULL, 0, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.')}</div>`;
   }
 
+  // Le calendrier en mois : un coup d'œil sur le rythme, une touche pour changer une journée
+  const moisMatchs = () => { let d = 0; return S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; }); };
+  const COURT = { repos: 'congé', leger: 'léger', trios: 'chimie', speciales: 'unités', systeme: 'système', intense: 'intense' };
   function cal() {
-    const P9 = Vestiaire.plan(S);
-    const reglagePrat = () => `<label class="prat9">Plan des journées libres<select data-prat="def">${Object.entries(Vestiaire.PLANS).map(([v, x]) => `<option value="${v}" ${P9.def === v ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label><p class="mut">Choisis un plan, puis change une journée au besoin.</p><details class="autres-scores"><summary>Effet de chaque séance</summary><ul class="ls">${Object.values(Vestiaire.SEANCES).map(x => `<li><span class="g"><b>${x.n}</b><br><span class="mut">${x.effet}</span></span></li>`).join('')}</ul></details>`;
-    // Les journées libres qui précèdent un match
-    const conges = x => {
-      if (!x.i) return '';
-      const debut = x.d - E.GAP[(x.i - 1) % 8], l = [];
-      for (let j = debut + 1; j < x.d; j++) {
-        const t = Vestiaire.typeJour(S, j, j - debut - 1), passe = j < P9.auj;
-        l.push(`<label class="${t === 'repos' ? '' : 'pratique'}">${day(j, { weekday: 'short', day: 'numeric' })}<select data-jour="${j}" ${passe ? 'disabled' : ''}>${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>`);
-      }
-      return l.length ? `<li class="conges9">${l.join('')}</li>` : '';
-    };
-    let d = 0; const G = S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d, h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; d += E.GAP[i % 8]; return o; });
-    const mk = x => day(x.d, { month: 'long' }), M = [...new Set(G.map(mk))], cur = month && M.includes(month) ? month : mk(G[Math.min(S.r, 55)]);
-    return `<div class="sub">${M.map(m => `<button data-a="month:${m}" aria-pressed="${m === cur}">${m[0].toUpperCase() + m.slice(1)}</button>`).join('')}</div>${reglagePrat()}<ul class="ls" style="margin-top:12px">${G.filter(x => mk(x) === cur).map(x => `${conges(x)}${x.i === Trade.limite(S) - 1 ? `<li class="jourdl9"><b>Date limite des échanges</b><span>De 8 h à 15 h, avant le match du ${day(x.d, { day: 'numeric', month: 'long' })}</span></li>` : ''}<li ${bande(x.o, x.i === S.r ? 'prochain' : '')}><span class="day">${day(x.d, { weekday: 'short', day: 'numeric' })}</span><span class="g"><span class="lieu">${x.h ? 'contre' : 'à'}</span>${esc(T(x.o).city)}</span>${x.b ? `<button class="lk" data-a="box:s:${x.i}:${x.b.h}">${last5(x.b, x.h ? 0 : 1)}</button>` : `<span class="mut">${x.i === S.r ? 'Prochain' : ''}</span>`}</li>`).join('')}</ul>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+    const P9 = Vestiaire.plan(S), G = moisMatchs(), cle = d => day(d, { month: 'long', year: 'numeric' });
+    const M = [...new Set(G.map(x => cle(x.d)))], cur = M.includes(month) ? month : cle(G[Math.min(S.r, G.length - 1)].d), n = M.indexOf(cur);
+    const du = G.filter(x => cle(x.d) === cur), date = new Date(Date.UTC(2025 + S.yr, 9, 2 + du[0].d)), an = date.getUTCFullYear(), m = date.getUTCMonth();
+    const jours = new Date(Date.UTC(an, m + 1, 0)).getUTCDate(), vide = new Date(Date.UTC(an, m, 1)).getUTCDay(), base = Date.UTC(2025 + S.yr, 9, 2);
+    const match = new Map(G.map(x => [x.d, x])), fin = G[G.length - 1].d, limite = Trade.limite(S) - 1;
+    let cases = '<span class="vide"></span>'.repeat(vide);
+    for (let q = 1; q <= jours; q++) {
+      const d = Math.round((Date.UTC(an, m, q) - base) / 864e5), x = match.get(d);
+      if (x) {
+        const k = x.b && (x.b.h === S.me ? 0 : 1), gagne = x.b && x.b.s[k] > x.b.s[1 - k];
+        const sous = x.b ? `<small class="${gagne ? 'v' : 'd'}">${gagne ? 'V' : 'D'} ${x.b.s[k]}-${x.b.s[1 - k]}</small>` : `<small>${x.h ? 'maison' : 'route'}</small>`;
+        cases += `<button class="m ${x.h ? 'dom' : ''} ${x.i === S.r ? 'suivant' : ''} ${x.i === limite ? 'lim' : ''}" style="--eqc:${T(x.o).c1}" data-a="${x.b ? `box:s:${x.i}:${x.b.h}` : `team:${x.o}`}" aria-label="${q} : ${x.h ? 'contre' : 'à'} ${esc(T(x.o).city)}"><i>${q}</i><b>${esc(T(x.o).ab)}</b>${sous}</button>`;
+      } else if (d > 0 && d < fin) {
+        const t = Vestiaire.typeJour(S, d, d - Math.max(...G.filter(g => g.d < d).map(g => g.d)) - 1), passe = d < P9.auj;
+        cases += `<button class="l ${t === 'repos' ? '' : 'pr'} ${passe ? 'passe' : ''} ${d === P9.auj ? 'auj' : ''}" data-a="jour:${d}" ${passe ? 'disabled' : ''}><i>${q}</i><small>${COURT[t]}</small></button>`;
+      } else cases += `<span><i>${q}</i></span>`;
+    }
+    const fleche = (k, signe, nom) => `<button data-a="month:${M[k] || cur}" ${M[k] ? '' : 'disabled'} aria-label="${nom}">${signe}</button>`;
+    return `<div class="tete-mois" style="--a:${me().c1}" data-ab="${esc(me().ab)}">${fleche(n - 1, '‹', 'Mois précédent')}<b>${cur[0].toUpperCase() + cur.slice(1)}</b>${fleche(n + 1, '›', 'Mois suivant')}</div>
+      <label class="plan9">Journées libres<select data-prat="def">${Object.entries(Vestiaire.PLANS).map(([v, x]) => `<option value="${v}" ${P9.def === v ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>
+      <div class="mois9">${['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].map(x => `<em>${x}</em>`).join('')}${cases}</div>
+      <p class="mut">Touche une journée libre pour choisir son entraînement, ou un match pour le voir.${du.some(x => x.i === limite) ? ` <span class="neg">Cadre rouge : date limite des échanges, de 8 h à 15 h.</span>` : ''}</p>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+  }
+  // La fiche d'une journée libre : chaque séance avec son effet
+  function journeeLibre(d) {
+    const G = moisMatchs(), t = Vestiaire.typeJour(S, d, d - Math.max(...G.filter(g => g.d < d).map(g => g.d)) - 1), titre = day(d, { weekday: 'long', day: 'numeric', month: 'long' });
+    fenetre(titre[0].toUpperCase() + titre.slice(1), `<div class="seances9">${Object.entries(Vestiaire.SEANCES).map(([k, x]) => `<button data-a="seance:${d}:${k}" aria-pressed="${k === t}"><b>${x.n}</b><small>${x.effet}</small></button>`).join('')}</div>`);
   }
 
   // Une table de classement ; `coupe` trace la ligne sous ce rang
@@ -1963,6 +1980,7 @@
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
+    jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },
     of: k => { ongletF = k; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
