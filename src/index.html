@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.43.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.44.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -456,6 +456,9 @@ input.retenue+small{display:block;margin-top:2px}
 .onglets-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0;border-bottom:1px solid var(--ln)}.onglets-f button{min-height:44px;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;color:var(--mut);font:600 14px inherit;cursor:pointer}.onglets-f button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--or)}[data-volet][hidden]{display:none}
 .barre-f{position:sticky;bottom:0;z-index:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:10px;border-top:1px solid var(--ln);background:var(--head)}.barre-f .btn{min-height:44px;margin:0;padding:0 4px}
 #app .sub:has([data-a^="sub:equipe"]),#app .sub:has([data-a^="sub:ligue"]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}#app .sub:has([data-a^="sub:equipe"]) button,#app .sub:has([data-a^="sub:ligue"]) button{min-width:0;min-height:44px;padding:4px 3px;font-size:12px;letter-spacing:0;text-transform:none;line-height:1.15;white-space:normal}
+/* Simulation : tuiles de même taille ; la flèche de la liste reste en retrait du bord */
+.go3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}.go3 h4{grid-column:1/-1;margin:4px 0 0;font-size:13px}.go3 button{min-width:0;min-height:48px;padding:6px 8px;border:0;border-radius:4px;background:rgba(0,0,0,.32);color:#fff;font:inherit;text-align:left;cursor:pointer}.go3 b{display:block;font-size:15px}.go3 small{display:block;font-size:11px;opacity:.8}.go3 .prim{grid-column:1/-1;min-height:54px;background:var(--or);color:#14120d}.go3 .prim b{font-size:18px}
+#app .seance9 select{appearance:none;-webkit-appearance:none;margin:0;padding:0 40px 0 12px;background:var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23e6e8eb' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -477,30 +480,30 @@ input.retenue+small{display:block;margin-top:2px}
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.43.0"></script>
-<script src="trophees.js?v=2.43.0"></script>
-<script src="coachs.js?v=2.43.0"></script>
-<script src="contracts.js?v=2.43.0"></script>
-<script src="depistage.js?v=2.43.0"></script>
-<script src="draft.js?v=2.43.0"></script>
-<script src="farm.js?v=2.43.0"></script>
-<script src="gestion.js?v=2.43.0"></script>
-<script src="news.js?v=2.43.0"></script>
-<script src="room.js?v=2.43.0"></script>
-<script src="backstage.js?v=2.43.0"></script>
-<script src="ambiance.js?v=2.43.0"></script>
-<script src="recits.js?v=2.43.0"></script>
-<script src="camp.js?v=2.43.0"></script>
-<script src="reaction.js?v=2.43.0"></script>
-<script src="trade.js?v=2.43.0"></script>
-<script src="negotiation.js?v=2.43.0"></script>
-<script src="draftroom.js?v=2.43.0"></script>
-<script src="threeway.js?v=2.43.0"></script>
-<script src="courrier.js?v=2.43.0"></script>
-<script src="carriere.js?v=2.43.0"></script>
-<script src="chronique.js?v=2.43.0"></script>
-<script src="ligue.js?v=2.43.0"></script>
-<script src="nuage.js?v=2.43.0"></script>
-<script src="ui.js?v=2.43.0"></script>
+<script src="engine.js?v=2.44.0"></script>
+<script src="trophees.js?v=2.44.0"></script>
+<script src="coachs.js?v=2.44.0"></script>
+<script src="contracts.js?v=2.44.0"></script>
+<script src="depistage.js?v=2.44.0"></script>
+<script src="draft.js?v=2.44.0"></script>
+<script src="farm.js?v=2.44.0"></script>
+<script src="gestion.js?v=2.44.0"></script>
+<script src="news.js?v=2.44.0"></script>
+<script src="room.js?v=2.44.0"></script>
+<script src="backstage.js?v=2.44.0"></script>
+<script src="ambiance.js?v=2.44.0"></script>
+<script src="recits.js?v=2.44.0"></script>
+<script src="camp.js?v=2.44.0"></script>
+<script src="reaction.js?v=2.44.0"></script>
+<script src="trade.js?v=2.44.0"></script>
+<script src="negotiation.js?v=2.44.0"></script>
+<script src="draftroom.js?v=2.44.0"></script>
+<script src="threeway.js?v=2.44.0"></script>
+<script src="courrier.js?v=2.44.0"></script>
+<script src="carriere.js?v=2.44.0"></script>
+<script src="chronique.js?v=2.44.0"></script>
+<script src="ligue.js?v=2.44.0"></script>
+<script src="nuage.js?v=2.44.0"></script>
+<script src="ui.js?v=2.44.0"></script>
 </body>
 </html>

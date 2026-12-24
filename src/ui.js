@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.43.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.44.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.44.0', ['Boutons de simulation plus compacts : chaque tuile dit où tu t’arrêtes']],
     ['2.43.0', ['Comparer deux joueurs face à face, à partir de la fiche', 'Fiche de joueur en onglets, avec les gestes au bas de l’écran', 'Sous-menus Équipe et Ligue en grille']],
     ['2.42.0', ['Capitaine et deux assistants : leur leadership compte dans le vestiaire', 'Un an après un échange, on juge qui l’a gagné', 'Ménage des doublons : blessures dans Équipe, agents avec les contrats, finances allégées']],
     ['2.41.0', ['Les agents ont du caractère : prix, patience et rancune différents', 'Ils se souviennent de toi : la relation suit tous leurs clients (Bureau, Mon club)']],
@@ -483,12 +484,13 @@
   // La grande affiche du prochain match : ton équipe à gauche
   // Entre deux matchs : la journée d'aujourd'hui
   const jourLibre = () => !lg && S.ph !== 'done' && E.myGame(S) && Vestiaire.plan(S).auj < S.d;
+  const tuile = (a, n, detail, cls = '') => `<button class="${cls}" data-a="${a}"><b>${n}</b><small>${detail}</small></button>`;
   function journee() {
     const p = Vestiaire.plan(S), d = p.auj, g = E.myGame(S), adv = g.h === S.me ? g.a : g.h, t = Vestiaire.typeJour(S, d, d - p.dern - 1), x = Vestiaire.SEANCES[t], reste = S.d - d;
     return `<section class="affiche libre" style="--a:${T(S.me).c1};--b:${T(adv).c1}">
     <div class="k"><span>${day(d, { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>Match ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)} ${reste === 1 ? 'demain' : `dans ${reste} jours`}</span></div>
-    <label class="seance9">Aujourd’hui<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label><p>${x.effet}</p>
-    <div class="go"><button class="prim" data-a="sim:jour">Simuler aujourd’hui</button><button data-a="sim:match">Jusqu’au prochain match</button><button data-a="sim:7">1 semaine</button><button data-a="sim:ev">Prochain événement</button><button data-a="sim:end">Fin de saison</button></div></section>`;
+    <label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
+    <div class="go3">${tuile('sim:jour', 'Simuler aujourd’hui', 'Avance à demain', 'prim')}<h4>Sauter jusqu’à</h4>${tuile('sim:match', 'Prochain match', `${reste === 1 ? 'demain' : `dans ${reste} jours`}, ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)}`)}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', 'Fin de saison', 'tout d’un coup')}</div></section>`;
   }
   function affiche(TB) {
     if (jourLibre()) return journee();
