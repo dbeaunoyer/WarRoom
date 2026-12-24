@@ -64,7 +64,7 @@
   const VERSION = '2.51.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.51.0', ['Tirs de barrage : tu choisis tes cinq tireurs et leur ordre dans les lignes, avec les unités spéciales', 'Bâtons brisés, surtout coûteux en désavantage numérique', 'Dégagement refusé : les joueurs épuisés restent sur la glace', 'La foule réagit : ovations, huées et le nom du gardien scandé']],
+    ['2.51.0', ['Table d’échange : le comparatif de joueurs reste fermé tant que tu ne l’ouvres pas', 'Table d’échange : les choix de repêchage sont en haut de chaque liste, et s’ouvrent d’eux-mêmes quand une offre en contient', 'Tirs de barrage : tu choisis tes cinq tireurs et leur ordre dans les lignes, avec les unités spéciales', 'Bâtons brisés, surtout coûteux en désavantage numérique', 'Dégagement refusé : les joueurs épuisés restent sur la glace', 'La foule réagit : ovations, huées et le nom du gardien scandé']],
     ['2.50.0', ['Contestations : tu décides, avec l’avis de ton entraîneur vidéo ; perdre coûte 2 puis 4 minutes', 'Reprise vidéo avec angles de caméra et suspense, plus longue quand tout se joue', 'L’arbitre signale le verdict et le téléphone bat comme un cœur pendant l’attente (Android)', 'La salle de Toronto vérifie aussi certains buts et des punitions majeures']],
     ['2.49.0', ['Écran de match : bannière à chaque but, logo au centre de la glace et onglets Fil du match, Banc et Sommaire']],
     ['2.48.0', ['Séries : matchs en noir et or, victoires en pastilles et bannière quand tout se joue', 'Entre deux matchs, ton adjoint propose des ajustements qui changent vraiment le match suivant', 'L’adversaire mené dans la série ajuste lui aussi', 'Résultats de la série toujours visibles et arbre des séries']],
@@ -996,6 +996,13 @@
   // La table d'échange : on ajoute d'un toucher, l'échange reste visible, l'intérêt de l'autre DG se lit en direct
   const tableVide = t => ({ t, cote: 'moi', miens: [], leurs: [], cm: [], cl: [], ret: {}, b: -1, bp: 25, msg: '' });
   let prop = tableVide(null);
+  // Le comparatif et les choix de repêchage restent comme le DG les a laissés, même quand la table se redessine
+  let voirComp = false;
+  document.addEventListener('toggle', e => {
+    const d = e.target;
+    if (d.classList?.contains('comp9')) voirComp = d.open;
+    else if (d.classList?.contains('picks') && d.dataset.k) (prop.picks ||= {})[d.dataset.k] = d.open;
+  }, true);
   const entre = () => !!lg && prop.t === autreDg();
   const offreTable = () => ({ t: prop.t, miens: prop.miens, leurs: prop.leurs, cm: prop.cm, cl: prop.cl, ret: prop.ret, tiers: prop.b >= 0 && prop.leurs.length === 1 ? { t: prop.b, pct: enPct(P(prop.leurs[0]), prop.bpm) || 25 } : null });
   function proposition() {
@@ -1008,8 +1015,8 @@
     const liste = (t, k, ids, choisis) => {
       const picks = Repechage.choixDe(S, t);
       const rangee = (cle, val, gros, nom, detail, pris) => `<li class="${pris ? 'pris' : ''}"><b class="cote9">${gros}</b><button class="corps" data-a="${val}"><span>${nom}</span><small>${detail}</small></button><button class="plus9" data-a="tbl:${cle}" aria-pressed="${pris}" aria-label="${pris ? 'Retirer' : 'Ajouter'}">${pris ? '✓' : '+'}</button></li>`;
-      return `<div class="col9 ${k}"><h3>${k === 'moi' ? 'Mes joueurs' : `${esc(T(t).city)}`}</h3><ul class="rangs">${E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a)).map(p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · blessé' : ''}`, prop[ids].includes(p.i))).join('')}</ul>
-      <details class="picks" data-k="${k}" ${prop.ouvert === k ? 'open' : ''}><summary>Choix au repêchage (${picks.length})</summary><ul class="rangs">${picks.map(c => rangee(`${choisis}:${c.id}`, `tbl:${choisis}:${c.id}`, '·', esc(Repechage.nomChoix(S, c)), 'Choix', prop[choisis].includes(c.id))).join('')}</ul></details></div>`;
+      return `<div class="col9 ${k}"><h3>${k === 'moi' ? 'Mes joueurs' : `${esc(T(t).city)}`}</h3><details class="picks" data-k="${k}" ${prop.picks?.[k] ?? prop[choisis].length > 0 ? 'open' : ''}><summary>Choix au repêchage (${picks.length})</summary><ul class="rangs">${picks.map(c => rangee(`${choisis}:${c.id}`, `tbl:${choisis}:${c.id}`, '·', esc(Repechage.nomChoix(S, c)), 'Choix', prop[choisis].includes(c.id))).join('')}</ul></details>
+      <ul class="rangs">${E.roster(S, t).sort((a, b) => E.ovr(b) - E.ovr(a)).map(p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · blessé' : ''}`, prop[ids].includes(p.i))).join('')}</ul></div>`;
     };
     const puce = (cle, id, texte, p) => `<div class="puce9"><span>${texte}</span><button data-a="tbl:${cle}:${id}" aria-label="Retirer">×</button></div>${p && !entre() ? `<details class="ret9" ${prop.ret[p.i] ? 'open' : ''}><summary>Retenue de salaire</summary>${retenue(cle === 'miens' ? 'Tu retiens' : 'Ils retiennent', `data-prop="ret:${p.i}"`, p, prop.ret[p.i])}</details>` : ''}`;
     const bac = (titre, joueurs, choix, ids, idc) => `<div><small class="lbl9">${titre}</small>${ids.map(i => puce(joueurs, i, `${esc(P(i).l)} <em>${E.ovr(P(i))} · ${Repechage.lettre(P(i))}</em>`, P(i))).join('')}${idc.map(id => puce(choix, id, esc(Repechage.nomChoix(S, Repechage.parId(S, id))))).join('')}${ids.length + idc.length ? '' : '<p class="mut">Rien</p>'}</div>`;
@@ -1020,7 +1027,7 @@
         : `<div class="interet"><div><span>Intérêt de ${esc(T(prop.t).city)}</span><b class="${x.accepte ? 'v' : ''}">${x.interet} %</b></div><i><u style="width:${x.interet}%"></u></i></div><p class="mut">${x.accepte ? '« Ça me va. »' : ajout ? `« Ajoute ${ajout.cm !== undefined ? esc(Repechage.nomChoix(S, Repechage.parId(S, ajout.cm))).toLowerCase() : esc(full(P(ajout.joueur)))} et on a une entente. »` : x.ratio < .7 ? '« On est loin du compte. »' : '« Il en manque. »'}</p><p class="mut">Ton plafond après : <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> libres</p>${ajout ? '<button class="btn alt" data-a="tbl:exige:0">Ajouter ce qu’il demande</button>' : ''}`;
     const rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
     const a = prop.miens.length ? prop.miens.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null, c = prop.leurs.length ? prop.leurs.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null;
-    const compare = a && c && (a.p === 'G') === (c.p === 'G') ? `<details class="comp9" ${prop.voirComp || matchMedia('(min-width:900px)').matches ? 'open' : ''}><summary>${esc(a.l)} contre ${esc(c.l)}</summary>${[['Cote', E.ovr(a), E.ovr(c)], ['Potentiel', Repechage.lettre(a), Repechage.lettre(c), rangPot(c) - rangPot(a)], ['Âge', a.age, c.age, a.age - c.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(c, l)])].map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>` : '';
+    const compare = a && c && (a.p === 'G') === (c.p === 'G') ? `<details class="comp9" ${voirComp ? 'open' : ''}><summary>${esc(a.l)} contre ${esc(c.l)}</summary>${[['Cote', E.ovr(a), E.ovr(c)], ['Potentiel', Repechage.lettre(a), Repechage.lettre(c), rangPot(c) - rangPot(a)], ['Âge', a.age, c.age, a.age - c.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(c, l)])].map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>` : '';
     const tiers = !entre() && prop.leurs.length === 1 ? `<details class="ret9" ${prop.b >= 0 ? 'open' : ''}><summary>Faire retenir par une troisième équipe (payée d’un choix)</summary><label>Équipe<select data-prop="b"><option value="-1">Aucune</option>${S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => `<option value="${t.id}" ${t.id === prop.b ? 'selected' : ''}>${esc(t.city)}</option>`).join('')}</select></label>${prop.b >= 0 ? retenue('Elle retient', 'data-prop="bp"', P(prop.leurs[0]), enPct(P(prop.leurs[0]), prop.bpm) || 25) : ''}</details>` : '';
     return `<div class="row" style="margin-top:14px"><button class="btn alt" data-a="trois">Négocier un échange à trois équipes</button></div><h2 style="margin-top:14px">Table d’échange</h2>
     <select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>
@@ -1035,7 +1042,6 @@
     else if (quoi === 'exige') { const e = Trade.manque(S, offreTable()); if (e) e.cm !== undefined ? prop.cm.push(e.cm) : prop.miens.push(e.joueur); }
     else {
       const l = prop[quoi], v = +id, k = l.indexOf(v), moi = quoi === 'miens' || quoi === 'cm';
-      prop.ouvert = quoi === 'cm' ? 'moi' : quoi === 'cl' ? 'eux' : prop.ouvert;
       if (k >= 0) { l.splice(k, 1); delete prop.ret[v]; }
       else if ((moi ? prop.miens.length + prop.cm.length : prop.leurs.length + prop.cl.length) >= Trade.MAX_LOT) return toast('Trois éléments au plus par côté.');
       else l.push(v);
