@@ -366,6 +366,12 @@
   const blocInstall = () => invite ? '<div class="compte"><span>Ajoute War Room à ton écran d’accueil : une icône, et ça marche sans réseau.</span><button class="btn alt" data-a="installer">Installer</button></div>' : '';
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; proposerInstall(); if (S && !enPorte() && (tab === 'bureau' || tab === 'reg')) draw(); });
   window.addEventListener('appinstalled', () => { invite = null; document.getElementById('inst')?.remove(); });
+  // La marche à suivre selon le navigateur de l'iPhone, qui n'offre aucun bouton d'installation
+  const etapesApple = () => /FBAN|FBAV|Instagram|Messenger|Line\//.test(navigator.userAgent)
+    ? '<p>Tu es dans le navigateur d’une autre application : ouvre le menu <b>⋯</b>, puis <b>Ouvrir dans le navigateur</b>.</p>'
+    : /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)
+    ? '<p>Touche <b>Partager</b> à côté de l’adresse, puis <b>Sur l’écran d’accueil</b>.</p>'
+    : '<p>Touche <b>Partager</b> en bas de l’écran (parfois sous <b>⋯</b>), puis <b>Sur l’écran d’accueil</b>.</p>';
   // À la première visite, on propose l'installation une seule fois. Sa propre fenêtre : l'écran de connexion ne la ferme pas
   const CLE_INSTALL = 'warroom.install';
   function proposerInstall() {
@@ -373,7 +379,7 @@
     if (!invite && !surApple()) return;
     const d = document.createElement('dialog'); d.id = 'inst'; d.setAttribute('aria-labelledby', 'inst-titre');
     d.innerHTML = `<div class="inst9"><img src="icone-192.png" alt="" width="72" height="72"><h2 id="inst-titre">Installe War Room</h2><p>Une icône sur ton écran, le jeu en plein écran et sans réseau.</p>
-      ${invite ? '<button class="btn large-plein" data-i="oui">Installer</button>' : '<p>Dans Safari : bouton <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</p><p class="mut">L’icône garde sa propre sauvegarde : connecte-toi avec Google pour retrouver ta partie.</p>'}
+      ${invite ? '<button class="btn large-plein" data-i="oui">Installer</button>' : etapesApple() + '<p class="mut">L’icône garde sa propre sauvegarde : connecte-toi avec Google pour retrouver ta partie.</p>'}
       <button class="btn alt large-plein" data-i="non">${invite ? 'Plus tard' : 'J’ai compris'}</button></div>`;
     d.addEventListener('close', () => { try { localStorage.setItem(CLE_INSTALL, '1'); } catch { } d.remove(); });
     d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); if (b.dataset.i === 'oui') { invite?.prompt(); invite = null; } d.close(); });
@@ -1994,7 +2000,7 @@
   function reg() {
     const icone = autonome() ? '<p>War Room est installé : il s’ouvre en plein écran, sans la barre du navigateur.</p>'
       : `<p>Avec une icône, War Room s’ouvre en plein écran, sans la barre du navigateur, et marche sans réseau.</p>${invite ? '<p><button class="btn" data-a="installer">Ajouter à l’écran d’accueil</button></p>'
-      : surApple() ? '<p>Dans Safari : bouton <b>Partager</b>, puis <b>Sur l’écran d’accueil</b>.</p><p class="mut">Sur iPhone, l’icône garde sa propre sauvegarde : connecte ta sauvegarde en ligne avant, pour retrouver ta partie.</p>'
+      : surApple() ? etapesApple() + '<p class="mut">Sur iPhone, l’icône garde sa propre sauvegarde : connecte ta sauvegarde en ligne avant, pour retrouver ta partie.</p>'
       : '<p>Dans Chrome : menu <b>⋮</b> en bas ou en haut, puis <b>Ajouter à l’écran d’accueil</b> et <b>Installer</b>.</p><p class="mut">Si le menu dit plutôt <b>Ouvrir War Room</b>, c’est déjà fait : utilise l’icône.</p>'}`;
     return `<h2>Icône sur le téléphone</h2>${icone}
     <h2>Histoires et imprévus</h2><p class="mut">Entrevues, drames de vestiaire, appels d’échange et transactions dans la ligue.</p>${choixNiveau('dose', Chronique.dose(S))}
