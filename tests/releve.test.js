@@ -8,7 +8,7 @@ test('le plan remplace les absents sans rien toucher avant la confirmation, puis
   S.P[a].inj = 10; S.P[b].inj = 30;
   const plan = G.releve(S);
   assert.equal(JSON.stringify(me().L), avant);
-  assert.ok(plan.mouvements.length >= 2 && !plan.rien);
+  assert.ok(plan.lignes.filter(x => x.par != null).length >= 2 && !plan.rien);
   G.appliquerReleve(S);
   const habilles = [...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G];
   assert.ok(habilles.every(i => !E.absent(S, S.P[i])));
@@ -20,15 +20,27 @@ test('le plan remplace les absents sans rien toucher avant la confirmation, puis
   assert.equal(JSON.stringify(me().L), avant);
 });
 
-test('un remplacement refusé laisse l’absent dans son trio, les autres passent', () => {
+test('l’adjoint remplace les absents, puis chaque rétabli reprend sa place à son retour', () => {
   const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S);
   const L = () => S.teams[S.me].L, a = L().F[0][1], b = L().D[0][0];
-  S.P[a].inj = 10; S.P[b].inj = 10;
-  const refus = new Set([`abs:${a}`]);
-  assert.equal(G.releve(S, refus).cartes.find(c => c.cle === `abs:${a}`).ok, false);
-  G.appliquerReleve(S, refus);
+  S.P[a].inj = 10; S.P[b].inj = 30; S.ph = 'season';
+  assert.equal(G.adjoint(S), null, 'désactivé par défaut');
+  S.adjointBlesses = true;
+  assert.ok(G.adjoint(S).lignes.length === 2);
+  assert.ok(!L().F.flat().includes(a) && !L().D.flat().includes(b));
+  S.P[a].inj = 0; G.adjoint(S);
   assert.equal(L().F[0][1], a);
   assert.ok(!L().D.flat().includes(b));
+  S.P[b].inj = 0; G.adjoint(S);
+  assert.equal(L().D[0][0], b);
+  assert.ok(!S.retour);
+});
+
+test('le bilan du médecin devance ou retarde le retour sans allonger les blessures en moyenne', () => {
+  const S = E.newLeague(0); let ecarts = 0, n = 0, avance = 0, retard = 0;
+  for (let j = 0; j < 150; j++) { E.finishDay(S); for (const p of S.P) if (p.bil && p.bil.j === S.d) { n++; ecarts += Math.sign(p.bil.d); if (p.bil.d < 0) avance++; if (p.bil.d > 0) retard++; assert.ok(p.inj >= 0); } }
+  assert.ok(avance && retard && n > 100, `${n} bilans`);
+  assert.ok(Math.abs(ecarts / n) < .12, `écart ${ecarts / n}`);
 });
 
 test('chaque blessure de match s’ajoute à l’historique du joueur', () => {

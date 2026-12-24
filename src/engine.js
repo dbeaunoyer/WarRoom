@@ -242,6 +242,15 @@ const E = (() => {
   const marquer = p => { const s = SEQUELLES.find(x => p.iw.includes(x[0])); if (!s || p.p === 'G' || p.seq) return; const n = Math.min(s[1], p.a[4] - 1); p.a[4] -= n; p.seq = { n, j: s[2] }; };
   // Durée lisible : jours, semaines ou mois selon la longueur
   const duree = j => j < 14 ? `${j} jour${j > 1 ? 's' : ''}` : j < 75 ? `${Math.round(j / 7)} semaines` : `${Math.round(j / 30)} mois`;
+  // Le bilan du médecin : aux dix jours, le retour peut être devancé ou retardé, aussi souvent l'un que l'autre
+  function bilanMedical(p, jours, jour) {
+    if (!p.inj || p.iq !== p.iw) { delete p.ifait; delete p.depuis; delete p.bil; delete p.iq; if (!p.inj) return; p.iq = p.iw; }
+    p.ifait = (p.ifait || 0) + jours; p.depuis = (p.depuis || 0) + jours;
+    if (p.depuis < 10 || p.inj < 8) return;
+    p.depuis = 0;
+    const r = R(), ecart = () => Math.max(2, Math.round(p.inj * (.1 + R() * .15))), d = r < .2 ? -ecart() : r < .4 ? ecart() : 0;
+    p.inj += d; p.bil = { d, j: jour, v: Math.floor(R() * 4) };
+  }
   const sStat = () => Array(15).fill(0), gStat = () => Array(8).fill(0);
   // Patineur : PJ B A +/- PUN TIR BAN AAN BIN BG MÉ BL MJG MJT TG(s) — Gardien : PJ V D DP TC BC BL TG(s)
   const ST = { gp: 0, g: 1, a: 2, pm: 3, pim: 4, s: 5, ppg: 6, ppa: 7, shg: 8, gw: 9, hit: 10, blk: 11, fw: 12, ft: 13, toi: 14 };
@@ -1039,7 +1048,7 @@ const E = (() => {
     imprevus(S, gap);
     if (S.ph === 'season') vie(S);
     if (S.ph === 'done') reveler(S);
-    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.7 + en * .13), 0, 100); soigner(p, gap); if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); if (!p.inj) {
+    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.7 + en * .13), 0, 100); soigner(p, gap); if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); bilanMedical(p, gap, S.d); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
         if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`)); return; }
         if (p.risque && R() < p.risque) { p.inj = ri(10, 30); delete p.risque; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : ${p.iw}, encore environ ${duree(p.inj)}.`)); return; }

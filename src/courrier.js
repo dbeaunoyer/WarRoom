@@ -180,6 +180,9 @@ const Courrier = (() => {
     assurer(S);
     const avant = S.courrier.n, c = S.courrier, an = S.yr, moi = S.teams[S.me];
     depistage(S);
+    // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup
+    for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `${p.bil.d < 0 ? 'Bonne nouvelle' : 'Retard'} : ${p.l}`,
+      corps: [p.bil.d < 0 ? `${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.` : `La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: moi.city, suj: 'Objectif de la saison', corps: [`Pour cette saison, la consigne tient en une phrase : ${S.obj.texte.toLowerCase()}.`, 'Je ne me mêle pas de tes décisions. Je les juge au classement et dans les gradins.'] });
 
     for (const o of S.offres || []) {
@@ -275,6 +278,15 @@ const Courrier = (() => {
   const aRepondre = S => (S.mail || []).filter(m => m.etat === 'recu' && (m.entrevue != null || m.options || m.choix || m.vrai !== undefined
     || (m.nego && S.P[m.joueur]?.t === S.me) || (m.offre != null && (S.offres || []).some(o => o.id === m.offre)))).length;
 
-  return { aRepondre, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  // Le compte rendu de l'adjoint quand il a remplacé les absents à ta place
+  function adjoint(S, fait) {
+    assurer(S);
+    const nom = i => `${S.P[i].f} ${S.P[i].l}`;
+    const corps = fait.lignes.map(x => x.par == null ? `${nom(x.i)} : personne pour le remplacer.` : `${nom(x.i)} → ${nom(x.par)}${fait.rappels.includes(x.par) ? ' (rappelé)' : ''}.`);
+    if (fait.ltir.length) corps.push(`Sur la liste à long terme : ${fait.ltir.map(nom).join(', ')}.`);
+    return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Blessures : c’est réglé', corps });
+  }
+
+  return { adjoint, aRepondre, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

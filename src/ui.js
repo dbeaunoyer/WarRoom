@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.58.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.59.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.59.0', ['Bilan du médecin : progression de chaque blessure, avec des avances et des retards', 'Remplacements sur un seul écran : une ligne par absent et un bouton « Régler »', 'Nouveau réglage : ton adjoint peut gérer les blessures à ta place']],
     ['2.58.1', ['Choix au repêchage : des colonnes bien séparées, pour voir à quelle ronde appartient chaque choix']],
     ['2.58.0', ['Pastilles : un chiffre seulement quand une réponse t’attend, un point pour le reste', 'Absents : une ligne par remplacement', 'Espoirs : les boutons passent sous le texte', 'Fil social : plus de commentaire répété']],
     ['2.57.0', ['Date limite : un joueur prolongé n’est plus annoncé en fin de contrat, et le compte de matchs restants est juste', 'Articles et messages plus variés : transactions, rumeurs, blessures, comptes rendus de match, rapports des dépisteurs']],
@@ -602,21 +603,22 @@
     const gradins = vus.length ? `<h2>Dans les gradins</h2><ul class="ls">${vus.map(x => `<li><span class="g">${tm(T(x.t))} <b>Recruteur de ${esc(T(x.t).city)}</b><br><span class="mut">${esc(x.raison)}</span></span>${lk(P(x.joueur))}</li>`).join('')}</ul><p class="mut">Une bonne soirée de ton joueur peut mener à une offre.</p>` : '';
     return { avant: `<details class="avant"><summary>Avant-match${vus.length ? ` · ${vus.length} recruteur${vus.length > 1 ? 's' : ''} dans les gradins` : ''}</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
   }
-  // La proposition de remplacement : chaque carte se garde (✓) ou se refuse (✗) ; rien ne bouge avant la confirmation
-  let refus = new Set();
+  // Les remplacements sur un seul écran : une ligne par absent, rien ne bouge avant « Régler »
+  const petit = i => `${P(i).f[0]}. ${esc(P(i).l)}`;
   function montrerReleve() {
-    const r = Gestion.releve(S, refus), n = i => full(P(i)), rang = (g, l) => `${l + 1}${l ? 'e' : g === 'trio' ? 'er' : 're'} ${g}`;
+    const r = Gestion.releve(S);
     if (r.rien) return toast('Personne de disponible pour faire mieux.');
-    const etape = m => m.groupe === 'gardien' ? `${n(m.entre)} (${E.ovr(P(m.entre))}) ${m.vers ? 'devient auxiliaire' : 'garde le but'}`
-      : `${n(m.entre)} (${E.ovr(P(m.entre))}) ${m.depuis < 0 ? 'entre sur le' : `monte ${m.groupe === 'paire' ? 'de la' : 'du'} ${rang(m.groupe, m.depuis)} au`} ${rang(m.groupe, m.vers)}`.replace('sur le 1re', 'sur la 1re').replace(/sur le (\de paire)/, 'sur la $1').replace(/au (\d(?:re|e) paire)/, 'à la $1');
-    const carte = c => {
-      const [titre, lignes] = c.cle.startsWith('ltir') ? ['Liste des blessés à long terme', [`${n(c.i)} : libère ${M$(Contrats.coup(P(c.i)))}`]]
-        : c.cle.startsWith('rappel') ? ['Rappel du club-école', [`${n(c.i)} (cote ${E.ovr(P(c.i))})`]] : [`Remplacer ${n(c.i)}`, c.etapes.map(etape)];
-      return `<li class="${c.ok ? '' : 'refuse'}"><div><b>${esc(titre)}</b>${lignes.map(l => `<span>${esc(l)}</span>`).join('')}</div>
-        <button class="oui" data-a="releveq:1:${c.cle.replace(':', ':')}" aria-pressed="${c.ok}" aria-label="Accepter">✓</button><button class="non" data-a="releveq:0:${c.cle}" aria-pressed="${!c.ok}" aria-label="Refuser">✗</button></li>`;
-    };
-    const k = r.cartes.filter(c => c.ok).length;
-    fenetre('Changements proposés', `<ul class="releve">${r.cartes.map(carte).join('')}</ul><p class="mut">Un absent refusé reste dans ton trio : le jeu le remplace juste pour le match.</p><div class="row"><button class="btn" data-a="releveok" ${k ? '' : 'disabled'}>Confirmer (${k})</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+    const libere = r.ltir.reduce((a, i) => a + Contrats.coup(P(i)), 0), n = r.sortis.length;
+    fenetre('Remplacements', `<p>${n ? `${n} absent${n > 1 ? 's' : ''}. Voici qui joue à leur place.` : 'Personne à remplacer dans les trios.'}</p>
+      <ul class="rempl9">${r.lignes.map(x => `<li><small class="mut">${x.poste}</small><span class="mut">${petit(x.i)}</span><span class="mut">→</span><span>${x.par == null ? '<span class="neg">personne</span>' : `<b>${petit(x.par)}</b>${r.rappels.includes(x.par) ? '<small>rappelé</small>' : ''}`}</span></li>`).join('')}</ul>
+      ${r.ltir.length ? `<p class="mut">${r.ltir.length > 1 ? `${r.ltir.length} blessés vont` : 'Un blessé va'} sur la liste à long terme : ${M$(libere)} libérés.</p>` : ''}<p class="mut">L’alignement d’avant revient à leur retour.</p>
+      <div class="row"><button class="btn" data-a="releveok">Régler</button><button class="btn alt" data-a="releveajuster">Ajuster les trios</button></div>
+      ${lg ? '' : '<label class="case9"><input type="checkbox" id="toujours9"> Toujours laisser mon adjoint s’en occuper</label>'}`);
+  }
+  function reglerReleve() {
+    undo.push(JSON.stringify(me().L)); Gestion.appliquerReleve(S);
+    if ($('toujours9')?.checked) S.adjointBlesses = true;
+    dlg.close(); save(); draw();
   }
   // Ce qui attend une décision. `tout` : même les jours sans match (avant une simulation)
   function choses(tout) {
@@ -625,9 +627,9 @@
     if (tout || E.myGame(S)) {
       const out = club.filter(p => habilles.has(p.i) && (p.inj || p.sus || p.conge)), grippes = club.filter(p => habilles.has(p.i) && p.grippe);
       if (out.length) {
-        // Qui prend la place de qui ce soir
-        const soir = E.gameLines(S, S.me), prevu = [...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G], joue = [...soir.F.flat(), ...soir.D.flat(), ...soir.G];
-        const releves = out.map(p => { const x = P(joue[prevu.indexOf(p.i)]); return x && x.i !== p.i ? `<i>${qui([p])}</i> → <b>${qui([x])}</b>${x.t === -4 ? ' <small>rappel</small>' : ''}` : `<i>${qui([p])}</i> → <span class="neg">personne</span>`; });
+        // Les mêmes remplaçants que dans la fenêtre « Proposer »
+        const plan = Gestion.releve(S);
+        const releves = out.map(p => { const x = plan.lignes.find(l => l.i === p.i); return x && x.par != null ? `<i>${qui([p])}</i> → <b>${qui([P(x.par)])}</b>${plan.rappels.includes(x.par) ? ' <small>rappel</small>' : ''}` : `<i>${qui([p])}</i> → <span class="neg">personne</span>`; });
         add(`${out.length} absent${out.length > 1 ? 's' : ''} dans tes trios`, releves.map(x => `<span class="releve9">${x}</span>`).join(''), 'releve', 'Proposer', 1);
       }
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
@@ -732,7 +734,13 @@
     const choix = p => Gestion.soins(S, p).length ? `<button class="btn alt" data-a="soins:${p.i}">Choix médical</button>` : p.inj && p.iw.startsWith('commotion') ? '<span class="mut">Protocole des commotions : aucun raccourci.</span>' : '';
     const geste = p => p.ltir ? (p.inj ? '<span class="mut">Sur la liste à long terme</span>' : Gestion.manque(S, p) ? `<span class="mut">Rétabli · il manque ${M$(Gestion.manque(S, p))} pour l’activer</span>` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`)
       : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn" data-a="ltir:${p.i}">Liste à long terme · libère ${M$(Contrats.coup(p))}</button>` : `<span class="mut">Trop court pour la liste (${Contrats.LTIR_JOURS} jours)</span>`;
-    const carte = (p, bouton) => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)}</span></span><span class="${p.inj ? 'neg' : 'mut'}">${p.inj ? `${esc(p.iw)} · encore ${E.duree(p.inj)}` : 'Rétabli'}</span></div>${bouton}</li>`;
+    const BILANS = { avance: ['Très bonne réponse aux traitements.', 'La guérison va plus vite que prévu.', 'Il a repris le patin plus tôt qu’espéré.', 'Les derniers examens sont excellents.'], temps: ['La réadaptation suit le plan.', 'Rien à signaler, on continue.', 'La force revient au rythme attendu.', 'Les examens sont conformes.'], retard: ['L’enflure persiste.', 'La douleur revient à l’effort.', 'La mobilité tarde à revenir.', 'On ralentit le programme par prudence.'] };
+    const bilan = p => {
+      const d = p.bil?.d || 0, k = d < 0 ? 'avance' : d > 0 ? 'retard' : 'temps', fait = p.iq === p.iw ? p.ifait || 0 : 0, pc = Math.round(100 * fait / (fait + p.inj));
+      const mot = !p.bil ? 'Premier bilan dans quelques jours.' : `${BILANS[k][p.bil.v]}${d ? ` ${d < 0 ? `On gagne environ ${E.duree(-d)}` : `Il faut ajouter environ ${E.duree(d)}`}.` : ''}`;
+      return `<div class="bil9 ${k}"><p><b>${{ avance: 'En avance', temps: 'Dans les temps', retard: 'Retard' }[k]}</b><span class="mut">${pc} %</span></p><div class="jauge9"><i style="width:${pc}%"></i></div><small class="mut">Dre Phaneuf : ${mot}</small></div>`;
+    };
+    const carte = (p, bouton) => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)}</span></span><span class="${p.inj ? 'neg' : 'mut'}">${p.inj ? `${esc(p.iw)} · encore ${E.duree(p.inj)}` : 'Rétabli'}</span>${p.inj ? bilan(p) : ''}</div>${bouton}</li>`;
     return `${Gestion.absents(S).length ? '<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="releve">Remplacer les absents</button></div>' : ''}${l.length ? `<ul class="blesses">${l.map(p => carte(p, choix(p) + geste(p))).join('')}</ul>` : '<p>Aucun blessé dans ta formation.</p>'}${ecole.length ? `<h2>Au club-école</h2><ul class="blesses">${ecole.map(p => carte(p, '')).join('')}</ul>` : ''}`;
   }
   function montrerSoins(i) {
@@ -1691,6 +1699,7 @@
       : '<p>Dans Chrome : menu <b>⋮</b> en bas ou en haut, puis <b>Ajouter à l’écran d’accueil</b> et <b>Installer</b>.</p><p class="mut">Si le menu dit plutôt <b>Ouvrir War Room</b>, c’est déjà fait : utilise l’icône.</p>'}`;
     return `<h2>Icône sur le téléphone</h2>${icone}
     <h2>Histoires et imprévus</h2><p class="mut">Entrevues, drames de vestiaire, appels d’échange et transactions dans la ligue.</p>${choixNiveau('dose', Chronique.dose(S))}
+    ${lg ? '' : `<h2>Remplacement des blessés</h2><p class="mut">Mon adjoint place les longues blessures sur la liste, rappelle au besoin et remet l’alignement au retour.</p><div class="pastilles">${['Je décide', 'Mon adjoint'].map((n, v) => `<button data-a="adj:${v}" aria-pressed="${!!S.adjointBlesses === !!v}">${n}</button>`).join('')}</div>`}
     <h2>Blessures</h2><p class="mut">Réaliste : environ deux ou trois blessés par club en cours de saison.</p>${choixNiveau('bles', S.blessures ?? 1)}
     <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>
     ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}
@@ -2333,10 +2342,11 @@
     texter: (i, k) => { if (!Vestiaire.texter(S, +i, k)) return; save(); draw(); textos(+i, true); },
     chercher: i => { const l = Trade.chercher(S, +i); save(); if (dlg.open) dlg.close(); draw(); if (!l.length) return toast(Trade.ouvert(S) ? 'Aucun club ne mord pour l’instant. Réessaie dans quelques jours.' : 'Le marché des échanges est fermé pour le moment.'); toast(`${l.length} club${l.length > 1 ? 's' : ''} répond${l.length > 1 ? 'ent' : ''}.`); act.offres(); },
     ignorer: i => { const r = Vestiaire.ignorer(S, +i); if (!r) return; save(); draw(); toast(r.fuite ? 'Ça sort dans les médias.' : 'Il encaisse. Son moral baisse.'); },
-    releve: () => { refus = new Set(); montrerReleve(); },
+    releve: () => montrerReleve(),
+    releveajuster: () => { reglerReleve(); act.voir('trios'); },
+    adj: v => { S.adjointBlesses = !!+v; const r = Gestion.adjoint(S); if (r && !r.rien) Courrier.adjoint(S, r); save(); draw(); },
     soins: i => montrerSoins(+i), soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
-    releveq: (oui, type, i) => { const c = `${type}:${i}`; if (+oui) refus.delete(c); else refus.add(c); const h = dlg.scrollTop, b = dlg.querySelector('.releve')?.parentElement.scrollTop; montrerReleve(); dlg.scrollTop = h; if (b) dlg.querySelector('.releve').parentElement.scrollTop = b; },
-    releveok: () => { undo.push(JSON.stringify(me().L)); Gestion.appliquerReleve(S, refus); dlg.close(); save(); draw(); toast('Changements faits.'); },
+    releveok: () => { reglerReleve(); toast('Changements faits.'); },
     retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },

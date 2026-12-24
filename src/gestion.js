@@ -168,72 +168,58 @@ const Gestion = (() => {
   /* ---------- Remplacer les absents : un plan proposé, que le DG confirme ---------- */
   const habilles = L => [...L.F.flat(), ...L.D.flat(), ...L.G];
   const absents = S => habilles(S.teams[S.me].L).filter(i => Eng.absent(S, S.P[i]));
-  // Un trou dans un trio : le meilleur d'en dessous monte s'il vaut vraiment mieux que le réserviste
-  function boucher(S, groupe, postes, refus, chaines) {
-    const valeur = (p, k) => Eng.ovr(p) * Eng.fit(p, postes[k]), pris = new Set(groupe.flat());
-    const sain = i => !Eng.absent(S, S.P[i]) && S.P[i].t === S.me;
-    const reste = () => Eng.roster(S, S.me).filter(p => Eng.cat(p) === (postes[0] === 'D' ? 'D' : 'F') && !Eng.absent(S, p) && !pris.has(p.i));
-    const nomGroupe = postes[0] === 'D' ? 'paire' : 'trio';
-    for (let l = 0; l < groupe.length; l++) for (let k = 0; k < postes.length; k++) {
-      let [a, b] = [l, k];
-      const absent = groupe[a][b];
-      if (sain(absent) || refus.has(`abs:${absent}`)) continue;
-      while (!sain(groupe[a][b])) {
-        const banc = reste().sort((x, y) => valeur(y, b) - valeur(x, b))[0];
-        const bas = groupe.flatMap((ligne, x) => x > a ? ligne.map((i, y) => [x, y, i]) : []).filter(([, , i]) => sain(i)).sort((x, y) => valeur(S.P[y[2]], b) - valeur(S.P[x[2]], b))[0];
-        if (bas && (!banc || valeur(S.P[bas[2]], b) > valeur(banc, b) + 1.5)) {
-          groupe[a][b] = bas[2]; groupe[bas[0]][bas[1]] = absent;
-          (chaines[absent] ||= []).push({ entre: bas[2], vers: a, depuis: bas[0], groupe: nomGroupe });
-          [a, b] = [bas[0], bas[1]];
-        } else if (banc) { groupe[a][b] = banc.i; pris.add(banc.i); (chaines[absent] ||= []).push({ entre: banc.i, vers: a, depuis: -1, groupe: nomGroupe }); }
-        else break;
-      }
-    }
-  }
-  // Applique le plan moins ce que le DG a refusé ; retourne la chaîne de mouvements par absent
-  function derouler(S, plan, refus) {
-    for (const i of plan.ltir) if (!refus.has(`ltir:${i}`)) placer(S, i);
-    for (const i of plan.rappels) if (!refus.has(`rappel:${i}`)) F.rappeler(S, i);
-    const t = S.teams[S.me], L = JSON.parse(JSON.stringify(t.L)), chaines = {};
-    boucher(S, L.F, ['AG', 'C', 'AD'], refus, chaines); boucher(S, L.D, ['D', 'D'], refus, chaines);
-    t.L = L;
-    const soir = Eng.gameLines(S, S.me);
-    soir.G.forEach((i, j) => { const x = L.G[j]; if (x !== i && Eng.absent(S, S.P[x]) && !refus.has(`abs:${x}`)) { L.G[j] = i; (chaines[x] ||= []).push({ entre: i, vers: j, depuis: -1, groupe: 'gardien' }); } });
-    L.PP = soir.PP; L.PK = soir.PK;
-    return chaines;
-  }
-  function releve(S, refus = new Set()) {
-    const sortis = absents(S);
-    const copie = JSON.parse(JSON.stringify(S)), plan = { ltir: admissibles(copie).map(p => p.i), rappels: [] };
-    for (const i of plan.ltir) if (!refus.has(`ltir:${i}`)) placer(copie, i);
+  // Liste à long terme, rappels au besoin, puis le remplaçant direct de chaque absent
+  function preparer(S) {
+    const ltir = admissibles(S).map(p => p.i), rappels = [];
+    for (const i of ltir) placer(S, i);
     // Pas assez de joueurs en santé : on rappelle le meilleur du club-école
     for (const [cat, n] of [['F', 12], ['D', 6], ['G', 2]]) {
-      const sains = () => Eng.roster(copie, S.me).filter(p => Eng.cat(p) === cat && !Eng.absent(copie, p)).length;
-      const ecole = copie.P.filter(p => p.t === -4 && p.ferme === S.me && Eng.cat(p) === cat && !Eng.absent(copie, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
-      let manque = n - sains();
-      for (const p of ecole) {
+      let manque = n - Eng.roster(S, S.me).filter(p => Eng.cat(p) === cat && !Eng.absent(S, p)).length;
+      for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && Eng.cat(p) === cat && !Eng.absent(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
         if (manque <= 0) break;
-        // Un rappel refusé reste affiché, barré
-        if (refus.has(`rappel:${p.i}`)) { plan.rappels.push(p.i); manque--; }
-        else if (F.rappeler(copie, p.i).ok) { plan.rappels.push(p.i); manque--; }
+        if (F.rappeler(S, p.i).ok) { rappels.push(p.i); manque--; }
       }
     }
-    const essai = JSON.parse(JSON.stringify(S)), chaines = derouler(essai, plan, refus);
-    // Les cartes proposées : une par décision, refusées comprises
-    const complet = derouler(JSON.parse(JSON.stringify(S)), plan, new Set([...refus].filter(c => !c.startsWith('abs:'))));
-    const cartes = [...plan.ltir.map(i => ({ cle: `ltir:${i}`, i })), ...plan.rappels.map(i => ({ cle: `rappel:${i}`, i })),
-      ...sortis.filter(i => chaines[i] || complet[i]).map(i => ({ cle: `abs:${i}`, i, etapes: chaines[i] || complet[i] }))].map(c => ({ ...c, ok: !refus.has(c.cle) }));
-    return { ...plan, sortis, cartes, mouvements: Object.values(chaines).flat(), rien: !cartes.length };
+    const soir = Eng.gameLines(S, S.me), L = S.teams[S.me].L;
+    L.F = soir.F; L.D = soir.D; L.G = soir.G; L.PP = soir.PP; L.PK = soir.PK;
+    return { ltir, rappels };
   }
-  function appliquerReleve(S, refus = new Set()) {
-    const plan = releve(S, refus), L = JSON.parse(JSON.stringify(S.teams[S.me].L));
+  // Ce qui changerait, sans toucher à rien : une ligne par absent
+  function releve(S) {
+    const sortis = absents(S), avant = S.teams[S.me].L, copie = JSON.parse(JSON.stringify(S)), plan = preparer(copie), apres = copie.teams[S.me].L;
+    const places = L => [...L.F.flatMap(l => l.map((i, k) => [['AG', 'C', 'AD'][k], i])), ...L.D.flat().map(i => ['D', i]), ...L.G.map(i => ['G', i])];
+    const nouveaux = places(apres);
+    const lignes = places(avant).map(([poste, i], n) => ({ poste, i, par: nouveaux[n][1] })).filter(x => sortis.includes(x.i))
+      .map(x => ({ ...x, par: x.par === x.i ? null : x.par }));
+    return { ...plan, sortis, lignes, rien: !plan.ltir.length && !lignes.some(x => x.par != null) };
+  }
+  function appliquerReleve(S) {
+    const plan = releve(S);
+    if (plan.rien) return plan;
     // On garde l'alignement d'avant : il revient quand les blessés reviennent
-    const traites = plan.sortis.filter(i => !refus.has(`abs:${i}`));
-    if (!plan.cartes.some(c => c.ok)) return plan;
-    const garde = S.retour?.yr === S.yr ? S.retour : { yr: S.yr, L, sortis: [], rappels: [] };
-    garde.sortis = [...new Set([...garde.sortis, ...traites])]; garde.rappels.push(...plan.rappels.filter(i => !refus.has(`rappel:${i}`)));
-    derouler(S, plan, refus); S.retour = garde;
+    const garde = S.retour?.yr === S.yr ? S.retour : { yr: S.yr, L: JSON.parse(JSON.stringify(S.teams[S.me].L)), sortis: [], rappels: [] };
+    garde.sortis = [...new Set([...garde.sortis, ...plan.sortis])]; garde.rappels.push(...plan.rappels);
+    preparer(S); S.retour = garde;
     return plan;
+  }
+  // L'adjoint s'en occupe : chaque rétabli reprend sa place, chaque nouvel absent est remplacé
+  function adjoint(S) {
+    if (!S.adjointBlesses || S.ph !== 'season') return null;
+    const L = S.teams[S.me].L, r = S.retour?.yr === S.yr ? S.retour : null;
+    const sain = p => p.t === S.me && !p.inj && !p.sus && !p.conge;
+    const renvoyer = () => { for (const i of r.rappels) { const p = S.P[i]; if (p.t === S.me && !habilles(L).includes(i) && !F.ballottage(p)) F.renvoyer(S, i); } };
+    if (r) {
+      for (const i of [...r.sortis]) {
+        const p = S.P[i];
+        if (!sain(p)) { if (p.t !== S.me) r.sortis.splice(r.sortis.indexOf(i), 1); continue; }
+        if (p.ltir && !activer(S, i).ok) { renvoyer(); if (!activer(S, i).ok) continue; }
+        if (!habilles(L).includes(i)) for (const g of ['F', 'D']) r.L[g].forEach((l, x) => l.forEach((j, y) => { if (j === i) L[g][x][y] = i; }));
+        if (!habilles(L).includes(i) && r.L.G.includes(i)) L.G[r.L.G.indexOf(i)] = i;
+        r.sortis.splice(r.sortis.indexOf(i), 1);
+      }
+      if (!r.sortis.length) { renvoyer(); delete S.retour; }
+    }
+    return absents(S).length ? appliquerReleve(S) : null;
   }
   const revenus = S => S.retour?.yr === S.yr && S.retour.sortis.length > 0 && S.retour.sortis.every(i => !S.P[i].inj && !S.P[i].sus && !S.P[i].conge);
   function retablir(S) {
@@ -248,6 +234,6 @@ const Gestion = (() => {
     return { ok: true, complet };
   }
 
-  return { soins, soigner, releve, appliquerReleve, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
+  return { soins, soigner, releve, appliquerReleve, adjoint, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
 })();
 if (typeof module !== 'undefined') module.exports = Gestion;

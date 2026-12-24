@@ -601,6 +601,8 @@ const Trade = (() => {
       if (r.perdu) { const p = S.P[r.i]; Presse.publier(S, { genre: 'Signature', titre: `${p.l} choisit ${r.perdu}`, corps: [`${p.f} ${p.l} s’entend avec ${r.perdu}. Ton offre était aussi sur la table.`] }); } Cr.signale(S, r.i, r.ok && r.accepte ? `C’est oui. ${r.dernier}` : r.ok ? r.dernier : `L’offre ne tient plus : ${r.raison}`); S.reponses9 = (S.reponses9 || 0) + 1; }
     Rx.signatures(S);
     B.apres(S, matchs, ph);
+    const Ge = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js'), fait = Ge.adjoint(S);
+    if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
     Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
     DG().jour(S);
