@@ -2369,7 +2369,7 @@
     if (clock) { clearTimeout(clock); clock = null; ctl(); }
     const s = M.sd[my], L = s.L;
     const etat = i => s.hurt.has(i) ? 'blessé' : s.bench.has(i) ? 'cloué au banc' : s.pen.some(x => x.i === i) ? 'au cachot' : s.sit[i] ? 'absent' : '';
-    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)} · ${mmss(b[14])} · ${b[1]} B ${b[2]} A · ${b[3] > 0 ? '+' : ''}${b[3]}</small>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
+    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)}</small><small>${mmss(b[14])} de glace</small><span class="st9">${[['B', b[1]], ['A', b[2]], ['+/-', (b[3] > 0 ? '+' : '') + b[3]]].map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}</span>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
     const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>`;
     const x = choisi !== null ? P(choisi) : null;
     fenetre('Derrière le banc', `<p class="mut">Touche deux joueurs pour les échanger. Les changements valent pour ce match.</p>
