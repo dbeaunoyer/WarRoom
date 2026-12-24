@@ -66,7 +66,7 @@
   const VERSION = '2.87.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort']],
+    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
     ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
     ['2.84.0', ['Match : le bouton dit « Reprendre » une fois la partie commencée']],
@@ -644,6 +644,31 @@
     const n = S.po.flat().indexOf(sr), moi = sr.a === S.me || sr.b === S.me;
     return `<div class="res9">${sr.g.map((b, i) => { const k = (moi ? b.h === S.me : b.s[0] > b.s[1]) ? 0 : 1, gagne = b.s[k] > b.s[1 - k], txt = `<small>M${i + 1}${b.x ? ' · prol.' : ''}</small><b>${moi ? (gagne ? 'V' : 'D') : esc(T(k ? b.a : b.h).ab)} ${b.s[k]}-${b.s[1 - k]}</b>`, cls = moi ? (gagne ? 'v' : 'd') : ''; return liens ? `<button class="${cls}" data-a="box:p:${n}:${i}">${txt}</button>` : `<span class="${cls}">${txt}</span>`; }).join('')}</div>`;
   }
+  /* La dernière soirée des séries : un match par carte, où en est la série, et le sommaire qui s'ouvre sur place */
+  let vueSom = -1;
+  function soireeSeries() {
+    if (S.ph !== 'playoffs' || !S.po) return '';
+    const tous = S.po.flatMap((ronde, r) => ronde.map(sr => ({ sr, r, b: sr.g.at(-1) }))).filter(x => x.b?.d !== undefined);
+    if (!tous.length) return '';
+    const soir = Math.max(...tous.map(x => x.b.d)), l = tous.filter(x => x.b.d === soir);
+    const carte = ({ sr, b }, n) => {
+      const eq = k => { const t = k ? b.a : b.h, gagne = b.s[k] > b.s[1 - k]; return `<div class="ligne8 ${gagne ? 'gagne' : ''}"><span><i style="background:${T(t).c1}"></i>${esc(T(t).city)}</span><b>${b.s[k]}</b></div>`; };
+      const w = sr.w, haut = w[0] >= w[1] ? sr.a : sr.b, etat = w[0] === w[1] ? `Série égale ${w[0]}-${w[1]}` : `${esc(T(haut).city)} ${Math.max(...w) === 4 ? 'remporte' : 'mène'} la série ${Math.max(...w)}-${Math.min(...w)}`;
+      const gagnant = T(b.s[0] > b.s[1] ? b.h : b.a);
+      return `<section class="po8" style="--a:${gagnant.c1}" data-b1="${esc(gagnant.ab)}"><small>Final${b.x === 'P' ? ' · prolongation' : ''}</small>${eq(1)}${eq(0)}<div class="pied8"><b>${etat}</b><button class="btn alt" data-a="som:${n}" aria-expanded="${vueSom === n}">${vueSom === n ? 'Fermer' : 'Sommaire'}</button></div>${vueSom === n ? sommaireSerie(b) : ''}</section>`;
+    };
+    const rondes = [...new Set(l.map(x => x.r))];
+    return `<h2>Hier soir en séries${rondes.length === 1 ? ` <span class="mut">${RONDES_PO[rondes[0]]}</span>` : ''}</h2>${l.map(carte).join('')}`;
+  }
+  function sommaireSerie(b) {
+    const cotes = [1, 0], ab = k => esc(T(k ? b.a : b.h).ab), n = b.sog[0].length, somme = a => a.reduce((x, y) => x + (y || 0), 0);
+    const buts = [...b.go].sort((x, y) => x[1] - y[1] || x[2] - y[2]), periode = p => p > 3 ? 'Pr.' : p === 1 ? '1re' : p + 'e';
+    const titre = x => `<h4>${x}</h4>`;
+    return `<div class="som8"><table><tr><th>Tirs</th>${[...Array(n).keys()].map(i => `<th>${i < 3 ? i + 1 : 'Pr.'}</th>`).join('')}<th>Tot.</th></tr>${cotes.map(k => `<tr><td>${ab(k)}</td>${b.sog[k].map(x => `<td>${x || 0}</td>`).join('')}<td><b>${somme(b.sog[k])}</b></td></tr>`).join('')}</table>
+      ${titre('Buts')}${buts.map(g => { const aides = [g[4], g[5]].filter(i => i >= 0); return `<div class="but8"><span>${periode(g[1])} ${mmss(g[2])}</span><span><b>${ab(g[0] ? 1 : 0)}</b> ${lk(P(g[3]))} (${g[7]})${g[6] ? `, ${g[6]}` : ''}<small>${aides.map(i => nm(P(i))).join(', ') || 'sans aide'}</small></span></div>`; }).join('') || '<p class="mut">Aucun but.</p>'}
+      ${titre('Gardiens')}${cotes.map(k => { const tirs = somme(b.sog[1 - k]); return `<div>${ab(k)} : ${tirs - buts.filter(g => (g[0] ? 1 : 0) !== k).length} arrêts sur ${tirs} (${lk(P(b.g[k]))})</div>`; }).join('')}
+      ${titre('3 étoiles')}<div>${b.st.map((i, x) => `${x + 1}. ${lk(P(i))}`).join(' · ')}</div></div>`;
+  }
   const boutonArbre = () => '<button class="btn alt arbre-btn" data-a="arbre:">Arbre des séries</button>';
   function carteAjust(sr) {
     const l = E.ajustements(S);
@@ -800,7 +825,9 @@
     // Aujourd'hui : le match et ce qui attend une décision
     if (Camp.actif(S)) return campJour();
     if (Trade.enCours(S)) return journeeLimite();
-    return bilanLimite() + hero + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
+    // Éliminé, on est spectateur : les résultats passent devant
+    const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4), series = soireeSeries();
+    return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
   }
   // Les plus attendus à la fin : on garde la coupe pour le dernier
   const ORDRE = ['Lady Bing', 'Fondation', 'O’Roy', 'Marc Mercier', 'King Clancey', 'Masterson', 'Jim Grégoire', 'Jack Adamson', 'Jenkins', 'Selby', 'Vézeau', 'Morris', 'Caldwell', 'Maurice Ricard', 'Art Rose', 'Ted Lindsey', 'Harte', 'Président', 'Prince de Gaule', 'Clarence-Campeau', 'Conn Smith', 'Stanford'];
@@ -2481,7 +2508,7 @@
     laisser: i => { Contrats.laisser(S, +i); dlg.close(); save(); draw(); }, modifier: id => modifier(+id), voir: v => { tab = 'equipe'; sub.equipe = v; draw(true); },
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); Camp.ouvrir(S); tab = 'bureau'; sub.bureau = 'auj'; undo = []; save(); draw(true); },
-    libv: k => { vueLib = k; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
+    libv: k => { vueLib = k; draw(); }, som: n => { vueSom = vueSom === +n ? -1 : +n; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },

@@ -1166,7 +1166,7 @@ const E = (() => {
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
       news(S, `${p.f} ${p.l} expulsé (${w}). ${suite}`); majeur(S, matchs ? 'Suspension' : 'Expulsion', i, `Expulsé pour ${w}. ${suite}`); }); });
     m.sd.forEach((s, k) => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p !== 'G' && v[1] >= 3) news(S, `${p.f} ${p.l} marque ${v[1]} buts contre ${S.teams[m.sd[1 - k].t].city}.`, p.t); if (p.p === 'G' && v[6]) news(S, `Blanchissage de ${p.f} ${p.l}, ${v[4]} arrêts.`, p.t); } });
-    if (ser) { const w = b.s[0] > b.s[1] ? b.h : b.a; ser.w[w === ser.a ? 0 : 1]++; ser.g.push(b); }
+    if (ser) { b.d = S.d; const w = b.s[0] > b.s[1] ? b.h : b.a; ser.w[w === ser.a ? 0 : 1]++; ser.g.push(b); }
     return b;
   }
   // En séries, on joue avec ce qu'on a : des bobos qui diminuent, et de courtes blessures qu'on endure
