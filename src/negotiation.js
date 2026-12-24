@@ -165,6 +165,49 @@ const Negociation = (() => {
     dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''} »`);
     return { ok: true, accepte: false, contre };
   }
+  /* ---------- La réponse ne tombe plus tout de suite ----------
+     De 1 à 5 jours : plus le joueur est convoité ou hésitant, plus c'est long. */
+  function delai(S, p, d, off) {
+    const tr = traits(S, p), ratio = off.sal / (seuil(S, p, d, off) || 1), cote = Eng.ovr(p), libre_ = p.t === -1, raisons = [];
+    let n = 1;
+    if (cote >= 85) { n += 2; raisons.push('plusieurs clubs le veulent'); } else if (cote >= 78) { n += 1; raisons.push('d’autres clubs se renseignent'); }
+    if (ratio >= .9 && ratio <= 1.05) { n += 1; raisons.push('l’offre le fait hésiter'); }
+    if (tr.patience >= 65) { n += 1; raisons.push('il prend toujours son temps'); }
+    if (!libre_ && tr.rester >= 70) { n -= 1; raisons.push('il a envie de rester'); }
+    // Une offre très généreuse ou ridicule se règle vite
+    if (ratio >= 1.12) return { n: 1, raisons: ['une offre pareille ne se refuse pas longtemps'] };
+    if (ratio < .8) return { n: 1, raisons: ['la réponse ne devrait pas traîner'] };
+    return { n: borne(n, 1, 5), raisons };
+  }
+  const attente = (S, i) => S.offresK?.[i];
+  const jours_ = S => S.ph === 'season' || S.ph === 'playoffs';
+  // Dépose l'offre ; les règles (plafond, effectif, durée) sont vérifiées tout de suite
+  function envoyer(S, i) {
+    const p = S.P[i], d = dossier(S, i), off = d.off;
+    if (!jours_(S)) return proposer(S, i);
+    if (attente(S, i)) return { ok: false, raison: 'Une offre attend déjà sa réponse.' };
+    if (bloque(S, p, d)) return proposer(S, i);
+    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte: false }, !!off.v2);
+    if (!essai.ok && essai.raison !== 'refus') return essai;
+    const x = delai(S, p, d, off);
+    (S.offresK ||= {})[i] = { jour: S.d + x.n, yr: S.yr, t: S.me, off: { ...off } };
+    dire(d, 1, resume(p, off));
+    dire(d, 0, `« Bien reçu. Laissez-nous ${x.n > 1 ? `${x.n} jours` : 'jusqu’à demain'} pour y penser. »`);
+    return { ok: true, differe: true, jours: x.n, raisons: x.raisons };
+  }
+  const retirerOffre = (S, i) => { if (S.offresK) delete S.offresK[i]; };
+  // Les réponses arrivées à échéance, pour le club dont le bureau est ouvert
+  function repondre(S) {
+    const faites = [];
+    for (const [i, x] of Object.entries(S.offresK || {})) {
+      if (x.t !== S.me || (x.yr === S.yr && jours_(S) && S.d < x.jour)) continue;
+      delete S.offresK[i];
+      const d = dossier(S, +i); d.off = { ...x.off };
+      const r = proposer(S, +i);
+      faites.push({ i: +i, ...r, dernier: d.msgs.at(-1)?.[1] || '' });
+    }
+    return faites;
+  }
   const resume = (p, o) => `« ${ans(o.an)} à ${M(o.sal)}${o.sb ? `, ${o.sb} % en bonis à la signature` : ''}${o.cl ? `, clause de ${NOMS_CLAUSES[o.cl]}` : ''}${o.role ? `, ${o.role === 2 ? (p.p === 'D' ? 'première paire' : 'premier trio') : 'un rôle important'} promis` : ''}. »`;
 
   function rompre(S, i) {
@@ -192,6 +235,6 @@ const Negociation = (() => {
     return { an, cible, role: idee.role, chance: r >= 1.01 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }
 
-  return { AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, rompre, bloque, comparables, engage, avis };
+  return { AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, proposer, delai, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
 })();
 if (typeof module !== 'undefined') module.exports = Negociation;

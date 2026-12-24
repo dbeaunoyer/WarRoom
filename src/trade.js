@@ -387,6 +387,20 @@ const Trade = (() => {
     }
     return n;
   }
+  /* Proposer un joueur à la ligue : les DG intéressés répondent tout de suite par une offre.
+     Une fois par semaine et par joueur, sinon on relancerait les dés à volonté. */
+  function solliciter(S, i) {
+    const p = S.P[i];
+    if (!ouvert(S)) return { ok: false, raison: 'Le marché est fermé.' };
+    const vu = S.sollicite?.[i];
+    if (vu && vu.yr === S.yr && S.d - vu.d < 7) return { ok: false, raison: 'Tu viens de le proposer. Laisse passer une semaine.' };
+    if (!bloc(S).includes(i)) { const r = annoncer(S, i); if (!r.ok) return r; }
+    (S.sollicite ||= {})[i] = { yr: S.yr, d: S.d };
+    const x = interet(S, p), voulu = [0, R() < .6 ? 1 : 0, 1 + (R() < .5 ? 1 : 0), 2 + (R() < .5 ? 1 : 0)][x.niveau];
+    let n = 0;
+    for (let k = 0; k < voulu * 2 && n < voulu; k++) if (offres(S).filter(o => o.veut === i).length < 3 && proposer(S, i, undefined, true, [null, [.55, .82], [.72, .98], [.85, 1.12]][x.niveau])) n++;
+    return { ok: true, n };
+  }
   // Annoncer ou retirer un joueur. Il l'apprend, et ça ne lui plaît pas
   function annoncer(S, i) {
     const p = S.P[i], l = bloc(S);
@@ -581,6 +595,10 @@ const Trade = (() => {
   /* Ce qu'une journée apporte au DG dont le bureau est ouvert */
   function dg(S, matchs, ph, avant, presents) {
     V.apres(S, matchs, ph);
+    // Les agents qui avaient demandé du temps répondent
+    const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), Rx = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+    for (const r of Ng.repondre(S)) { Cr.signale(S, r.i, r.ok && r.accepte ? `C’est oui. ${r.dernier}` : r.ok ? r.dernier : `L’offre ne tient plus : ${r.raison}`); S.reponses9 = (S.reponses9 || 0) + 1; }
+    Rx.signatures(S);
     B.apres(S, matchs, ph);
     Rec.apres(S, matchs);
     const vus = A.apres(S, presents), offre = marche(S, avant);
@@ -603,6 +621,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .1 * volume(S) ? proposer(S) : null;
   }
-  return { besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

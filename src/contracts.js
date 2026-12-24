@@ -158,6 +158,8 @@ const Contrats = (() => {
     if (v2) k.v2 = SAL_2V;
     if (prolongeable(S, p)) p.k.prol = k;
     else { if (libre(S, p)) { p.t = versEcole ? -4 : S.me; if (versEcole) p.ferme = S.me; } p.k = k; }
+    // Pour l'article et les réactions, publiés par le bureau du DG qui a signé
+    (S.signes ||= []).push({ i, t: S.me }); if (S.signes.length > 20) S.signes.shift();
     return { ok: true, ecole: versEcole };
   }
   // Offre qualificative : garde les droits d'un joueur avec restriction pour un an

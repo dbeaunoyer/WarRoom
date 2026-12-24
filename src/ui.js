@@ -64,7 +64,7 @@
   const VERSION = '2.53.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.53.0', ['Match : un temps d’arrêt par équipe, et le changement de gardien comme l’entracte peuvent relancer le club', 'Sixième patineur : choisis qui embarque quand tu retires ton gardien', 'Fiche de l’entraîneur : victoires et défaites cette saison et en carrière, Coupes comprises', 'Entraîneurs : une cote globale et cinq habiletés (attaque, défense, unités spéciales, développement, motivation) qui comptent pendant les matchs', 'Alignement : trios et unités spéciales dans un seul onglet, avec un filtre']],
+    ['2.53.0', ['Échanges : « Proposer aux équipes » sonde la ligue et les offres arrivent tout de suite', 'Contrats : l’agent répond après 1 à 5 jours selon l’intérêt pour le joueur', 'Signatures : un article et les réactions des partisans', 'Match : un temps d’arrêt par équipe, et le changement de gardien comme l’entracte peuvent relancer le club', 'Sixième patineur : choisis qui embarque quand tu retires ton gardien', 'Fiche de l’entraîneur : victoires et défaites cette saison et en carrière, Coupes comprises', 'Entraîneurs : une cote globale et cinq habiletés (attaque, défense, unités spéciales, développement, motivation) qui comptent pendant les matchs', 'Alignement : trios et unités spéciales dans un seul onglet, avec un filtre']],
     ['2.52.1', ['Sur PC, les pastilles de nouvelles restent sur leur onglet', 'Espoirs et choix : tes choix au repêchage en grille, par année et par ronde']],
     ['2.52.0', ['Courrier d’un agent : réponds « pas de prolongation » ou « on en reparlera », avec l’effet sur le moral du joueur', 'Fin de saison : le Bureau dit clairement que tu es éliminé, et par qui', 'Calendrier comme la LNH : saison d’octobre à la mi-avril, matchs plus rapprochés, date limite en mars', 'Onglet Équipe allégé : les trios apparaissent plus vite', 'Manchettes de match beaucoup moins répétitives', 'Effectif : monte ou descends un joueur d’un seul toucher, rangés par attaquants, défenseurs et gardiens', 'Le compteur de formation affiche 23/23']],
     ['2.51.0', ['Réaction des partisans : l’âge et le potentiel comptent, un jeune vedette n’est plus jugé comme un recul', 'Table d’échange : le comparatif de joueurs reste fermé tant que tu ne l’ouvres pas', 'Table d’échange : les choix de repêchage sont en haut de chaque liste, et s’ouvrent d’eux-mêmes quand une offre en contient', 'Tirs de barrage : tu choisis tes cinq tireurs et leur ordre dans les lignes, avec les unités spéciales', 'Bâtons brisés, surtout coûteux en désavantage numérique', 'Dégagement refusé : les joueurs épuisés restent sur la glace', 'La foule réagit : ovations, huées et le nom du gardien scandé']],
@@ -1035,7 +1035,7 @@
     if (vueBloc.cote === 'eux') return onglets + blocAutres();
     const l = Trade.bloc(S).map(P), ligne = (p, dedans) => {
       const x = Trade.interet(S, p), recues = (S.offres || []).filter(o => o.veut === p.i).length;
-      return `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)} · ${p.age} ans · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}</span></span><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? ` <span class="mut">· ${x.raisons.join(', ')}</span>` : ''}</span></div><div class="row">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offre${recues > 1 ? 's' : ''}</button>` : ''}<button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Retirer' : 'Rendre disponible'}</button></div></li>`;
+      return `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)} · ${p.age} ans · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}</span></span><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? ` <span class="mut">· ${x.raisons.join(', ')}</span>` : ''}</span></div><div class="row">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offre${recues > 1 ? 's' : ''}</button>` : ''}<button class="btn" data-a="offrirj:${p.i}" ${Trade.ouvert(S) ? '' : 'disabled'}>Proposer aux équipes</button><button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Retirer' : 'Rendre disponible'}</button></div></li>`;
     };
     const reste = E.roster(S, S.me).filter(p => p.k?.an && !l.includes(p)).sort((a, b) => E.ovr(b) - E.ovr(a));
     return `${onglets}<p>Les joueurs sur le bloc sont annoncés à toute la ligue : les clubs intéressés te font des offres au fil des jours. Un joueur n’aime pas l’apprendre. ${l.length} sur ${Trade.MAX_BLOC}.</p>${Trade.ouvert(S) ? '' : '<p class="neg">Le marché est fermé : aucune offre avant sa réouverture.</p>'}
@@ -1277,13 +1277,15 @@
     ${bloc('Effet sur le plafond', '', '<div class="scroll" id="ng-cap"></div>')}
     ${bloc('Ton adjoint', '', '<div class="pad" id="ng-avis"></div>')}
     </div></div>
-    <div class="actions">${signe ? '<p class="V">Contrat signé.</p>' : ferme_ ? `<p class="neg">Les discussions sont rompues. ${S.ph === 'season' ? `Tu pourras rappeler dans ${d.rompu - S.d} jour${d.rompu - S.d > 1 ? 's' : ''}.` : 'Tu pourras rappeler une fois la saison commencée ou la prochaine saison.'}</p>` : `<button class="btn" data-a="signer:${i}">Envoyer l’offre</button><button class="btn alt" data-a="rompre:${i}">Rompre les discussions</button>`}</div>`);
+    <div class="actions">${signe ? '<p class="V">Contrat signé.</p>' : ferme_ ? `<p class="neg">Les discussions sont rompues. ${S.ph === 'season' ? `Tu pourras rappeler dans ${d.rompu - S.d} jour${d.rompu - S.d > 1 ? 's' : ''}.` : 'Tu pourras rappeler une fois la saison commencée ou la prochaine saison.'}</p>` : Negociation.attente(S, i) ? `<p class="rep">Offre envoyée. Réponse attendue ${Negociation.attente(S, i).jour - S.d > 1 ? `dans ${Negociation.attente(S, i).jour - S.d} jours` : 'demain'}.</p><button class="btn alt" data-a="retoffre:${i}">Retirer l’offre</button>` : `${!lg && (S.ph === 'season' || S.ph === 'playoffs') ? (x => `<p class="mut delai9">Réponse prévue dans ${x.n} jour${x.n > 1 ? 's' : ''}${x.raisons.length ? ` : ${x.raisons.join(', ')}` : ''}.</p>`)(Negociation.delai(S, p, d, o)) : ''}<button class="btn" data-a="signer:${i}">Envoyer l’offre</button><button class="btn alt" data-a="rompre:${i}">Rompre les discussions</button>`}</div>`);
     dlg.dataset.neg = i; dlg.classList.add('large'); dlg.scrollTop = haut;
     chiffres(i);
   }
   function signer(i) {
-    const r = Negociation.proposer(S, i);
+    const r = lg ? Negociation.proposer(S, i) : Negociation.envoyer(S, i);
     if (!r.ok) { save(); return toast(r.raison); }
+    if (r.differe) { dlg.close(); save(); draw(); return toast(`Offre envoyée. Réponse ${r.jours > 1 ? `dans ${r.jours} jours` : 'demain'}.`); }
+    Reaction.signatures(S);
     if (r.attente) { dlg.close(); save(); draw(); return toast('Offre déposée. Réponse à l’heure suivante.'); }
     if (r.accepte) { News.note(S, `${full(P(i))} a signé un contrat.`); dlg.close(); save(); draw(); return toast(`${P(i).f} ${P(i).l} a signé.${r.ecole ? ' Il se rapporte au club-école.' : ''}`); }
     save(); negocier(i); toast(r.rompu ? 'L’agent rompt les discussions.' : 'Offre refusée : lis la réponse de l’agent.');
@@ -2171,7 +2173,7 @@
     armeFin = 0;
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0, connus = new Set(S.majeurs || []); let c = 0;
     // Blessure sérieuse, suspension ou autre nouvelle grave touchant ton club
-    const grave = () => (S.majeurs || []).some(e => !e.discret && !connus.has(e)); const my0 = E.myGame(S); let res;
+    const rep0 = S.reponses9 || 0, grave = () => (S.reponses9 || 0) > rep0 || (S.majeurs || []).some(e => !e.discret && !connus.has(e)); const my0 = E.myGame(S); let res;
     // Journée par journée jusqu'au prochain match : une blessure à l'entraînement arrête tout
     const pratiques = un => { const p = Vestiaire.plan(S); while (p.auj < S.d) { Vestiaire.vivre(S, p.auj); if (un || (n !== 'end' && grave())) return true; } return false; };
     if (n === 'jour' || n === 'match') { pratiques(n === 'jour'); save(); draw(true); if (grave()) toast('Blessure à l’entraînement : regarde ton alignement.'); return annoncer(avant); }
@@ -2272,13 +2274,15 @@
     tbl: (quoi, id) => gesteTable(quoi, id),
     regler: (k, v) => { dlg.close(); vuAvant = ''; act[k](v); }, quandmeme: n => { dlg.close(); if (n === 'pret') act.lgpret(true); else sim(n, true); },
     autodep: () => { Depistage.assurer(S); S.dep.auto = !S.dep.auto; delete S.dep.vu; refusDep = new Set(); let n = 0; if (S.dep.auto) { const rangs = Repechage.rangs(S); n = Depistage.gerer(S, p => 1 / (1 + rangs.get(p.i) / 20), p => Repechage.connu(S, p)); } save(); draw(); toast(S.dep.auto ? `Ton adjoint s’en occupe.${n ? ` ${n} dépisteur${n > 1 ? 's' : ''} en route.` : ''}` : 'Tu reprends le dépistage.'); },
+    offrirj: i => { const r = Trade.solliciter(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.n ? `${r.n} offre${r.n > 1 ? 's' : ''} reçue${r.n > 1 ? 's' : ''} pour ${P(+i).l}.` : `Personne ne mord pour ${P(+i).l} pour le moment.`); },
     bloc: i => { const r = Trade.annoncer(S, +i); if (!r.ok) return toast(r.raison); save(); const fiche = dlg.open; draw(); if (fiche) player(+i); toast(r.retire ? 'Retiré du bloc.' : `${P(+i).l} est annoncé disponible.`); },
     bloccote: k => { vueBloc.cote = k; draw(); }, blocchoix: id => { const r = Trade.annoncerChoix(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); }, viserchoix: (t, id) => { prop = { ...tableVide(+t), cl: [+id], cote: 'moi' }; tab = 'equipe'; sub.equipe = 'ech'; draw(true); app.querySelector('.bac9')?.scrollIntoView({ block: 'end' }); },
     dlh: () => { const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) toast('15 h : le marché est fermé. Tu peux reprendre la saison.'); },
     reac: () => montrerReac(),
     campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
     campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
-    jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
+    retoffre: i => { Negociation.retirerOffre(S, +i); save(); negocier(+i); toast('Offre retirée.'); },
+    jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
     dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },
     jaser: i => discussion(+i), discuter: (i, k) => { const r = Vestiaire.discuter(S, +i, k); if (!r.ok) return toast(r.raison); save(); draw(); discussion(+i, r); },

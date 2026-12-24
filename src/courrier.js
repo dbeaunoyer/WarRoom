@@ -255,6 +255,6 @@ const Courrier = (() => {
   const ouvert = m => m.etat !== 'archive' && m.etat !== 'supprime';
   const nonLus = S => (S.mail || []).filter(m => !m.lu && m.etat !== 'archive' && m.etat !== 'supprime').length;
 
-  return { DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

@@ -164,6 +164,33 @@ const Reaction = (() => {
     const court = (l, c) => [...l.map(x => x.l), ...c.map(x => `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';
     return publier(S, j, { recu: court(t.recus, t.choixRecus || []), donne: court(t.donnes, t.choixDonnes || []) });
   }
-  return { juger, publier, echange, suivre, verdicts, FANS, MEDIA };
+  /* ---------- Une signature : l'article et ce qu'en disent les partisans ---------- */
+  const SIGNATURE = {
+    aubaine: { titre: ['{v} fait une aubaine avec {p}', '{p} à bon prix : joli coup à {v}'], analyse: ['À ce prix, le DG a de quoi se frotter les mains.', 'Difficile de trouver mieux pour l’argent.'],
+      fans: ['{p} à ce salaire-là? Signez avant qu’il change d’idée!', 'Enfin un contrat qui a du bon sens.', 'Ça laisse de la place pour ajouter. J’aime ça.', 'Le DG a bien fait ses devoirs.'] },
+    juste: { titre: ['{p} s’entend avec {v}', '{v} et {p} s’entendent'], analyse: ['Un contrat dans la moyenne du marché, sans mauvaise surprise.', 'Les deux côtés peuvent vivre avec ça.'],
+      fans: ['Content que ce soit réglé.', '{p} reste dans nos plans, parfait.', 'Correct. Rien pour s’énerver.', 'On va le juger sur la glace.'] },
+    cher: { titre: ['{v} met le paquet pour {p}', '{p} : {v} paie le gros prix'], analyse: ['Le prix fait sourciller. Il devra livrer dès cette saison.', 'Ce contrat pourrait peser lourd sous le plafond.'],
+      fans: ['Autant d’argent pour {p}? Sérieux?', 'On va le regretter dans deux ans.', 'Il faut ce qu’il faut, mais là…', 'Qui va-t-on perdre à cause de ce contrat-là?'] },
+  };
+  function signature(S, i) {
+    const Co = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js'), p = S.P[i], k = p.k.prol || p.k, ville = S.teams[S.me].city;
+    const marche = Co.marche(S, p) || k.sal, ratio = k.sal / marche, v = ratio < .9 ? 'aubaine' : ratio > 1.15 ? 'cher' : 'juste', b = SIGNATURE[v];
+    const dire = x => x.replaceAll('{p}', p.l).replaceAll('{v}', ville), sal = `${(k.sal / 1000).toFixed(2).replace('.', ',')} M$`;
+    const effet = Math.round(borne((v === 'aubaine' ? 2 : v === 'cher' ? -2 : 1) * (Eng.ovr(p) >= 82 ? 2 : Eng.ovr(p) >= 72 ? 1 : .5), -4, 4));
+    S.fans = borne((S.fans ?? 55) + effet, 0, 100);
+    const voix = [0, 1].map(n => `« ${dire(neuve(S, `sig:${v}${n}:`, b.fans))} » (${pick(PSEUDOS)})`);
+    News_().publier(S, { genre: 'Signature', titre: dire(pick(b.titre)), corps: [`${p.f} ${p.l}, ${p.age} ans, ${p.k.prol ? 'prolonge' : 'signe'} pour ${k.an} an${k.an > 1 ? 's' : ''} à ${sal} par saison.`, dire(pick(b.analyse)), ...new Set(voix)] });
+    return { verdict: v, effet };
+  }
+  // Toutes les signatures pas encore annoncées de mon club
+  function signatures(S) {
+    const miennes = (S.signes || []).filter(x => x.t === S.me);
+    if (!miennes.length) return 0;
+    S.signes = S.signes.filter(x => x.t !== S.me);
+    miennes.forEach(x => S.P[x.i]?.k && signature(S, x.i));
+    return miennes.length;
+  }
+  return { signature, signatures, juger, publier, echange, suivre, verdicts, FANS, MEDIA };
 })();
 if (typeof module !== 'undefined') module.exports = Reaction;
