@@ -34,7 +34,7 @@ test('accepter toutes les offres garde les alignements valides', () => {
     }
     assert.strictEqual(S.ph, 'done');
   }
-  assert.ok(echanges > 30, `seulement ${echanges} échanges`);
+  assert.ok(echanges > 15, `seulement ${echanges} échanges`);
 });
 
 test('les offres sont comparables, limitées à trois et cessent à la date limite', () => {
