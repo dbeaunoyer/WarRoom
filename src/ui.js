@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.48.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.49.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.49.0', ['Écran de match : bannière à chaque but, logo au centre de la glace et onglets Fil du match, Banc et Sommaire']],
     ['2.48.0', ['Séries : matchs en noir et or, victoires en pastilles et bannière quand tout se joue', 'Entre deux matchs, ton adjoint propose des ajustements qui changent vraiment le match suivant', 'L’adversaire mené dans la série ajuste lui aussi', 'Résultats de la série toujours visibles et arbre des séries']],
     ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison : ta note, quoi améliorer et un bouton pour y aller']],
     ['2.46.0', ['Calendrier en vue d’un mois : touche une journée libre pour choisir l’entraînement']],
@@ -1880,10 +1881,36 @@
     if (lg) return toast('En ligue, les matchs se jouent quand la semaine avance.');
     const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
-    live.innerHTML = `${sr ? `<div class="enjeu9"><b>${enjeu(sr)[0]}</b><span>${RONDES_PO[S.po.length - 1]}</span>${resultatsSerie(sr, false)}</div>` : ''}<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[1].t)) : ''}<small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[0].t)) : ''}<small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
+    voletM = 'fil'; butsVus = 0;
+    // Au centre de la glace : le logo du club local, ou le mot Séries au printemps
+    const centre = `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'SÉRIES' : esc(T(s[0].t).ab)}</text></g>`;
+    live.innerHTML = `${sr ? `<div class="enjeu9"><b>${enjeu(sr)[0]}</b></div>` : ''}<div class="sb" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div><p><em>${esc(T(s[1].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[1].t)) : ''}<small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div><p><em>${esc(T(s[0].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[0].t)) : ''}<small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
     <div class="elan" style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><p><b id="el1"></b><span>Élan des 4 dernières minutes</span><b id="el0"></b></p><div class="pousse" role="img" id="elb" aria-label="Élan"><i></i></div><div class="frise" id="frise"></div></div>
-    <div class="lv"><div class="lg"><div>${rink('<g id="dots"></g>')}<p class="mut" id="ice" style="min-height:3em"></p><h3 style="margin:8px 0">Derrière le banc</h3><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="banc" style="grid-column:1/-1">Trios et banc</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed"></ul></div></div>
+    <div class="lv"><div class="lg"><div><div class="glace9">${rink(centre + '<g id="dots"></g>')}<div class="but9" id="but" role="status" hidden></div></div></div><div>
+    <div class="tabs9 volets-m">${[['fil', 'Fil du match'], ['banc', 'Banc'], ['som', 'Sommaire']].map(([k, n]) => `<button data-a="lv:${k}" aria-pressed="${k === 'fil'}">${n}</button>`).join('')}</div>
+    <div data-lv="banc" hidden><p class="mut" id="ice" style="min-height:3em"></p><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt" data-a="banc" style="grid-column:1/-1">Trios et banc</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div></div><ul class="feed" id="feed" data-lv="fil"></ul><div id="som" data-lv="som" hidden></div></div></div></div>
     <div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
+  }
+  let voletM = 'fil', butsVus = 0, finBut;
+  function voletMatch(k) {
+    voletM = k;
+    live.querySelectorAll('[data-lv]').forEach(x => x.hidden = x.dataset.lv !== k);
+    live.querySelectorAll('.volets-m button').forEach(b => b.setAttribute('aria-pressed', b.dataset.a === `lv:${k}`));
+  }
+  // La bannière de but, par-dessus la glace ; rien quand plusieurs buts tombent d'un coup (« Finir »)
+  function annoncerBut() {
+    const n = M.goals.length, neufs = n - butsVus; butsVus = n;
+    if (neufs !== 1) return;
+    const [k, per, t, sh, a1, a2] = M.goals[n - 1], club = T(M.sd[k].t), aides = [a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)), e = $('but');
+    e.style.setProperty('--a', club.c1);
+    e.innerHTML = `<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : ords(per) + ' période'}, ${mmss(t)}</span>`;
+    e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500);
+  }
+  function sommaireDirect() {
+    const s = M.sd, col = [...new Set([1, 2, 3, M.per])];
+    const tirs = k => col.map(i => `<td>${s[k].sog[i - 1] || 0}</td>`).join('');
+    const buts = [...M.goals].reverse().map(([k, per, t, sh, a1, a2]) => `<li ${bande(s[k].t)}><span class="g"><b>${nm(P(sh))}</b><br><span class="mut">${[a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)).join(', ') || 'sans aide'}</span></span><span class="mut">${per > 3 ? 'P' : per} · ${mmss(t)}</span></li>`).join('');
+    $('som').innerHTML = `<table class="tirs9"><tr><th>Tirs</th>${col.map(i => `<th>${i > 3 ? 'Pr.' : i}</th>`).join('')}<th>Pun.</th></tr>${[1, 0].map(k => `<tr><th>${esc(T(s[k].t).ab)}</th>${tirs(k)}<td>${M.pens.filter(x => x[0] === k).length}</td></tr>`).join('')}</table>${buts ? `<ul class="ls">${buts}</ul>` : '<p class="mut">Aucun but encore.</p>'}`;
   }
   /* Derrière le banc : changer les trios et clouer un joueur, pour ce match seulement */
   let choisi = null;
@@ -1939,7 +1966,7 @@
   function paint() {
     const s = M.sd, tot = k => s[k].sog.reduce((a, b) => a + b, 0), left = Math.max(0, M.len() - M.t); [0, 1].forEach(k => { $('s' + k).textContent = s[k].sc; $('h' + k).textContent = tot(k) + (tot(k) > 1 ? ' tirs' : ' tir'); });
     $('ck').textContent = M.over ? 'Final' : mmss(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Prolongation' : M.x === 'TB' ? 'Tirs de barrage' : '') : (M.per > 3 ? 'Prolongation' : ['1re', '2e', '3e'][M.per - 1] + ' période') + (n[0] !== n[1] ? `, ${n[1]} contre ${n[0]}` : '');
-    elan(s);
+    elan(s); annoncerBut(); sommaireDirect();
     const now = M.shots.filter(d => d.per === M.per);
     $('dots').innerHTML = now.map((d, i) => { const t = T(s[d.k].t), l = i === now.length - 1; return d.r === 'g' ? `<circle cx="${d.x}" cy="${d.y}" r="4.500" fill="${t.c1}" stroke="#15181d" stroke-width="1"/><circle cx="${d.x}" cy="${d.y}" r="1.800" fill="${t.c2}"/>` : `<circle cx="${d.x}" cy="${d.y}" r="${l ? 2.8 : 1.9}" fill="${d.r === 'm' ? '#fff' : t.c1}" stroke="${t.c1}" stroke-width=".8" opacity="${l ? 1 : .6}"/>`; }).join('');
     $('ice').textContent = M.over ? 'Point plein : tir. Cercle : but. Dernière période affichée.' : M.on ? 'Sur la glace : ' + M.on[my].map(i => P(i).l).join(', ') + '. Devant le filet : ' + (s[my].pulled ? 'personne' : P(s[my].g).l) + '.' : 'Point : tir au but. Grand cercle : but.';
@@ -2079,6 +2106,7 @@
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
+    lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
     vp: (ecran, k) => { vueP[ecran] = k; ({ etoiles: voirEtoiles, bilan: voirBilan, mondial: voirMondial })[ecran](); },
     aller: v => { dlg.close(); if (v === 'cal') { tab = 'cal'; draw(true); } else { tab = 'equipe'; sub.equipe = v; draw(true); } },
