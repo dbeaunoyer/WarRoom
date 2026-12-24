@@ -66,7 +66,7 @@
   const VERSION = '2.87.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire']],
+    ['2.87.0', ['Date limite : les DG t’appellent vraiment, avec le décompte', 'Rapport de progression : nouveau titre, et il arrive maintenant au courrier', 'Après la date limite, le capitaine ne demande plus de renfort', 'Séries : les matchs de la veille au Bureau, avec l’état de la série et le sommaire', 'Sur ordinateur : nouveau Bureau pleine largeur, menu à gauche aux couleurs de ton club']],
     ['2.86.0', ['Meneurs : chaque joueur aux couleurs de son équipe']],
     ['2.85.0', ['Contrats : des ponts de 2 ou 3 ans pour les jeunes, des durées qui varient selon la cote et le joueur']],
     ['2.84.0', ['Match : le bouton dit « Reprendre » une fois la partie commencée']],
@@ -391,6 +391,7 @@
     const esp = Contrats.espace(S, S.me);
     const maSerie = E.serieDe(S, S.me);
     $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(S.d, { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${maSerie ? `Série ${gagnees(maSerie, S.me)}-${gagnees(maSerie, maSerie.a === S.me ? maSerie.b : maSerie.a)} contre ${esc(T(maSerie.a === S.me ? maSerie.b : maSerie.a).ab)}` : `${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang`}</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
+    $('nav').dataset.ab = me().ab; $('nav').firstElementChild.dataset.nom = `${me().city}\n${me().nick}`;
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' ? (Courrier.aRepondre(S) ? `<span class="badge">${Courrier.aRepondre(S)}</span>` : Courrier.nonLus(S) ? POINT : '') : ''}${i === 'nouv' && nonLusClub() ? POINT : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? POINT : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
@@ -801,6 +802,52 @@
     const l = choses();
     return `<section class="afaire"><h2>À faire aujourd’hui ${l.length ? `<span class="mut">${l.length}</span>` : ''}</h2>${l.length ? `<ul>${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="${x.act}">${x.bouton}</button></li>`).join('')}</ul>` : '<p class="mut">Rien qui presse. Tu peux jouer.</p>'}</section>`;
   }
+  /* Sur grand écran, le Bureau prend toute la place : l'affiche, quatre chiffres, puis trois colonnes. Le téléphone ne change pas. */
+  const large = matchMedia('(min-width:1100px)');
+  large.addEventListener?.('change', () => S && tab === 'bureau' && draw());
+  function affichePC(TB) {
+    if (saisonFinie()) return affiche(TB);
+    const g = E.myGame(S), libre = jourLibre(), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
+    const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
+    const bb = S.ph === 'season' && S.gap === 1 && S.r > 0, jeu = sr ? enjeu(sr) : null;
+    const eq = t => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="pc8-eq"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<em>${z.w}-${z.l}-${z.o} · ${z.pts} pts</em>${forme(t)}`}</div>`; };
+    const sim = (a, n) => `<button data-a="${a}">${n}</button>`;
+    // Entre deux matchs : la séance du jour prend la place du « Jouer le match »
+    let haut = `${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}`;
+    let geste = `${g ? '<button class="pc8-go" data-a="play">Jouer le match</button>' : '<button class="pc8-go" data-a="sim:1">Simuler la journée</button>'}<div class="pc8-sims">${g ? sim('sim:1', 'Ce match') : ''}`;
+    if (libre) {
+      const p = Vestiaire.plan(S), d = p.auj, t = Vestiaire.typeJour(S, d, d - p.dern - 1), reste = S.d - d;
+      haut = `${day(d, { weekday: 'long', day: 'numeric', month: 'long' })} · match ${reste === 1 ? 'demain' : `dans ${reste} jours`}`;
+      geste = `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
+      <button class="pc8-go" data-a="sim:jour">Simuler aujourd’hui</button><div class="pc8-sims">${sim('sim:match', 'Prochain match')}`;
+    }
+    return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">${eq(x)}
+      <div class="pc8-centre"><small>${haut}</small><div class="pc8-vs">${chez ? 'VS' : '@'}</div>
+      ${geste}${sim('sim:7', 'Semaine')}${sim('sim:ev', 'Événement')}${sim('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries')}</div></div>${eq(y)}</section>`;
+  }
+  function faceAFace(TB) {
+    const g = E.myGame(S); if (!g) return '';
+    const adv = g.h === S.me ? g.a : g.h, a = TB.find(z => z.t === S.me), b = TB.find(z => z.t === adv), moy = (z, n) => (z.gp ? n / z.gp : 0).toFixed(2).replace('.', ',');
+    const li = (n, f) => `<div class="pc8-face"><span>${f(a)}</span><small>${n}</small><span>${f(b)}</span></div>`;
+    return `<h2>Face à face <span class="mut">${esc(T(S.me).ab)} · ${esc(T(adv).ab)}</span></h2>${li('Buts par match', z => moy(z, z.gf))}${li('Buts alloués', z => moy(z, z.ga))}${li('V. en 60 min', z => z.rw)}${li('À domicile', z => z.hr.join('-'))}${li('À l’étranger', z => z.ar.join('-'))}`;
+  }
+  function classementPC(TB) {
+    const mien = TB.findIndex(x => x.t === S.me), rangs = [...Array(8).keys()].filter(i => TB[i]);
+    if (mien > 7) rangs[7] = mien;
+    return `<h2>Classement</h2><div class="pc8-class">${rangs.map(i => { const x = TB[i], t = T(x.t); return `<div class="${x.t === S.me ? 'me' : ''}" style="--eqc:${t.c1}" data-ab="${esc(t.ab)}"><span>${i + 1}</span><span>${esc(t.city)}</span><span>${x.gp}</span><strong>${x.pts}</strong></div>`; }).join('')}</div><p><button class="btn alt" data-a="sub:bureau:ligue">La ligue</button></p>`;
+  }
+  function bureauPC(TB, soir, presse) {
+    const fini = S.ph === 'done', rang = TB.findIndex(x => x.t === S.me) + 1, z = TB[rang - 1], series = soireeSeries();
+    const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4);
+    const tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, g = !fini && !saisonFinie() && E.myGame(S);
+    const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? gardienDuSoir() : '';
+    const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${crise()}${presse}`, avant = g ? soir.avant.replace('<details', '<details open') : '';
+    // Spectateur en séries : les résultats prennent la première colonne
+    const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + faceAFace(TB) + avant, classementPC(TB) + longTerme()];
+    return `<div class="pc8">${fini ? champion() : affichePC(TB)}
+      <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', ords(rang))}${tu('Points', z.pts)}${tu('Plafond libre', M$(Contrats.espace(S, S.me)))}</div>
+      <div class="pc8-cols${large2 ? ' dehors' : ''}">${cols.map(c => `<section>${c}</section>`).join('')}</div></div>`;
+  }
   function apercu(TB) {
     const hero = S.ph === 'done' ? champion() : affiche(TB);
     const rang = TB.findIndex(x => x.t === S.me) + 1, m = Vestiaire.equipe(S), q = Vestiaire.question(S), esp = Contrats.espace(S, S.me);
@@ -825,6 +872,7 @@
     // Aujourd'hui : le match et ce qui attend une décision
     if (Camp.actif(S)) return campJour();
     if (Trade.enCours(S)) return journeeLimite();
+    if (large.matches) return bureauPC(TB, soir, presse);
     // Éliminé, on est spectateur : les résultats passent devant
     const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4), series = soireeSeries();
     return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
