@@ -14,6 +14,7 @@ const Ligue = (() => {
   const Back = typeof Coulisses !== 'undefined' ? Coulisses : require('./backstage.js');
   const Cmp = typeof Camp !== 'undefined' ? Camp : require('./camp.js');
   const Reac = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js');
+  const Actu = typeof News !== 'undefined' ? News : require('./news.js');
   const DELAIS = [24, 48, 72, 0]; // heures ; 0 : la ligue attend toujours tout le monde
   const HEURE = 3600000, DUREE_OFFRE = 7;
 
@@ -104,6 +105,7 @@ const Ligue = (() => {
     for (const t of humains(S)) Eng.chez(S, t, () => {
       if (ete && !S.ete) S.ete = Reac.photo(S);
       else if (S.ph === 'season' && S.ete) { Reac.bilanEte(S); delete S.ete; }
+      if (!Cmp.actif(S)) Actu.avantSaison(S);
     });
     if (e === 'semaine') {
       const joues = saison(S).slice(deja);

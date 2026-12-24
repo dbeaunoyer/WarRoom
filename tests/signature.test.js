@@ -456,3 +456,12 @@ test('en ligue, chaque DG a son bilan de l’entre-saison et reçoit ses appels'
   S.offres = [{ id: 1, de: 7, veut: vedette.i, donne: null }]; S.ph = 'season';
   assert.equal(A.sonnerie(S)?.id, 1);
 });
+
+test('le cahier d’avant-saison paraît une fois, avant le premier match', () => {
+  const E = require('../src/engine.js'), N = require('../src/news.js');
+  const S = require('../src/contracts.js').assurer(E.newLeague(0));
+  const n = N.avantSaison(S);
+  assert.ok(n >= 3 && S.art.length === n && /pronostics/.test(S.art[0].titre));
+  assert.equal(N.avantSaison(S), 0);
+  assert.ok(S.art.every(a => a.corps.every(x => x && !/undefined|NaN/.test(x))));
+});

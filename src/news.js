@@ -142,6 +142,39 @@ const News = (() => {
     return out;
   }
   const note = (S, x) => { S.news.unshift([S.d, x, S.me]); S.news.length = Math.min(S.news.length, 40); };
-  return { varie, jouer, match, entreMatchs, sujets, publier, note, nommes };
+  /* ---------- Le cahier d’avant-saison, comme dans un journal sportif ---------- */
+  function avantSaison(S) {
+    if (S.ph !== 'season' || S.r !== 0 || S.avantS === S.yr) return 0;
+    S.avantS = S.yr;
+    const ville = t => S.teams[t].city, ovr = p => Math.round(Eng.ovr(p)), qui = p => `${nom(p)} (${ville(p.t)}, ${ovr(p)})`;
+    const actifs = S.P.filter(p => p.t >= 0), meilleurs = l => [...l].sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+    // Une seule mesure pour le classement prévu et les forces par position : les meilleurs à chaque poste
+    const groupes = [['à l’attaque', p => p.p !== 'D' && p.p !== 'G', 12], ['en défense', p => p.p === 'D', 6], ['devant le filet', p => p.p === 'G', 2]];
+    const note = (t, [, f, k]) => { const l = meilleurs(actifs.filter(p => p.t === t && f(p))).slice(0, k); return l.reduce((s, p) => s + Eng.ovr(p), 0) / (l.length || 1); };
+    const force = S.teams.map(t => ({ t: t.id, conf: t.conf, f: note(t.id, groupes[0]) * .55 + note(t.id, groupes[1]) * .3 + note(t.id, groupes[2]) * .15 })).sort((a, b) => b.f - a.f);
+    const rang = force.findIndex(x => x.t === S.me) + 1, confs = [...new Set(force.map(x => x.conf))].sort();
+    const poste = groupes.map(g => ({ nom: g[0], rang: 1 + S.teams.filter(t => note(t.id, g) > note(S.me, g)).length })).sort((a, b) => a.rang - b.rang);
+    const miens = meilleurs(actifs.filter(p => p.t === S.me)), jeunes = actifs.filter(p => p.age <= 21 && p.pot).sort((a, b) => b.pot - a.pot || Eng.ovr(b) - Eng.ovr(a)).slice(0, 3);
+    const mouv = S.mouv?.yr === S.yr ? S.mouv.l : S.jf?.yr === S.yr ? S.jf.fil.filter(x => /embauche|choisit/.test(x.texte)).slice(0, 5).map(x => x.texte) : [];
+    const cahier = [
+      { titre: `Nos pronostics : ${ville(force[0].t)} grand favori`, corps: [
+        ...confs.map(c => `Association ${Eng.ASSOCIATIONS[c] ?? c} : ${force.filter(x => x.conf === c).slice(0, 8).map((x, i) => `${i + 1}. ${ville(x.t)}`).join(', ')}.`),
+        `Notre finale : ${confs.map(c => ville(force.find(x => x.conf === c).t)).join(' contre ')}. Champion prédit : ${ville(force[0].t)}.`,
+        `En queue de peloton, on voit ${force.slice(-3).reverse().map(x => ville(x.t)).join(', ')}.`] },
+      { titre: `${ville(S.me)} : notre prédiction, ${rangs(rang)} au classement`, corps: [
+        rang <= 8 ? 'Sur papier, c’est un prétendant. Tout autre résultat qu’un long printemps serait une déception.' : rang <= 16 ? 'Une place en séries est à portée, à condition que les meilleurs restent en santé.' : rang <= 24 ? 'La marche est haute. Il faudra des surprises pour se rendre en séries.' : 'Année de reconstruction : on surveillera surtout les progrès des jeunes.',
+        `La force du club : ${poste[0].nom} (${rangs(poste[0].rang)} de la ligue). Le point à surveiller : ${poste[2].nom} (${rangs(poste[2].rang)}).`,
+        `Les visages de l’équipe : ${miens.slice(0, 3).map(p => `${nom(p)} (${ovr(p)})`).join(', ')}.`,
+        ...(S.obj?.texte ? [`L’objectif fixé par le propriétaire : ${S.obj.texte.toLowerCase()}.`] : [])] },
+      { titre: 'Les dix joueurs à surveiller cette saison', corps: [
+        meilleurs(actifs).slice(0, 10).map((p, i) => `${i + 1}. ${qui(p)}`).join(', ') + '.',
+        ...(jeunes.length ? [`Du côté des jeunes : ${jeunes.map(p => `${nom(p)} (${ville(p.t)}, ${p.age} ans)`).join(', ')}.`] : [])] },
+      ...(mouv.length ? [{ titre: 'Les meilleurs coups de la saison morte', corps: mouv }] : []),
+    ];
+    // Publiés à rebours : les pronostics se retrouvent à la une
+    cahier.reverse().forEach(a => publier(S, { genre: 'Avant-saison', ...a }));
+    return cahier.length;
+  }
+  return { avantSaison, varie, jouer, match, entreMatchs, sujets, publier, note, nommes };
 })();
 if (typeof module !== 'undefined') module.exports = News;

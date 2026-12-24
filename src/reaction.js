@@ -219,7 +219,7 @@ const Reaction = (() => {
   }
   /* ---------- Le bilan de l’entre-saison : la photo au début de l’été, la note au début de la saison ---------- */
   const organisation = S => S.P.filter(p => p.t === S.me || (p.t === -4 && p.ferme === S.me));
-  const photo = S => ({ r: organisation(S).map(p => p.i), d: Dr().espoirs(S, S.me).map(p => p.i) });
+  const photo = S => ({ r: organisation(S).map(p => p.i), d: Dr().espoirs(S, S.me).map(p => p.i), t: S.P.map(p => p.t) });
   const ETE = {
     oui: ['Enfin un DG qui bouge avant septembre.', 'Cet été-là, on va s’en rappeler.', 'J’ai déjà hâte au camp.', 'On est meilleurs qu’au printemps, point.', 'Les jeunes repêchés, j’embarque.'],
     non: ['C’est tout ? Tout l’été pour ça ?', 'On a perdu au change, et pas à peu près.', 'Réveillez-moi à la date limite.', 'Le plafond sert à quelque chose, utilisez-le.', 'Je garde mes billets, mais je garde aussi mes attentes.'],
@@ -250,6 +250,9 @@ const Reaction = (() => {
       let qui; do qui = pick(PSEUDOS); while (com.some(c => c.qui === qui));
       pris.add(texte); com.push({ qui, texte, ton: ton === 'oui' ? 1 : -1, j: Math.round(20 + R() * R() * 900) });
     }
+    // Les gros mouvements de l’été dans toute la ligue, pour le cahier d’avant-saison
+    if (avant.t) S.mouv = { yr: S.yr, l: S.P.filter(p => p.t >= 0 && avant.t[p.i] !== undefined && avant.t[p.i] !== p.t && avant.t[p.i] >= -1 && Eng.ovr(p) >= 72).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 5)
+      .map((p, i) => `${i + 1}. ${S.teams[p.t].city} obtient ${nom(p)} (${p.p}, ${Math.round(Eng.ovr(p))})${avant.t[p.i] >= 0 ? `, parti de ${S.teams[avant.t[p.i]].city}` : ', agent libre'}.`) };
     const [qui, media] = pick(MEDIAS);
     S.reac = { yr: S.yr, d: S.d, score, pct: Math.round(borne(50 + score * .46, 3, 97)), effet, titre: TITRES.find(t => score >= t[0])[1], media: { qui, media, texte: mots.join(' ') }, com: com.sort((a, b) => b.j - a.j), vu: false,
       ete: { note, arr: liste(arr, 3, espoirs.length ? `${espoirs.length} espoir${espoirs.length > 1 ? 's' : ''} repêché${espoirs.length > 1 ? 's' : ''}` : ''), dep: liste(dep, 3), libre: Co.espace(S, S.me) } };
