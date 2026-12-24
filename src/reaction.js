@@ -15,7 +15,7 @@ const Reaction = (() => {
   const FANS = {
     capitaine: [[-1, 'On échange le capitaine?! Je range mon chandail.'], [-1, '{p} portait le C. Qui va parler dans cette chambre-là?'], [1, 'Un C sur le chandail ne marque pas de buts. Bonne décision.']],
     favori: [[-1, 'Ma fille a son affiche de {p} au-dessus du lit. Merci pour la soirée.'], [-1, '{p} était la seule raison de regarder les mardis soirs.'], [-1, 'On vient d’échanger le cœur de l’équipe.'], [1, 'J’aimais {p}, mais il fallait bouger. Sans rancune.']],
-    vedette: [[1, '{a} CHEZ NOUS. J’appelle au travail demain : malade.'], [1, 'Enfin un DG qui va chercher une vraie vedette.'], [1, 'Je viens d’acheter deux billets. {a}, mesdames et messieurs.'], [-1, '{a} est bon, mais à quel prix? J’attends de voir.']],
+    vedette: [[1, '{a} CHEZ NOUS. J’appelle au travail demain : malade.'], [1, 'Enfin un DG qui va chercher une vraie vedette.'], [1, 'Je viens d’acheter deux billets. {a}, mesdames et messieurs.'], [-1, '{a} est bon, mais à quel prix? J’attends de voir.'], [-1, 'Une grosse pointure, une grosse facture. Qui part à l’été?'], [-1, '{a} ne patine pas tout seul. Il reste des trous ailleurs.'], [-1, 'On achète l’affiche avant de réparer la défensive.'], [-1, 'Belle prise, mais mon portefeuille tremble pour les abonnements.'], [-1, '{a} arrive et un jeune perd sa place. Pas convaincu.']],
     perte: [[-1, 'Donner {p} pour ça? Qui a approuvé ça?'], [-1, '{v} doit encore rire. On s’est fait avoir.'], [-1, 'Je veux revoir la transaction. Il doit manquer une page.'], [1, 'Tout le monde capote, mais {p} avait plafonné.']],
     jeune: [[1, '{a}, retenez ce nom. Dans trois ans vous allez me remercier.'], [1, 'Du sang neuf! On en avait besoin.'], [-1, 'Encore un projet. Moi, je veux gagner maintenant.']],
     phenomene: [[1, '{a} est déjà bon et il n’a même pas fini de grandir. Volé!'], [1, 'On vient de régler un poste pour dix ans.'], [1, 'À son âge, {a} joue déjà comme un grand. Je signe où?'], [-1, 'Un jeune, c’est une promesse. {p}, c’était une certitude.']],
@@ -23,7 +23,7 @@ const Reaction = (() => {
     contrat: [[1, 'Se débarrasser du contrat de {p}, c’est de la magie.'], [1, 'De l’espace sous le plafond! Je verse une larme.'], [-1, 'On a payé pour le faire partir. Qui l’avait signé, ce contrat-là?']],
     cher: [[-1, 'Le salaire de {a}, sérieux? Le plafond vient de crier.'], [-1, 'On a hérité du problème des autres.']],
     choix: [[1, 'Des choix! La reconstruction, je signe où?'], [-1, 'Des choix de repêchage, ça ne compte pas de buts en mars.'], [1, 'Patience. C’est comme ça qu’on bâtit.']],
-    rival: [[-1, 'On renforce {v}?! Dans NOTRE division?'], [-1, 'Il va nous marquer un tour du chapeau en avril, c’est écrit.']],
+    rival: [[-1, 'On renforce {v}?! Dans NOTRE division?'], [-1, 'Il va nous marquer un tour du chapeau en avril, c’est écrit.'], [-1, 'On va le voir quatre fois par année. Bonne chance.'], [-1, 'Aider un rival de division, il fallait y penser.'], [-1, '{v} vient de prendre une longueur d’avance, gracieuseté de nous.'], [-1, 'Entre rivaux on ne se fait pas de cadeaux. Sauf ce soir, on dirait.'], [-1, 'Je ne veux pas le voir avec leur chandail.']],
     demandait: [[1, '{p} voulait partir. Qu’il parte.'], [1, 'La chambre va respirer.']],
     blesse: [[-1, 'On va chercher un gars sur la liste des blessés. Original.']],
     pousse: [[1, 'Le DG y croit cette année. Moi aussi!'], [1, 'Sortez les drapeaux, on s’en va en séries.']],
