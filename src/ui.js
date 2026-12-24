@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.94.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.95.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.95.0', ['Sur téléphone : un bouton Téléphone dans la barre du bas', 'Courriel : les messages non lus ressortent des messages lus', 'Grosses signatures et bons échanges : les partisans réagissent davantage', 'Lignes auto : les relations départagent les joueurs de cote proche', 'Boutons de même largeur, pointage stable en avantage numérique, fin d’appel polie']],
     ['2.94.0', ['Relations entre joueurs : duos, rivalités, compatriotes et mentors, visibles dans la fiche', 'Page Lignes : des traits relient les duos et les rivaux ; touche le compteur d’un joueur pour voir ses liens', 'Noms de joueurs plus variés dans les nouvelles parties', 'Temps morts plus rares, élan stable pendant les matchs', 'Appels et textos : les noms de joueurs sont cliquables', 'Appel d’un DG : comparatif de ton joueur et du sien, avec cap et contrat', 'Remplacement : le choix explique quoi faire']],
     ['2.93.0', ['Sur téléphone : le nouveau style sur les autres écrans', 'La page Lignes est plus courte : un groupe à la fois']],
     ['2.92.0', ['Un cahier d’avant-saison : pronostics, joueurs à surveiller et coups de l’été', 'À la première visite, une fenêtre propose d’installer le jeu ; sur Android, il s’ouvre en plein écran']],

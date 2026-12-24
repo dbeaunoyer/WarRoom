@@ -132,7 +132,8 @@ const Reaction = (() => {
   function publier(S, j, resume) {
     const { score, faits, p, a, ville } = j, dire = x => x.replaceAll('{p}', p?.l || 'ce joueur').replaceAll('{a}', a?.l || 'le nouveau').replaceAll('{v}', ville);
     const pct = Math.round(borne(50 + score * .46, 3, 97)), pression = Room().MARCHES[S.me].f;
-    const effet = Math.round(borne(score / 13 * pression, -9, 9));
+    // Un bon coup emballe plus qu'un mauvais ne fâche
+    const effet = Math.round(score > 0 ? borne(score / 8 * pression, 0, 13) : borne(score / 13 * pression, -9, 0));
     S.fans = borne((S.fans ?? 55) + effet, 0, 100);
     // Trois ou quatre voix : la majorité suit le sentiment, une s'en écarte
     const humeur = score >= 0 ? 1 : -1, pris = new Set(), com = [];
@@ -203,7 +204,8 @@ const Reaction = (() => {
     const Co = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js'), p = S.P[i], k = p.k.prol || p.k, ville = S.teams[S.me].city;
     const marche = Co.marche(S, p) || k.sal, ratio = k.sal / marche, v = ratio < .9 ? 'aubaine' : ratio > 1.15 ? 'cher' : 'juste', b = SIGNATURE[v];
     const dire = x => x.replaceAll('{p}', p.l).replaceAll('{v}', ville), sal = `${(k.sal / 1000).toFixed(2).replace('.', ',')} M$`;
-    const effet = Math.round(borne((v === 'aubaine' ? 2 : v === 'cher' ? -2 : 1) * (Eng.ovr(p) >= 82 ? 2 : Eng.ovr(p) >= 72 ? 1 : .5), -4, 4));
+    // Appui selon la cote et le prix : une vedette fait plaisir même chère, un joueur de soutien payé trop cher agace
+    const cote = Eng.ovr(p), effet = (cote >= 85 ? { aubaine: 10, juste: 8, cher: 3 } : cote >= 82 ? { aubaine: 8, juste: 6, cher: 1 } : cote >= 72 ? { aubaine: 3, juste: 2, cher: -2 } : { aubaine: 1, juste: 0, cher: -1 })[v];
     S.fans = borne((S.fans ?? 55) + effet, 0, 100);
     const voix = [0, 1].map(n => `« ${dire(neuve(S, `sig:${v}${n}:`, b.fans))} » (${pick(PSEUDOS)})`);
     News_().publier(S, { genre: 'Signature', titre: dire(pick(b.titre)), corps: [`${p.f} ${p.l}, ${p.age} ans, ${p.k.prol ? 'prolonge' : 'signe'} pour ${k.an} an${k.an > 1 ? 's' : ''} à ${sal} par saison.`, dire(pick(b.analyse)), ...new Set(voix)] });
