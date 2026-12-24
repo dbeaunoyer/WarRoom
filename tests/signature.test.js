@@ -109,3 +109,21 @@ test('un congédiement donne un article, fait réagir les partisans et secoue le
   assert.notStrictEqual(S.fans, 55);
   assert.strictEqual(S.art[0].genre, 'Congédiement');
 });
+
+test('un club faible au départ n’entraîne pas de congédiement pendant la reconstruction', () => {
+  const Ca = require('../src/carriere.js'), S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  S.depart = { t: S.me, yr: S.yr, rang: 28 }; S.confiance = 0; S.ph = 'done';
+  assert.strictEqual(Ca.verifier(S), false);
+  S.yr += 3;
+  assert.strictEqual(Ca.verifier(S), true);
+});
+
+test('le courrier apporte un rapport de dépistage classé par région', () => {
+  const Cr = require('../src/courrier.js'), D = require('../src/draft.js'), S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S); D.assurer(S);
+  S.d = 20; Cr.relever(S);
+  const m = S.mail.find(x => x.suj === 'Rapport de dépistage par région');
+  assert.ok(m, S.mail.map(x => x.suj).join());
+  assert.ok(D.REGIONS.filter(r => m.corps.includes(r.toUpperCase())).length >= 3, m.corps.join(' | '));
+  const n = S.mail.length; Cr.relever(S);
+  assert.strictEqual(S.mail.filter(x => x.suj === m.suj).length, 1);
+});

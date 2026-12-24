@@ -179,6 +179,9 @@ const Carriere = (() => {
     if (S.ligue) return false; // dans une ligue à plusieurs, personne ne change de club
     if (S.congedie) return true;
     const bas = S.confiance <= (S.yr === 1 ? 6 : 15); // la première saison, on te laisse une chance
+    // Un club reçu en reconstruction a droit à quelques saisons
+    const Ve = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+    if (Ve.enReconstruction(S)) return false;
     if (!bas || !((S.ph === 'season' && S.r >= 25) || S.ph === 'done')) return false;
     Eng.noterDg(S, -15, 'Congédié');
     // Un nom respecté attire un appel de plus
@@ -192,7 +195,7 @@ const Carriere = (() => {
     (S.postes ||= []).push({ t: S.me, jusqua: S.yr });
     S.me = t; S.congedie = null;
     Object.assign(S, { confiance: 58, fans: 48, offres: [], promesses: [], suivis: [], mail: [], majeurs: [], indemnites: [], regain: 0, bal: [], hostiles: [], demandeAn: null, objAn: null });
-    delete S.courrier;
+    delete S.courrier; delete S.depart;
     for (const p of Eng.roster(S, t)) { delete p.demande; p.moral = 68; }
     S.capitaine = Eng.roster(S, t).sort((a, b) => b.age + Eng.ovr(b) - a.age - Eng.ovr(a))[0].i;
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);

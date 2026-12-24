@@ -16,7 +16,12 @@ const Vestiaire = (() => {
     if (rang <= 21) return { rang: 16, texte: 'Faire les séries' };
     return { rang: 27, texte: 'Ne pas finir dans les cinq derniers' };
   }
+  /* La patience du propriétaire dépend de l'équipe reçue : un club faible au départ se reconstruit.
+     Retourne le nombre de saisons pendant lesquelles il ne te congédiera pas. */
+  const patience = S => { const r = S.depart?.rang || 0; return r > 24 ? 3 : r > 16 ? 2 : 0; };
+  const enReconstruction = S => !!S.depart && S.yr - S.depart.yr < patience(S);
   function assurer(S) {
+    if (!S.depart || S.depart.t !== S.me) S.depart = { t: S.me, yr: S.yr, rang: (S.pred || []).indexOf(S.me) + 1 || 18 };
     if (S.objAn !== S.yr) { S.objAn = S.yr; S.obj = objectif(S); S.confiance = Math.max(45, Math.min(75, S.confiance ?? 60)); S.bilanFait = false; S.chim = {}; S.promesses = []; S.conf = null; }
     const eff = Eng.roster(S, S.me);
     if (!eff.some(p => p.i === S.capitaine)) S.capitaine = eff.filter(p => p.p !== 'G').sort((a, b) => leadership(b) - leadership(a))[0]?.i;
@@ -414,7 +419,8 @@ const Vestiaire = (() => {
       });
       if (ph === 'season') {
         const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1;
-        S.confiance = borne(S.confiance + ((gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4)) * MARCHES[S.me].f);
+        const pas = ((gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4)) * MARCHES[S.me].f;
+        S.confiance = borne(S.confiance + (pas < 0 && enReconstruction(S) ? pas * .4 : pas));
         const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
         const serie = recents.length === 3 && recents.every(x => x === recents[0]);
         if (!S.conf && R() < (serie ? .45 : .1) * MARCHES[S.me].f * [.35, .7, 1.1][S.dose ?? 1]) {
@@ -426,13 +432,13 @@ const Vestiaire = (() => {
     if (ph === 'season' && S.ph !== 'season' && !S.bilanFait) {
       S.bilanFait = true;
       const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, atteint = S.obj.rang === 16 ? Eng.enSeries(S, S.me) : rang <= S.obj.rang;
-      S.confiance = borne(S.confiance + (atteint ? 15 : -20));
+      S.confiance = borne(S.confiance + (atteint ? 15 : enReconstruction(S) ? -6 : -20));
       Eng.noterDg(S, atteint ? 8 : -6, atteint ? 'Objectif de la saison atteint' : 'Objectif de la saison manqué');
       Presse.publier(S, { genre: 'Propriétaire', titre: atteint ? 'Mission accomplie, dit le propriétaire' : 'Le propriétaire est déçu', corps: [`Objectif de la saison : ${S.obj.texte.toLowerCase()}. L’équipe termine au ${rang === 1 ? '1er' : rang + 'e'} rang.`, atteint ? 'La direction a sa pleine confiance pour la suite.' : S.confiance < 25 ? 'En coulisses, on dit que le prochain faux pas sera le dernier.' : 'On s’attend à des correctifs cet été.'] });
     }
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

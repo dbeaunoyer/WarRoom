@@ -176,7 +176,9 @@ const Pause = (() => {
     const l = Eng.roster(S, S.me).filter(p => p.p !== 'G' && p.s[0] >= 15).map(p => ({ i: p.i, pts: Eng.pts(p.s), pj: p.s[0], e: Eng.pts(p.s) / p.s[0] - prevu(p) }));
     const tri = [...l].sort((a, b) => b.e - a.e);
     const mot = ecart >= 5 ? 'Le propriétaire est ravi et te le fait savoir.' : ecart >= -2 ? 'Le propriétaire juge que l’équipe est à sa place. Il attend la suite.' : ecart >= -8 ? 'Le propriétaire s’inquiète : il veut voir du mouvement d’ici la date limite.' : 'Le propriétaire est furieux. Ta chaise chauffe.';
-    return { an: S.yr, note, rang, vise, fiche: [x.w, x.l, x.o], pts: x.pts, surprises: tri.filter(y => y.e > 0).slice(0, 3), deceptions: tri.filter(y => y.e < 0).slice(-3).reverse(), mot, ...pistes(S) };
+    const Ve = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+    const patient = ecart < -2 && Ve.enReconstruction(S) ? 'Le propriétaire sait que l’équipe se reconstruit. Il demande des progrès, pas des miracles.' : '';
+    return { an: S.yr, note, rang, vise, fiche: [x.w, x.l, x.o], pts: x.pts, surprises: tri.filter(y => y.e > 0).slice(0, 3), deceptions: tri.filter(y => y.e < 0).slice(-3).reverse(), mot: patient || mot, ...pistes(S) };
   }
 
   /* ---------- Évolution aux deux mois : qui monte, qui descend selon ce qu'il a produit ---------- */
@@ -205,7 +207,7 @@ const Pause = (() => {
       // Passé 80, chaque point se gagne plus difficilement
       else if (x > 0 && p.age <= 31 && cote < 85 && R() < fort * (p.age <= 27 ? .85 : .5) * (cote < 80 ? 1 : .6)) d = 1;
       else if (x !== null && x > .05 && p.baisse > 0 && R() < .5) d = 1;
-      else if (x < 0 && !jeune && R() < fort * (p.age >= 27 ? 1.15 : .9)) d = -1;
+      else if (x < 0 && !jeune && R() < fort * (p.age >= 27 ? 1 : .75)) d = -1;
       else if (p.age >= 34 && R() < .04) d = -1;
       p.ref = { pj: p.s?.[0] || 0, pts: p.p === 'G' ? 0 : Eng.pts(p.s), t: p.s?.[4] || 0, b: p.s?.[5] || 0 };
       if (!d) continue;

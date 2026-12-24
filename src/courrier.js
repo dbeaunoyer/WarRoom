@@ -161,10 +161,25 @@ const Courrier = (() => {
 
   function assurer(S) { S.mail ||= []; S.courrier ||= { vu: {}, n: 0, entrevue: S.d, tuyau: S.d }; return S; }
 
+  // Aux trente jours, le recruteur-chef fait le point sur les meilleurs espoirs, région par région
+  function depistage(S) {
+    if (S.ph !== 'season' || S.d < 14 || !S.classe?.length) return;
+    const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), rangs = D.rangs(S), corps = ['Voici où on en est, région par région.'];
+    const dispo = S.classe.map(i => S.P[i]).filter(p => p.droits === undefined).sort((a, b) => rangs.get(a.i) - rangs.get(b.i));
+    D.REGIONS.forEach((region, r) => {
+      const l = dispo.filter(p => p.region === r).slice(0, 3);
+      if (!l.length) return;
+      corps.push(region.toUpperCase());
+      for (const p of l) { const x = D.rapport(S, p); corps.push(`${p.f} ${p.l}, ${p.p} : potentiel ${D.lettre(p)} (${x.potentiel}), rang ${rangs.get(p.i)}${x.connu < .15 ? ', encore peu vu' : ''}.`); }
+    });
+    poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', suj: 'Rapport de dépistage par région', corps });
+  }
+
   // Regarde la partie et dépose les messages qui manquent. Sans effet s'il n'y a rien de neuf.
   function relever(S) {
     assurer(S);
     const avant = S.courrier.n, c = S.courrier, an = S.yr, moi = S.teams[S.me];
+    depistage(S);
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: moi.city, suj: 'Objectif de la saison', corps: [`Pour cette saison, la consigne tient en une phrase : ${S.obj.texte.toLowerCase()}.`, 'Je ne me mêle pas de tes décisions. Je les juge au classement et dans les gradins.'] });
 
     for (const o of S.offres || []) {
