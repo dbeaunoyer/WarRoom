@@ -1,0 +1,203 @@
+/* La saison prend des pauses : le Mondial junior (fin décembre) et la fin de semaine des étoiles
+   (début février), avec le bilan de mi-saison de chaque DG. Aucun accès à la page. */
+const Pause = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const Presse = typeof News !== 'undefined' ? News : require('./news.js');
+  const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
+  // En jours depuis le 2 octobre : 26 décembre, 27, 29, 31, 2, 4 et 5 janvier ; puis le 2 février
+  const MONDIAL = [85, 87, 89, 91, 93, 95], ETOILES = 123;
+  const EPREUVE = ['Ronde préliminaire', 'Ronde préliminaire', 'Ronde préliminaire', 'Quarts de finale', 'Demi-finales', 'Matchs des médailles'];
+  const nom = p => `${p.f} ${p.l}`;
+  const annee = S => `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`;
+  const pays = c => Eng.PAYS[c] || c;
+
+  // Le potentiel et les espoirs d'un DG : ses droits, ou ses jeunes au club-école et chez les pros
+  const aMoi = (S, p, t) => (p.t === -3 && p.droits === t) || (p.t === -4 && p.ferme === t) || p.t === t;
+  const admissible = p => p.age <= 19 && p.pays && (p.t === -3 || p.t === -4 || p.t >= 0);
+
+  /* ---------- Mondial junior ---------- */
+  function ouvrirMondial(S) {
+    const parPays = {};
+    for (const p of S.P) if (admissible(p) && !p.inj) (parPays[p.pays] ||= []).push(p);
+    const socle = { CAN: 66, USA: 65, SWE: 63, FIN: 62, RUS: 0, CZE: 61, SVK: 59, SUI: 58, GER: 57, LAT: 56, DEN: 55, AUT: 53, NOR: 53, FRA: 52, BLR: 0 };
+    const equipes = Object.keys(Eng.PAYS).filter(c => socle[c] !== 0).map(c => {
+      const l = (parPays[c] || []).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 22);
+      const bonus = l.slice(0, 8).reduce((s, p) => s + Math.max(0, Eng.ovr(p) - 58) * .12, 0);
+      return { c, f: (socle[c] ?? 52) + bonus, j: l.map(p => p.i), v: 0, d: 0, bp: 0, bc: 0 };
+    }).sort((a, b) => b.f - a.f).slice(0, 8);
+    return { an: S.yr, pas: 0, equipes, stats: {}, matchs: [], podium: null };
+  }
+  function match(S, M, a, b, ronde) {
+    const buts = (x, y) => { let n = 0; const m = Math.max(1, 3 + (x.f - y.f) * .22); for (let k = 0; k < 12; k++) if (R() < m / 12) n++; return n; };
+    let sa = buts(a, b), sb = buts(b, a), prol = false;
+    if (sa === sb) { prol = true; R() < .5 + (a.f - b.f) * .02 ? sa++ : sb++; }
+    for (const [e, n] of [[a, sa], [b, sb]]) {
+      const joueurs = e.j.map(i => S.P[i]).filter(p => p.p !== 'G');
+      for (const i of e.j) (M.stats[i] ||= [0, 0, 0])[0]++;
+      // Les buts vont aux meilleurs de la formation ; le reste revient à des joueurs qui ne sont pas suivis
+      const tirer = sauf => { const l = joueurs.filter(p => p !== sauf), tot = l.reduce((s, p) => s + poids(p), 40); let x = R() * tot; for (const p of l) if ((x -= poids(p)) < 0) return p; return null; };
+      for (let k = 0; k < n; k++) { const m = tirer(); if (m) M.stats[m.i][1]++; const q = tirer(m); if (q) M.stats[q.i][2]++; }
+    }
+    a.bp += sa; a.bc += sb; b.bp += sb; b.bc += sa;
+    const g = sa > sb ? a : b, p = g === a ? b : a; g.v++; p.d++;
+    M.matchs.push({ ronde, a: a.c, b: b.c, s: [sa, sb], prol });
+    return [g, p];
+  }
+  const poids = p => Math.max(4, Eng.ovr(p) - 50) ** 1.5 * (p.p === 'D' ? .55 : 1);
+  const classe = l => [...l].sort((a, b) => b.v - a.v || (b.bp - b.bc) - (a.bp - a.bc) || b.f - a.f);
+
+  function journeeMondial(S, M) {
+    const e = M.equipes, n = M.pas, groupes = [[e[0], e[3], e[4], e[7]], [e[1], e[2], e[5], e[6]]];
+    if (n < 3) for (const g of groupes) { const paires = [[[0, 3], [1, 2]], [[0, 2], [3, 1]], [[0, 1], [2, 3]]][n]; for (const [x, y] of paires) match(S, M, g[x], g[y], EPREUVE[n]); }
+    else if (n === 3) { const [A, B] = groupes.map(classe); M.demi = [[A[0], B[3]], [B[1], A[2]], [B[0], A[3]], [A[1], B[2]]].map(([x, y]) => match(S, M, x, y, EPREUVE[n])[0].c); }
+    else if (n === 4) { const E2 = c => e.find(x => x.c === c), d = [match(S, M, E2(M.demi[0]), E2(M.demi[1]), EPREUVE[n]), match(S, M, E2(M.demi[2]), E2(M.demi[3]), EPREUVE[n])]; M.finale = d.map(x => x[0].c); M.bronze = d.map(x => x[1].c); }
+    else { const E2 = c => e.find(x => x.c === c), [tiers] = match(S, M, E2(M.bronze[0]), E2(M.bronze[1]), 'Médaille de bronze'), [or, argent] = match(S, M, E2(M.finale[0]), E2(M.finale[1]), 'Finale'); M.podium = [or.c, argent.c, tiers.c]; }
+    M.pas++;
+  }
+  const points = (M, i) => (M.stats[i]?.[1] || 0) + (M.stats[i]?.[2] || 0);
+  const marqueurs = (S, M, n = 10) => Object.keys(M.stats).map(Number).filter(i => S.P[i].p !== 'G').sort((a, b) => points(M, b) - points(M, a) || M.stats[b][1] - M.stats[a][1]).slice(0, n);
+  const miens = (S, M, t = S.me) => Object.keys(M.stats).map(Number).filter(i => aMoi(S, S.P[i], t)).sort((a, b) => points(M, b) - points(M, a));
+
+  // La fin du tournoi fait bouger la valeur des espoirs de chaque DG
+  function conclure(S, M) {
+    const top = marqueurs(S, M, 1)[0];
+    M.champion = M.podium[0]; M.joueur = top;
+    if (top != null) (S.P[top].fil ||= []).push([annee(S), 'Meilleur marqueur du Mondial junior']);
+    for (const e of M.equipes) if (e.c === M.champion) for (const i of e.j) (S.P[i].fil ||= []).push([annee(S), `Médaille d’or au Mondial junior (${pays(e.c)})`]);
+    M.effets = {};
+    for (const t of Eng.humains(S)) for (const i of miens(S, M, t)) {
+      const p = S.P[i], rythme = points(M, i) / Math.max(1, M.stats[i][0]), medaille = M.equipes.some(e => e.j.includes(i) && M.podium.includes(e.c));
+      let d = p.p === 'G' ? (medaille ? 1 : 0) : rythme >= 1.2 ? 2 : rythme >= .8 ? 1 : M.stats[i][0] >= 4 && !points(M, i) && R() < .5 ? -1 : 0;
+      if (d && p.pot) { const avant = p.pot; p.pot = Math.max(Eng.ovr(p), Math.min(95, p.pot + d)); M.effets[i] = p.pot - avant; }
+    }
+    // Les espoirs encore disponibles au repêchage sont vus de près par tes dépisteurs
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => { for (const e of M.equipes) for (const i of e.j) if (S.classe?.includes(i)) S.P[i].vu = Math.min(100, (S.P[i].vu || 0) + 20); });
+  }
+
+  function mondial(S) {
+    if (S.mondial?.an !== S.yr) {
+      if (S.d < MONDIAL[0] || S.d > MONDIAL.at(-1)) return;
+      S.mondial = ouvrirMondial(S);
+      for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+        const l = S.mondial.equipes.flatMap(e => e.j).filter(i => aMoi(S, S.P[i], t));
+        Presse.publier(S, { genre: 'Mondial junior', titre: l.length ? `Le Mondial junior commence avec ${l.length} de tes espoirs` : 'Le Mondial junior commence', corps: [l.length ? `À surveiller : ${l.slice(0, 5).map(i => `${nom(S.P[i])} (${pays(S.P[i].pays)})`).join(', ')}.` : 'Aucun de tes espoirs n’a été retenu cette année. Tes dépisteurs seront quand même sur place.', 'Le tournoi se termine le 5 janvier.'] });
+      });
+    }
+    const M = S.mondial;
+    while (M.pas < MONDIAL.length && S.d >= MONDIAL[M.pas]) {
+      journeeMondial(S, M);
+      for (const t of Eng.humains(S)) Eng.chez(S, t, () => { for (const i of miens(S, M)) { const p = points(M, i) - (M.vus?.[`${t}:${i}`] || 0); if (p >= 2) Presse.note(S, `Mondial junior : ${nom(S.P[i])} récolte ${p} points.`); (M.vus ||= {})[`${t}:${i}`] = points(M, i); } });
+      if (M.pas === MONDIAL.length) {
+        conclure(S, M);
+        for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+          const l = miens(S, M);
+          Presse.publier(S, { genre: 'Mondial junior', titre: `${pays(M.champion)} remporte l’or au Mondial junior`, corps: [`Argent : ${pays(M.podium[1])}. Bronze : ${pays(M.podium[2])}.${M.joueur != null ? ` Meilleur marqueur : ${nom(S.P[M.joueur])}, ${points(M, M.joueur)} points.` : ''}`, l.length ? `Tes espoirs : ${l.slice(0, 5).map(i => `${nom(S.P[i])}, ${points(M, i)} points en ${M.stats[i][0]} matchs`).join(' ; ')}.` : 'Aucun de tes espoirs n’y était.'] });
+        });
+      }
+    }
+  }
+
+  /* ---------- Fin de semaine des étoiles ---------- */
+  const hab = (p, ...k) => k.reduce((s, x) => s + Eng.hab(p, x), 0) / k.length;
+  // v = valeur mesurée à partir de l'habileté ; `bas` : le plus petit chiffre gagne
+  const EPREUVES = [
+    { k: 'vitesse', n: 'Patineur le plus rapide', d: 'Un tour de patinoire chronométré.', h: ['vit', 'acc'], v: x => 14.9 - x * .019 + (R() - .5) * .45, bas: true, dec: 3, u: 's' },
+    { k: 'puissance', n: 'Tir le plus puissant', d: 'Deux frappés au radar.', h: ['fpu'], v: x => 122 + x * .46 + R() * 9, dec: 1, u: 'km/h' },
+    { k: 'precision', n: 'Précision au tir', d: 'Atteindre les quatre cibles.', h: ['ppr'], v: x => 24 - x * .17 + R() * 5, bas: true, dec: 3, u: 's' },
+    { k: 'maniement', n: 'Maniement de la rondelle', d: 'Parcours d’obstacles, rondelle au bâton.', h: ['con', 'fei'], v: x => 44 - x * .21 + R() * 4, bas: true, dec: 3, u: 's' },
+    { k: 'reception', n: 'Tirs sur réception', d: 'Les tirs les plus durs et les mieux placés.', h: ['fpr'], v: x => Math.round(x * .24 + R() * 7), dec: 0, u: 'points' },
+    { k: 'passes', n: 'Défi des passes', d: 'Des cibles à atteindre par la passe.', h: ['pas', 'vis'], v: x => 62 - x * .36 + R() * 7, bas: true, dec: 3, u: 's' },
+    { k: 'arrets', n: 'Série d’arrêts', d: 'Le plus d’arrêts de suite en échappée.', h: ['ref'], g: true, v: x => Math.max(1, Math.round((x - 55) * .28 + R() * 7)), dec: 0, u: 'arrêts de suite' },
+  ];
+  function etoiles(S) {
+    const dispo = S.P.filter(p => p.t >= 0 && !p.inj);
+    const merite = p => Eng.ovr(p) * 2 + (p.p === 'G' ? p.s[1] : Eng.pts(p.s));
+    // Quatre divisions, neuf patineurs et deux gardiens chacune ; au moins un joueur par club
+    const divisions = [0, 1, 2, 3].map(d => {
+      const l = dispo.filter(p => S.teams[p.t].div === d).sort((a, b) => merite(b) - merite(a));
+      const choisis = [];
+      for (const t of S.teams.filter(t => t.div === d)) { const p = l.find(x => x.t === t.id && x.p !== 'G'); if (p) choisis.push(p); }
+      for (const p of l) if (choisis.filter(x => x.p !== 'G').length < 9 && p.p !== 'G' && !choisis.includes(p)) choisis.push(p);
+      return { d, j: [...choisis.filter(x => x.p !== 'G').sort((a, b) => merite(b) - merite(a)).slice(0, 9), ...l.filter(x => x.p === 'G').slice(0, 2)].map(p => p.i) };
+    });
+    const tous = divisions.flatMap(x => x.j).map(i => S.P[i]);
+    const epreuves = EPREUVES.map(e => {
+      const l = tous.filter(p => (p.p === 'G') === !!e.g).sort((a, b) => hab(b, ...e.h) - hab(a, ...e.h)).slice(0, e.g ? 4 : 8);
+      const res = l.map(p => ({ i: p.i, v: +e.v(hab(p, ...e.h)).toFixed(e.dec) })).sort((a, b) => e.bas ? a.v - b.v : b.v - a.v);
+      return { k: e.k, n: e.n, d: e.d, u: e.u, dec: e.dec, res };
+    });
+    // Le tournoi à trois contre trois : deux demi-finales et une finale
+    const force = x => x.j.reduce((s, i) => s + Eng.ovr(S.P[i]), 0) / x.j.length;
+    const jeu = (a, b) => { let sa = ri(3, 9), sb = ri(3, 9); if (sa === sb) R() < .5 + (force(a) - force(b)) * .05 ? sa++ : sb++; return { a: a.d, b: b.d, s: [sa, sb], g: sa > sb ? a : b }; };
+    const demis = [jeu(divisions[0], divisions[1]), jeu(divisions[2], divisions[3])], finale = jeu(demis[0].g, demis[1].g);
+    const vedettes = finale.g.j.map(i => S.P[i]).filter(p => p.p !== 'G'), mvp = vedettes.sort((a, b) => Eng.ovr(b) + R() * 14 - Eng.ovr(a) - R() * 14)[0].i;
+    const matchs = [...demis, finale].map(m => ({ a: m.a, b: m.b, s: m.s }));
+    for (const e of epreuves) { const p = S.P[e.res[0].i]; (p.fil ||= []).push([annee(S), `Étoiles : ${e.n.toLowerCase()}`]); p.moral = Math.min(100, (p.moral ?? 70) + 4); }
+    (S.P[mvp].fil ||= []).push([annee(S), 'Joueur par excellence du match des étoiles']);
+    return { an: S.yr, divisions: divisions.map(x => ({ d: x.d, j: x.j })), epreuves, matchs, champion: finale.g.d, mvp };
+  }
+
+  // Les chiffres de chaque club, tirés des sommaires : ce qui classe mal devient une piste
+  const STATS = [
+    { n: 'Buts marqués par match', v: x => x.bp / x.pj, haut: true, dec: 2, piste: 'L’attaque produit peu. Revois la composition des deux premiers trios, travaille la chimie des trios ou cherche un marqueur.' },
+    { n: 'Buts accordés par match', v: x => x.bc / x.pj, dec: 2, piste: 'Tu en donnes trop. Mets la séance « Système défensif » à l’horaire et vérifie ta première paire.' },
+    { n: 'Tirs pour par match', v: x => x.tp / x.pj, haut: true, dec: 1, piste: 'Tu lances peu. Un style plus offensif ou un défenseur qui transporte la rondelle aiderait.' },
+    { n: 'Tirs accordés par match', v: x => x.tc / x.pj, dec: 1, piste: 'L’adversaire passe trop de temps chez toi. Resserre la tactique défensive.' },
+    { n: 'Avantage numérique', v: x => 100 * x.an / Math.max(1, x.anx), haut: true, dec: 1, u: ' %', piste: 'L’avantage numérique ne débloque pas. Change tes unités spéciales et programme la séance « Unités spéciales ».' },
+    { n: 'Désavantage numérique', v: x => 100 * (1 - x.dn / Math.max(1, x.dnx)), haut: true, dec: 1, u: ' %', piste: 'Le désavantage numérique coûte des matchs. Mets tes meilleurs défensifs dans les unités et pratique-les.' },
+    { n: 'Désavantages par match', v: x => x.dnx / x.pj, dec: 2, piste: 'Trop de punitions. Baisse le jeu physique et surveille tes joueurs les moins disciplinés.' },
+    { n: 'Efficacité des gardiens', v: x => 100 * (1 - x.bc / Math.max(1, x.tc)), haut: true, dec: 1, u: ' %', piste: 'Les gardiens n’aident pas. Revois l’alternance ou explore le marché des gardiens.' },
+  ];
+  function cumul(S) {
+    const l = S.teams.map(() => ({ pj: 0, bp: 0, bc: 0, tp: 0, tc: 0, an: 0, anx: 0, dn: 0, dnx: 0 }));
+    for (const r of S.res) for (const b of r) if (b.sog && b.pp) for (const k of [0, 1]) {
+      const x = l[k ? b.a : b.h], o = 1 - k;
+      x.pj++; x.bp += b.s[k]; x.bc += b.s[o]; x.tp += b.sog[k].reduce((a, c) => a + c, 0); x.tc += b.sog[o].reduce((a, c) => a + c, 0);
+      x.an += b.pp[k][0]; x.anx += b.pp[k][1]; x.dn += b.pp[o][0]; x.dnx += b.pp[o][1];
+    }
+    return l;
+  }
+  function pistes(S) {
+    const l = cumul(S);
+    if (!l[S.me].pj) return { pistes: [], forces: [] };
+    const rangs = STATS.map(st => {
+      const moi = st.v(l[S.me]), rang = 1 + l.filter(x => x.pj && (st.haut ? st.v(x) > moi : st.v(x) < moi)).length;
+      return { n: st.n, rang, val: moi.toFixed(st.dec).replace('.', ',') + (st.u || ''), piste: st.piste };
+    });
+    const tri = [...rangs].sort((a, b) => b.rang - a.rang), seuil = S.teams.length * .6;
+    return { pistes: tri.filter(x => x.rang > seuil).slice(0, 3), forces: tri.reverse().filter(x => x.rang <= 8).slice(0, 2).map(({ n, rang, val }) => ({ n, rang, val })) };
+  }
+
+  /* ---------- Bilan de mi-saison ---------- */
+  function bilan(S) {
+    const T = Eng.table(S), x = T.find(l => l.t === S.me), rang = T.indexOf(x) + 1, vise = S.obj?.rang ?? 16, ecart = vise - rang;
+    const note = ecart >= 10 ? 'A+' : ecart >= 5 ? 'A' : ecart >= 1 ? 'B+' : ecart >= -2 ? 'B' : ecart >= -6 ? 'C' : ecart >= -11 ? 'D' : 'E';
+    // Ce qu'un joueur devrait produire d'après sa cote, comparé à ce qu'il produit
+    const l = Eng.roster(S, S.me).filter(p => p.p !== 'G' && p.s[0] >= 15).map(p => ({ i: p.i, pts: Eng.pts(p.s), pj: p.s[0], e: Eng.pts(p.s) / p.s[0] - Math.max(.05, (Eng.ovr(p) - 62) * (p.p === 'D' ? .022 : .034)) }));
+    const tri = [...l].sort((a, b) => b.e - a.e);
+    const mot = ecart >= 5 ? 'Le propriétaire est ravi et te le fait savoir.' : ecart >= -2 ? 'Le propriétaire juge que l’équipe est à sa place. Il attend la suite.' : ecart >= -8 ? 'Le propriétaire s’inquiète : il veut voir du mouvement d’ici la date limite.' : 'Le propriétaire est furieux. Ta chaise chauffe.';
+    return { an: S.yr, note, rang, vise, fiche: [x.w, x.l, x.o], pts: x.pts, surprises: tri.filter(y => y.e > 0).slice(0, 3), deceptions: tri.filter(y => y.e < 0).slice(-3).reverse(), mot, ...pistes(S) };
+  }
+
+  function pause(S) {
+    if (S.d < ETOILES || S.etoiles?.an === S.yr) return;
+    // Une partie commencée plus tard dans l'hiver ne rejoue pas la pause
+    if (S.d > ETOILES + 20) return;
+    S.etoiles = etoiles(S);
+    const E3 = S.etoiles;
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+      S.bilanMi = bilan(S);
+      const gagnants = E3.epreuves.map(e => `${e.n} : ${nom(S.P[e.res[0].i])}`).join(' · ');
+      Presse.publier(S, { genre: 'Étoiles', titre: `${nom(S.P[E3.mvp])} brille à la fin de semaine des étoiles`, corps: [`La division ${Eng.DIVISIONS[E3.champion]} remporte le tournoi à trois contre trois.`, gagnants + '.'] });
+      Presse.publier(S, { genre: 'Mi-saison', titre: `Bilan de mi-saison : la note de ton équipe est ${S.bilanMi.note}`, corps: [`${S.bilanMi.rang}e au classement, pour un objectif de ${S.bilanMi.vise}e. ${S.bilanMi.mot}`] });
+    });
+  }
+
+  function jour(S) {
+    if (S.ph !== 'season') return;
+    mondial(S);
+    pause(S);
+  }
+  return { jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan };
+})();
+if (typeof module !== 'undefined') module.exports = Pause;

@@ -61,9 +61,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.46.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.47.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.47.0', ['Mondial junior à la fin décembre : tes espoirs y jouent et leur potentiel peut bouger', 'Fin de semaine des étoiles : sept épreuves d’habiletés avec les gagnants, et le tournoi à trois contre trois', 'Bilan de mi-saison avec la note de ton équipe et des pistes d’amélioration']],
     ['2.46.0', ['Calendrier en vue d’un mois : touche une journée libre pour choisir l’entraînement']],
     ['2.45.0', ['Bloc d’échange : plus d’air avant tes choix, classés par année']],
     ['2.44.0', ['Boutons de simulation plus compacts : chaque tuile dit où tu t’arrêtes']],
@@ -572,6 +573,13 @@
     }
     if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
+    if (S.ph === 'season') {
+      const m = Pause.MONDIAL[0] - S.d, e = Pause.ETOILES - S.d;
+      if (S.mondial?.an === S.yr && S.d <= Pause.MONDIAL.at(-1) + 7) add('Mondial junior', S.mondial.podium ? 'Le tournoi est terminé.' : 'Tes espoirs sont sur la glace.', 'mondial', 'Voir', 0);
+      else if (m > 0 && m <= 10) add('Mondial junior', `Dans ${m} jour${m > 1 ? 's' : ''}.`, 'tab:cal', 'Calendrier', 0);
+      if (S.etoiles?.an === S.yr && S.d <= Pause.ETOILES + 10) add('Étoiles et mi-saison', 'Les gagnants et ta note.', 'etoiles', 'Voir', 0);
+      else if (e > 0 && e <= 10) add('Fin de semaine des étoiles', `Dans ${e} jour${e > 1 ? 's' : ''}.`, 'tab:cal', 'Calendrier', 0);
+    }
     if (nbOffres()) add(`${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange`, 'Une réponse est attendue.', 'offres', 'Répondre', 1);
     const entrevues = (S.mail || []).filter(m => m.entrevue != null && m.etat === 'recu');
     if (entrevues.length) add(`${entrevues.length} demande${entrevues.length > 1 ? 's' : ''} d’entrevue`, 'Les journalistes n’attendront pas longtemps.', 'tab:mail', 'Ouvrir le courrier');
@@ -748,22 +756,58 @@
     const jours = new Date(Date.UTC(an, m + 1, 0)).getUTCDate(), vide = new Date(Date.UTC(an, m, 1)).getUTCDay(), base = Date.UTC(2025 + S.yr, 9, 2);
     const match = new Map(G.map(x => [x.d, x])), fin = G[G.length - 1].d, limite = Trade.limite(S) - 1;
     let cases = '<span class="vide"></span>'.repeat(vide);
+    const marque = d => d >= Pause.MONDIAL[0] && d <= Pause.MONDIAL.at(-1) ? ' cmj' : d === Pause.ETOILES ? ' etl' : '';
     for (let q = 1; q <= jours; q++) {
       const d = Math.round((Date.UTC(an, m, q) - base) / 864e5), x = match.get(d);
       if (x) {
         const k = x.b && (x.b.h === S.me ? 0 : 1), gagne = x.b && x.b.s[k] > x.b.s[1 - k];
         const sous = x.b ? `<small class="${gagne ? 'v' : 'd'}">${gagne ? 'V' : 'D'} ${x.b.s[k]}-${x.b.s[1 - k]}</small>` : `<small>${x.h ? 'maison' : 'route'}</small>`;
-        cases += `<button class="m ${x.h ? 'dom' : ''} ${x.i === S.r ? 'suivant' : ''} ${x.i === limite ? 'lim' : ''}" style="--eqc:${T(x.o).c1}" data-a="${x.b ? `box:s:${x.i}:${x.b.h}` : `team:${x.o}`}" aria-label="${q} : ${x.h ? 'contre' : 'à'} ${esc(T(x.o).city)}"><i>${q}</i><b>${esc(T(x.o).ab)}</b>${sous}</button>`;
+        cases += `<button class="m${marque(d)} ${x.h ? 'dom' : ''} ${x.i === S.r ? 'suivant' : ''} ${x.i === limite ? 'lim' : ''}" style="--eqc:${T(x.o).c1}" data-a="${x.b ? `box:s:${x.i}:${x.b.h}` : `team:${x.o}`}" aria-label="${q} : ${x.h ? 'contre' : 'à'} ${esc(T(x.o).city)}"><i>${q}</i><b>${esc(T(x.o).ab)}</b>${sous}</button>`;
       } else if (d > 0 && d < fin) {
         const t = Vestiaire.typeJour(S, d, d - Math.max(...G.filter(g => g.d < d).map(g => g.d)) - 1), passe = d < P9.auj;
-        cases += `<button class="l ${t === 'repos' ? '' : 'pr'} ${passe ? 'passe' : ''} ${d === P9.auj ? 'auj' : ''}" data-a="jour:${d}" ${passe ? 'disabled' : ''}><i>${q}</i><small>${COURT[t]}</small></button>`;
+        cases += `<button class="l${marque(d)} ${t === 'repos' ? '' : 'pr'} ${passe ? 'passe' : ''} ${d === P9.auj ? 'auj' : ''}" data-a="jour:${d}" ${passe ? 'disabled' : ''}><i>${q}</i><small>${COURT[t]}</small></button>`;
       } else cases += `<span><i>${q}</i></span>`;
     }
     const fleche = (k, signe, nom) => `<button data-a="month:${M[k] || cur}" ${M[k] ? '' : 'disabled'} aria-label="${nom}">${signe}</button>`;
     return `<div class="tete-mois" style="--a:${me().c1}" data-ab="${esc(me().ab)}">${fleche(n - 1, '‹', 'Mois précédent')}<b>${cur[0].toUpperCase() + cur.slice(1)}</b>${fleche(n + 1, '›', 'Mois suivant')}</div>
       <label class="plan9">Journées libres<select data-prat="def">${Object.entries(Vestiaire.PLANS).map(([v, x]) => `<option value="${v}" ${P9.def === v ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>
       <div class="mois9">${['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].map(x => `<em>${x}</em>`).join('')}${cases}</div>
-      <p class="mut">Touche une journée libre pour choisir son entraînement, ou un match pour le voir.${du.some(x => x.i === limite) ? ` <span class="neg">Cadre rouge : date limite des échanges, de 8 h à 15 h.</span>` : ''}</p>${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+      <p class="mut">Touche une journée libre pour choisir son entraînement, ou un match pour le voir.${du.some(x => x.i === limite) ? ` <span class="neg">Cadre rouge : date limite des échanges, de 8 h à 15 h.</span>` : ''}</p>${rendezVous()}${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+  }
+  /* ---------- Les pauses de la saison : Mondial junior, étoiles, mi-saison ---------- */
+  const paysDe = c => esc(E.PAYS[c] || c);
+  const joueurEt = i => { const p = P(i); return `${lk(p, full(p))} <span class="mut">${p.t >= 0 ? esc(T(p.t).ab) : p.t === -4 ? esc(T(p.ferme).ab) : p.droits !== undefined ? esc(T(p.droits).ab) : 'à repêcher'}</span>`; };
+  const sien = i => { const p = P(i); return p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me); };
+  const tete = (petit, titre, detail) => `<section class="affiche pause9" style="--a:${me().c1};--b:${me().c2}" data-ab="${esc(me().ab)}"><small>${petit}</small><strong>${titre}</strong><span>${detail}</span></section>`;
+  function voirEtoiles() {
+    const x = S.etoiles; if (!x) return;
+    S.vuPause = S.yr; save();
+    const div = d => esc(E.DIVISIONS[d]), mesEtoiles = x.divisions.flatMap(d => d.j).filter(i => P(i).t === S.me);
+    fenetre('Fin de semaine des étoiles', `${tete('Joueur par excellence', full(P(x.mvp)), `La division ${div(x.champion)} remporte le tournoi à trois contre trois`)}
+      <p>${mesEtoiles.length ? `Tes étoiles : ${mesEtoiles.map(i => lk(P(i))).join(', ')}.` : 'Aucun de tes joueurs n’a été choisi.'}</p>
+      <h3>Concours d’habiletés</h3>${x.epreuves.map(e => { const g = e.res[0], val = v => `${v.toFixed(e.dec).replace('.', ',')} ${e.u}`; return `<details class="epreuve9 ${sien(g.i) ? 'sien' : ''}"><summary><small>${e.n}</small><b>${full(P(g.i))}</b><em>${val(g.v)}</em></summary><p class="mut">${e.d}</p><ol>${e.res.map(r => `<li class="${sien(r.i) ? 'sien' : ''}">${joueurEt(r.i)}<em>${val(r.v)}</em></li>`).join('')}</ol></details>`; }).join('')}
+      <h3>Tournoi à trois contre trois</h3><ul class="ls">${x.matchs.map((m, i) => `<li><span class="g">${i < 2 ? 'Demi-finale' : 'Finale'}<br><span class="mut">${div(m.a)} contre ${div(m.b)}</span></span><b>${m.s[0]}-${m.s[1]}</b></li>`).join('')}</ul>
+      <div class="row"><button class="btn" data-a="miparcours">Ton bilan de mi-saison</button></div>`);
+  }
+  function voirBilan() {
+    const b = S.bilanMi; if (!b || b.an !== S.yr) return toast('Le bilan arrive à la pause des étoiles.');
+    const liste = (titre, l) => l.length ? `<h3>${titre}</h3><ul class="ls">${l.map(y => `<li><span class="g">${joueurEt(y.i)}</span><span>${y.pts} pts en ${y.pj} PJ</span></li>`).join('')}</ul>` : '';
+    fenetre('Bilan de mi-saison', `${tete('Note de ton équipe', b.note, `${b.fiche.join('-')}, ${b.pts} points · ${ords(b.rang)} rang, objectif ${ords(b.vise)}`)}<p>${b.mot}</p><h3>Quoi améliorer</h3>${b.pistes?.length ? `<ul class="ls pistes9">${b.pistes.map(x => `<li><div><div class="tete-piste"><b>${x.n}</b><span>${x.val} · ${ords(x.rang)}</span></div><span class="mut">${x.piste}</span></div></li>`).join('')}</ul>` : '<p class="mut">Aucune faiblesse marquée pour le moment.</p>'}${b.forces?.length ? `<p class="mut">Tes forces : ${b.forces.map(x => `${x.n.toLowerCase()} (${x.val}, ${ords(x.rang)})`).join(' ; ')}.</p>` : ''}${liste('Tes bonnes surprises', b.surprises)}${liste('Tes déceptions', b.deceptions)}`);
+  }
+  function voirMondial() {
+    const M = S.mondial; if (!M || M.an !== S.yr) return toast('Le Mondial junior commence le 26 décembre.');
+    const pts = i => { const x = M.stats[i]; return P(i).p === 'G' ? `${x[0]} PJ` : `${x[1]} B, ${x[2]} A · ${x[1] + x[2]} pts`; };
+    const rang = (l, plus) => `<ul class="ls">${l.map(i => `<li class="${sien(i) ? 'sien' : ''}"><span class="g">${joueurEt(i)}<br><span class="mut">${paysDe(P(i).pays)}${plus && M.effets?.[i] ? ` · potentiel ${M.effets[i] > 0 ? 'en hausse' : 'en baisse'}` : ''}</span></span><span>${pts(i)}</span></li>`).join('')}</ul>`;
+    const mes = Pause.miens(S, M), jour = M.matchs.at(-1)?.ronde;
+    fenetre('Mondial junior', `${M.podium ? tete('Médaille d’or', paysDe(M.champion), `Argent : ${paysDe(M.podium[1])} · Bronze : ${paysDe(M.podium[2])}`) : tete('En cours', jour, 'Le tournoi se termine le 5 janvier')}
+      <h3>Tes espoirs</h3>${mes.length ? rang(mes, true) : '<p class="mut">Aucun de tes espoirs n’y est.</p>'}
+      <h3>Meilleurs marqueurs</h3>${rang(Pause.marqueurs(S, M, 8))}
+      <details class="autres-scores"><summary>Tous les résultats</summary><ul class="ls">${[...M.matchs].reverse().map(m => `<li><span class="g">${paysDe(m.a)} contre ${paysDe(m.b)}<br><span class="mut">${m.ronde}${m.prol ? ', prolongation' : ''}</span></span><b>${m.s[0]}-${m.s[1]}</b></li>`).join('')}</ul></details>`);
+  }
+  // Les deux rendez-vous de la saison, sous le calendrier
+  function rendezVous() {
+    const ligne = (titre, quand, d, fait, act) => `<li><span class="g"><b>${titre}</b><br><span class="mut">${quand}</span></span>${fait ? `<button class="btn alt" data-a="${act}">Voir</button>` : `<span class="mut">${S.d < d ? `dans ${d - S.d} j` : ''}</span>`}</li>`;
+    return `<h3>Rendez-vous de la saison</h3><ul class="ls">${ligne('Mondial junior', 'Du 26 décembre au 5 janvier', Pause.MONDIAL[0], S.mondial?.an === S.yr, 'mondial')}${ligne('Étoiles et bilan de mi-saison', day(Pause.ETOILES, { day: 'numeric', month: 'long' }), Pause.ETOILES, S.etoiles?.an === S.yr, 'etoiles')}</ul>`;
   }
   // La fiche d'une journée libre : chaque séance avec son effet
   function journeeLibre(d) {
@@ -1551,7 +1595,7 @@
     <div class="row">${a.ref ? `<button class="btn alt" data-a="box:${a.ref[0]}:${a.ref[1]}:${a.ref[2]}">Voir le sommaire</button>` : ''}<button class="btn" data-a="${file[0] || 'close'}">${file.length ? (file[0].startsWith('offre') ? 'Voir l’offre' : 'Article suivant') : 'Fermer'}</button></div>`);
   }
   // Après une simulation : le dernier compte rendu, puis la dernière nouvelle entre les matchs
-  const montrer = x => { const [f, id] = x.split(':'); (f === 'maj' ? majeurs : f === 'art' ? article : voirOffre)(+id); };
+  const montrer = x => { const [f, id] = x.split(':'); (f === 'etoiles' ? voirEtoiles : f === 'maj' ? majeurs : f === 'art' ? article : voirOffre)(+id); };
   // Fenêtre d'après-match : blessures, expulsions et suspensions de mon club
   // Le bilan de l'équipe médicale, façon communiqué
   function bilanBlessure(e) {
@@ -1579,6 +1623,7 @@
     file = [m, autre].filter(Boolean).map(a => 'art:' + a.id);
     if (S.majeurs?.some(e => !e.discret)) file.unshift('maj:0');
     if (o) file[o.appel ? 'unshift' : 'push']('offre:' + o.id);
+    if (S.etoiles?.an === S.yr && S.vuPause !== S.yr) file.unshift('etoiles:0');
     if (file.length) montrer(file[0]);
   }
 
@@ -1980,7 +2025,7 @@
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), tab: t => { if (dlg.open) dlg.close(); tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
-    jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },
+    etoiles: () => voirEtoiles(), mondial: () => voirMondial(), miparcours: () => voirBilan(), jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },
     of: k => { ongletF = k; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },

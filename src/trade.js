@@ -11,6 +11,7 @@ const Trade = (() => {
   const A = typeof Ambiance !== 'undefined' ? Ambiance : require('./ambiance.js');
   const Rec = typeof Recits !== 'undefined' ? Recits : require('./recits.js');
   const G = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js');
+  const Pz = typeof Pause !== 'undefined' ? Pause : require('./pause.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)];
   const DUREE = 12, MAX = 3, REPOS = 30;
 
@@ -573,6 +574,7 @@ const Trade = (() => {
     entreClubs(S);
     G.jour(S);
     if (S.d !== d0) chacun(() => V.apresMatch(S, d0));
+    Pz.jour(S);
     const offres = new Map(chacun(() => dg(S, matchs, ph, avant.get(S.me), presents.get(S.me))));
     return { matchs, offre: offres.get(moi) };
   }

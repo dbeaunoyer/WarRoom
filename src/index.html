@@ -6,7 +6,7 @@
 <title>War Room</title>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="2.46.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="2.47.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de huit clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -469,6 +469,11 @@ input.retenue+small{display:block;margin-top:2px}
 .mois9>.m{background:linear-gradient(160deg,var(--eqc),#141920 92%);color:#fff}.mois9>.m i,.mois9>.m small{color:#e3e8ec}.mois9>.m.dom{box-shadow:inset 0 -3px 0 var(--or)}.mois9>.m small.v{color:#8ee0b0;font-weight:700}.mois9>.m small.d{color:#ffb3b8;font-weight:700}.mois9>.suivant{border-color:#fff}.mois9>.lim{border:2px solid var(--red)}
 .mois9>.l.pr{border-color:var(--or)}.mois9>.l.pr small{color:var(--ink)}.mois9>.l.auj{background:var(--c1)}.mois9>.l.passe{opacity:.45;cursor:default}
 .seances9{display:flex;flex-direction:column;gap:6px;padding-top:8px}.seances9 button{width:100%;min-height:52px;padding:8px 12px;text-align:left;border:1px solid var(--ln);border-radius:6px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}.seances9 b,.seances9 small{display:block}.seances9 small{font-size:12px;color:var(--mut)}.seances9 button[aria-pressed=true]{border-color:var(--or);border-width:2px}
+/* Pauses de la saison */
+.pause9{display:flex;flex-direction:column;gap:2px;margin:8px 0}.pause9 small{text-transform:uppercase;letter-spacing:.12em;font-size:11px;opacity:.85}.pause9 strong{font:700 28px/1.1 'IBM Plex Sans Condensed',sans-serif}.pause9 span{font-size:13px}
+.epreuve9{border:1px solid var(--ln);border-radius:6px;background:var(--soft);margin-bottom:6px}.epreuve9 summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding:8px 12px!important;cursor:pointer;list-style:none}.epreuve9 summary small{grid-column:1/-1;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}.epreuve9 em{font-style:normal;font-weight:700;white-space:nowrap}.epreuve9 p{margin:0 12px}.epreuve9 ol{margin:6px 0 8px;padding:0 12px 0 34px}.epreuve9 li{padding:4px 0}.epreuve9 li em{float:right}.epreuve9.sien{border-color:var(--or)}.ls li.sien,.epreuve9 li.sien{box-shadow:inset 3px 0 0 var(--or);padding-left:8px}
+.mois9>.cmj{border-bottom:3px solid #4aa3e0}.mois9>.etl i:after{content:' ★';color:var(--or)}
+.pistes9 li>div{width:100%}.tete-piste{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}.tete-piste span{white-space:nowrap;color:#ffb3b8;font-weight:700}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -490,30 +495,31 @@ input.retenue+small{display:block;margin-top:2px}
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.46.0"></script>
-<script src="trophees.js?v=2.46.0"></script>
-<script src="coachs.js?v=2.46.0"></script>
-<script src="contracts.js?v=2.46.0"></script>
-<script src="depistage.js?v=2.46.0"></script>
-<script src="draft.js?v=2.46.0"></script>
-<script src="farm.js?v=2.46.0"></script>
-<script src="gestion.js?v=2.46.0"></script>
-<script src="news.js?v=2.46.0"></script>
-<script src="room.js?v=2.46.0"></script>
-<script src="backstage.js?v=2.46.0"></script>
-<script src="ambiance.js?v=2.46.0"></script>
-<script src="recits.js?v=2.46.0"></script>
-<script src="camp.js?v=2.46.0"></script>
-<script src="reaction.js?v=2.46.0"></script>
-<script src="trade.js?v=2.46.0"></script>
-<script src="negotiation.js?v=2.46.0"></script>
-<script src="draftroom.js?v=2.46.0"></script>
-<script src="threeway.js?v=2.46.0"></script>
-<script src="courrier.js?v=2.46.0"></script>
-<script src="carriere.js?v=2.46.0"></script>
-<script src="chronique.js?v=2.46.0"></script>
-<script src="ligue.js?v=2.46.0"></script>
-<script src="nuage.js?v=2.46.0"></script>
-<script src="ui.js?v=2.46.0"></script>
+<script src="engine.js?v=2.47.0"></script>
+<script src="trophees.js?v=2.47.0"></script>
+<script src="coachs.js?v=2.47.0"></script>
+<script src="contracts.js?v=2.47.0"></script>
+<script src="depistage.js?v=2.47.0"></script>
+<script src="draft.js?v=2.47.0"></script>
+<script src="farm.js?v=2.47.0"></script>
+<script src="gestion.js?v=2.47.0"></script>
+<script src="news.js?v=2.47.0"></script>
+<script src="room.js?v=2.47.0"></script>
+<script src="backstage.js?v=2.47.0"></script>
+<script src="ambiance.js?v=2.47.0"></script>
+<script src="recits.js?v=2.47.0"></script>
+<script src="pause.js?v=2.47.0"></script>
+<script src="camp.js?v=2.47.0"></script>
+<script src="reaction.js?v=2.47.0"></script>
+<script src="trade.js?v=2.47.0"></script>
+<script src="negotiation.js?v=2.47.0"></script>
+<script src="draftroom.js?v=2.47.0"></script>
+<script src="threeway.js?v=2.47.0"></script>
+<script src="courrier.js?v=2.47.0"></script>
+<script src="carriere.js?v=2.47.0"></script>
+<script src="chronique.js?v=2.47.0"></script>
+<script src="ligue.js?v=2.47.0"></script>
+<script src="nuage.js?v=2.47.0"></script>
+<script src="ui.js?v=2.47.0"></script>
 </body>
 </html>
