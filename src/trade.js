@@ -54,6 +54,8 @@ const Trade = (() => {
   function situation(S, t) {
     const rang = Eng.table(S).findIndex(x => x.t === t), plan = DG().planDe(S, t);
     if (S.ph === 'season' && S.r >= 25) return rang < 8 || (plan === 'course' && rang < 16) ? 'acheteur' : rang >= 22 || (plan === 'reconstruction' && rang >= 12) ? 'vendeur' : 'indecis';
+    // Tôt dans la saison, le plan domine, sauf si le classement le dément déjà
+    if (S.ph === 'season' && S.r >= 12 && plan === 'course' && rang >= 24) return 'indecis';
     return plan === 'course' ? 'acheteur' : plan === 'reconstruction' ? 'vendeur' : 'indecis';
   }
   // Un gardien partant à l'infirmerie, ou presque plus de place sous le plafond
