@@ -29,3 +29,15 @@ test('proposer un joueur vedette à la ligue amène des offres tout de suite, un
   assert.strictEqual(S.offres.filter(o => o.veut === p.i).length, r.n);
   assert.strictEqual(T.solliciter(S, p.i).ok, false);
 });
+
+test('un gardien qui enchaîne les départs est usé, et la mi-saison fait bouger des joueurs', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
+  S.teams[S.me].T.g = 'one';
+  const g = S.teams[S.me].L.G[0];
+  for (let n = 0; n < 14; n++) T.jouer(S);
+  assert.ok((S.P[g].ds || 0) >= 5 || S.P[g].inj, `départs de suite : ${S.P[g].ds}`);
+  let n = 0; while (!S.evol && n++ < 250 && S.ph === 'season') T.jouer(S);
+  assert.ok(S.evol, 'évolution faite à la pause');
+  assert.ok(S.art.some(a => a.genre === 'Mi-saison'));
+  for (const x of S.evol.l) assert.ok(x.apres !== x.avant);
+});

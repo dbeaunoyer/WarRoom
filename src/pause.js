@@ -179,12 +179,40 @@ const Pause = (() => {
     return { an: S.yr, note, rang, vise, fiche: [x.w, x.l, x.o], pts: x.pts, surprises: tri.filter(y => y.e > 0).slice(0, 3), deceptions: tri.filter(y => y.e < 0).slice(-3).reverse(), mot, ...pistes(S) };
   }
 
+  /* ---------- Évolution de mi-saison : qui monte, qui descend ---------- */
+  function evoluer(S) {
+    const R = Math.random, listes = {};
+    for (const p of S.P) {
+      if (p.t === -3 || p.p === undefined || !p.a) continue;
+      const cote = Eng.ovr(p), joues = p.s?.[0] || 0, rythme = p.p !== 'G' && joues >= 20 ? Eng.pts(p.s) / joues - Math.max(.05, (cote - 62) * (p.p === 'D' ? .022 : .034)) : 0;
+      let d = 0;
+      if (p.pot && cote < p.pot && p.age <= 23 && cote < 85) d = R() < .14 + (rythme > .15 ? .2 : 0) ? 1 : 0;
+      else if (p.age <= 27 && cote < 84 && rythme > .3) d = R() < .25 ? 1 : 0;
+      else if (p.age >= 33) d = R() < (rythme < -.2 ? .3 : .1) ? -1 : 0;
+      if (!d) continue;
+      for (let essai = 0; essai < 4 && Eng.ovr(p) === cote; essai++) p.a = p.a.map(x => R() < .5 ? Math.max(1, Math.min(20, x + d)) : x);
+      const apres = Eng.ovr(p);
+      if (apres === cote) continue;
+      // Ce qui est pris maintenant ne sera pas donné deux fois à l'été
+      if (d > 0) p.mi = 1;
+      if (p.t >= 0 && Eng.humain(S, p.t)) (listes[p.t] ||= []).push({ i: p.i, avant: cote, apres });
+    }
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+      const l = listes[t] || [], monte = l.filter(x => x.apres > x.avant), baisse = l.filter(x => x.apres < x.avant);
+      S.evol = { an: S.yr, l };
+      if (!l.length) return;
+      const noms = x => x.map(y => `${nom(S.P[y.i])} (${y.avant} → ${y.apres})`).join(', ');
+      Presse.publier(S, { genre: 'Développement', titre: `Évolution de mi-saison : ${monte.length} en hausse, ${baisse.length} en baisse`, corps: [monte.length ? `En hausse : ${noms(monte)}.` : '', baisse.length ? `En baisse : ${noms(baisse)}.` : ''].filter(Boolean) });
+    });
+  }
+
   function pause(S) {
     if (S.d < ETOILES || S.etoiles?.an === S.yr) return;
     // Une partie commencée plus tard dans l'hiver ne rejoue pas la pause
     if (S.d > ETOILES + 20) return;
     S.etoiles = etoiles(S);
     const E3 = S.etoiles;
+    evoluer(S);
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
       S.bilanMi = bilan(S);
       const gagnants = E3.epreuves.map(e => `${e.n} : ${nom(S.P[e.res[0].i])}`).join(' · ');

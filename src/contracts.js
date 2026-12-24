@@ -283,6 +283,8 @@ const Contrats = (() => {
     // Près du sommet, chaque pas de plus est rare : sinon la ligue se remplit de supervedettes
     const cote = Eng.ovr(p);
     if (d > 0 && cote >= 85) d = R() < (cote >= 92 ? .05 : cote >= 89 ? .15 : .35) ? 1 : 0;
+    if (d > 0 && p.mi && R() < .6) d = 0;
+    delete p.mi; delete p.ds;
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
     // Quelques carrières bifurquent : éclosion tardive ou déclin brutal
     p.courbe ??= R() < .08 ? 'eclosion' : R() < .08 ? 'declin' : 'normale';

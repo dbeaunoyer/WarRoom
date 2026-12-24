@@ -382,7 +382,10 @@ const E = (() => {
         if (!playoff && !absent(S, S.P[L.G[1]]) && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 4 === 3)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
         const aj = playoff ? ajustement(S, t) : null;
         if (aj === 'gardien' && !absent(S, S.P[L.G[1]])) g = L.G[1];
-        const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
+        // Après cinq départs de suite, le gardien est usé : sauf « toujours le numéro 1 », il souffle
+        const suite = k2 => playoff || S.gap >= 3 ? 0 : S.P[k2].ds || 0;
+        if (T.g !== 'one' && g === L.G[0] && suite(g) >= 5 && !absent(S, S.P[L.G[1]])) g = L.G[1];
+        const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur;
@@ -530,7 +533,7 @@ const E = (() => {
       const helpers = u[k].filter(i => i !== sh), pass = helpers.length ? wpick(helpers, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 2.8) * (this.p(i).p === 'D' ? .55 : 1)) : null;
       if (o.pulled) goal = R() < .62;
       else {
-        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
+        const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
         const pr = [.158, .077, .031][z] * q * Math.exp(.033 * (this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4 : 0) + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
         if (!goal && z === 0) this.elan(1 - k, .22);
@@ -971,6 +974,8 @@ const E = (() => {
     const key = m.po ? 'q' : 's', b = m.box(); S.lastG ||= {};
     m.sd.forEach((s, k) => {
       S.lastG[s.t] = s.g; (S.lieu ||= {})[s.t] = m.sd[0].t;
+      // Départs de suite de chaque gardien
+      if (!m.po) { const d1 = S.P[s.used[0]]; d1.ds = (S.gap >= 3 ? 0 : d1.ds || 0) + 1; for (const i of s.L.G) if (i !== d1.i && S.P[i]) delete S.P[i].ds; }
       for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
     // Les gardiens ont des passes : quelques matchs en feu, ou à se chercher
