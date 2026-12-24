@@ -335,3 +335,13 @@ test('gardien retiré : un absent dans la liste du patineur de plus ne plante pa
   s.pulled = true;
   for (let n = 0; n < 50; n++) assert.ok(m.ice(s, 5, 5).every(i => s.b[i]));
 });
+
+test('un gardien débordé est chassé, et la défaite va à celui qui a donné le but gagnant', () => {
+  const S = partie(), m = new E.Match(S, 0, 1, false), s = m.sd[0], partant = s.g;
+  m.sd[1].sc = 4; s.b[partant][5] = 5; s.b[partant][4] = 15;
+  m.chasser(0);
+  assert.notStrictEqual(s.g, partant);
+  assert.ok(m.log.some(l => /est chassé/.test(l.x)));
+  m.chasser(0); // une seule fois par match
+  assert.strictEqual(m.log.filter(l => /est chassé/.test(l.x)).length, 1);
+});

@@ -1,7 +1,7 @@
 {
   "name": "hockey-simule",
   "private": true,
-  "version": "2.70.0",
+  "version": "2.71.0",
   "scripts": {
     "dev": "python3 -m http.server 8000 --directory src",
     "test": "node --require ./tests/graine.js --test tests/*.test.js"

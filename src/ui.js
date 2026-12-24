@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.70.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.71.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.71.0', ['En match : un gardien peut être chassé, punitions à retardement, ton entraîneur brasse aussi tes trios']],
     ['2.70.0', ['Rapport de dépistage mieux présenté : une rangée par joueur, potentiel en couleur']],
     ['2.69.0', ['Corrigé : plantage pendant un match quand le gardien était retiré']],
     ['2.68.0', ['En cas de plantage, un code indique l’endroit exact, avec un bouton pour le copier']],
