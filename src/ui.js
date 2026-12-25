@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.1.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.2.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.2.0', ['La chambre : descends parler à tout le groupe, une fois aux trois semaines. Cinq messages, et le même peut porter ou se retourner contre toi', 'Ton entraîneur te dit ce qu’il sent avant que tu entres, selon son caractère ; il peut se tromper', 'Mauvaise passe : deux coéquipiers peuvent se brouiller, et la chambre permet de régler la chicane']],
     ['3.1.0', ['Offres d’échange : ton DG adjoint analyse chaque offre en deux phrases, selon les besoins du club, les contrats et l’avenir. Il a ses penchants et il se trompe parfois', 'Fermer une fiche ouverte pendant un appel te ramène à l’appel, tel que tu l’as laissé', 'Derrière le banc : la fenêtre reste en place quand tu touches un joueur', 'Fin de match : les trois étoiles en haut du sommaire', 'Fiche de joueur : la fenêtre garde sa hauteur d’un onglet à l’autre', 'Noms des clubs : jamais coupés ni cachés par le pointage, même les plus longs', 'Notes de match : le contrôle du jeu et la qualité des chances comptent, plus seulement les buts et le +/-']],
     ['3.0.0', ['La semaine du repêchage : combine, entrevues, souper et réunion des dépisteurs, du 14 au 22 juin. À vivre au complet ou à confier à ton recruteur-chef', 'Combine : les cent meilleurs espoirs sont testés et examinés. Leurs résultats font bouger la centrale, parfois à tort', 'Entrevues : tu choisis tes invités et tes questions. Plus de 60 questions et 180 réponses, sans répétition d’une année à l’autre', 'Chaque joueur a maintenant un vrai caractère caché, qui influence sa progression, le vestiaire et ses fins de match', 'Salle du repêchage : combine, entrevue et médical se voient à côté de chaque nom, et ta liste est séparée en étages', 'Calendrier : le mois de juin avec toutes les dates', 'Notes de match plus généreuses : un but ou une passe rapporte davantage', 'Fiche de joueur : le graphique de progression est maintenant dans Stats']],
     ['2.99.0', ['Centrale de repêchage : un bulletin en octobre, novembre, janvier et mars décrit la cuvée, le top 5 et ce que ça change pour ton club. Chaque année, la cuvée est vraiment différente, et le prix des choix suit', 'Courriel : une offre expirée montre ce qu’elle contenait et pourquoi elle est tombée', 'Chaque club a son logo : dans les listes, au classement, pendant les matchs et en filigrane', 'Blessés : ton adjoint les remplace chaque jour, fait monter le meilleur joueur d’un trio plus bas et remet chacun à sa place au retour. Tes changements sont gardés, et tu peux reprendre la main dans Réglages', 'Corrigé : si ton gardien numéro 1 se blesse, le numéro 2 prend le filet, pas le rappelé du club-école', 'Corrigé : l’été et au camp, l’en-tête affiche le bon moment de l’année', 'Ballottage : les noms sont affichés dans À faire. Si un joueur améliore nettement ton équipe, ton adjoint t’écrit et la simulation s’arrête', 'Séries sur ordinateur : tes quatre trios sont visibles pendant le match']],
@@ -856,6 +857,7 @@
       }
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
     }
+    { const a = Chambre.alerte(S); if (a) add(a.titre, a.texte, 'chambre', 'Descendre', a.urgent); }
     if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
     if (S.ph === 'season') {
@@ -1709,12 +1711,35 @@
       ${mots.length ? `<p class="etiq">${mots.map(x => `<em>${x}</em>`).join('')}</p>` : ''}${thermo(m, `${Vestiaire.humeur(m)} · ${m} %`)}<p class="trait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>
       <footer>${Vestiaire.peutRencontrer(S, p) ? Vestiaire.approches(p).map(([g, n]) => `<button class="btn alt" data-a="parler:${p.i}:${g}">${n}</button>`).join('') : '<span class="mut">Tu l’as rencontré récemment.</span>'}</footer></article>`;
   }
+  /* ---------- Descendre dans la chambre ---------- */
+  let motChambre = null;
+  const porteChambre = () => {
+    const n = Chambre.attente(S), ok = Chambre.possible(S);
+    return `<div class="porte9"><div><b>Descendre dans la chambre</b><span>${ok ? 'Parler à tout le groupe. Une fois aux trois semaines, pas plus.' : n ? `Tu y es allé récemment. De nouveau possible dans ${n} jour${n > 1 ? 's' : ''}.` : 'Possible pendant la saison, après trois matchs.'}</span></div>${ok ? '<button class="btn" data-a="chambre">Descendre</button>' : ''}</div>`;
+  };
+  function chambre() {
+    if (!Chambre.possible(S)) return toast(Chambre.attente(S) ? 'Tu y es allé récemment. Laisse-les respirer.' : 'Ce n’est pas le moment.');
+    const c = Chambre.climat(S), k = Chambre.conseil(S);
+    fenetre('La chambre', `<div class="ch9"><div class="climat9"><b>${c.moral}</b><strong>${c.titre}</strong><small>${c.texte}</small></div>
+      <div class="avis9"><b>${esc(k.nom)}, ${k.titre}</b><p>${esc(k.texte)}</p></div>
+      <h2>Qu’est-ce que tu leur dis ?</h2><div class="mots9">${Chambre.MESSAGES.map(([v, n, t]) => `<button data-a="chambremot:${v}" aria-pressed="${motChambre === v}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>
+      <div class="pied9"><button class="btn" data-a="chambreparler" ${motChambre ? '' : 'disabled'}>${motChambre ? 'Entrer dans la chambre' : 'Choisis ton message'}</button><p class="mut">Tu ne pourras pas y redescendre avant trois semaines.</p></div></div>`);
+  }
+  function apresChambre(r) {
+    const signe = d => d > 0 ? `+${d}` : `−${-d}`, coul = d => d > 0 ? '#5fb98a' : '#e0606a';
+    fenetre('La chambre', `<div class="ch9"><p class="scene9">${esc(r.scene)}</p>
+      <div class="bilan9"><b>${r.avant}</b><i>→</i><b ${r.apres === r.avant ? '' : `style="color:${coul(r.apres - r.avant)}"`}>${r.apres}</b><span>Moral du groupe.<br>L’effet s’estompe en une dizaine de jours.</span></div>
+      ${r.reactions.length ? `<h2>Les réactions</h2><ul class="rx9">${r.reactions.map(x => `<li style="--k:${coul(x.d)}">${lk(P(x.i))}<em>${signe(x.d)}</em><small>${esc(x.dit)}</small></li>`).join('')}</ul>` : ''}
+      ${r.change.length ? `<h2>Ce qui change</h2><ul class="rx9">${r.change.map(([n, t]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><small>${esc(t)}</small></li>`).join('')}</ul>` : ''}
+      <div class="pied9"><button class="btn" data-a="close">Sortir de la chambre</button></div></div>`);
+  }
   function vest() {
     const L = me().L, r = E.roster(S, S.me).sort((a, b) => Vestiaire.moral(a) - Vestiaire.moral(b));
     const moy = Math.round(r.reduce((t, p) => t + Vestiaire.moral(p), 0) / r.length), bas = r.filter(p => Vestiaire.moral(p) < 55 || p.demande), haut = r.filter(p => Vestiaire.moral(p) >= 70), cap = P(S.capitaine);
     const unite = (u, n) => { const v = Vestiaire.chimie(S, u); return `<div class="unite" style="--h:${teinte(v)}"><small>${n}</small><p>${u.map(i => `<span>${lk(P(i))}</span>`).join('')}</p>${thermo(v, `Chimie ${v} %`)}</div>`; };
     const filtres = { tous: r, regler: bas, content: haut, attaque: r.filter(p => E.cat(p) === 'F'), defense: r.filter(p => E.cat(p) !== 'F') }, liste = filtres[vfiltre] || r;
     return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Climat du vestiaire</small><strong>${Vestiaire.humeur(moy)}</strong><span>${moy} % de moral en moyenne</span></div><div class="chiffres"><div><b>${haut.length}</b><small>Satisfaits</small></div><div><b>${bas.length}</b><small>À régler</small></div><div><b>${r.filter(p => p.demande).length}</b><small>Veulent partir</small></div></div></section>
+    ${porteChambre()}
     <h2>Capitaine et assistants</h2><div class="offre capitaine">${[S.capitaine, ...(S.adjoints || [])].map((choisi, rang) => { const c = P(choisi); return `<label>${rang ? 'Assistant (A)' : 'Capitaine (C)'}<select data-cap="${rang}">${E.roster(S, S.me).sort((a, b) => Vestiaire.leadership(b) - Vestiaire.leadership(a)).map(p => `<option value="${p.i}" ${p.i === choisi ? 'selected' : ''}>${full(p)} · ${p.age} ans · ${Vestiaire.leadership(p)}</option>`).join('')}</select></label>${c ? `<p class="mut">${esc(Vestiaire.avisMeneur(Vestiaire.leadership(c)))}${Vestiaire.moral(c) < 55 ? ', mais malheureux' : ''}.</p>` : ''}`; }).join('')}<p class="mut">Le chiffre est le leadership. De bons meneurs soutiennent le moral après chaque match ; retirer une lettre blesse.</p></div>
     <h2>Chimie des unités</h2><p class="mut">Le moral et la chimie changent le rendement sur la glace. La chimie monte quand un trio reste ensemble.</p><div class="unites">${L.F.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 'er'} trio`)).join('')}${L.D.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 're'} paire`)).join('')}</div>
     <h2>Les joueurs</h2><div class="puces filtres-v">${[['tous', 'Tous'], ['regler', `À régler (${bas.length})`], ['content', 'Satisfaits'], ['attaque', 'Attaquants'], ['defense', 'Défenseurs et gardiens']].map(([v, n]) => `<button data-a="vf:${v}" aria-pressed="${vfiltre === v}">${n}</button>`).join('')}</div>
@@ -2654,7 +2679,7 @@
   // Avant d'avancer de plusieurs jours : on montre ce qui traîne, une seule fois par situation
   let vuAvant = '';
   function avantSim(n) {
-    const l = choses(true).filter(x => !x.titre.startsWith('Ballottage')), signe = l.map(x => x.titre + x.detail).join('|');
+    const l = choses(true).filter(x => !x.titre.startsWith('Ballottage') && x.act !== 'chambre'), signe = l.map(x => x.titre + x.detail).join('|');
     if (!l.length || signe === vuAvant) return false;
     vuAvant = signe;
     fenetre(n === 'pret' ? 'Avant de dire « Prêt »' : 'Avant de simuler', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'Je suis prêt quand même' : 'Simuler quand même'}</button>`);
@@ -2926,6 +2951,8 @@
     soins: i => montrerSoins(+i), soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
     releveok: () => { reglerReleve(); toast('Changements faits.'); },
     retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },
+    chambre: () => { motChambre = null; chambre(); }, chambremot: v => { const y = dlg.scrollTop; motChambre = v; chambre(); dlg.scrollTop = y; },
+    chambreparler: () => { const r = Chambre.parler(S, motChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     mvt: v => { mvt = v; armeMvt = null; draw(); },
