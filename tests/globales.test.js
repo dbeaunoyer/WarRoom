@@ -42,3 +42,10 @@ test('aucune action de l’interface n’est définie deux fois', () => {
   assert.ok(noms.length > 80, `${noms.length} actions lues`);
   assert.deepStrictEqual(noms.filter((n, k) => noms.indexOf(n) !== k), []);
 });
+
+test('l’écran de mise à jour décrit la version publiée, en peu de mots', () => {
+  const n = JSON.parse(fs.readFileSync(__dirname + '/../src/nouveautes.json', 'utf8'));
+  assert.equal(n.version, require('../package.json').version);
+  assert.ok(n.points.length >= 1 && n.points.length <= 4);
+  for (const [t, d] of n.points) { assert.ok(t.length <= 32, t); assert.ok(d.length <= 120, d); }
+});

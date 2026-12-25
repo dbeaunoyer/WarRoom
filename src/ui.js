@@ -490,6 +490,7 @@
   // À la première visite, on propose l'installation une seule fois. Sa propre fenêtre : l'écran de connexion ne la ferme pas
   const CLE_INSTALL = 'warroom.install';
   function proposerInstall() {
+    if ($('maj9').open) return;
     try { if (autonome() || localStorage.getItem(CLE_INSTALL) || document.getElementById('inst')) return; } catch { return; }
     if (!invite && !surApple()) return;
     const d = document.createElement('dialog'); d.id = 'inst'; d.setAttribute('aria-labelledby', 'inst-titre');
@@ -532,7 +533,7 @@
     if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
     else if (S && !lg && S.ete && S.ph === 'season') { Reaction.bilanEte(S); delete S.ete; save(); }
     if (S && !lg && !Camp.actif(S) && News.avantSaison(S)) save();
-    if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu) montrerReac(); }, 450);
+    if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu && !$('maj9').open) montrerReac(); }, 450);
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
@@ -638,6 +639,7 @@
   }
   // Le téléphone sonne : un DG veut parler d'un gros dossier
   function telephoner() {
+    if ($('maj9').open) return;
     const o = !dlg.open && Appels.sonnerie(S);
     if (!o) return;
     o.sonne = true; save();
@@ -3188,7 +3190,7 @@
     nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
-    majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
+    majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
@@ -3424,6 +3426,7 @@
   let abimee = false;
   try { const x = localStorage.getItem(KEY); if (x) { abimee = true; const g = lire(x); if (actuelle(g)) { S = g; abimee = false; } } } catch { }
   if (abimee) reparer();
+  $('maj9').addEventListener('cancel', e => { e.preventDefault(); if ($('maj9').querySelector('.vas9')) act.majfin(); });
   // Une page restée ouverte garde l'ancien code : on le dit, et on recharge sans rien perdre
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
   async function nouvelleVersion() {
@@ -3431,13 +3434,37 @@
     const page = await (await fetch('index.html', { cache: 'no-store' })).text(), v = page.match(/name="maj-importante" content="([\d.]+)"/)?.[1];
     if (v && rang(v) > rang(VERSION)) $('maj').hidden = false;
   }
+  /* L'écran de mise à jour : ce qui change (nouveautes.json, lu dans la nouvelle version), d'abord avec la progression, puis avec « Continuer » une fois le jeu rechargé */
+  async function ecranMaj(v, pret) {
+    let n = null; try { n = await (await fetch(`nouveautes.json?v=${v}`, { cache: 'no-store' })).json(); } catch { }
+    const points = n?.version === v && Array.isArray(n.points) ? n.points.slice(0, 4) : pret ? NOUVEAUTES[0][1].slice(0, 3).map(x => [x, '']) : [], d = $('maj9');
+    if (S) d.style.setProperty('--m1', me().c1);
+    d.innerHTML = `<div class="haut"><img src="icone-192.png" alt="" width="58" height="58"><small>${pret ? 'Mise à jour installée' : 'Mise à jour en cours'}</small><h1 id="maj9-titre" tabindex="-1" autofocus>Version ${esc(v)}</h1></div><div class="rayure"></div>
+      <ul>${points.map((x, i) => `<li><i>${i + 1}</i><b>${esc(x[0])}</b>${x[1] ? `<span>${esc(x[1])}</span>` : ''}</li>`).join('')}</ul>
+      <div class="pied9">${pret ? '<p>Ta partie est prête, rien n’a été perdu.</p><div class="bas9"><button class="vas9" data-a="majfin">Continuer ma partie</button></div>' : '<p><span>Ta partie est sauvegardée</span><b id="maj9-pc">0 %</b></p><div class="bas9"><div class="jauge"><i id="maj9-j"></i></div></div>'}</div>`;
+    if (!d.open) d.showModal();
+  }
+  const avancerMaj = p => { const b = $('maj9-pc'); if (b) { b.textContent = `${Math.round(p)} %`; $('maj9-j').style.width = `${p}%`; } };
+  // Les fichiers de la nouvelle version, chargés d'avance : la barre avance pour vrai et le rechargement est presque immédiat
+  async function chargerFichiers(page) {
+    const l = [...page.matchAll(/<script src="([\w.]+\.js\?v=[\d.]+)"/g)].map(m => m[1]); let n = 0;
+    await Promise.all(l.map(f => fetch(f).then(x => x.text()).catch(() => { }).then(() => avancerMaj(8 + ++n / l.length * 90))));
+  }
+  // Au retour d'une mise à jour importante, l'écran reste jusqu'à ce qu'on touche « Continuer »
+  function accueillirMaj() {
+    let avant = ''; try { avant = localStorage.getItem('warroom.version') || ''; localStorage.setItem('warroom.version', VERSION); } catch { return; }
+    if (S && avant !== VERSION && document.querySelector('meta[name="maj-importante"]')?.content === VERSION) ecranMaj(VERSION, true).catch(() => { });
+  }
   async function rechargerVersion() {
     if (simu) return;
     if (live.open && !M?.over) return toast('Termine ton match d’abord.');
     // La partie est réécrite telle quelle (sans changer son heure) avant de partir
     if (S && !lg && !hold) try { localStorage.setItem(KEY, ecrire(S)); } catch { return toast('Attention : la partie ne peut pas être sauvegardée sur cet appareil.'); }
-    $('maj').textContent = 'Sauvegarde, puis rechargement…';
+    $('maj').textContent = 'Sauvegarde de ta partie…';
+    const page = await (await fetch('index.html', { cache: 'no-store' })).text().catch(() => ''), v = page.match(/name="maj-importante" content="([\d.]+)"/)?.[1] || '';
+    await ecranMaj(v, false); avancerMaj(8);
     await Promise.race([lg ? new Promise(r => setTimeout(r, 1500)) : nonEnvoye ? cloud() : null, new Promise(r => setTimeout(r, 4000))]).catch(() => { });
+    await Promise.race([chargerFichiers(page), new Promise(r => setTimeout(r, 10000))]); avancerMaj(100);
     // Après un court délai : la gestion du « retour » (suivreVue) finit d'abord, sinon elle annule le rechargement
     setTimeout(() => location.reload(), 300);
   }
@@ -3468,5 +3495,5 @@
   Nuage.demarrer(relier).catch(enPanne);
   if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
   try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
-  bootTs = S?.ts || 0; draw(); link(); compter('jeu');
+  bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
 }
