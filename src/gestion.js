@@ -240,6 +240,8 @@ const Gestion = (() => {
       const u = unites(ref, g)[x], pose = r.pose && unites(r.pose, g)[x];
       if (u && ((pose && pose[y] !== i) || !mien(u[y]))) u[y] = i;
     }));
+    // Fusionner place par place peut mettre un joueur deux fois dans une unité spéciale : on garde alors celle d'aujourd'hui
+    for (const g of ['PP', 'PK', 'SO', 'SX']) unites(ref, g).forEach((u, x) => { if (new Set(u).size !== u.length && unites(L, g)[x]) ref[g][x] = copier(L[g][x]); });
     const h = habilles(ref);
     return new Set(h).size === h.length && h.every(mien) ? ref : copier(L);
   }
@@ -252,7 +254,7 @@ const Gestion = (() => {
     const n = S.sched.length, moment = S.r >= n - 8 ? 2 : S.r >= Math.round(n * .81) ? 1 : 0, l = moment ? D.finissants(S, S.me) : [];
     if (l.length) Cr.avis(S, `droits:${S.yr}:${moment}`, moment === 2 ? 'Dernier rappel : tes espoirs non signés' : 'Des droits achèvent', [`Tu perds les droits de ${l.length > 1 ? 'ces espoirs' : 'cet espoir'} cet été, après le repêchage, si tu ne signes rien :`, ...l.map(p => `${nom(p)}, ${p.p}, ${p.age} ans, potentiel ${D.lettre(p)}.`), 'Tu peux signer dans Équipe, Espoirs. Chaque contrat compte dans ta limite de 50.']);
   }
-  function adjoint(S) { (typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js')).jour(S); (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).jour(S); (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).jour(S); const attente = F.suivre(S), r = relayer(S); F.finUrgences(S); F.suivre(S); prevenir(S, attente.filter(p => p.ir && p.t === S.me)); return r; }
+  function adjoint(S) { (typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js')).jour(S); (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).jour(S); (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).jour(S); (typeof Travail !== 'undefined' ? Travail : require('./travail.js')).jour(S); const attente = F.suivre(S), r = relayer(S); F.finUrgences(S); F.suivre(S); prevenir(S, attente.filter(p => p.ir && p.t === S.me)); return r; }
   function relayer(S) {
     if (S.ph === 'done' && S.retour) {
       // La saison est finie : les rappelés retournent au club-école et ton alignement revient

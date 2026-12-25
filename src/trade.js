@@ -180,7 +180,9 @@ const Trade = (() => {
     const habilles = new Set([...L.F.flat(), ...L.D.flat()]);
     const releve = entre && Eng.cat(entre) === slot.k ? entre : Eng.roster(S, S.me).filter(p => Eng.cat(p) === slot.k && !habilles.has(p.i)).sort((a, b) => a.inj - b.inj || Eng.raw(b) - Eng.raw(a))[0];
     slot.l[slot.j] = releve.i;
-    ['PP', 'PK', 'SO', 'SX'].forEach(k => L[k]?.forEach(u => u.forEach((x, j) => { if (x === sort.i) u[j] = releve.i; })));
+    // Le remplaçant fait peut-être déjà partie de l'unité : on prend alors un autre joueur habillé
+    const autres = [...L.F.flat(), ...L.D.flat()].map(i => S.P[i]).filter(p => Eng.cat(p) === slot.k).sort((a, b) => Eng.raw(b) - Eng.raw(a));
+    ['PP', 'PK', 'SO', 'SX'].forEach(k => L[k]?.forEach(u => u.forEach((x, j) => { if (x === sort.i) u[j] = u.includes(releve.i) ? autres.find(p => !u.includes(p.i))?.i ?? releve.i : releve.i; })));
   }
   function changer(S, p, t) {
     const pris = new Set(Eng.roster(S, t).map(x => x.n));
@@ -226,7 +228,8 @@ const Trade = (() => {
     Presse.note(S, `Échange avec ${eux.city} : ${lot(arrive, cl)} contre ${lot(part, cm)}.`);
     return { part, arrive, cm, cl };
   }
-  function refuser(S, id) { S.offres = offres(S).filter(o => o.id !== id); }
+  // Un non clair vaut mieux qu'un silence
+  function refuser(S, id) { const o = offres(S).find(o => o.id === id); if (o && !o.contre && !Eng.humain(S, o.de) && valide(S, o)) DG().noterNego(S, .5, `Réponse claire à ${S.teams[o.de].city}`); S.offres = offres(S).filter(o => o.id !== id); }
 
   /* Ce que l'équipe `t` exige en retour de son joueur : un rapport de valeur.
      Sans hasard, pour qu'on ne puisse pas redemander jusqu'à ce que ça passe. */
@@ -288,7 +291,7 @@ const Trade = (() => {
   }
   const Re = () => typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js');
   // Un DG de l'ordinateur en demande moins à un collègue réputé, plus à un DG mal vu (±4 %)
-  const mefiance = (S, de) => Eng.humain(S, de) ? 0 : (Eng.reput(S) - 50) * .0008;
+  const mefiance = (S, de) => Eng.humain(S, de) ? 0 : (Eng.reput(S) - 50) * .0008 + (DG().nego(S) - 50) * .0006;
   /* Ma proposition : mon joueur `i` et mon choix `cm` contre leur joueur `j` et leur choix `cl` (chacun facultatif). */
   function soumettre(S, i, j, ret = SANS, choix = {}) {
     C.assurer(S); D.assurer(S);
@@ -433,7 +436,7 @@ const Trade = (() => {
   /* Réglages du joueur : « histoires » agit aussi sur le téléphone des DG. */
   // Les DG se dépêchent dans la semaine qui précède le gel des Fêtes
   const avantGel = S => S.ph === 'season' && Eng.auj(S) >= Eng.GEL[0] - 7 && Eng.auj(S) < Eng.GEL[0];
-  const volume = S => [.45, 1, 1.6][S.dose ?? 1] * (avantGel(S) ? 1.6 : 1);
+  const volume = S => [.45, 1, 1.6][S.dose ?? 1] * (avantGel(S) ? 1.6 : 1) * DG().appelsNego(S);
   /* Le DG appelle lui-même pour placer un joueur : retourne les offres obtenues. */
   /* ---------- Le bloc d'échange : les joueurs que j'annonce disponibles ---------- */
   const MAX_BLOC = 6;

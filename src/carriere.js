@@ -69,12 +69,26 @@ const Carriere = (() => {
   const relation = (S, t) => { const g = assurer(S).dgs[t]; return (g.bon || 0) - g.rancune; };
   // Un geste envers un DG : positif, il s'en souvient ; négatif, il nourrit la rancune
   function toucher(S, t, x) { const g = assurer(S).dgs[t]; if (x > 0) g.bon = Math.min(.12, (g.bon || 0) + x); else g.rancune = Math.min(.18, g.rancune - x); }
+  /* Ta réputation de négociateur : ce que les DG se disent de toi. 50 au départ ; elle revient lentement vers le milieu.
+     Elle joue sur le nombre d'appels et sur le prix demandé, partout dans la ligue. */
+  const nego = S => S.nego9?.v ?? 50;
+  const NIVEAUX = [[70, 'Franc jeu', 'Les DG t’appellent plus souvent et demandent un peu moins.'], [57, 'Correct', 'Les DG te rappellent volontiers.'], [43, 'Comme un autre', 'Les DG te traitent comme n’importe qui.'], [30, 'Difficile', 'Les DG t’appellent moins et demandent un peu plus.'], [-1, 'Perte de temps', 'Peu de DG t’appellent encore, et ils demandent plus.']];
+  const niveau = v => NIVEAUX.find(n => v >= n[0]);
+  function noterNego(S, x, motif) {
+    const g = S.nego9 ||= { v: 50, l: [] }, avant = niveau(g.v)[1];
+    g.v = Math.round(Math.max(0, Math.min(100, g.v + x)) * 10) / 10;
+    g.l.unshift({ yr: S.yr, d: S.d, x, t: motif }); g.l.length = Math.min(g.l.length, 5);
+    const n = niveau(g.v)[1];
+    if (n !== avant && (n === 'Franc jeu' || n === 'Difficile' && x < 0 || n === 'Perte de temps')) Presse.note(S, n === 'Franc jeu' ? 'Entre DG, on dit de toi que tu négocies franchement. Le téléphone va sonner plus souvent.' : 'Entre DG, on dit que négocier avec toi est une perte de temps. Le téléphone va sonner moins souvent.');
+  }
+  // Multiplie le nombre d'appels : de ×0,6 à ×1,4
+  const appelsNego = S => 1 + (nego(S) - 50) * .008;
   const LIEN = x => x >= .07 ? 'Excellente' : x >= .02 ? 'Bonne' : x > -.02 ? 'Neutre' : x > -.1 ? 'Froide' : 'Glaciale';
   // Une offre loin du compte : il n'apprécie pas, une fois par jour au plus
   function insulte(S, t) {
     const g = assurer(S).dgs[t], jour = `${S.yr}-${S.d}`;
     if (g.insulte === jour) return false;
-    g.insulte = jour; g.rancune = Math.min(.18, g.rancune + .04); fait(S, g, 'Tu lui as fait une offre insultante.');
+    g.insulte = jour; g.rancune = Math.min(.18, g.rancune + .04); fait(S, g, 'Tu lui as fait une offre insultante.'); noterNego(S, -6, `Offre insultante à ${ville(S, t)}`);
     return true;
   }
   /* Une offre restée sans réponse : un rappel, puis il la retire. La rancune s'efface avec les mois. */
@@ -85,11 +99,12 @@ const Carriere = (() => {
   function silence(S, o, retrait) {
     const g = assurer(S).dgs[o.de], cible = o.veut != null ? nom(S.P[o.veut]) : 'ton choix au repêchage', l = retrait ? RETRAITS : RAPPELS;
     g.tour = (g.tour || 0) + 1;
-    if (retrait) { g.rancune = Math.min(.18, g.rancune + .03); g.bon = Math.max(0, (g.bon || 0) - .02); fait(S, g, 'Tu n’as jamais répondu à une de ses offres.'); }
+    if (retrait) { g.rancune = Math.min(.18, g.rancune + .03); g.bon = Math.max(0, (g.bon || 0) - .02); fait(S, g, 'Tu n’as jamais répondu à une de ses offres.'); noterNego(S, -3, `Offre de ${ville(S, o.de)} laissée sans réponse`); }
     return l[(g.tour + o.de) % l.length].replace('{p}', cible);
   }
   // Chaque jour, le temps efface un peu ; un joueur que j'ai refilé qui se blesse laisse une trace
   function jour(S) {
+    if (S.nego9) S.nego9.v += (50 - S.nego9.v) * .004;
     for (const [t, g] of assurer(S).dgs.entries()) {
       g.rancune = g.rancune > .002 ? g.rancune * .995 : 0; if (g.bon) g.bon = g.bon > .002 ? g.bon * .995 : 0;
       g.envoyes = (g.envoyes || []).filter(x => {
@@ -107,9 +122,9 @@ const Carriere = (() => {
     assurer(S);
     const g = S.dgs[o.de];
     if (!Eng.humain(S, o.de)) {
-      if (recu > donne * 1.18) { g.rancune = Math.min(.18, g.rancune + .07); g.bon = 0; fait(S, g, 'Il s’est fait avoir dans un échange avec toi.'); Presse.note(S, `Le DG de ${ville(S, o.de)} a l’impression de s’être fait avoir. Il s’en souviendra.`); }
-      else if (donne > recu * 1.05) { g.bon = Math.min(.1, (g.bon || 0) + Math.min(.08, (donne / recu - 1) * .5)); g.rancune = Math.max(0, g.rancune - .04); fait(S, g, 'Tu lui as fait un beau cadeau.'); Presse.note(S, `${nomDG(o.de)} (${ville(S, o.de)}) n’oubliera pas que tu as été généreux.`); }
-      else { g.bon = Math.max(0, Math.min(.1, (g.bon || 0) + (recu > donne ? -(recu / donne - 1) || 0 : .02))); fait(S, g, 'Échange équitable entre vous.'); }
+      if (recu > donne * 1.18) { g.rancune = Math.min(.18, g.rancune + .07); g.bon = 0; fait(S, g, 'Il s’est fait avoir dans un échange avec toi.'); noterNego(S, -4, `Échange à sens unique avec ${ville(S, o.de)}`); Presse.note(S, `Le DG de ${ville(S, o.de)} a l’impression de s’être fait avoir. Il s’en souviendra.`); }
+      else if (donne > recu * 1.05) { g.bon = Math.min(.1, (g.bon || 0) + Math.min(.08, (donne / recu - 1) * .5)); g.rancune = Math.max(0, g.rancune - .04); fait(S, g, 'Tu lui as fait un beau cadeau.'); noterNego(S, 5, `Échange généreux avec ${ville(S, o.de)}`); Presse.note(S, `${nomDG(o.de)} (${ville(S, o.de)}) n’oubliera pas que tu as été généreux.`); }
+      else { g.bon = Math.max(0, Math.min(.1, (g.bon || 0) + (recu > donne ? -(recu / donne - 1) || 0 : .02))); fait(S, g, 'Échange équitable entre vous.'); noterNego(S, 4, `Échange équitable avec ${ville(S, o.de)}`); }
       (g.envoyes ||= []).push(...(envoyes || [o.veut]).filter(i => i != null && !S.P[i].inj).map(i => ({ i, d: S.d, yr: S.yr })));
     }
     const q = id => id == null ? null : D.parId(S, id), lib = id => q(id) ? D.nomChoix(S, q(id)).toLowerCase() : null;
@@ -221,6 +236,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;
