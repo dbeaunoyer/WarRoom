@@ -66,3 +66,7 @@ La suite est décrite dans [ROADMAP.md](ROADMAP.md).
 ## Courrier
 
 L’onglet Courrier réunit les offres d’échange, les bilans médicaux, les agents, ta direction, le propriétaire, la ligue et les demandes d’entrevue. Répondre à une entrevue agit sur les partisans, le propriétaire et le vestiaire. Pendant un match, les records et les jalons sont annoncés au direct.
+
+## Droits
+
+© 2026 dbeaunoyer. Tous droits réservés. Voir [LICENSE](LICENSE).
