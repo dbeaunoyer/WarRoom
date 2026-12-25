@@ -70,9 +70,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.12.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.13.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.13.0', ['Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
     ['3.12.0', ['Un compteur de visites anonyme, expliqué dans la page de confidentialité', 'Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
     ['3.11.1', ['Sécurité : une copie de partie reçue de quelqu’un d’autre ne peut plus contenir de code caché', 'Sécurité : le navigateur refuse maintenant tout script qui ne vient pas du jeu ou de la connexion Google']],
     ['3.11.0', ['Choix du club : la cote globale et l’objectif du propriétaire sont affichés pour les 32 clubs. Choisis ton défi : viser la coupe, faire les séries ou reconstruire', 'Une fois le club choisi, tu vois son rang, son attaque, sa défense, ses gardiens et la patience du propriétaire', '« Tirer une autre ligue » refait les 32 clubs avec de nouveaux joueurs', 'Nouvelles parties : les écarts entre les clubs sont plus grands, avec de vrais favoris et de vrais clubs à reconstruire. Ton club ne part plus toujours au milieu. Ta partie actuelle ne change pas']],
@@ -486,6 +487,7 @@
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' ? (Courrier.aRepondre(S) ? `<span class="badge">${Courrier.aRepondre(S)}</span>` : Courrier.nonLus(S) ? POINT : '') : ''}${i === 'nouv' && nonLusClub() ? POINT : ''}${i === 'contacts' && Appels.enAttente(S).length ? `<span class="badge" aria-label="appels en attente">${Appels.enAttente(S).length}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? POINT : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
+    suivrePas();
     const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
     plier();
@@ -748,13 +750,35 @@
     <h2>Patineurs</h2>${tableau('p', COLS_P, r.filter(p => p.p !== 'G'), k)}<h2>Gardiens</h2>${tableau('g', COLS_G, r.filter(p => p.p === 'G'), k)}
     <p class="mut">NOTE : performance moyenne par match, de 4 à 10. PUN : minutes de punition. BAN : buts en avantage numérique. PAN : passes en avantage numérique. BIN : buts en infériorité numérique. BG : buts gagnants. MÉ : mises en échec. TB : tirs bloqués. %MJ : mises au jeu gagnées. TG/PJ : temps de jeu par match. TC : tirs reçus. BC : buts accordés.</p>`;
   }
+  /* « Tes premiers pas » : une étape à la fois en haut du Bureau, pour une première partie. S.pas retient les étapes faites (un bit par étape) ; absent, il n'y a pas de guide */
+  const PAS = [
+    ['Objectif vu', 'Regarde ce que ton propriétaire attend', 'Ton objectif de la saison décide de ta sécurité d’emploi. Mieux vaut le connaître avant d’échanger qui que ce soit.', 'Voir mon objectif', () => { tab = 'bureau'; sub.bureau = 'poste'; }, () => tab === 'bureau' && sub.bureau === 'poste'],
+    ['Lignes vues', 'Place tes lignes', 'Choisis tes trios, ou touche Auto : ton entraîneur place les meilleurs pour toi.', 'Aller aux lignes', () => { tab = 'equipe'; sub.equipe = 'trios'; }, () => tab === 'equipe' && sub.equipe === 'trios'],
+    ['Premier match joué', 'Joue ton premier match', 'Regarde-le en direct et change tes tactiques, ou simule-le si tu es pressé.', 'Aller au match', null, () => mine().length > 0],
+    ['Courriel ouvert', 'Lis ton courriel', 'Ton adjoint, tes joueurs et les autres clubs t’écrivent. Certains messages attendent une réponse.', 'Ouvrir le courriel', () => { tab = 'mail'; }, () => tab === 'mail'],
+    ['Contacts vus', 'Appelle un autre DG', 'C’est au téléphone que se préparent les échanges. Une bonne relation aide à négocier.', 'Ouvrir le téléphone', () => { tab = 'contacts'; }, () => tab === 'contacts'],
+    ['Plafond vérifié', 'Vérifie ton plafond salarial', 'Tes contrats doivent entrer sous le plafond. Regarde ce qu’il te reste avant de signer un joueur.', 'Voir mes finances', () => { tab = 'fin'; }, () => tab === 'fin']
+  ];
+  const pasFait = i => S.pas.v >> i & 1, pasIci = () => PAS.findIndex((x, i) => !pasFait(i));
+  function suivrePas() {
+    if (!S.pas || lg) return;
+    PAS.forEach((x, i) => { if (!pasFait(i) && x[5]()) { S.pas.v |= 1 << i; S.pas.der = i; save(); } });
+  }
+  function premiersPas() {
+    if (!S.pas || lg) return '';
+    const n = pasIci(), fini = n < 0, x = PAS[n], ok = !fini && S.pas.der !== undefined ? PAS[S.pas.der][0] : '';
+    return `<section class="pas9" aria-label="Tes premiers pas"><header><b>Tes premiers pas</b><span>${fini ? 'Terminé' : `${n + 1} sur ${PAS.length}`}</span><button data-a="pas:ferme" aria-label="Fermer le guide">×</button></header>
+    <div class="bar" aria-hidden="true">${PAS.map((_, i) => `<i class="${pasFait(i) ? 'f' : i === n ? 'a' : ''}"></i>`).join('')}</div>${ok ? `<div class="ok">✓ ${ok}</div>` : ''}
+    <h3>${fini ? 'Le bureau est à toi' : x[1]}</h3><p>${fini ? 'Tu connais l’essentiel. Pour revoir ces étapes, va dans Plus, puis Réglages.' : x[2]}</p>
+    <div class="bas"><button class="pas-go" data-a="${fini ? 'pas:ferme' : 'pas:va'}">${fini ? 'C’est parti' : x[3]}</button>${fini ? '' : '<button class="ps" data-a="pas:passe">Passer</button>'}</div></section>`;
+  }
   function bureau(TB) {
     if (S.ph === 'repechage') return repechage();
     const sem = S.ph === 'done' && semaineVue(); if (sem) return sem;
     if (S.congedie) return congedie();
     if (S.ph === 'intersaison') return Contrats.enJuillet(S) ? journeeJuillet() : intersaison();
     const ici = sub.bureau === 'stats' ? 'poste' : sub.bureau;
-    return `<div class="sub onglets-bureau">${[['auj', 'Aujourd’hui'], ['hier', 'Hier soir'], ['ligue', 'La ligue'], ['poste', 'Mon club']].map(([i, n]) => `<button data-a="sub:bureau:${i}" aria-pressed="${ici === i}">${n}</button>`).join('')}</div>` + (sub.bureau === 'stats' ? stats() : apercu(TB));
+    return `<div class="sub onglets-bureau">${[['auj', 'Aujourd’hui'], ['hier', 'Hier soir'], ['ligue', 'La ligue'], ['poste', 'Mon club']].map(([i, n]) => `<button data-a="sub:bureau:${i}" aria-pressed="${ici === i}">${n}</button>`).join('')}</div>` + (sub.bureau === 'auj' ? premiersPas() : '') + (sub.bureau === 'stats' ? stats() : apercu(TB));
   }
   // Les cinq derniers résultats d'une équipe, le plus récent à droite
   function forme(t) {
@@ -2463,7 +2487,8 @@
       `<p class="mut">${lg ? 'Dans la ligue à deux, ces réglages valent pour les deux DG.' : 'Les changements s’appliquent à partir des prochains matchs.'}</p>`])}
     ${groupe('Affichage', [
       rang('Articles après un match', S.nopop ? 'Ils t’attendent dans Nouvelles' : 'Ils s’ouvrent tout seuls', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Ouvrir les articles après un match" data-a="popups"></button>`),
-      choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`)])}
+      choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
+      lg ? '' : rang('Tes premiers pas', S.pas ? 'Le guide est ouvert dans ton Bureau' : 'Six étapes pour découvrir le jeu', 'pas:revoir', S.pas ? 'Recommencer' : 'Revoir')])}
     ${groupe('Sauvegarde', [
       !Nuage.actif() ? '' : compte ? rang('Compte Google', esc(compte.courriel), 'deconnecter', 'Se déconnecter') : rang('Compte Google', 'Retrouve ta partie sur tous tes appareils', 'connecter', `${LOGO_G}Se connecter`),
       rang('Ta partie', `<span id="st">${stat}</span>`),
@@ -3104,7 +3129,7 @@
     aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
-    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
+    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
@@ -3215,6 +3240,14 @@
     campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
     retoffre: i => { Negociation.retirerOffre(S, +i); save(); negocier(+i); toast('Offre retirée.'); },
     tel8: v => { try { localStorage.setItem(CLE_TEL, v); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } draw(); },
+    pas: v => {
+      if (v === 'revoir') { S.pas = { v: mine().length ? 4 : 0 }; tab = 'bureau'; sub.bureau = 'auj'; }
+      else if (!S.pas) return;
+      else if (v === 'ferme') { if (pasIci() >= 0) toast('Guide fermé. Tu peux le rouvrir dans Réglages.'); delete S.pas; }
+      else if (v === 'passe') { S.pas.v |= 1 << pasIci(); delete S.pas.der; }
+      else if (v === 'va') { const x = PAS[pasIci()]; if (x[4]) x[4](); else { const b = document.querySelector('[data-a="play"]') || document.querySelector('[data-a="sim:match"]'); return b ? b.click() : toast('Aucun match à jouer pour le moment.'); } }
+      save(); draw(v !== 'passe');
+    },
     tel8o: v => { telOnglet = v; draw(); },
     jf2: v => { vueJF.v2 = +v; draw(); },
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
