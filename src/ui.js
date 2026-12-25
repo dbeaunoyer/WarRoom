@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.15.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.16.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.16.0', ['Joueur incertain le soir du match : il joue, il se repose, ou il fait l’échauffement et tu tranches après. Si tu simules, l’entraîneur décide avec l’avis de la médecin', 'Camp : tu invites jusqu’à trois vétérans sans contrat à l’essai. Un bon camp fait monter leur prix, et un autre club peut les signer avant toi', 'Mise à jour : l’écran te dit combien de versions tu as manquées, et l’essentiel de chacune']],
     ['3.15.0', ['Effectif : « Mouvements automatiques » monte et descend les joueurs pour toi. S’il y a un risque de ballottage ou un autre enjeu, le jeu t’explique pourquoi et demande ton accord', 'Les entraîneurs adverses s’adaptent : ils préparent un plan contre toi, changent ce qui ne marche pas et répondent à chaque défaite en séries. Ton adjoint te dit ce qu’il voit venir', 'Bureau : les grands rendez-vous sont annoncés un mois d’avance (Mondial junior, étoiles, date limite, séries, repêchage, joueurs autonomes)', 'Après une mauvaise passe, ton adjoint explique pourquoi tu perds et propose des solutions à un toucher', 'Les DG se souviennent de tes offres et des leurs que tu as refusées, protègent leurs meilleurs espoirs et planifient leur plafond deux ans d’avance', 'Ballottage : trois jours au lieu de neuf, avec le temps qu’il reste', 'Parler à un joueur : une seule vraie conversation. Il te dit son problème, tu vois l’effet sur son moral, et tes promesses sont suivies match par match. Des centaines de phrases, et le jeu évite celles que tu as déjà lues', 'Table d’échange : deux boutons clairs, Joueurs et Choix au repêchage, et les choix classés par année. Changer de club ne vide plus ton côté', 'Nouvel écran d’ouverture']],
     ['3.14.0', ['Copies de secours : le jeu garde une copie après chaque journée. Tu peux en reprendre une dans Réglages, et le jeu le fait tout seul si ta sauvegarde s’abîme', 'Sauvegarde en ligne plus légère, aux deux minutes et quand tu quittes le jeu, avec un avis clair si elle ne répond pas', 'Les pannes sont comptées sans rien dire de toi, pour les corriger plus vite']],
     ['3.13.0', ['Signaler un problème : ton message part maintenant par courriel, déjà prêt à envoyer', 'Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
@@ -946,6 +947,30 @@
     if (v && v.yr === S.yr && S.r - v.r <= 10 && S.ph === 'season') l.push(`Changement récent : ${v.texte}.`);
     return l.length ? `<div class="filet9 adv9"><small>Ce que ${esc(T(t).city)} prépare</small><ul>${l.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
   }
+  // Un joueur presque guéri ou grippé : le DG tranche avant le match
+  const pc9 = x => `${Math.round(x * 100)} %`;
+  function incertains9() {
+    const l = Incertains.liste(S); if (!l.length) return '';
+    return `<div class="inc9"><small>À décider avant le match</small>${l.map(p => { const x = Incertains.decision(S, p), fait = x && ['joue', 'repos'].includes(x.etat);
+      return fait ? `<p><b>${esc(p.l)}</b> ${x.etat === 'joue' ? 'joue ce soir, diminué' : 'se repose ce soir'}</p>` : `<button data-a="incertain:${p.i}"><b>${full(p)} est incertain</b><span>${p.p} · cote ${E.ovr(p)} · ${p.inj ? esc(p.iw) : 'grippe'}</span></button>`; }).join('')}</div>`;
+  }
+  function finIncertain(i, joue) {
+    const r = Incertains.trancher(S, i, joue); if (!r.ok) return toast(r.raison);
+    dlg.close(); save(); draw(); toast(`${P(i).l} ${joue ? 'joue ce soir.' : 'se repose ce soir.'}`); if (versMatch) play();
+  }
+  const avantMatch9 = () => incertains9() + gardienDuSoir() + planAdverse();
+  function incertain(i) {
+    const p = P(i), x = Incertains.portrait(S, p), g = E.myGame(S), apres = x.etat === 'echauffe', r = x.remplacant, adv = g && T(g.h === S.me ? g.a : g.h).city;
+    const ligne = (n, v, c = '') => `<div><dt>${n}</dt><dd class="${c}">${v}</dd></div>`, bouton = (a, b, note, or) => `<button class="${or ? 'or' : ''}" data-a="${a}"><b>${b}</b><span>${note}</span></button>`;
+    const change = apres && pc9(x.avant) !== pc9(x.risque), sort = r ? `${esc(r.l)} prend sa place${x.place ? ` sur ${p.p === 'D' ? 'la' : 'le'} ${x.place}` : ''}` : 'Ta formation reste comme elle est';
+    fenetre(apres ? 'Après l’échauffement' : 'À décider avant le match', `<div class="inc9f"><p class="mut">${apres ? 'Le match commence dans 15 minutes' : `${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase())}${adv ? ` · contre ${esc(adv)}` : ''}`}</p>
+      ${apres ? `<div class="souci9 ${P(i).soir.ton === 'bon' ? 'bon' : P(i).soir.ton === 'pareil' ? 'moyen' : ''}"><b>${esc(x.constat[0])}</b><span>${esc(x.constat[1])}</span></div>` : `<div class="souci9 moyen"><b>${full(p)} est incertain</b><span>${[x.place, `cote ${E.ovr(p)}`, x.malade ? 'grippe' : esc(p.iw)].filter(Boolean).join(' · ')}</span></div>`}
+      <dl>${apres ? '' : ligne(x.malade ? 'Grippe' : 'Guérison complète', `${x.malade ? 'encore' : 'dans'} ${E.duree(x.jours)}`)}${ligne('S’il joue ce soir', `cote d’environ ${x.cote}`, 'moy')}${ligne(x.malade ? 'Risque de contagion' : 'Risque d’aggraver', change ? `${pc9(x.avant)} → ${pc9(x.risque)}` : pc9(x.risque), x.risque < .1 ? 'bas' : x.risque < .17 ? 'moy' : 'haut')}${apres || x.malade ? '' : ligne('S’il l’aggrave', '2 à 4 semaines')}${ligne('Remplaçant', r ? `${esc(r.l)}, cote ${E.ovr(r)}` : 'personne')}</dl>
+      ${apres ? `<div class="gage9"><b>Dre Phaneuf ${x.avis.joue ? 'ne s’y oppose pas' : 'recommande le repos'}</b><span>${x.avis.texte}</span></div>` : ''}
+      <div class="textos"><p class="lui">${esc(x.mot)}</p></div>
+      <h3>${apres ? 'Dernier mot' : 'Ta décision'}</h3><div class="choix9">${apres ? bouton(`incjoue:${i}`, x.avis.joue ? 'Il joue' : 'Il joue quand même', x.malade ? 'Son moral monte un peu, les autres sont exposés' : 'Son moral monte un peu, mais il court un risque', x.avis.joue) + bouton(`increpos:${i}`, 'Je le retire', sort, !x.avis.joue)
+        : bouton(`incchauffe:${i}`, 'Il fait l’échauffement', 'Tu décides après, avec un meilleur portrait', true) + bouton(`incjoue:${i}`, 'Il joue', 'Pas besoin de l’échauffement') + bouton(`increpos:${i}`, 'Repos ce soir', sort)}</div></div>`);
+  }
   // Le choix du gardien avant le match, avec l'avis de l'entraîneur
   function gardienDuSoir() {
     const c = E.conseilGardien(S, S.me);
@@ -966,7 +991,7 @@
     return `<section class="affiche ${sr ? 'po9' : ''}" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
     ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${!g ? 'ce soir' : chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
-    ${g && !lg ? gardienDuSoir() + planAdverse() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
+    ${g && !lg ? avantMatch9() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
   }
   // La date du match de la date limite, et les jours qu'il reste
   function joursLimite() {
@@ -1125,7 +1150,7 @@
     const fini = S.ph === 'done', rang = TB.findIndex(x => x.t === S.me) + 1, z = TB[rang - 1], series = soireeSeries();
     const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4);
     const tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, g = !fini && !saisonFinie() && E.myGame(S);
-    const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? gardienDuSoir() + planAdverse() : '';
+    const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? avantMatch9() : '';
     const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}`, avant = g ? soir.avant.replace('<details', '<details open') : '';
     // Spectateur en séries : les résultats prennent la première colonne
     const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + faceAFace(TB) + avant, classementPC(TB) + longTerme()];
@@ -1139,7 +1164,7 @@
     const g = !fini && !saisonFinie() && E.myGame(S), tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
     const face = faceAFace(TB), vu = face && telOnglet === 'face' ? 'face' : 'class';
     const sous = face ? `<div class="tel8-ong">${[['face', 'Face à face'], ['class', 'Classement']].map(([k, n]) => `<button data-a="tel8o:${k}" aria-pressed="${vu === k}">${n}</button>`).join('')}</div>` : '';
-    const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? gardienDuSoir() + planAdverse() : ''}`;
+    const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? avantMatch9() : ''}`;
     const tete = fini ? champion() : affichePC(TB);
     return `<div class="tel8-bur">${bilanLimite()}${dehors ? series : ''}${tete}${match}
       <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', ords(rang))}${tu('Points', z.pts)}${tu('Plafond', `${(Contrats.espace(S, S.me) / 1000).toFixed(1).replace('.', ',')} M$`)}</div>
@@ -2923,9 +2948,13 @@
 
   /* ---------- Match en direct ---------- */
   let M = null, clock = null, speed = 420, my = 0;
+  let versMatch = false;
   function play() {
     if (lg) return toast('En ligue, les matchs se jouent quand la semaine avance.');
-    const g = E.myGame(S); if (!g) return; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
+    const g = E.myGame(S); if (!g) return;
+    // Un joueur incertain : on en parle avant de sauter sur la glace
+    const doute = Incertains.attente(S)[0]; if (doute) { versMatch = true; return incertain(doute.i); }
+    versMatch = false; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
     voletM = 'fil'; butsVus = 0; vuesR = 0; arretR?.(); arretR = null;
     M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
@@ -3144,12 +3173,16 @@
     const c = S.camp, a = Camp.apercu(S), non = Camp.obstacles(S), garde = new Set(c.garde);
     const carte = i => {
       const p = P(i), note = Camp.moyenne(S, i), on = garde.has(i), ecole = p.t === -4, essai = (c.essais || []).includes(i);
-      return `<li ${on ? fond(S.me) : ''}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${p.p} · ${p.age} ans · ${essai ? '<span class="essai9">à l’essai</span>' : ecole ? 'club-école' : 'formation'}${p.inj ? ' · <span class="neg">blessé</span>' : ''}${!ecole && Ferme.ballottage(p) ? ' · ballottage' : ''}</small></div><span class="note9">${note === null ? '—' : String(note).replace('.', ',')}</span><button class="btn ${on ? '' : 'alt'}" data-a="campg:${i}" aria-pressed="${on}">${on ? 'Gardé' : 'Coupé'}</button></li>`;
+      return `<li ${on ? fond(S.me) : ''}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${p.p} · ${p.age} ans · ${essai ? `<span class="essai9">à l’essai</span>${c.jour ? ` · demande ${M$(Camp.prix(S, i))}` : ''}` : ecole ? 'club-école' : 'formation'}${p.inj ? ' · <span class="neg">blessé</span>' : ''}${!ecole && Ferme.ballottage(p) ? ' · ballottage' : ''}</small></div><span class="note9">${note === null ? '—' : String(note).replace('.', ',')}</span><button class="btn ${on ? '' : 'alt'}" data-a="campg:${i}" aria-pressed="${on}">${on ? 'Gardé' : 'Coupé'}</button></li>`;
     };
     const ordre = c.invites.slice().sort((x, y) => (Camp.moyenne(S, y) ?? 0) - (Camp.moyenne(S, x) ?? 0) || E.ovr(P(y)) - E.ovr(P(x)));
+    // Avant le premier jour : les vétérans que tu invites à l'essai
+    const passe = p => { const s = p.car?.at(-1)?.s; return s?.[0] > 5 && p.p !== 'G' ? `${E.pts(s)} points l’an passé` : p.sais ? `${p.sais} saison${p.sais > 1 ? 's' : ''}` : ''; };
+    const invit = x => { const p = P(x.i), on = c.essais.includes(x.i); return `<li ${on ? fond(S.me) : ''}><b class="cote9">${E.ovr(p)}</b><div>${lk(p)}<small>${[p.p, `${p.age} ans`, passe(p)].filter(Boolean).join(' · ')}</small><small class="rep9 ${x.etat}">${{ oui: 'Accepte', peut: 'Hésite', non: 'Refuse' }[x.etat]} · ${esc(x.mot)}</small></div><button class="btn ${on ? '' : 'alt'}" data-a="campinv:${x.i}" aria-pressed="${on}" ${x.etat === 'non' ? 'disabled' : ''}>${on ? '✓ Invité' : 'Inviter'}</button></li>`; };
+    const invitations = !lg && c.jour === 0 && c.cand?.length ? `<h2>Invitations à l’essai <span class="mut">${c.essais.length} sur ${Camp.MAX_ESSAIS}</span></h2><p class="mut">Des vétérans sans contrat se battent pour un poste pendant trois jours. Tu ne paies rien si tu ne les gardes pas.</p>${dll(c.cand.map(invit).join(''))}<div class="gage9"><b>À la fin du camp</b><span>S’il mérite sa place, tu lui offres un an. Un bon camp fait monter son prix, et un autre club peut le signer avant toi.</span></div>` : '';
     const bouton = lg ? '' : c.jour < Camp.JOURS ? `<button class="btn large-plein" data-a="campj">${c.jour ? `Jouer le jour ${c.jour + 1}` : 'Ouvrir le camp : jour 1'}</button>` : `<button class="btn large-plein" data-a="campfin" ${non.length ? 'disabled' : ''}>Confirmer la formation</button>`;
     return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>Camp d’entraînement</small><div class="dlh"><b>${c.jour ? `Jour ${c.jour}` : 'Ouverture'}</b><span>${a.total} / ${Contrats.MAX_EFFECTIF} joueurs<br>${a.n.F} A · ${a.n.D} D · ${a.n.G} G</span></div><div class="dlb">${[1, 2, 3].map(j => `<i class="${j <= c.jour ? 'on' : ''}"></i>`).join('')}</div></section>
-      ${bouton}${non.map(x => `<p class="neg">${esc(x)}</p>`).join('')}
+      ${bouton}${non.map(x => `<p class="neg">${esc(x)}</p>`).join('')}${invitations}
       <h2>La bataille pour les postes</h2><p class="mut">La note est la moyenne du camp, sur 10. Touche « Gardé » ou « Coupé » pour changer ton choix.</p>${lg ? '' : '<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="campconseil">Suivre l’avis de l’entraîneur</button></div>'}${dll(ordre.map(carte).join(''))}
       ${c.fil.length ? `<h2>Vu à la patinoire</h2>${dll(c.fil.slice(0, 6).map(f => `<li><span class="dlt">J${f.j}</span><div>${esc(f.texte)}</div></li>`).join(''))}` : ''}`;
   }
@@ -3360,6 +3393,8 @@
     trajet: (oui, id) => { if (!+oui) refusDep.add(+id); draw(); },
     partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
     tbl: (quoi, id) => gesteTable(quoi, id),
+    incertain: i => { versMatch = false; incertain(+i); }, incchauffe: i => { const r = Incertains.echauffement(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); incertain(+i); },
+    incjoue: i => finIncertain(+i, true), increpos: i => finIncertain(+i, false),
     gardien: i => { me().gs = { yr: S.yr, d: S.d, g: +i }; save(); draw(); },
     prio: i => { const r = Ferme.prioriser(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); },
     regler: (k, v) => { dlg.close(); vuAvant = ''; act[k](v); }, quandmeme: n => { dlg.close(); if (n === 'pret') act.lgpret(true); else sim(n, true); },
@@ -3373,7 +3408,7 @@
       const o = !S.nopop && !dlg.open && (S.offres || []).find(o => o.appel && Trade.valide(S, o)); if (o) voirOffre(o.id);
     },
     reac: () => montrerReac(),
-    campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
+    campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campinv: i => { const r = Camp.inviter(S, +i); if (!r.ok) return toast(r.raison); if (r.refus) toast(`${P(+i).l} a choisi un autre camp.`); save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },
     campfin: () => { const r = Camp.terminer(S); if (!r.ok) return toast(r.raison); save(); draw(true); fenetre('Fin du camp', `<ul class="ls">${r.bilan.map(x => `<li><span class="g">${esc(x)}</span></li>`).join('')}</ul>`); },
     retoffre: i => { Negociation.retirerOffre(S, +i); save(); negocier(+i); toast('Offre retirée.'); },
     tel8: v => { try { localStorage.setItem(CLE_TEL, v); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } draw(); },
@@ -3506,12 +3541,14 @@
     if (v && rang(v) > rang(VERSION)) $('maj').hidden = false;
   }
   /* L'écran de mise à jour : ce qui change (nouveautes.json, lu dans la nouvelle version), d'abord avec la progression, puis avec « Continuer » une fois le jeu rechargé */
-  async function ecranMaj(v, pret) {
+  async function ecranMaj(v, pret, avant = '') {
     let n = null; try { n = await (await fetch(`nouveautes.json?v=${v}`, { cache: 'no-store' })).json(); } catch { }
     const points = n?.version === v && Array.isArray(n.points) ? n.points.slice(0, 4) : pret ? NOUVEAUTES[0][1].slice(0, 3).map(x => [x, '']) : [], d = $('maj9');
+    // Les versions sautées depuis sa dernière visite, l'essentiel de chacune
+    const sautees = pret && avant ? NOUVEAUTES.filter(([x]) => rang(x) > rang(avant) && rang(x) < rang(v)) : [], ns = sautees.length;
     if (S) d.style.setProperty('--m1', me().c1);
     d.innerHTML = `<div class="haut"><img src="icone-192.png" alt="" width="58" height="58"><small>${pret ? 'Mise à jour installée' : 'Mise à jour en cours'}</small><h1 id="maj9-titre" tabindex="-1" autofocus>Version ${esc(v)}</h1></div><div class="rayure"></div>
-      <ul>${points.map((x, i) => `<li><i>${i + 1}</i><b>${esc(x[0])}</b>${x[1] ? `<span>${esc(x[1])}</span>` : ''}</li>`).join('')}</ul>
+      <ul>${points.map((x, i) => `<li><i>${i + 1}</i><b>${esc(x[0])}</b>${x[1] ? `<span>${esc(x[1])}</span>` : ''}</li>`).join('')}${ns ? `<li class="rate9"><details><summary>Tu as aussi manqué ${ns} version${ns > 1 ? 's' : ''}</summary>${sautees.slice(0, 8).map(([x, l]) => `<div><b>Version ${x}</b>${l.slice(0, 2).map(t => `<span>${t}</span>`).join('')}</div>`).join('')}<p>Tout le détail est dans Réglages, Nouveautés.</p></details></li>` : ''}</ul>
       <div class="pied9">${pret ? '<p>Ta partie est prête, rien n’a été perdu.</p><div class="bas9"><button class="vas9" data-a="majfin">Continuer ma partie</button></div>' : '<p><span>Ta partie est sauvegardée</span><b id="maj9-pc">0 %</b></p><div class="bas9"><div class="jauge"><i id="maj9-j"></i></div></div>'}</div>`;
     if (!d.open) d.showModal();
   }
@@ -3524,7 +3561,7 @@
   // Au retour d'une mise à jour importante, l'écran reste jusqu'à ce qu'on touche « Continuer »
   function accueillirMaj() {
     let avant = ''; try { avant = localStorage.getItem('warroom.version') || ''; localStorage.setItem('warroom.version', VERSION); } catch { return; }
-    if (S && avant !== VERSION && document.querySelector('meta[name="maj-importante"]')?.content === VERSION) ecranMaj(VERSION, true).catch(() => { });
+    if (S && avant !== VERSION && document.querySelector('meta[name="maj-importante"]')?.content === VERSION) ecranMaj(VERSION, true, avant).catch(() => { });
   }
   async function rechargerVersion() {
     if (simu) return;

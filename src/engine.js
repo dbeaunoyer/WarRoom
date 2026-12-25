@@ -348,7 +348,7 @@ const E = (() => {
   /* ---------- Alignement ---------- */
   const ppVal = p => p.a[0] * .3 + p.a[1] * .3 + p.a[2] * .2 + p.a[3] * .2, pkVal = p => p.a[8] * .5 + p.a[9] * .2 + p.a[4] * .2 + p.a[5] * .1;
   // Blessé, ou encore inscrit sur la liste des blessés à long terme de mon club
-  const absent = (S, p) => p.inj > 0 || p.sus > 0 || p.conge > 0 || ((!!p.ltir || !!p.ir) && humain(S, p.t));
+  const absent = (S, p) => p.inj > 0 || p.repos === S.d || p.sus > 0 || p.conge > 0 || ((!!p.ltir || !!p.ir) && humain(S, p.t));
   function autoLines(S, t, ok = p => !absent(S, p)) {
     let ros = roster(S, t).filter(ok); const all = roster(S, t);
     const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
@@ -644,7 +644,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (this.retro?.[i] || 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? p.grf ?? .9 : 1) * (p.joue ? p.joue.f ?? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (this.retro?.[i] || 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     // Le sang-froid compte quand le match est serré en fin de rencontre ; en séries, les compétitifs montent d'un cran
     clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 + (this.po ? traits(p).c * .5 : 0) : 0; }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
@@ -1361,7 +1361,12 @@ const E = (() => {
   }
   // Grippe et naissances, tirées pour la prochaine journée de matchs
   function imprevus(S, gap) {
-    S.P.forEach(p => { if (p.grippe && (p.grippe -= gap) <= 0) delete p.grippe; });
+    S.P.forEach(p => {
+      // Un malade qui a joué peut contaminer un coéquipier
+      if (p.expo) { const pres = R() < p.expo ? roster(S, p.t).filter(x => x.i !== p.i && !x.inj && !x.grippe) : []; if (pres.length) { const v = pick(pres); v.grippe = ri(3, 5) + gap; chez(S, p.t, () => news(S, `${p.f} ${p.l} a joué malade : ${v.f} ${v.l} a maintenant la grippe.`)); } delete p.expo; }
+      if (p.grippe && (p.grippe -= gap) <= 0) delete p.grippe;
+      delete p.repos; delete p.grf;
+    });
     if (S.ph !== 'season' && S.ph !== 'playoffs') return;
     for (const p of S.P) if (p.t >= 0 && !p.inj && !p.grippe && R() < .0012) { p.grippe = ri(3, 6); chez(S, p.t, () => news(S, `${p.f} ${p.l} a la grippe : il jouerait diminué pendant ${p.grippe} jours.`)); }
     // Une naissance par saison environ dans toute la ligue
@@ -1434,7 +1439,10 @@ const E = (() => {
     imprevus(S, gap);
     if (S.ph === 'season') vie(S);
     if (S.ph === 'done') reveler(S);
-    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.7 + en * .13), 0, 100); soigner(p, gap); if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); bilanMedical(p, gap, S.d); if (!p.inj) {
+    S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.7 + en * .13), 0, 100); soigner(p, gap);
+      // Il a joué un seul soir avant sa guérison : soit il l'a aggravée, soit il lui reste les mêmes jours à soigner
+      if (p.joue?.soir) { const x = p.joue; delete p.joue; if (p.inj) return; if (R() < x.risque) { p.inj = ri(14, 28); p.iw = x.iw; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); } else if (x.j > gap) { p.inj = x.j - gap; p.iw = x.iw; } else delete p.soin; return; }
+      if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); bilanMedical(p, gap, S.d); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
         if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`)); return; }
         const risque = p.risque ?? risqueRepos(p);

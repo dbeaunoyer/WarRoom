@@ -1,21 +1,17 @@
 {
-  "version": "3.15.0",
+  "version": "3.16.0",
   "points": [
     [
-      "Pourquoi tu perds",
-      "Après une mauvaise passe, ton adjoint trouve ce qui cloche et te propose des solutions."
+      "Il joue ou pas ?",
+      "Un joueur incertain fait l’échauffement, puis tu tranches avec l’avis de la médecin."
     ],
     [
-      "Des DG qui ont de la mémoire",
-      "Ils se souviennent de tes offres, protègent leurs espoirs et planifient leur plafond."
+      "Tes invités au camp",
+      "Choisis jusqu’à trois vétérans sans contrat. Au mérite, tu leur offres un an."
     ],
     [
-      "Parler à un joueur",
-      "Il te dit son vrai problème, et tes promesses sont suivies match par match."
-    ],
-    [
-      "Table d’échange plus claire",
-      "Joueurs et choix au repêchage ont chacun leur bouton. Ton côté reste si tu changes de club."
+      "Rien à manquer",
+      "Après une absence, l’écran résume aussi les versions sautées."
     ]
   ]
 }

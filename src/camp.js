@@ -22,9 +22,58 @@ const Camp = (() => {
     const l = invites(S);
     // Des vétérans sans contrat viennent tenter leur chance à l'essai
     Cont().garnirBassin(S);
-    const essais = S.P.filter(p => p.t === -1 && p.k && p.age >= 29 && !p.inj && Eng.ovr(p) >= 66 && Eng.ovr(p) <= 77).sort(() => R() - .5).slice(0, 3).map(p => p.i);
+    // En ligue, trois se présentent d'eux-mêmes ; seul, le DG choisit qui il invite
+    const libres = S.P.filter(p => p.t === -1 && p.k && p.age >= 29 && !p.inj && Eng.ovr(p) >= 66 && Eng.ovr(p) <= 78).sort(() => R() - .5), essais = S.ligue ? libres.slice(0, 3).map(p => p.i) : [];
     S.camp = { yr: S.yr, jour: 0, fini: false, invites: [...l, ...essais], essais, garde: l.filter(i => S.P[i].t === S.me), notes: {}, fil: [], bilan: [] };
+    if (!S.ligue) S.camp.cand = candidats(S, libres);
     return S.camp;
+  }
+  /* ---------- Les invitations : des vétérans sans contrat, qui veulent un vrai rôle ---------- */
+  const MAX_ESSAIS = 3;
+  // Le rôle qu'il aurait chez toi, selon ceux qui sont devant lui à sa position
+  function role(S, p) {
+    const c = Eng.cat(p), devant = Eng.roster(S, S.me).filter(x => Eng.cat(x) === c && !x.inj && Eng.ovr(x) >= Eng.ovr(p)).length;
+    if (c === 'G') return devant < 2 ? devant ? 'vise le poste d’adjoint' : 'vise le poste de partant' : null;
+    if (c === 'D') return devant < 6 ? `vise ta ${devant < 2 ? '1re' : devant < 4 ? '2e' : '3e'} paire` : devant < 7 ? 'accepte d’être réserviste' : null;
+    return devant < 12 ? `vise ton ${devant < 3 ? '1er' : `${Math.floor(devant / 3) + 1}e`} trio` : devant < 14 ? 'accepte d’être réserviste' : null;
+  }
+  function reponse(S, p) {
+    const x = role(S, p), n = (Math.imul(p.i + 1, 2654435761) >>> 0) % 97 % 10;
+    if (!x) return ['non', n < 5 ? 'trop de monde devant lui' : 'ne jouerait pas assez'];
+    if (Eng.ovr(p) >= 76 && n < 3) return ['non', 'veut un contrat garanti'];
+    if (n >= 6) return ['peut', n % 2 ? '2 clubs l’invitent aussi' : 'un autre club l’invite'];
+    return ['oui', x];
+  }
+  function candidats(S, libres) {
+    const l = [], tri = libres.map(p => [p, reponse(S, p)]).sort((a, b) => Eng.ovr(b[0]) - Eng.ovr(a[0]));
+    const prendre = (cat, n) => tri.filter(([p, r]) => Eng.cat(p) === cat && r[0] !== 'non').slice(0, n).forEach(x => l.push(x));
+    prendre('F', 4); prendre('D', 2); prendre('G', 1); tri.filter(([, r]) => r[0] === 'non').sort((a, b) => Eng.ovr(b[0]) - Eng.ovr(a[0])).slice(0, 1).forEach(x => l.push(x));
+    return l.map(([p, [etat, mot]]) => ({ i: p.i, etat, mot }));
+  }
+  function inviter(S, i, tirage = R()) {
+    const c = S.camp, x = actif(S) && c.jour === 0 && c.cand?.find(x => x.i === i);
+    if (!x) return { ok: false, raison: 'Le camp est déjà commencé.' };
+    if (c.essais.includes(i)) { for (const k of ['essais', 'invites', 'garde']) c[k] = c[k].filter(j => j !== i); return { ok: true, retire: true }; }
+    if (x.etat === 'non') return { ok: false, raison: 'Il a déjà dit non.' };
+    if (c.essais.length >= MAX_ESSAIS) return { ok: false, raison: `${MAX_ESSAIS} invités au plus. Retire quelqu’un d’abord.` };
+    // Celui qui hésite se décide quand tu l'appelles
+    if (x.etat === 'peut') { if (tirage < .45) { x.etat = 'non'; x.mot = 'a choisi un autre camp'; return { ok: true, refus: true }; } x.etat = 'oui'; x.mot = role(S, S.P[i]) || 'veut faire ses preuves'; }
+    c.essais.push(i); c.invites.push(i); return { ok: true };
+  }
+  // Ce qu'il demande à la fin : un bon camp fait monter son prix
+  function prix(S, i) { const C = Cont(), n = moyenne(S, i); return Math.max(C.minimum(S.yr), Math.round(C.marche(S, S.P[i]) * (.85 + (n === null ? 0 : borne((n - 6) * .12, -.1, .35))) / 25) * 25); }
+  // Un essai trop bon attire les autres : un club à court à sa position peut le signer avant toi
+  function vol(S) {
+    const c = S.camp, C = Cont();
+    for (const i of c.essais) {
+      const p = S.P[i], k = Eng.cat(p), n = moyenne(S, i); if (p.t !== -1 || p.inj || n < 7.5 || R() > .22) continue;
+      const club = S.teams.filter(t => !Eng.humain(S, t.id) && Eng.roster(S, t.id).length < C.MAX_EFFECTIF && C.espace(S, t.id) >= C.marche(S, p) && C.contrats(S, t.id) < C.MAX_CONTRATS).sort((a, b) => Eng.roster(S, a.id).filter(x => Eng.cat(x) === k).length - Eng.roster(S, b.id).filter(x => Eng.cat(x) === k).length)[0];
+      if (!club) continue;
+      C.engager(S, i, club.id, C.marche(S, p), 1);
+      for (const x of ['essais', 'invites', 'garde']) c[x] = c[x].filter(j => j !== i);
+      c.fil.unshift({ j: c.jour, texte: `${club.city} signe ${nom(p)} avant toi : son camp n’est pas passé inaperçu.` });
+      return;
+    }
   }
   // La note d'une journée, sur 10 : le talent, la fougue des jeunes, et la forme du moment
   function noter(S, p) {
@@ -53,8 +102,9 @@ const Camp = (() => {
       c.fil.unshift({ j: c.jour, texte: `Duel pour un poste ${cat === 'F' ? 'à l’attaque' : cat === 'D' ? 'à la défense' : 'devant le filet'} : ${nom(S.P[dehors])} pousse ${nom(S.P[dedans])} vers la sortie.` });
       break;
     }
+    if (c.jour === JOURS && c.cand) vol(S);
     // Le camp fait parfois une victime
-    if (notes.length && R() < .12) { const p = pick(notes)[0]; p.inj = 5 + Math.floor(R() * 15); p.iw = 'élongation à l’aine'; c.fil.unshift({ j: c.jour, texte: `${nom(p)} se blesse au camp (${p.inj} jours).` }); }
+    if (notes.length && R() < .12) { const p = pick(notes.filter(x => c.invites.includes(x[0].i)))[0]; p.inj = 5 + Math.floor(R() * 15); p.iw = 'élongation à l’aine'; c.fil.unshift({ j: c.jour, texte: `${nom(p)} se blesse au camp (${p.inj} jours).` }); }
     return c;
   }
   function basculer(S, i) {
@@ -111,7 +161,7 @@ const Camp = (() => {
       const p = S.P[i], C = Cont();
       if (p.t !== -1) continue;
       if (!garde.has(i)) { c.bilan.push(`${nom(p)} est libéré de son essai.`); continue; }
-      const sal = Math.max(C.minimum(S.yr), Math.round(C.marche(S, p) * .85 / 25) * 25);
+      const sal = prix(S, i);
       if (C.espace(S, S.me) < sal) { c.bilan.push(`${nom(p)} repart : pas assez d’espace sous le plafond.`); continue; }
       C.engager(S, i, S.me, sal, 1); c.bilan.push(`${nom(p)} décroche un contrat à la fin de son essai.`);
     }
@@ -122,6 +172,6 @@ const Camp = (() => {
     c.fini = true;
     return { ok: true, bilan: c.bilan };
   }
-  return { JOURS, actif, ouvrir, avancer, basculer, conseil, apercu, obstacles, terminer, moyenne };
+  return { JOURS, MAX_ESSAIS, inviter, prix, role, actif, ouvrir, avancer, basculer, conseil, apercu, obstacles, terminer, moyenne };
 })();
 if (typeof module !== 'undefined') module.exports = Camp;
