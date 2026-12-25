@@ -80,7 +80,7 @@ const Trois = (() => {
 
   // Ce qui rend le montage impossible, peu importe la volonté des directeurs généraux
   function obstacle(S, d = dossier(S)) {
-    if (!T.ouvert(S)) return 'La date limite des échanges est passée.';
+    if (T.fermeture(S)) return T.fermeture(S);
     for (const t of equipes(S, d)) {
       const ville = S.teams[t].city;
       if (!d.actifs.some(a => a.de === t || (a.pct && a.par === t))) return `${ville} ne donne rien : une troisième équipe doit participer.`;
@@ -90,7 +90,7 @@ const Trois = (() => {
       const sort = new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), entre = d.actifs.filter(a => a.vers === t && a.k === 'j').map(a => S.P[a.id]);
       const r = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
       if (sort.size && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return `${ville} n’aurait plus assez de joueurs.`;
-      if (entre.length && r.length > C.limiteEffectif(S)) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
+      if (entre.length && C.compter(S, t, r) > C.limiteEffectif(S)) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
       if (entre.length && plafond(S, d, t).apres < 0) return `${ville} dépasserait le plafond salarial.`;
     }
     for (const a of d.actifs) if (a.k === 'j') {

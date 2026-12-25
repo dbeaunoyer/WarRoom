@@ -69,10 +69,29 @@ const Ferme = (() => {
   const urgence = (S, p, t = S.me) => Eng.humain(S, t) && sains(S, t, Eng.cat(p), p.i) < HABILLES[Eng.cat(p)];
   function finUrgences(S, t = S.me) {
     for (const p of Eng.roster(S, t).filter(p => p.urg && !urgence(S, p, t))) {
-      if ((p.urg !== 2 && Eng.roster(S, t).length <= C.limiteEffectif(S)) || !renvoyer(S, p.i, t).ok) delete p.urg;
+      if ((p.urg !== 2 && C.places(S, t) <= C.limiteEffectif(S)) || !renvoyer(S, p.i, t).ok) delete p.urg;
     }
   }
-  const ballottage = p => !p.urg && p.k.type !== 'AHL' && C.ballottage(p);
+  /* Un joueur que personne n'a réclamé monte et descend librement, jusqu'à 10 matchs ou 30 jours avec le grand club. */
+  const VV_MATCHS = 10, VV_JOURS = 30, joues = p => C.mj(p) + (p.s?.[0] || 0);
+  const libre = p => p.vv && joues(p) - p.vv.m < VV_MATCHS && p.vv.j < VV_JOURS ? { matchs: VV_MATCHS - joues(p) + p.vv.m, jours: VV_JOURS - p.vv.j } : null;
+  const ballottage = p => !p.urg && p.k.type !== 'AHL' && !libre(p) && C.ballottage(p);
+  // Un espoir du junior canadien ne peut pas aller au club-école avant 20 ans
+  const junior = p => p.age <= 19 && (p.region === 0 || p.region === 1);
+  // Après la date limite : cinq rappels réguliers d'ici la fin du calendrier, sans compter les urgences
+  const MAX_RAPPELS = 5;
+  const rappels = S => S.ph === 'season' && S.r >= Math.round(S.sched.length * .81) ? { faits: S.rapL?.yr === S.yr ? S.rapL.n : 0, max: MAX_RAPPELS } : null;
+  /* Chaque jour : les séjours avancent, et un blessé rétabli reprend sa place s'il y en a une */
+  function suivre(S) {
+    // Un rappelé d'urgence cède sa place : il n'empêche jamais un blessé de revenir
+    const attente = [], plein = () => C.places(S, S.me) - Eng.roster(S, S.me).filter(p => p.urg).length >= C.limiteEffectif(S);
+    for (const p of Eng.roster(S, S.me)) {
+      if (p.vv) { p.vv.j += Math.max(0, S.d - p.vv.d); p.vv.d = S.d; if (!libre(p)) delete p.vv; }
+      if (p.inj >= C.IR_JOURS) p.ir = 1;
+      else if (p.ir && !p.inj && !p.ltir) { if (!plein()) delete p.ir; else { if (p.ir !== 2) attente.push(p); p.ir = 2; } }
+    }
+    return attente;
+  }
   // Retire un joueur des trios et des unités, et met le meilleur disponible à sa place
   function remplacer(S, t, i) {
     const L = S.teams[t].L, sort = S.P[i];
@@ -96,7 +115,8 @@ const Ferme = (() => {
     if (p.k.cl === 'NMC') return 'Sa clause de non-mouvement l’empêche.';
     if (p.k.an === 0) return 'Règle d’abord son contrat.';
     if (p.ltir) return 'Il est sur la liste des blessés à long terme.';
-    if (liste(S, t).length >= MAX) return 'Le club-école est plein.';
+    if (Eng.gel(S) && Eng.humain(S, t) && !p.urg && !S.retour?.rappels?.includes(i)) return 'Gel des Fêtes : aucun renvoi du 20 au 27 décembre.';
+    if (!junior(p) && liste(S, t).length >= MAX) return 'Le club-école est plein.';
     const c = Eng.cat(p), n = Eng.roster(S, t).filter(x => Eng.cat(x) === c).length, poste = { F: 'attaquants', D: 'défenseurs', G: 'gardiens' }[c];
     if (n <= HABILLES[c]) return `Il ne te reste que ${n} ${poste}, le minimum pour aligner une équipe est de ${HABILLES[c]}. Rappelle, signe ou échange d’abord.`;
     return null;
@@ -106,7 +126,13 @@ const Ferme = (() => {
     const p = S.P[i], raison = empeche(S, i, t);
     if (raison) return { ok: false, raison };
     const c = Eng.cat(p);
-    if (ballottage(p)) {
+    // Un espoir de 18 ou 19 ans retourne dans son équipe junior, avec son contrat, jusqu'à la fin de la saison
+    if (junior(p)) {
+      p.t = -3; p.droits = t; if (S.ph === 'season') p.jr = S.yr; delete p.urg; delete p.ir; remplacer(S, t, i); if (t === S.me) suivre(S);
+      return { ok: true, junior: true };
+    }
+    const doit = ballottage(p);
+    if (doit) {
       // Les équipes les moins bien classées ont la priorité
       for (const x of Eng.table(S).map(r => r.t).reverse()) {
         if (x === t) continue;
@@ -117,15 +143,22 @@ const Ferme = (() => {
         }
       }
     }
-    p.t = -4; p.ferme = t; delete p.urg; remplacer(S, t, i);
+    p.t = -4; p.ferme = t; delete p.urg; delete p.ir; remplacer(S, t, i);
+    if (Eng.humain(S, t)) {
+      if (doit) p.vv = { m: joues(p), j: 0, d: S.d };
+      if (S.ph === 'season' && S.r > 0) p.papier = 1;
+      if (t === S.me) suivre(S);
+    }
     return { ok: true };
   }
   function rappeler(S, i, t = S.me) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
     if (p.t !== -4 || p.ferme !== t) return non('Ce joueur n’est pas dans ton club-école.');
-    const pleine = Eng.roster(S, t).length >= C.limiteEffectif(S), presse = urgence(S, p, t);
-    if (pleine && !presse) return non(`Formation pleine : ${Eng.roster(S, t).length} sur ${C.MAX_EFFECTIF}, blessés compris. Renvoie d’abord un joueur au club-école.`);
+    const pleine = C.places(S, t) >= C.limiteEffectif(S), presse = urgence(S, p, t), quota = Eng.humain(S, t) ? rappels(S) : null;
+    if (pleine && !presse) return non(`Formation pleine : ${C.places(S, t)} sur ${C.MAX_EFFECTIF}, sans compter les absences de ${C.IR_JOURS} jours et plus. Renvoie d’abord un joueur au club-école.`);
+    if (p.papier && !presse) return non('Il vient de descendre : il doit jouer un match au club-école avant de remonter.');
+    if (quota && !presse && quota.faits >= quota.max) return non(`Tes ${quota.max} rappels d’après la date limite sont faits. Seule une urgence permet d’en faire un autre.`);
     // Ce qu'il compte déjà au plafond comme joueur renvoyé est libéré
     // En urgence, un petit salaire (le minimum et 375 000 $) entre sans compter au plafond
     const cher = C.coup(p) - C.enfoui(S, p) > C.espace(S, t), exempte = cher && presse && C.coup(p) <= C.minimum(S.yr) + 375;
@@ -135,7 +168,9 @@ const Ferme = (() => {
       if (C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Tu as déjà ${C.MAX_CONTRATS} contrats : libères-en un d’abord.`);
       p.k = { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
     }
-    p.t = t; if (exempte) p.urg = 2; else if (pleine) p.urg = 1;
+    if (quota && !presse) S.rapL = { yr: S.yr, n: quota.faits + 1 };
+    if (p.vv) p.vv.d = S.d;
+    delete p.papier; p.t = t; if (exempte) p.urg = 2; else if (presse) p.urg = 1;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
     return { ok: true };
@@ -175,22 +210,22 @@ const Ferme = (() => {
       const force = r.reduce((s, p) => s + Eng.ovr(p), 0) / r.length;
       const gagne = R() < Math.max(.2, Math.min(.8, .5 + (force - 62) * .02)), gardiens = r.filter(p => p.p === 'G').sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
       Eng.chez(S, t.id, () => S.lah[gagne ? 'v' : R() < .2 ? 'dp' : 'd']++);
-      const partant = gardiens.length ? gardiens[gardiens.length > 1 && R() < .35 ? 1 : 0] : null;
+      const partant = gardiens.find(p => p.papier) || (gardiens.length ? gardiens[gardiens.length > 1 && R() < .35 ? 1 : 0] : null);
       const role = roles(S, t.id);
       for (const p of r) {
         p.lah ||= [0, 0, 0, 0];
-        if (p.p !== 'G' && role.get(p.i) === 'reserve' && R() < .6) continue;
+        if (p.p !== 'G' && role.get(p.i) === 'reserve' && !p.papier && R() < .6) continue;
         if (p.p === 'G') {
           if (p !== partant) continue;
           const tirs = ri(22, 36), buts = Math.max(0, Math.round(tirs * (.11 - (Eng.ovr(p) - 62) * .0016) + R() * 2 - 1));
-          p.lah[0]++; p.lah[1] += gagne ? 1 : 0; p.lah[2] += tirs; p.lah[3] += buts;
+          delete p.papier; p.lah[0]++; p.lah[1] += gagne ? 1 : 0; p.lah[2] += tirs; p.lah[3] += buts;
         } else {
           const rythme = Math.max(.08, .32 + (Eng.ovr(p) - 62) * .035) * (p.p === 'D' ? .7 : 1) * (role.get(p.i) === 'vedette' ? 1.2 : 1);
-          p.lah[0]++; p.lah[1] += R() < rythme * .4 ? 1 : 0; p.lah[2] += R() < rythme * .6 ? 1 : 0;
+          delete p.papier; p.lah[0]++; p.lah[1] += R() < rythme * .4 ? 1 : 0; p.lah[2] += R() < rythme * .6 ? 1 : 0;
         }
       }
     }
   }
-  return { finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
+  return { junior, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

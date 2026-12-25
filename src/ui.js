@@ -63,10 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.5.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.6.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.5.1', ['Rappel d’urgence : s’il ne te reste plus assez de joueurs en santé à une position, un joueur du club-école monte même si ta formation est pleine, puis il redescend sans ballottage au retour du blessé', 'Quand un remplacement est impossible, le jeu dit la vraie raison']],
+    ['3.6.0', ['Liste des blessés : un joueur absent 7 jours et plus libère sa place dans les 23, mais son salaire compte encore. À son retour, il attend si ta formation est pleine', 'Rappel d’urgence : s’il ne te reste plus assez de joueurs en santé à une position, un joueur du club-école monte même si ta formation est pleine', 'Club-école : un joueur que personne n’a réclamé monte et descend librement pendant 10 matchs ou 30 jours. Un joueur descendu doit jouer un match là-bas avant de remonter', 'Espoirs : la fin de tes droits est affichée, et ton adjoint t’avertit avant que tu les perdes', 'Junior : avant 20 ans, un espoir du junior canadien reste avec toi ou retourne dans son équipe. Sous 10 matchs, son contrat ne perd pas d’année', 'Gel des Fêtes : aucun échange ni renvoi du 20 au 27 décembre, et les DG se dépêchent juste avant', 'Après la date limite des échanges, tu as cinq rappels. Les urgences ne comptent pas', 'Quand un remplacement est impossible, le jeu dit la vraie raison']],
     ['3.5.0', ['L’écran d’échange sur téléphone est refait : tu choisis les joueurs en pleine page, un résumé reste en bas, et l’onglet « L’offre » montre tout', 'La condition sur un choix se coche clairement, et le pourcentage d’intérêt reste visible sur le bouton', 'Sur téléphone : le Vestiaire a trois onglets, le Courriel montre les plus récents d’abord, et l’Effectif n’a plus de bouton « Descendre » à toucher par erreur, c’est dans la fiche du joueur', 'Depuis un courriel ou un article sur une signature, la fiche du joueur s’ouvre directement sur son contrat', 'Choisis les mentors : jumelle un vétéran et un jeune dans Équipe, Vestiaire. S’ils s’entendent, le jeune progresse plus vite ; sinon, les deux y perdent', 'Les retrouvailles : un joueur affronte son ancien club avec quelque chose à prouver, ou avec trop d’émotion', 'Quand un ancien revient chez toi, tu décides de lui offrir une vidéo d’accueil ou non', 'Avant le match, tu vois les amis et les rivaux qui se retrouvent']],
     ['3.4.1', ['Les boutons côte à côte ont toujours la même hauteur, et les choix pour parler à un joueur sont tous de la même taille']],
     ['3.4.0', ['Un joueur demande moins pour rester avec son grand ami, plus s’il y a un rival dans ton club, et un agent libre peut refuser de venir', 'Chaque duo et chaque rivalité raconte son histoire dans la fiche : depuis quand, et combien de buts ensemble', 'L’entraîneur et tes joueurs ont maintenant une relation : des favoris, des brouillés, et des conflits que tu tranches', 'Congédier l’entraîneur soulage les uns et déçoit les autres', 'Correction : un ami n’apparaît plus deux fois dans la fiche', 'Correction : les rivalités durent maintenant des semaines au lieu de s’effacer en quelques jours']],
@@ -488,7 +488,7 @@
     const k = TB.findIndex(x => x.t === S.me), m = TB[k], eff = E.roster(S, S.me), o = E.teamOvr(S, S.me);
     const [sur, titre, chiffres] = {
       bureau: S.ph === 'repechage' ? ['Soirée du repêchage', `Repêchage ${2026 + S.yr}`, []] : S.ph === 'intersaison' ? ['Le marché est ouvert', 'Entre-saison', []] : ['Ta saison', 'Statistiques', [['Buts pour', m.gf], ['Buts contre', m.ga], ['Rang', ords(k + 1)]]],
-      equipe: ['Ton effectif', 'L’équipe', [['Formation', Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `${eff.length}/${Contrats.MAX_EFFECTIF}` : eff.length], ['Cote', Math.round(o.all)], ['Blessés', eff.filter(p => p.inj).length]]],
+      equipe: ['Ton effectif', 'L’équipe', [['Formation', Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `${Contrats.places(S, S.me)}/${Contrats.MAX_EFFECTIF}` : eff.length], ['Cote', Math.round(o.all)], ['Blessés', eff.filter(p => p.inj).length]]],
       tact: ['Derrière le banc', 'Tactique', [['Attaque', Math.round(o.f)], ['Défense', Math.round(o.d)], ['Gardien', Math.round(o.g)]]],
       mail: ['Ton bureau', 'Courriel', [['Non lus', Courrier.nonLus(S)], ['À répondre', Courrier.aRepondre(S)]]],
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
@@ -1033,10 +1033,10 @@
   }
   // Tous les blessés au même endroit, avec la liste à long terme à un toucher
   function bles() {
-    const club = E.roster(S, S.me), l = club.filter(p => p.inj || p.ltir || p.joue).sort((a, b) => b.inj - a.inj), ecole = S.P.filter(p => p.t === -4 && p.ferme === S.me && p.inj).sort((a, b) => b.inj - a.inj);
+    const club = E.roster(S, S.me), l = club.filter(p => p.inj || p.ltir || p.ir || p.joue).sort((a, b) => b.inj - a.inj), ecole = S.P.filter(p => p.t === -4 && p.ferme === S.me && p.inj).sort((a, b) => b.inj - a.inj);
     const choix = p => Gestion.soins(S, p).length ? `<button class="btn alt" data-a="soins:${p.i}">Choix médical</button>` : p.inj && p.iw.startsWith('commotion') ? '<span class="mut">Protocole des commotions : aucun raccourci.</span>' : '';
-    const geste = p => p.joue && !p.inj ? '' : p.ltir ? (p.inj ? '<span class="mut">Sur la liste à long terme</span>' : Gestion.manque(S, p) ? `<span class="mut">Rétabli · il manque ${M$(Gestion.manque(S, p))} pour l’activer</span>` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`)
-      : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn" data-a="ltir:${p.i}">Liste à long terme · libère ${M$(Contrats.coup(p))}</button>` : `<span class="mut">Trop court pour la liste (${Contrats.LTIR_JOURS} jours)</span>`;
+    const geste = p => p.joue && !p.inj ? '' : p.ir && !p.inj && !p.ltir ? '<span class="mut">Rétabli · envoie ou échange quelqu’un pour lui faire une place</span>' : p.ltir ? (p.inj ? '<span class="mut">Sur la liste à long terme</span>' : Gestion.manque(S, p) ? `<span class="mut">Rétabli · il manque ${M$(Gestion.manque(S, p))} pour l’activer</span>` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`)
+      : p.inj >= Contrats.LTIR_JOURS ? `<button class="btn" data-a="ltir:${p.i}">Liste à long terme · libère ${M$(Contrats.coup(p))}</button>` : Contrats.surListe(p) ? '<span class="mut">Liste des blessés · sa place est libre, son salaire compte</span>' : `<span class="mut">Moins de ${Contrats.IR_JOURS} jours : il garde sa place dans les ${Contrats.MAX_EFFECTIF}</span>`;
     const BILANS = { avance: ['Très bonne réponse aux traitements.', 'La guérison va plus vite que prévu.', 'Il a repris le patin plus tôt qu’espéré.', 'Les derniers examens sont excellents.'], temps: ['La réadaptation suit le plan.', 'Rien à signaler, on continue.', 'La force revient au rythme attendu.', 'Les examens sont conformes.'], retard: ['L’enflure persiste.', 'La douleur revient à l’effort.', 'La mobilité tarde à revenir.', 'On ralentit le programme par prudence.'] };
     const bilan = p => {
       const d = p.bil?.d || 0, k = d < 0 ? 'avance' : d > 0 ? 'retard' : 'temps', fait = p.iq === p.iw ? p.ifait || 0 : 0, pc = Math.round(100 * fait / (fait + p.inj));
@@ -1107,14 +1107,16 @@
     };
     const ligne = p => {
       const non = mvt === 'pro' ? Ferme.empeche(S, p.i) : null;
-      const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '<b class="alerte9">ballottage</b>' : mvt === 'pro' ? 'exempté' : p.k.type === 'AHL' ? 'contrat LAH' : '';
+      const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : p.ir && mvt === 'pro' ? '<b class="alerte9">rétabli, attend une place</b>' : p.papier && mvt === 'ecole' ? 'doit jouer un match ici' : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '<b class="alerte9">ballottage</b>' : mvt === 'pro' ? 'exempté' : p.k.type === 'AHL' ? 'contrat LAH' : '';
       return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${note ? ` · ${note}` : ''}</small></button>${bouton(p)}</li>`;
     };
+    const hors = max ? pro.length - Contrats.places(S, S.me) : 0, quota = Ferme.rappels(S);
+    const regles = [mvt === 'pro' && hors ? `${hors} blessé${hors > 1 ? 's' : ''} de 7 jours et plus ne compte${hors > 1 ? 'nt' : ''} pas dans les ${Contrats.MAX_EFFECTIF}.` : '', mvt === 'ecole' && quota ? `Rappels depuis la date limite : ${quota.faits} sur ${quota.max}. Les urgences ne comptent pas.` : '', mvt === 'pro' && E.gel(S) ? 'Gel des Fêtes : aucun renvoi jusqu’au 28 décembre.' : ''].filter(Boolean).map(t => `<p class="mut">${t}</p>`).join('');
     const groupes = POSITIONS9.map(([c, n]) => {
       const l = liste.filter(p => E.cat(p) === c).sort((a, b) => E.ovr(b) - E.ovr(a)), sains = l.filter(p => !p.inj).length;
       return `<h3 class="grp9"><span>${n}</span><span>${l.length}${l.length - sains ? ` · ${sains} en santé` : ''}</span></h3><ul class="mv9">${l.map(ligne).join('')}</ul>`;
     }).join('');
-    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button></div>${mvt === 'pro' ? '<p class="mut aide9">Pour descendre un joueur au club-école, touche son nom, puis « Contrat ».</p>' : ''}${groupes}`;
+    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${max ? Contrats.places(S, S.me) : pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button></div>${mvt === 'pro' ? '<p class="mut aide9">Pour descendre un joueur au club-école, touche son nom, puis « Contrat ».</p>' : ''}${regles}${groupes}`;
   }
   const eff = () => `${mouvements()}${mvt === 'ecole' ? ferme() : `<h2>Statistiques des patineurs</h2>${rosterT(S.me)}`}`;
 
@@ -1375,7 +1377,7 @@
   }
   // Ce que le DG adjoint ferait, en deux phrases
   const avisAdjoint = o => { const a = Conseiller.avis(S, o); return a ? `<div class="avis9"><b>Ton DG adjoint</b><p>${esc(a.texte[0])}</p><p class="dit9">${esc(a.texte[1])}</p></div>` : ''; };
-  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${faceAface(o.veut, o.donne)}</details>` : ''}${avisAdjoint(o)}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${faceAface(o.veut, o.donne)}</details>` : ''}${avisAdjoint(o)}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"${E.gel(S) ? ' style="display:none"' : ''}><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     // Ce qui attend une réponse passe avant la table pour en proposer une
@@ -1383,6 +1385,7 @@
     const recues = !a.length && date9 ? `<p class="mut rien9">Aucune offre reçue · ${date9}</p>` : `<h2>Offres reçues${a.length ? ` (${a.length})` : ''}</h2><p>${fini ? 'La date limite des échanges est passée : le marché rouvre à la saison morte.' : S.ph === 'intersaison' ? 'C’est la saison morte : le marché est ouvert.' : `Date limite : le ${Trade.limite(S)}e match (${Trade.limite(S) - S.r} à jouer).`}</p>${a.length ? a.map(offre).join('') : fini ? '' : '<p class="mut">Aucune offre en attente.</p>'}`;
     // Le jour de la date limite, la table d'échange garde un chemin direct vers la journée
     const retour = Trade.enCours(S) ? '<button class="btn large-plein" data-a="retourdl">‹ Retour à la date limite</button>' : '';
+    if (E.gel(S)) return `<h2>Gel des Fêtes</h2><p>Du 20 au 27 décembre, personne ne peut échanger ni renvoyer un joueur. Le marché rouvre le 28.</p>${a.length ? `<h2>Offres reçues (${a.length})</h2><p class="mut">Elles attendent : tu pourras y répondre le 28.</p>${a.map(offre).join('')}` : ''}`;
     return `${retour}${recues}${fini ? '' : proposition()}`;
   }
   // Le bloc d'échange : qui est disponible, l'intérêt qu'il suscite, les offres reçues
@@ -1827,21 +1830,23 @@
   }
   // Boutons de mouvement sur la fiche d'un de mes joueurs
   function blocFerme(p) {
-    if (p.t === -4) return p.ferme === S.me ? `<h2>Club-école</h2><button class="btn" data-a="rappeler:${p.i}">Rappeler</button>` : '';
+    if (p.t === -4) return p.ferme === S.me ? `<h2>Club-école</h2>${p.papier ? '<p class="mut">Il doit jouer un match au club-école avant de remonter, sauf urgence.</p>' : ''}<button class="btn" data-a="rappeler:${p.i}">Rappeler</button>` : '';
     if (p.t !== S.me || p.k.an === 0 || !['season', 'playoffs', 'intersaison'].includes(S.ph)) return '';
     const non = Ferme.empeche(S, p.i);
-    if (non) return `<h2>Club-école</h2><p class="neg" role="note"><b>Renvoi impossible.</b> ${esc(non)}</p>`;
-    return `<h2>Club-école</h2><p class="mut">${Ferme.ballottage(p) ? 'Il doit passer au ballottage : une autre équipe peut le réclamer.' : 'Exempté du ballottage.'}${Contrats.enfoui(S, p) ? ` Il compterait encore ${M$(Contrats.enfoui(S, p))} au plafond.` : ''}</p><button class="btn alt" data-a="renvoyer:${p.i}">Renvoyer au club-école</button>`;
+    const titre = Ferme.junior(p) ? 'Retour au junior' : 'Club-école', va = Ferme.libre(p);
+    if (non) return `<h2>${titre}</h2><p class="neg" role="note"><b>Renvoi impossible.</b> ${esc(non)}</p>`;
+    if (Ferme.junior(p)) return `<h2>${titre}</h2><p class="mut">À ${p.age} ans, il ne peut pas aller au club-école. S’il retourne au junior, il y reste jusqu’à la fin de la saison. ${p.k.type === 'ELC' ? p.s[0] < 10 ? `Sous 10 matchs avec toi, son contrat ne perd pas d’année : il en a joué ${p.s[0]}.` : `Avec ${p.s[0]} matchs joués, son année de contrat est déjà utilisée.` : ''}</p><button class="btn alt" data-a="renvoyer:${p.i}">Retourner au junior</button>`;
+    return `<h2>Club-école</h2><p class="mut">${Ferme.ballottage(p) ? 'Il doit passer au ballottage : une autre équipe peut le réclamer.' : va ? `Il a passé le ballottage : il monte et descend librement pour encore ${va.matchs} match${va.matchs > 1 ? 's' : ''} ou ${va.jours} jour${va.jours > 1 ? 's' : ''} avec toi.` : 'Exempté du ballottage.'}${S.ph === 'season' && S.r > 0 ? ' Il devra jouer un match là-bas avant de remonter.' : ''}${Contrats.enfoui(S, p) ? ` Il compterait encore ${M$(Contrats.enfoui(S, p))} au plafond.` : ''}</p><button class="btn alt" data-a="renvoyer:${p.i}">Renvoyer au club-école</button>`;
   }
   function renvoyer(i) {
     const r = Ferme.renvoyer(S, i); if (!r.ok) return toast(r.raison);
     if (r.reclame === undefined) P(i).moral = Math.max(0, Vestiaire.moral(P(i)) - 15);
-    News.note(S, r.reclame !== undefined ? `${full(P(i))} réclamé au ballottage par ${T(r.reclame).city}.` : `${full(P(i))} renvoyé au club-école.`);
-    undo = []; dlg.close(); save(); draw(); toast(r.reclame !== undefined ? `${T(r.reclame).city} le réclame au ballottage.` : `${P(i).f} ${P(i).l} rejoint le club-école.`);
+    News.note(S, r.reclame !== undefined ? `${full(P(i))} réclamé au ballottage par ${T(r.reclame).city}.` : `${full(P(i))} ${r.junior ? 'retourne au junior' : 'renvoyé au club-école'}.`);
+    undo = []; dlg.close(); save(); draw(); toast(r.reclame !== undefined ? `${T(r.reclame).city} le réclame au ballottage.` : `${P(i).f} ${P(i).l} ${r.junior ? 'retourne dans son équipe junior' : 'rejoint le club-école'}.`);
   }
 
   /* ---------- Repêchage et espoirs ---------- */
-  const ligneEspoir = (p, bouton, rang) => { const r = Repechage.rapport(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${p.age} ans · ${r.potentiel} · ${r.niveau}${rang ? ` · centrale ${rang === 1 ? '1er' : rang + 'e'}` : ''}${p.lah && p.droits === S.me ? `<br>Junior : ${p.p === 'G' ? `${p.lah[0]} PJ, ${p.lah[1]} V, ${pct(1 - p.lah[3] / p.lah[2])} d’efficacité` : `${p.lah[0]} PJ, ${p.lah[1]} B, ${p.lah[2]} A`}` : ''}</span></span>${bouton}</li>`; };
+  const ligneEspoir = (p, bouton, rang) => { const r = Repechage.rapport(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${p.age} ans · ${r.potentiel} · ${r.niveau}${rang ? ` · centrale ${rang === 1 ? '1er' : rang + 'e'}` : ''}${p.droits === S.me && S.ph !== 'repechage' ? `<br>${p.k?.an > 0 || p.age < 22 ? droits9(p) : `<b class="alerte9">${droits9(p)}</b>`}` : ''}${p.lah && p.droits === S.me ? `<br>Junior : ${p.p === 'G' ? `${p.lah[0]} PJ, ${p.lah[1]} V, ${pct(1 - p.lah[3] / p.lah[2])} d’efficacité` : `${p.lah[0]} PJ, ${p.lah[1]} B, ${p.lah[2]} A`}` : ''}</span></span>${bouton}</li>`; };
   const RECRU = { region: -1, pos: '', tri: 'eux', n: 12 };
   const ZONES = [['QC', '#1f4f9c', 'Québec'], ['O-C', '#8a2d2d', 'Ontario et Ouest'], ['É-U', '#2c3e66', 'États-Unis'], ['EUR', '#1f5c46', 'Europe']];
   const POSTES = [['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défenseurs'], ['G', 'Gardiens']];
@@ -1921,11 +1926,15 @@
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.sem ? souvenir(p) : S.semaine?.an === S.yr && S.semaine.etape !== 'accueil' && S.classe?.includes(p.i) ? `<h2>Semaine du repêchage</h2>${boites4(Semaine.boites(S, p.i))}<p class="mut">${esc(Semaine.contradiction(S, p.i))}</p>${barresCombine(p.i)}` : ''}
     <h2>Habiletés estimées</h2>${rapportHab(p)}
-    ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
+    ${p.droits === S.me ? auJunior(p) ? '<p class="mut">Sous contrat, il termine la saison avec son équipe junior.</p>' : `<button class="btn" data-a="espoir:${p.i}">${p.k?.an > 0 ? 'Rappeler dans l’équipe' : 'Signer un contrat d’entrée'}</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
   }
+  // Un espoir retourné au junior y finit la saison ; un junior canadien n'a pas droit au club-école
+  const auJunior = p => p.jr === S.yr && S.ph === 'season';
+  const boutonsEspoir = p => auJunior(p) ? '<span class="mut">Au junior jusqu’à la fin de la saison</span>' : `<span class="row"><button class="btn alt" data-a="espoir:${p.i}">${p.k?.an > 0 ? 'Rappeler' : 'Signer'}</button>${Ferme.junior(p) ? '' : `<button class="btn alt" data-a="ecole:${p.i}">Club-école</button>`}</span>`;
+  const droits9 = p => p.k?.an > 0 ? 'sous contrat' : `droits jusqu’en juin ${Repechage.finDroits(S, p)}`;
   function esp() {
     const a = Repechage.espoirs(S, S.me);
-    return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le pour l’ajouter à ton effectif. Ses droits tombent à 23 ans.</p>${a.length ? `<ul class="ls esp9">${a.map(p => ligneEspoir(p, `<span class="row"><button class="btn alt" data-a="espoir:${p.i}">Signer</button><button class="btn alt" data-a="ecole:${p.i}">Club-école</button></span>`)).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
+    return `${sommaireCap()}<h2>Mes espoirs</h2><p class="mut">Un espoir se développe d’une saison à l’autre. Signe-le avant la fin de ses droits, sinon il est perdu. Avant 20 ans, un espoir du junior canadien ne peut pas aller au club-école.</p>${a.length ? `<ul class="ls esp9">${a.map(p => ligneEspoir(p, boutonsEspoir(p))).join('')}</ul>` : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
     ${grilleChoix()}`;
   }
   /* ---------- Repêchage en direct ---------- */
@@ -2247,7 +2256,7 @@
     const gros = (n, v, rouge) => `<div><small>${n}</small><b class="${rouge ? 'neg' : ''}">${v}</b></div>`, cle = (n, v) => `<li><span class="g">${n}</span><b>${v}</b></li>`;
     const pc = Math.min(100, masse / plaf * 100);
     return `<div class="gros4">${gros(`Engagé pour ${saison(1)}`, M$(suivant))}${gros(`Espace en ${saison(1)}`, M$(Contrats.plafond(S.yr + 1) - suivant))}</div>
-    <div class="cols"><section><h2>Chiffres clés</h2><ul class="ls">${cle('Joueurs dans l’équipe', `${r.length} / ${Contrats.MAX_EFFECTIF}`)}${cle('Joueurs au club-école', `${ecole.length} / ${Ferme.MAX}`)}${cle('Allègement pour blessés à long terme', M$(al))}${cle('Salaires retenus à payer', M$(somme(f => f.lib.startsWith('Salaire retenu'))))}${cle('Retenues encore permises', `${3 - retenues} / 3`)}${cle('Rachats et autres frais', M$(somme(f => !f.lib.startsWith('Salaire retenu'))))}${cle('Bonis de performance possibles', M$(bonis))}${cle('Bonis à payer l’an prochain', M$(dus))}</ul></section>
+    <div class="cols"><section><h2>Chiffres clés</h2><ul class="ls">${cle('Joueurs dans l’équipe', `${Contrats.places(S, S.me)} / ${Contrats.MAX_EFFECTIF}`)}${cle('Joueurs au club-école', `${ecole.length} / ${Ferme.MAX}`)}${cle('Allègement pour blessés à long terme', M$(al))}${cle('Salaires retenus à payer', M$(somme(f => f.lib.startsWith('Salaire retenu'))))}${cle('Retenues encore permises', `${3 - retenues} / 3`)}${cle('Rachats et autres frais', M$(somme(f => !f.lib.startsWith('Salaire retenu'))))}${cle('Bonis de performance possibles', M$(bonis))}${cle('Bonis à payer l’an prochain', M$(dus))}</ul></section>
     <section><h2>Masse contre plafond</h2><div class="jauge" role="img" aria-label="${M$(masse)} sur ${M$(plaf)}"><i class="${esp < 0 ? 'trop' : ''}" style="width:${pc}%"></i></div><div class="lab"><span>0</span><span>Plafond ${M$(plaf)}</span></div></section></div>
     ${grilleChoix()}${projection()}`;
   }
@@ -3024,7 +3033,7 @@
     // Un joueur qui doit passer au ballottage peut être perdu : on demande un second toucher
     descendre: i => { i = +i; if (Ferme.ballottage(P(i)) && armeMvt !== i) { armeMvt = i; draw(); return toast('Il doit passer au ballottage : touche encore pour confirmer.'); } armeMvt = null; renvoyer(i); },
     renvoyer: i => { i = +i; const b = dlg.querySelector('[data-a^="renvoyer:"]'); if (b && Ferme.ballottage(P(i)) && !b.dataset.sur) { b.dataset.sur = 1; b.classList.remove('alt'); b.textContent = 'Confirmer le ballottage'; return toast('Une autre équipe peut le réclamer : touche encore pour confirmer.'); } renvoyer(i); }, rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
-    espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
+    espoir: i => { const deja = P(+i).k?.an > 0; geste(Repechage.signer(S, +i), deja ? 'De retour dans l’équipe.' : 'Contrat d’entrée signé.'); },
     fermer: () => { if (Repechage.termine(S)) Semaine.noter(S); if (!Repechage.fermer(S)) return; Semaine.ranger(S); semOuvre = false; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; Contrats.ouvrirJuillet(S); prop = tableVide(null); S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { const autre = hold; if (v === '1') { S = hold; keep(); marquer(S); } else marquer({ gid: S.gid, ts: autre.ts }); hold = false; if (v === '0') save(); draw(true); }
   };

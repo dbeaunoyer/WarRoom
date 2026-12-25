@@ -181,7 +181,7 @@ const Ligue = (() => {
       const o = { id: (S.nOffre = (S.nOffre || 0) + 1), de, humain: true, fin: S.d + DUREE_OFFRE, veut: lot.miens[0] ?? null, cm: lot.cm[0] ?? null, donne: lot.leurs[0] ?? null, cl: lot.cl[0] ?? null };
       // Un joueur et un choix au plus : l'offre garde sa forme simple
       if (Object.values(lot).some(l => l.length > 1)) o.lot = lot;
-      if (!Trad.ouvert(S)) return { ok: false, raison: 'Le marché est fermé.' };
+      if (Trad.fermeture(S)) return { ok: false, raison: Trad.fermeture(S) };
       if (!Trad.valide(S, o)) return { ok: false, raison: (o.lot && Trad.evaluer(S, { t: de, ...lot }).raison) || 'Cet échange ne passe pas : effectif ou plafond salarial.' };
       (S.offres ||= []).push(o);
       return { ok: true, id: o.id };

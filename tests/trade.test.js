@@ -8,7 +8,8 @@ const D = require('../src/draft.js');
 function verifier(S) {
   for (const t of S.teams) {
     const r = E.roster(S, t.id), miens = new Set(r.map(p => p.i)), L = t.L;
-    assert.ok(r.length >= 20 && r.length <= 23, `effectif ${r.length}`);
+    const n = C.places(S, t.id) - r.filter(p => p.urg).length; // les rappelés d’urgence sont en surplus
+    assert.ok(r.length >= 20 && n <= 23, `effectif ${n}`);
     const habilles = [...L.F.flat(), ...L.D.flat()];
     assert.strictEqual(new Set(habilles).size, 18, 'aucun doublon');
     for (const i of [...habilles, ...L.G, ...L.PP.flat(), ...L.PK.flat()]) assert.ok(miens.has(i), 'joueur d’une autre équipe dans l’alignement');

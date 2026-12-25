@@ -29,12 +29,15 @@ const Trade = (() => {
   const limite = S => Math.round(S.sched.length * .81);
   // On échange aussi à la saison morte ; le marché ferme à la date limite et pendant les séries
   const ouvert = S => S.ph === 'intersaison' || (S.ph === 'season' && S.r < limite(S) && !(S.dl?.yr === S.yr && S.dl.fini));
+  // Pendant le gel des Fêtes, rien ne se conclut, mais les offres attendent
+  const actif = S => ouvert(S) && !Eng.gel(S);
+  const fermeture = S => !ouvert(S) ? 'La date limite des échanges est passée.' : Eng.gel(S) ? 'Gel des Fêtes : aucun échange du 20 au 27 décembre.' : null;
   const offres = S => (S.offres ||= []);
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   const viable = (S, t, sort, entre) => {
     const r = Eng.roster(S, t).filter(p => p !== sort).concat(entre || []), n = c => r.filter(p => Eng.cat(p) === c).length;
-    return (!sort || (S.ph === 'intersaison' && t === S.me) || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || r.filter(p => !p.urg).length <= C.limiteEffectif(S));
+    return (!sort || (S.ph === 'intersaison' && t === S.me) || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || C.compter(S, t, r.filter(p => !p.urg)) <= C.limiteEffectif(S));
   };
   const echangeable = (S, p) => p.ech === undefined || S.d - p.ech >= REPOS;
   const J = (S, i) => i === null || i === undefined ? null : S.P[i];
@@ -133,7 +136,7 @@ const Trade = (() => {
   // bande : ce que l'autre club est prêt à offrir par rapport à la valeur du joueur
   function proposer(S, veut, de, encore, bande = [.82, 1.12]) {
     C.assurer(S); D.assurer(S);
-    if (!ouvert(S) || offres(S).filter(o => !o.contre).length >= MAX + (encore ? (S.bloc || []).length : 0)) return null;
+    if (!actif(S) || offres(S).filter(o => !o.contre).length >= MAX + (encore ? (S.bloc || []).length : 0)) return null;
     const pris = new Set(offres(S).flatMap(o => [o.veut, o.donne])), prisChoix = new Set(offres(S).map(o => o.cl));
     const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && (!pris.has(p.i) || (encore && p.i === veut)) && (Eng.ovr(p) >= 62 || p.i === veut));
     if (encore) offres(S).filter(o => o.veut === veut).forEach(o => pris.add(o.donne));
@@ -179,7 +182,7 @@ const Trade = (() => {
   }
   function changer(S, p, t) {
     const pris = new Set(Eng.roster(S, t).map(x => x.n));
-    p.t = t; p.ech = S.d; p.troc = 1; delete p.urg;
+    p.t = t; p.ech = S.d; p.troc = 1; delete p.urg; delete p.ir; delete p.vv; delete p.papier;
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
 
@@ -241,7 +244,7 @@ const Trade = (() => {
   }
   // Pourquoi l'échange est impossible, ou null s'il est permis. mien / leur peuvent être nuls (choix seulement)
   function empechement(S, de, mien, leur, cm, cl, ret = SANS) {
-    if (!ouvert(S)) return 'La date limite des échanges est passée.';
+    if (fermeture(S)) return fermeture(S);
     if (S.ligue && Eng.humain(S, de)) return 'Ce club est à un autre DG : envoie-lui une offre.';
     if ((!mien && !cm) || (!leur && !cl)) return 'Chaque côté doit offrir un joueur ou un choix.';
     if ((mien && mien.t !== S.me) || (leur && leur.t !== de) || (cm && cm.t !== S.me) || (cl && cl.t !== de) || de === S.me) return 'Choisis ce que tu cèdes et ce que tu veux d’une autre équipe.';
@@ -334,7 +337,7 @@ const Trade = (() => {
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
     const base = { offert, demande, apres, interet: 0, accepte: false, raison: null, prix: null };
     const non = raison => ({ ...base, raison });
-    if (!ouvert(S)) return non('La date limite des échanges est passée.');
+    if (fermeture(S)) return non(fermeture(S));
     if (!(miens.length + cm.length) || !(leurs.length + cl.length)) return non('Mets au moins un joueur ou un choix de chaque côté.');
     if (miens.length + cm.length > MAX_LOT || leurs.length + cl.length > MAX_LOT) return non(`Trois éléments au plus par côté.`);
     if (de === S.me || miens.some(p => p.t !== S.me) || leurs.some(p => p.t !== de) || cm.some(c => !c || c.t !== S.me) || cl.some(c => !c || c.t !== de)) return non('Un élément de l’échange n’est plus disponible.');
@@ -345,7 +348,7 @@ const Trade = (() => {
     for (const [t, sort, entre] of [[S.me, miens, leurs], [de, leurs, miens]]) {
       const r = Eng.roster(S, t).filter(p => !sort.includes(p)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
       if (sort.length && !(S.ph === 'intersaison' && t === S.me) && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return non(t === S.me ? 'Il te resterait trop peu de joueurs.' : 'Cette équipe n’aurait pas l’effectif pour ça.');
-      if (entre.length > sort.length && r.length > C.limiteEffectif(S)) return non(t === S.me ? 'Tu dépasserais la limite de ton effectif.' : 'Cette équipe n’a pas la place.');
+      if (C.compter(S, t, r) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Tu dépasserais la limite de ton effectif.' : 'Cette équipe n’a pas la place.');
     }
     const clause = miens.find(p => refuseClause(S, p, de)) || leurs.find(p => refuseClause(S, p, S.me));
     if (clause) return non(`${nom(clause)} refuse de lever sa clause.`);
@@ -426,7 +429,9 @@ const Trade = (() => {
   }
 
   /* Réglages du joueur : « histoires » agit aussi sur le téléphone des DG. */
-  const volume = S => [.45, 1, 1.6][S.dose ?? 1];
+  // Les DG se dépêchent dans la semaine qui précède le gel des Fêtes
+  const avantGel = S => S.ph === 'season' && Eng.auj(S) >= Eng.GEL[0] - 7 && Eng.auj(S) < Eng.GEL[0];
+  const volume = S => [.45, 1, 1.6][S.dose ?? 1] * (avantGel(S) ? 1.6 : 1);
   /* Le DG appelle lui-même pour placer un joueur : retourne les offres obtenues. */
   /* ---------- Le bloc d'échange : les joueurs que j'annonce disponibles ---------- */
   const MAX_BLOC = 6;
@@ -466,7 +471,7 @@ const Trade = (() => {
      Une fois par semaine et par joueur, sinon on relancerait les dés à volonté. */
   function solliciter(S, i) {
     const p = S.P[i];
-    if (!ouvert(S)) return { ok: false, raison: 'Le marché est fermé.' };
+    if (!actif(S)) return { ok: false, raison: Eng.gel(S) ? fermeture(S) : 'Le marché est fermé.' };
     const vu = S.sollicite?.[i];
     if (vu && vu.yr === S.yr && S.d - vu.d < 7) return { ok: false, raison: 'Tu viens de le proposer. Laisse passer une semaine.' };
     if (!bloc(S).includes(i)) { const r = annoncer(S, i); if (!r.ok) return r; }
@@ -523,7 +528,7 @@ const Trade = (() => {
   }
   // Un club appelle pour un de mes choix : il offre un joueur de valeur comparable, sinon un de ses choix
   function offreChoix(S, id) {
-    if (!ouvert(S)) return null;
+    if (!actif(S)) return null;
     const c = X(S, id), vaut = D.valeur(S, c), juste = x => x / vaut >= .8 && x / vaut <= 1.15;
     const pris = new Set(offres(S).map(o => o.donne));
     for (const t of S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).sort(() => R() - .5)) {
@@ -628,7 +633,7 @@ const Trade = (() => {
   }
   /* Les autres DG bougent aussi : des échanges entre eux, plus nombreux à l'approche de la date limite. */
   function entreClubs(S) {
-    if (!ouvert(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3) * volume(S)) return null;
+    if (!actif(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3) * volume(S)) return null;
     const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
     const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p));
     const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
@@ -659,7 +664,7 @@ const Trade = (() => {
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
     const moi = S.me, chacun = f => Eng.humains(S).map(t => [t, Eng.chez(S, t, f)]);
-    chacun(() => { V.assurer(S); V.pauses(S); });
+    chacun(() => { V.assurer(S); V.pauses(S); F.suivre(S); });
     D.centrale(S); chacun(() => D.depister(S)); F.jouer(S);
     chacun(() => { V.assurer(S); G.assurer(S); });
     const d0 = S.d, avant = new Map(chacun(() => S.nArt || 0)), presents = new Map(chacun(() => A.gradins(S))), ph = S.ph, matchs = Presse.jouer(S, live);
@@ -691,7 +696,7 @@ const Trade = (() => {
     // À l'approche de la date limite, les DG appellent et veulent une réponse tout de suite
     let appel = null;
     // Un club qui perd son gardien partant n'attend pas
-    if (ouvert(S) && S.ph === 'season' && R() < .08 * volume(S)) {
+    if (actif(S) && S.ph === 'season' && R() < .08 * volume(S)) {
       const coince = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && urgence(S, t).gardien), second = Eng.roster(S, S.me).filter(p => p.p === 'G' && !p.inj).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[1];
       if (coince.length && second) { appel = proposer(S, second.i, pick(coince)); if (appel) appel.appel = true; }
     }
@@ -700,6 +705,7 @@ const Trade = (() => {
   }
   function marche(S, avant) {
     C.assurer(S); D.assurer(S);
+    if (Eng.gel(S)) { for (const o of offres(S)) o.fin = Math.max(o.fin, Eng.GEL[1] + 4); return null; }
     // Les DG à qui je n'ai pas répondu relancent, puis retirent leur offre
     if (ouvert(S)) for (const o of offres(S)) {
       if (Eng.humain(S, o.de)) continue;
@@ -718,6 +724,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

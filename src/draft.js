@@ -302,15 +302,21 @@ const Repechage = (() => {
 
   /* ---------- Espoirs ---------- */
   const espoirs = (S, t) => S.P.filter(p => p.t === -3 && p.droits === t).sort((a, b) => b.pot - a.pot || Eng.ovr(b) - Eng.ovr(a));
+  // Les droits durent jusqu'à 23 ans : l'année du repêchage où ils tombent, et ceux qui achèvent
+  const finDroits = (S, p) => 2026 + S.yr + FIN_DROITS - 1 - p.age;
+  const finissants = (S, t) => espoirs(S, t).filter(p => !(p.k?.an > 0) && p.age >= FIN_DROITS - 1);
   function signer(S, i, t = S.me, ecole = false) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (p.t !== -3 || p.droits !== t) return non('Tu ne détiens pas les droits de ce joueur.');
-    const k = C.entree(S, p);
+    // De retour du junior, il a déjà son contrat
+    const dejaSigne = p.k?.an > 0, k = dejaSigne ? p.k : C.entree(S, p), Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
+    if (p.jr === S.yr && S.ph === 'season') return non('Il termine la saison avec son équipe junior.');
+    if (ecole && Eng.humain(S, t) && Fe.junior(p)) return non('Avant 20 ans, un espoir du junior canadien joue avec toi ou retourne dans son équipe junior.');
     if (ecole) { p.t = -4; p.ferme = t; p.k = k; delete p.droits; return { ok: true }; }
-    if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
+    if (C.places(S, t) >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
     if (C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Limite de ${C.MAX_CONTRATS} contrats atteinte.`);
     if (k.sal > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
-    if (p.pot >= 86) k.bonis = 500;
+    if (!dejaSigne && p.pot >= 86) k.bonis = 500;
     p.t = t; p.k = k; delete p.droits;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
@@ -318,18 +324,26 @@ const Repechage = (() => {
   }
   /* À l'entre-saison : les espoirs grandissent, les droits trop vieux tombent, les autres équipes signent les leurs. */
   function entreSaison(S) {
+    const perdus = {};
     for (const p of S.P) {
       if (p.t !== -3) continue;
       if (p.rep === undefined) { p.rep = S.anRep; continue; } // repêché cet été
       p.age++; C.progresser(p);
+      // Déjà signé et retourné au junior : 10 matchs avec le grand club ont brûlé une année de contrat
+      if (p.k?.an > 0) {
+        if ((p.dern || 0) >= 10) p.k.an--;
+        p.mj = (p.mj || 0) + (p.dern || 0); delete p.dern; delete p.dmin; delete p.jr;
+        if (p.k.an > 0 && p.age >= 20) { p.t = -4; p.ferme = p.droits; delete p.droits; delete p.lah; continue; }
+      }
       // Une grosse saison junior accélère le développement
       const j = p.lah;
       if (j && j[0] >= 20 && p.pot > Eng.ovr(p) && (p.p === 'G' ? 1 - j[3] / j[2] > .895 : (j[1] + j[2]) / j[0] >= .8)) p.a = p.a.map(x => R() < .5 ? Math.min(20, x + 1) : x);
       delete p.lah;
-      if (p.age >= FIN_DROITS) { p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
+      if (p.age >= FIN_DROITS) { if (Eng.humain(S, p.droits)) (perdus[p.droits] ||= []).push(p); p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
     }
+    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, 'Ceux qui sont prêts pour la LNH sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

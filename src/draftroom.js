@@ -153,7 +153,7 @@ const Salle = (() => {
     const paie = c => c.joueurs.reduce((s, i) => s + C.coup(S.P[i]), 0);
     for (const [t, recu, cede] of [[S.me, leur, mien], [vers, mien, leur]]) {
       if (recu.joueurs.length && C.espace(S, t) + paie(cede) - paie(recu) < 0) return non(t === S.me ? 'Tu dépasserais le plafond.' : 'Ils dépasseraient le plafond.');
-      if (recu.joueurs.length > cede.joueurs.length && Eng.roster(S, t).length - cede.joueurs.length + recu.joueurs.length > C.limiteEffectif(S)) return non(t === S.me ? 'Ton effectif serait trop gros.' : 'Leur effectif serait trop gros.');
+      if (recu.joueurs.length && C.compter(S, t, [...Eng.roster(S, t).filter(p => !cede.joueurs.includes(p.i)), ...recu.joueurs.map(i => S.P[i])]) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Ton effectif serait trop gros.' : 'Leur effectif serait trop gros.');
     }
     const r = interet(S, mien, leur);
     if (r < 1) return non(r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');

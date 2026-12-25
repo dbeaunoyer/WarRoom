@@ -13,6 +13,11 @@ const Contrats = (() => {
   const plancher = an => Math.round(plafond(an) * .7394 / 100) * 100;
   // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
   const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * .81)) ? MAX_CONTRATS : MAX_EFFECTIF;
+  /* Liste des blessés : une absence de 7 jours et plus libère la place du joueur dans les 23, pas son salaire.
+     Il la garde jusqu'à son retour (p.ir), et n'est réactivé que s'il y a de la place. Les clubs de l'ordinateur s'en passent. */
+  const IR_JOURS = 7, surListe = p => !!p.ir || !!p.ltir || p.inj >= IR_JOURS;
+  const compter = (S, t, l) => Eng.humain(S, t) ? l.filter(p => !surListe(p)).length : l.length;
+  const places = (S, t) => compter(S, t, Eng.roster(S, t));
   const contrats = (S, t) => S.P.filter(p => p.k?.an > 0 && p.k.type !== 'AHL' && (p.t === t || (p.t === -4 && p.ferme === t))).length;
 
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
@@ -131,7 +136,7 @@ const Contrats = (() => {
     return true;
   }
   // Formation pleine : la signature reste possible, le joueur va au club-école
-  const pleine = S => Eng.roster(S, S.me).length >= limiteEffectif(S);
+  const pleine = S => places(S, S.me) >= limiteEffectif(S);
   function offrir(S, i, sal, an, cl, bonis = 0, nego = null, v2 = false) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     const sien = prolongeable(S, p) || enSuspens(S, p);
@@ -370,7 +375,7 @@ const Contrats = (() => {
     const Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js'), role = new Map(S.teams.flatMap(t => [...Fe.roles(S, t.id)]));
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
-      delete p.ltir; delete p.urg; delete p.arb; delete p.reclame;
+      delete p.ltir; delete p.urg; delete p.ir; delete p.vv; delete p.papier; delete p.arb; delete p.reclame;
       const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
       p.mj = mj(p) + joues; delete p.dern;
       p.age++; p.sais++;
@@ -428,7 +433,7 @@ const Contrats = (() => {
     if (S.hostiles?.length) l.push(`${S.hostiles.length} offre${S.hostiles.length > 1 ? 's' : ''} hostile${S.hostiles.length > 1 ? 's' : ''} à régler : égale-les ou laisse partir.`);
     if (attente) l.push(`${attente} joueur${attente > 1 ? 's' : ''} sans contrat : signe-les ou laisse-les partir.`);
     for (const [c, nom] of [['F', 'attaquants'], ['D', 'défenseurs'], ['G', 'gardiens']]) if (n[c] < BESOINS[c]) l.push(`Il te manque des ${nom} (${n[c]} sur ${BESOINS[c]}).`);
-    const eff = Eng.roster(S, S.me).length;
+    const eff = places(S, S.me);
     if (eff > MAX_EFFECTIF) l.push(`Tu as ${eff} joueurs : la formation active est limitée à ${MAX_EFFECTIF}. Renvoie au club-école, échange ou rachète.`);
     if (contrats(S, S.me) > MAX_CONTRATS) l.push(`Tu dépasses la limite de ${MAX_CONTRATS} contrats.`);
     if (masse(S, S.me) < plancher(S.yr)) l.push('Ta masse salariale est sous le plancher : mets sous contrat ou rappelle des joueurs.');
@@ -518,6 +523,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

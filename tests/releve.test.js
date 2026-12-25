@@ -119,14 +119,14 @@ test('sur une saison, l’alignement ne contient que mes joueurs, et les rappel�
 });
 
 test('gardien blessé et formation pleine : rappel d’urgence, puis retour sans ballottage', () => {
-  for (const actif of [true, false]) {
+  for (const actif of [true, false]) for (const jours of [5, 7]) {
     const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season'; S.r = 5; S.adjointBlesses = actif;
     // Une formation de 23 avec deux gardiens
     let r = E.roster(S, S.me); for (const g of r.filter(p => p.p === 'G').slice(2)) { g.t = -4; g.ferme = S.me; }
     for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && p.p !== 'G')) { if (E.roster(S, S.me).length >= 23) break; p.t = S.me; }
     S.teams[S.me].L = E.autoLines(S, S.me); for (const p of E.roster(S, S.me)) if (p.p !== 'G') p.k.sal = Math.min(p.k.sal, 2500);
     assert.equal(E.roster(S, S.me).length, 23);
-    const b = S.teams[S.me].L.G[0]; S.P[b].inj = 7;
+    const b = S.teams[S.me].L.G[0]; S.P[b].inj = jours;
     if (actif) G.adjoint(S); else { const x = G.releve(S); assert.ok(x.lignes.every(l => l.par != null), x.raison); G.appliquerReleve(S); }
     const u = E.roster(S, S.me).find(p => p.urg); assert.ok(u && u.p === 'G'); assert.equal(E.roster(S, S.me).length, 24); assert.ok(!S.teams[S.me].L.G.includes(b)); assert.equal(F.ballottage(u), false);
     G.adjoint(S); assert.equal(u.t, S.me, 'il reste tant que le gardien est blessé');

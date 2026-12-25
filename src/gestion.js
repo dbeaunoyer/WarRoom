@@ -77,7 +77,7 @@ const Gestion = (() => {
     && Eng.ovr(p) > Math.min(...Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).map(q => Eng.ovr(q))) + 2;
   const rang = (S, t) => Eng.table(S).findIndex(x => x.t === t);
   function transferer(S, p, t) {
-    const de = p.t; p.t = t; p.ltir = false; p.reclame = false;
+    const de = p.t; p.t = t; p.ltir = false; p.reclame = false; delete p.ir; delete p.vv; delete p.papier;
     if (de >= 0 && !Eng.humain(S, de)) S.teams[de].L = Eng.autoLines(S, de);
     if (!Eng.humain(S, t)) S.teams[t].L = Eng.autoLines(S, t);
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
@@ -99,12 +99,12 @@ const Gestion = (() => {
     if (C.coup(p) > C.espace(S, S.me)) return null;
     const L = S.teams[S.me].L, k = Eng.cat(p), lui = Eng.ovr(p);
     const faible = (k === 'F' ? L.F.flat() : k === 'D' ? L.D.flat() : L.G).map(i => S.P[i]).filter(q => !Eng.absent(S, q)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
-    return faible && lui >= Eng.ovr(faible) + 2 ? { faible: faible.i, gain: lui - Eng.ovr(faible), plein: Eng.roster(S, S.me).length >= C.limiteEffectif(S) } : null;
+    return faible && lui >= Eng.ovr(faible) + 2 ? { faible: faible.i, gain: lui - Eng.ovr(faible), plein: C.places(S, S.me) >= C.limiteEffectif(S) } : null;
   }
   function reclamer(S, i) {
     const b = S.bal.find(b => b.i === i), p = S.P[i];
     if (!b || p.t !== b.de) return non('Ce joueur n’est plus au ballottage.');
-    if (Eng.roster(S, S.me).length >= C.limiteEffectif(S)) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
+    if (C.places(S, S.me) >= C.limiteEffectif(S)) return non(`Ton équipe a déjà ${C.MAX_EFFECTIF} joueurs.`);
     if (C.coup(p) > C.espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     b.reclame = b.reclame === S.me ? false : S.me;
     return { ok: true, reclame: b.reclame === S.me };
@@ -123,7 +123,7 @@ const Gestion = (() => {
         // La priorité va au club le moins bien classé
         const devant = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && t !== b.de && rang(S, t) > rang(S, S.me) && interesse(S, t, p) && R() < .35).sort((x, y) => rang(S, y) - rang(S, x))[0];
         if (devant !== undefined) { transferer(S, p, devant); note(S, `${nom(p)} réclamé par ${S.teams[devant].city}, qui avait priorité sur toi.`); }
-        else if (C.coup(p) <= C.espace(S, S.me) && Eng.roster(S, S.me).length < C.limiteEffectif(S)) { transferer(S, p, S.me); note(S, `${nom(p)} réclamé au ballottage : il se joint à ton équipe.`); }
+        else if (C.coup(p) <= C.espace(S, S.me) && C.places(S, S.me) < C.limiteEffectif(S)) { transferer(S, p, S.me); note(S, `${nom(p)} réclamé au ballottage : il se joint à ton équipe.`); }
         else note(S, `Réclamation de ${nom(p)} annulée : plus de place sous le plafond.`);
         return false;
       });
@@ -134,7 +134,7 @@ const Gestion = (() => {
       else { p.t = -4; p.ferme = b.de; S.teams[b.de].L = Eng.autoLines(S, b.de); }
       return false;
     });
-    if (S.bal.length < MAX && R() < .45) {
+    if (S.bal.length < MAX && !Eng.gel(S) && R() < .45) {
       const p = placerAutre(S);
       if (p) for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
         // Seulement un vrai gain, et pas plus d'une fois aux dix jours
@@ -231,7 +231,16 @@ const Gestion = (() => {
     const h = habilles(ref);
     return new Set(h).size === h.length && h.every(mien) ? ref : copier(L);
   }
-  function adjoint(S) { const r = relayer(S); F.finUrgences(S); return r; }
+  // Les nouvelles règles de la semaine : gel des Fêtes, droits qui achèvent, blessé rétabli sans place
+  function prevenir(S, attente) {
+    if (S.ph !== 'season') return;
+    const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js'), D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), j = Eng.GEL[0] - Eng.auj(S);
+    for (const p of attente) Cr.avis(S, `ir:${S.yr}:${S.d}:${p.i}`, `${nom(p)} est rétabli`, [`${nom(p)} peut revenir au jeu, mais ta formation compte déjà ${C.MAX_EFFECTIF} joueurs.`, 'Il attend sur la liste des blessés. Envoie ou échange quelqu’un, et il reprend sa place tout de suite.'], p.i);
+    if (j > 0 && j <= 6) Cr.avis(S, `gel:${S.yr}`, 'Le gel des Fêtes approche', ['Du 20 au 27 décembre, personne ne peut échanger ni renvoyer un joueur. Les rappels restent permis.', 'Les autres DG le savent aussi : le téléphone va sonner plus souvent d’ici là.']);
+    const n = S.sched.length, moment = S.r >= n - 8 ? 2 : S.r >= Math.round(n * .81) ? 1 : 0, l = moment ? D.finissants(S, S.me) : [];
+    if (l.length) Cr.avis(S, `droits:${S.yr}:${moment}`, moment === 2 ? 'Dernier rappel : tes espoirs non signés' : 'Des droits achèvent', [`Tu perds les droits de ${l.length > 1 ? 'ces espoirs' : 'cet espoir'} cet été, après le repêchage, si tu ne signes rien :`, ...l.map(p => `${nom(p)}, ${p.p}, ${p.age} ans, potentiel ${D.lettre(p)}.`), 'Tu peux signer dans Équipe, Espoirs. Chaque contrat compte dans ta limite de 50.']);
+  }
+  function adjoint(S) { const attente = F.suivre(S), r = relayer(S); F.finUrgences(S); F.suivre(S); prevenir(S, attente.filter(p => p.ir && p.t === S.me)); return r; }
   function relayer(S) {
     if (S.ph === 'done' && S.retour) {
       // La saison est finie : les rappelés retournent au club-école et ton alignement revient
@@ -242,11 +251,12 @@ const Gestion = (() => {
     }
     if (!adjointActif(S) || !['season', 'playoffs'].includes(S.ph)) return null;
     const club = S.teams[S.me], r = S.retour?.yr === S.yr ? S.retour : null, avant = r ? r.sortis : [];
-    if (!r && !absents(S).length && !Eng.roster(S, S.me).some(p => p.ltir && !p.inj)) return null;
+    if (!r && !absents(S).length && !Eng.roster(S, S.me).some(p => (p.ltir || p.ir) && !p.inj)) return null;
     const ref = r ? reference(S, club.L, r) : copier(club.L), rappels = r ? r.rappels : [];
     const renvoyer = garde => { for (const i of [...rappels]) { const p = S.P[i]; if (p.t !== S.me) rappels.splice(rappels.indexOf(i), 1); else if (!garde.includes(i) && !F.ballottage(p) && F.renvoyer(S, i).ok) rappels.splice(rappels.indexOf(i), 1); } };
     // Un rétabli quitte la liste à long terme dès que son salaire entre ; au besoin, un rappelé redescend
     for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
+    if (Eng.roster(S, S.me).some(p => p.ir && !p.inj && !p.ltir)) { renvoyer([]); F.suivre(S); }
     club.L = ref;
     const sortis = absents(S), lignes = [], monte = []; let raison = '';
     if (!sortis.length) {
