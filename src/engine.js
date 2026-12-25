@@ -1472,6 +1472,18 @@ const E = (() => {
       if (z) x.z = z; return x;
     }) };
   }
+  /* Une partie peut venir de n'importe qui (copie restaurée, ligue à deux). Le jeu n'écrit jamais
+     ces caractères dans ses textes : on les retire, pour qu'aucun code caché n'arrive à l'écran. */
+  const DOUTEUX = /[<>"`]/g;
+  function nettoyer(x) {
+    if (typeof x === 'string') return x.replace(DOUTEUX, '');
+    if (Array.isArray(x)) return x.map(nettoyer);
+    if (!x || typeof x !== 'object') return x;
+    const y = {}; for (const k of Object.keys(x)) if (k !== '__proto__') y[k.replace(DOUTEUX, '')] = nettoyer(x[k]);
+    return y;
+  }
+  // Une partie normale n'a rien à nettoyer : on ne la parcourt que si son texte est suspect
+  const ouvrir = texte => { const x = JSON.parse(texte); return etendre(/[<>`]|\\["u]|__proto__/.test(texte) ? nettoyer(x) : x); };
   function etendre(S) {
     // Surnom changé : les parties commencées suivent
     for (const t of S?.teams || []) if (t.city === 'Miami' && t.nick === 'Manatees') t.nick = 'Flamingos';
@@ -1482,6 +1494,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
