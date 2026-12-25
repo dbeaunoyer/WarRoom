@@ -730,9 +730,9 @@
     g: [['Fiche', 'PJ', ['PJ', 'V', 'D', 'DP', 'BL', 'NOTE']], ['Arrêts', '%ARR', ['MIN', 'TC', 'BC', 'ARR', 'MOY', '%ARR']]]
   };
   function tableauTel(genre, cols, lignes, k) {
-    const t = tri[genre], ici = GROUPES[genre].find(g => g[2].includes(t)) || GROUPES[genre][0], c5 = ici[2].map(n => cols.find(c => c[0] === n)), moi = me();
+    const t = tri[genre], ici = GROUPES[genre].find(g => g[2].includes(t)) || GROUPES[genre][0], c5 = ici[2].map(n => cols.find(c => c[0] === n));
     return `<div class="sub groupes-stats">${GROUPES[genre].map(g => `<button data-a="tri:${genre}:${g[1]}" aria-pressed="${g === ici}">${g[0]}</button>`).join('')}</div>
-    <table class="meneurs club9"><tr><th>Joueur</th>${c5.map(c => `<th><button class="lk" data-a="tri:${genre}:${c[0]}" aria-pressed="${t === c[0]}">${c[0]}</button></th>`).join('')}</tr>${lignes.map((p, i) => `<tr style="--eqc:${moi.c1}"><td data-ab="${esc(moi.ab)}">${i + 1}. ${lk(p)} <small>${p.p}</small></td>${c5.map(c => { const v = c[1](p[k], p, k), x = p[k][0] ? (c[2] ? c[2](v) : v) : '-'; return `<td>${t === c[0] ? `<b>${x}</b>` : x}</td>`; }).join('')}</tr>`).join('')}</table>`;
+    <table class="meneurs club9"><tr><th>Joueur</th>${c5.map(c => `<th><button class="lk" data-a="tri:${genre}:${c[0]}" aria-pressed="${t === c[0]}">${c[0]}</button></th>`).join('')}</tr>${lignes.map((p, i) => `<tr><td>${i + 1}. ${lk(p)} <small>${p.p}</small></td>${c5.map(c => { const v = c[1](p[k], p, k), x = p[k][0] ? (c[2] ? c[2](v) : v) : '-'; return `<td>${t === c[0] ? `<b>${x}</b>` : x}</td>`; }).join('')}</tr>`).join('')}</table>`;
   }
   function tableau(genre, cols, joueurs, k) {
     const col = cols.find(c => c[0] === tri[genre]), lignes = joueurs.sort((a, b) => (col[1](b[k], b, k) ?? -Infinity) - (col[1](a[k], a, k) ?? -Infinity) || E.raw(b) - E.raw(a));
