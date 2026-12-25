@@ -63,7 +63,7 @@
   async function ouvrirSecours() {
     $('filet').hidden = true;
     try { copies = await Secours.liste(); } catch { copies = []; }
-    fenetre('Copies de secours', copies.length ? `<p>Le jeu garde une copie après chaque journée. Reprendre une copie remplace ta partie actuelle.</p><ul class="ls">${copies.map((c, i) => `<li><span class="g"><b>${esc(c.titre)}</b><br><span class="mut">${esc(c.detail)} · gardée le ${new Date(c.id).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })} à ${heure(c.id)}</span></span><button class="btn alt" data-a="copieprend:${i}">Reprendre</button></li>`).join('')}</ul>` : '<p>Aucune copie pour le moment. La première sera gardée à la prochaine journée.</p>');
+    fenetre('Copies de secours', copies.length ? `<p>Le jeu garde une copie après chaque journée. Reprendre une copie remplace ta partie actuelle.</p><ul class="ls">${copies.map((c, i) => `<li><span class="g"><b>${esc(c.titre)}</b><br><span class="mut">${esc(c.detail)}<br>Gardée le ${new Date(c.id).toLocaleDateString('fr-CA', { day: 'numeric', month: 'short' })}, ${heure(c.id).replace(/ /g, '\u00a0')}</span></span><button class="btn alt" data-a="copieprend:${i}">Reprendre</button></li>`).join('')}</ul>` : '<p>Aucune copie pour le moment. La première sera gardée à la prochaine journée.</p>');
   }
   window.ouvrirSecours = ouvrirSecours;
   async function reprendreCopie(i) {
