@@ -716,7 +716,7 @@ const Trade = (() => {
     // Une rumeur sur un de mes joueurs amène souvent une offre de l'équipe nommée.
     const rumeur = (S.art || []).find(a => a.id > avant && a.joueur !== undefined);
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
-    return R() < .1 * volume(S) ? proposer(S) : null;
+    return R() < .16 * volume(S) ? proposer(S) : null;
   }
   return { SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();

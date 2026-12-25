@@ -230,10 +230,10 @@ const Appels = (() => {
     return {};
   }
 
-  /* Un DG qui fait sonner le téléphone pour un gros dossier. La date limite a déjà ses propres appels */
+  /* Un DG qui fait sonner le téléphone pour un joueur régulier (cote 72 et plus). La date limite a déjà ses propres appels */
   function sonnerie(S) {
     if ((S.ph !== 'season' && S.ph !== 'intersaison') || Tr().enCours(S)) return null;
-    return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 82) || null;
+    return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 72) || null;
   }
   // Les DG qui ont appelé et dont l'offre tient encore : ils attendent une réponse
   const enAttente = S => (S.offres || []).filter(o => (o.sonne || o.appel) && !Eng.humain(S, o.de) && Tr().valide(S, o));
