@@ -249,7 +249,7 @@ const E = (() => {
     p.ifait = (p.ifait || 0) + jours; p.depuis = (p.depuis || 0) + jours;
     if (p.depuis < 10 || p.inj < 8) return;
     p.depuis = 0;
-    const r = R(), ecart = () => Math.max(2, Math.round(p.inj * (.1 + R() * .15))), d = r < .2 ? -ecart() : r < .4 ? ecart() : 0;
+    const r = R(), ecart = () => Math.max(2, Math.round(p.inj * (.1 + R() * .15))), d = r < .2 ? -ecart() : r < .4 ? Math.min(ecart(), Math.max(0, 380 - p.inj)) : 0; // jamais plus long que la pire blessure prévue
     p.inj += d; p.bil = { d, j: jour, v: Math.floor(R() * 4) };
   }
   const sStat = () => Array(15).fill(0), gStat = () => Array(8).fill(0);
