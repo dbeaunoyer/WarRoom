@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Seuls le jeu et la connexion Google peuvent exécuter du code. Le sha256 est celui du script écrit dans cette page (vérifié par tests/securite.test.js) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cl0eofPixx3gLZLbPP7tdo9llp4bBjuybFPNqy6bVQc=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0UJd3EWKSsB/O4Mg9w8wUzGzCY9wSC40g6g1W2OaDXg=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>War Room</title>
 <meta name="description" content="Dirige un club de hockey : contrats, échanges, blessures, vestiaire et repêchage. Une simulation réaliste, sur téléphone et ordinateur.">
@@ -172,7 +172,7 @@ nav button{position:relative;min-height:60px;min-width:0;padding-inline:0;font-s
 #toast{position:fixed;pointer-events:none;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:3px;z-index:30;width:max-content;max-width:calc(100% - 32px);font-size:15px}#toast:empty{display:none}
 </style>
 <header id="top" hidden></header>
-<div id="sync" class="w"></div>
+<div id="avis-sauv" class="w" role="alert" hidden></div><div id="sync" class="w"></div>
 <style>
 .rink{display:block;width:100%;height:auto}
 .hero{background:linear-gradient(var(--c1) 0 50%,transparent 50%)}
@@ -363,7 +363,8 @@ table.car{font-size:12px}table.car th,table.car td{padding:6px 3px;letter-spacin
 .compte{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--ln);border-top:2px solid var(--or);background:var(--soft);padding:12px 14px;margin:16px 0}.compte b{word-break:break-all}
 .porte{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:24px 16px}.porte small{color:var(--or);letter-spacing:.14em;text-transform:uppercase}.porte h1{font-size:3.4rem;line-height:1;margin:0;text-transform:uppercase}.porte p{max-width:30ch;margin:0}
 .porte .ou9{max-width:34ch;font-size:14px}.porte .btn,.porte .google{width:100%;max-width:300px;min-height:52px}
-#filet>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#filet>div button{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;min-width:0;margin:0}#filet-copie{grid-column:1/-1}
+#filet>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#filet>div button{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;min-width:0;margin:0}#filet-copie,#filet-copies{grid-column:1/-1}#filet button[hidden]{display:none!important}
+#avis-sauv{background:#3a2f12;border-bottom:2px solid var(--or);padding:12px 16px}#avis-sauv[hidden]{display:none}#avis-sauv p{margin:0 0 10px}#avis-sauv div{display:flex;gap:8px;flex-wrap:wrap}#avis-sauv .btn{min-height:44px}
 .sig9 textarea{display:block;width:100%;min-height:120px;margin:8px 0 12px;padding:12px;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--ln);border-radius:4px;resize:vertical}.sig9 pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font-size:13px;color:var(--mut)}.sig9 .btn{display:block;width:100%;min-height:50px;margin-top:10px}.sig9 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .google{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 20px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:4px;font:600 1rem/1 inherit;font-family:inherit;cursor:pointer}.google svg{width:20px;height:20px;flex:none}
 details.avant{margin-top:14px}details.avant summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -921,7 +922,7 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
 <dialog id="simu9" aria-label="Simulation en cours"></dialog>
 <div id="toast" role="status"></div>
 <button id="maj" type="button" data-a="majeure" hidden>Nouvelle version · toucher pour recharger</button>
-<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><code></code><div><button type="button" id="filet-copie">Envoyer par courriel</button><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button></div></div>
+<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><code></code><div><button type="button" id="filet-copie">Envoyer par courriel</button><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button><button type="button" id="filet-copies" hidden>Reprendre une copie de secours</button></div></div>
 <script>
 // Chargé avant le jeu, pour attraper aussi ses erreurs de démarrage. Les pannes de réseau sont ignorées.
 (() => {
@@ -936,9 +937,19 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
     const code = `WR-${ou ? [ou[1].toUpperCase(), ou[2], ou[3]].filter(Boolean).join('-') : 'INCONNU'} · v${version}${ecran ? ` · ${ecran}` : ''}`;
     rapport = `${code}\n${m}\n${pile.split('\n').slice(0, 8).join('\n')}`;
     try { localStorage.setItem('warroom.erreur', rapport); } catch { }
+    // Deux pannes en dix minutes : la partie est peut-être abîmée, on propose une copie de secours
+    try { const t = +localStorage.getItem('warroom.panne') || 0; document.getElementById('filet-copies').hidden = !window.ouvrirSecours || Date.now() - t > 6e5; localStorage.setItem('warroom.panne', Date.now()); } catch { }
+    const court = code.split(' · ').slice(0, 2).join('/'); if (!comptees.has(court)) { comptees.add(court); window.compter(`panne/${court}`, true); }
     boite.querySelector('small').textContent = m.slice(0, 160); boite.querySelector('code').textContent = code; boite.hidden = false;
   };
-  let rapport = '';
+  let rapport = ''; const comptees = new Set();
+  /* Compteur de visites et de pannes (GoatCounter) : une simple image, sans script ni témoin. Vide : rien n'est envoyé.
+     Le nom de site va aussi dans la règle img-src plus haut. */
+  const COMPTEUR = 'warroom';
+  window.compter = (page, evenement) => {
+    if (!COMPTEUR || location.hostname !== 'dbeaunoyer.github.io' || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    new Image().src = `https://${COMPTEUR}.goatcounter.com/count?${new URLSearchParams({ p: page, t: 'War Room', ...(evenement ? { e: 'true' } : { r: document.referrer, s: `${screen.width},${screen.height},${devicePixelRatio}` }), rnd: Math.random().toString(36).slice(2) })}`;
+  };
   // L'adresse n'est écrite nulle part en clair : elle se forme seulement quand une personne touche le bouton.
   // Cinq messages par jour et par appareil, pour freiner les envois à répétition.
   window.adresseRapport = () => String.fromCharCode(...[71,69,73,4,70,67,75,71,77,106,71,69,69,88,88,75,93,1,88,79,83,69,68,95,75,79,72,78].map(n => n ^ 42).reverse());
@@ -958,47 +969,49 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
   addEventListener('error', e => montrer(e.error || e.message, e.filename));
   addEventListener('unhandledrejection', e => { if (e.reason instanceof TypeError || e.reason instanceof ReferenceError || e.reason instanceof RangeError) montrer(e.reason); });
   document.getElementById('filet-go').onclick = () => location.reload();
+  document.getElementById('filet-copies').onclick = () => window.ouvrirSecours();
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=3.13.0"></script>
-<script src="trophees.js?v=3.13.0"></script>
-<script src="coachs.js?v=3.13.0"></script>
-<script src="contracts.js?v=3.13.0"></script>
-<script src="depistage.js?v=3.13.0"></script>
-<script src="draft.js?v=3.13.0"></script>
-<script src="entrevues.js?v=3.13.0"></script>
-<script src="semaine.js?v=3.13.0"></script>
-<script src="farm.js?v=3.13.0"></script>
-<script src="gestion.js?v=3.13.0"></script>
-<script src="news.js?v=3.13.0"></script>
-<script src="room.js?v=3.13.0"></script>
-<script src="chambre.js?v=3.13.0"></script>
-<script src="relations.js?v=3.13.0"></script>
-<script src="backstage.js?v=3.13.0"></script>
-<script src="ambiance.js?v=3.13.0"></script>
-<script src="recits.js?v=3.13.0"></script>
-<script src="pause.js?v=3.13.0"></script>
-<script src="reprise.js?v=3.13.0"></script>
-<script src="camp.js?v=3.13.0"></script>
-<script src="reaction.js?v=3.13.0"></script>
-<script src="trade.js?v=3.13.0"></script>
-<script src="conseiller.js?v=3.13.0"></script>
-<script src="negotiation.js?v=3.13.0"></script>
-<script src="draftroom.js?v=3.13.0"></script>
-<script src="threeway.js?v=3.13.0"></script>
-<script src="courrier.js?v=3.13.0"></script>
-<script src="discipline.js?v=3.13.0"></script>
-<script src="bilan.js?v=3.13.0"></script>
-<script src="bruit.js?v=3.13.0"></script>
-<script src="suites.js?v=3.13.0"></script>
-<script src="travail.js?v=3.13.0"></script>
-<script src="appels.js?v=3.13.0"></script>
-<script src="carriere.js?v=3.13.0"></script>
-<script src="chronique.js?v=3.13.0"></script>
-<script src="ligue.js?v=3.13.0"></script>
-<script src="nuage.js?v=3.13.0"></script>
-<script src="logos.js?v=3.13.0"></script>
-<script src="ui.js?v=3.13.0"></script>
+<script src="engine.js?v=3.14.0"></script>
+<script src="trophees.js?v=3.14.0"></script>
+<script src="coachs.js?v=3.14.0"></script>
+<script src="contracts.js?v=3.14.0"></script>
+<script src="depistage.js?v=3.14.0"></script>
+<script src="draft.js?v=3.14.0"></script>
+<script src="entrevues.js?v=3.14.0"></script>
+<script src="semaine.js?v=3.14.0"></script>
+<script src="farm.js?v=3.14.0"></script>
+<script src="gestion.js?v=3.14.0"></script>
+<script src="news.js?v=3.14.0"></script>
+<script src="room.js?v=3.14.0"></script>
+<script src="chambre.js?v=3.14.0"></script>
+<script src="relations.js?v=3.14.0"></script>
+<script src="backstage.js?v=3.14.0"></script>
+<script src="ambiance.js?v=3.14.0"></script>
+<script src="recits.js?v=3.14.0"></script>
+<script src="pause.js?v=3.14.0"></script>
+<script src="reprise.js?v=3.14.0"></script>
+<script src="camp.js?v=3.14.0"></script>
+<script src="reaction.js?v=3.14.0"></script>
+<script src="trade.js?v=3.14.0"></script>
+<script src="conseiller.js?v=3.14.0"></script>
+<script src="negotiation.js?v=3.14.0"></script>
+<script src="draftroom.js?v=3.14.0"></script>
+<script src="threeway.js?v=3.14.0"></script>
+<script src="courrier.js?v=3.14.0"></script>
+<script src="discipline.js?v=3.14.0"></script>
+<script src="bilan.js?v=3.14.0"></script>
+<script src="bruit.js?v=3.14.0"></script>
+<script src="suites.js?v=3.14.0"></script>
+<script src="travail.js?v=3.14.0"></script>
+<script src="appels.js?v=3.14.0"></script>
+<script src="carriere.js?v=3.14.0"></script>
+<script src="chronique.js?v=3.14.0"></script>
+<script src="ligue.js?v=3.14.0"></script>
+<script src="nuage.js?v=3.14.0"></script>
+<script src="secours.js?v=3.14.0"></script>
+<script src="logos.js?v=3.14.0"></script>
+<script src="ui.js?v=3.14.0"></script>
 </body>
 </html>

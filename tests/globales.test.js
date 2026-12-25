@@ -35,3 +35,10 @@ test('aucune fonction de l’interface n’est déclarée deux fois au même niv
   const noms = [...fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').matchAll(/^  (?:async )?function (\w+)/gm)].map(m => m[1]);
   assert.deepStrictEqual(noms.filter((n, k) => noms.indexOf(n) !== k), []);
 });
+
+test('aucune action de l’interface n’est définie deux fois', () => {
+  const s = fs.readFileSync(__dirname + '/../src/ui.js', 'utf8'), i = s.indexOf('  const act = {'), bloc = s.slice(i, s.indexOf('\n  };', i));
+  const noms = [...bloc.matchAll(/(?:^    |(?<=[)}\]], ))(\w+): (?=(?:async )?(?:\(|\w+ =>))/gm)].map(m => m[1]);
+  assert.ok(noms.length > 80, `${noms.length} actions lues`);
+  assert.deepStrictEqual(noms.filter((n, k) => noms.indexOf(n) !== k), []);
+});

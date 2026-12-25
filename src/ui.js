@@ -28,15 +28,62 @@
   const ecrire = g => JSON.stringify(E.compacter(g)), lire = E.ouvrir;
   const unpack = async d => { if (d.raw) return lire(d.raw); const b = Uint8Array.from(atob(d.gz), c => c.charCodeAt(0)); return lire(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); };
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
-  function save() { if (!S) return; if (lg) return pousser(); S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, ecrire(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
+  /* La sauvegarde : tout de suite sur l'appareil, puis en ligne au plus une fois par deux minutes, et toujours quand on quitte la page.
+     `nonEnvoye` : il reste quelque chose à mettre en ligne. `echecs` : les envois ratés de suite. */
+  const RYTHME = 120000, DELAI_ENVOI = 20000, heure = t => new Date(t).toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' });
+  let nonEnvoye = false, dernierEssai = 0, dernierEnvoi = 0, echecs = 0, bloque = false, plein = false, alerteVue = '';
+  const programmer = () => { clearTimeout(tmr); tmr = setTimeout(cloud, vu() ? Math.max(1500, dernierEssai + RYTHME - Date.now()) : 1500); };
+  function save() {
+    if (!S) return; if (lg) return pousser();
+    S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = nonEnvoye = true;
+    const texte = ecrire(S);
+    try { localStorage.setItem(KEY, texte); plein = false; status(`Sauvegardée sur cet appareil${dernierEnvoi ? `, en ligne à ${heure(dernierEnvoi)}` : ''}`); }
+    catch { status('Sauvegarde impossible sur cet appareil'); plein = true; }
+    alerter(); programmer(); secourir(texte);
+  }
+  // L'avis sous l'en-tête, quand une sauvegarde ne passe pas
+  function alerter() {
+    const quoi = plein ? 'plein' : echecs >= 3 && navigator.onLine !== false && compte ? 'ligne' : '', b = $('avis-sauv');
+    if (!quoi) { b.hidden = true; alerteVue = ''; return; }
+    if (alerteVue === quoi) return;
+    b.innerHTML = quoi === 'plein' ? '<p><b>Ta partie n’est pas sauvegardée.</b> Cet appareil n’a plus de place. Télécharge une copie avant de fermer.</p><div><button class="btn" data-a="exporter">Télécharger une copie</button></div>'
+      : '<p><b>La sauvegarde en ligne ne répond pas.</b> Ta partie reste gardée sur cet appareil.</p><div><button class="btn" data-a="sauvessai">Réessayer</button><button class="btn alt" data-a="avisferme">Fermer</button></div>';
+    b.hidden = false;
+  }
+  function rater() { echecs++; status('Sauvegardée sur cet appareil seulement'); alerter(); }
+  function reussir(ts) { echecs = 0; dernierEnvoi = Date.now(); if (S?.ts === ts) nonEnvoye = false; status(`Sauvegardée en ligne à ${heure(dernierEnvoi)}`); alerteVue = 'fini'; alerter(); }
+  // Une copie de secours par journée de jeu, sans retarder la partie
+  let cleSecours = '', tmrSecours = 0;
+  function secourir(texte) {
+    const cle = `${S.gid}|${S.yr}|${S.ph}|${S.d}`; if (cle === cleSecours) return; cleSecours = cle;
+    const x = E.table(S).find(z => z.t === S.me), fiche = { gid: S.gid, titre: enTeteDate(), detail: `${me().city} ${me().nick}, ${x.w}-${x.l}-${x.o}` };
+    clearTimeout(tmrSecours); tmrSecours = setTimeout(async () => { try { await Secours.garder(fiche, await pack(texte)); } catch { } }, 400);
+  }
+  let copies = [];
+  async function ouvrirSecours() {
+    $('filet').hidden = true;
+    try { copies = await Secours.liste(); } catch { copies = []; }
+    fenetre('Copies de secours', copies.length ? `<p>Le jeu garde une copie après chaque journée. Reprendre une copie remplace ta partie actuelle.</p><ul class="ls">${copies.map((c, i) => `<li><span class="g"><b>${esc(c.titre)}</b><br><span class="mut">${esc(c.detail)} · gardée le ${new Date(c.id).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })} à ${heure(c.id)}</span></span><button class="btn alt" data-a="copieprend:${i}">Reprendre</button></li>`).join('')}</ul>` : '<p>Aucune copie pour le moment. La première sera gardée à la prochaine journée.</p>');
+  }
+  window.ouvrirSecours = ouvrirSecours;
+  async function reprendreCopie(i) {
+    const c = copies[i]; if (!c || lg) return;
+    let g = null; try { g = await unpack(c.paquet); } catch { }
+    if (!actuelle(g)) return toast('Cette copie ne se lit pas. Essaies-en une autre.');
+    if (!confirm(`Reprendre ta partie du ${c.titre} ? Ce que tu as fait depuis sera perdu.`)) return;
+    if (dlg.open) dlg.close(); S = g; hold = false; undo = []; tab = 'bureau'; save(); draw(true); toast('Copie reprise.');
+  }
+  // Au démarrage, la sauvegarde ne se lit pas : la copie de secours la plus récente prend sa place
+  async function reparer() {
+    let l = []; try { l = await Secours.liste(); } catch { }
+    for (const c of l) {
+      let g = null; try { g = await unpack(c.paquet); } catch { }
+      if (S) return; // la partie en ligne est arrivée avant
+      if (actuelle(g)) { S = g; keep(); draw(true); return toast(`Ta sauvegarde était abîmée. La copie du ${c.titre} est reprise.`); }
+    }
+  }
   // La dernière version échangée avec le nuage, pour reconnaître le travail d'un autre appareil
-  /* Compteur de visites (GoatCounter) : une simple image, sans script ni témoin. Vide : rien n'est envoyé.
-     Le nom de site va aussi dans la règle img-src de index.html. */
-  const COMPTEUR = 'warroom';
-  const compter = (page, evenement) => {
-    if (!COMPTEUR || location.hostname !== 'dbeaunoyer.github.io' || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
-    new Image().src = `https://${COMPTEUR}.goatcounter.com/count?${new URLSearchParams({ p: page, t: 'War Room', ...(evenement ? { e: 'true' } : { r: document.referrer, s: `${screen.width},${screen.height},${devicePixelRatio}` }), rnd: Math.random().toString(36).slice(2) })}`;
-  };
+  const compter = (page, evenement) => window.compter?.(page, evenement);
   const VU = 'warroom.vu';
   const vu = () => { try { const v = JSON.parse(localStorage.getItem(VU)); return v && v.gid === S?.gid ? v.ts : 0; } catch { return 0; } };
   const marquer = g => { try { localStorage.setItem(VU, JSON.stringify({ gid: g.gid, ts: g.ts })); } catch { } };
@@ -57,10 +104,17 @@
     return false;
   }
   async function cloud() {
-    if (lg || !cloudOK || hold || !S) return; if (writing) { tmr = setTimeout(cloud, 1500); return; }
+    clearTimeout(tmr); if (lg || hold || !S) return;
+    if (!cloudOK) { if (compte) rater(); return; }
+    // Un envoi resté sans réponse : on ne l'empile pas, on attend qu'il passe
+    if (writing) { if (bloque) rater(); tmr = setTimeout(cloud, bloque ? RYTHME : 1500); return; }
+    dernierEssai = Date.now();
     try { if (compte && await verifier()) return; } catch { }
-    writing = true; const ts = S.ts;
-    try { await envoyer(); if (S.ts === ts) status('Partie sauvegardée'); } catch { status('Sauvegardée sur cet appareil seulement'); } writing = false;
+    if (writing || !S) return;
+    writing = true; const ts = S.ts; let fin = false;
+    const envoi = envoyer().then(() => { fin = true; reussir(ts); }, () => { fin = true; rater(); tmr = setTimeout(cloud, RYTHME); }).finally(() => { writing = bloque = false; });
+    await Promise.race([envoi, new Promise(r => setTimeout(r, DELAI_ENVOI))]);
+    if (!fin) { bloque = true; rater(); tmr = setTimeout(cloud, RYTHME); }
   }
   async function link() {
     try {
@@ -70,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.13.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.14.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.14.0', ['Copies de secours : le jeu garde une copie après chaque journée. Tu peux en reprendre une dans Réglages, et le jeu le fait tout seul si ta sauvegarde s’abîme', 'Sauvegarde en ligne plus légère, aux deux minutes et quand tu quittes le jeu, avec un avis clair si elle ne répond pas', 'Les pannes sont comptées sans rien dire de toi, pour les corriger plus vite']],
     ['3.13.0', ['Signaler un problème : ton message part maintenant par courriel, déjà prêt à envoyer', 'Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
     ['3.12.0', ['Un compteur de visites anonyme, expliqué dans la page de confidentialité', 'Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
     ['3.11.1', ['Sécurité : une copie de partie reçue de quelqu’un d’autre ne peut plus contenir de code caché', 'Sécurité : le navigateur refuse maintenant tout script qui ne vient pas du jeu ou de la connexion Google']],
@@ -218,7 +273,7 @@
         else if (quoi === 'envoyer') setTimeout(cloud);
         else marquer(g);
       }
-    } catch { status('La sauvegarde en ligne ne répond pas'); toast('La sauvegarde en ligne ne répond pas.'); }
+    } catch { echecs = Math.max(echecs, 2); if (c) compte = c; rater(); }
     compte = c; if (c) retenirSans(false); draw(true);
     if (!c) { if (lg) { finEcoute?.(); lg = null; } return; }
     let code = null; try { code = localStorage.getItem(CLE_LIGUE); } catch { }
@@ -2497,6 +2552,7 @@
     ${groupe('Sauvegarde', [
       !Nuage.actif() ? '' : compte ? rang('Compte Google', esc(compte.courriel), 'deconnecter', 'Se déconnecter') : rang('Compte Google', 'Retrouve ta partie sur tous tes appareils', 'connecter', `${LOGO_G}Se connecter`),
       rang('Ta partie', `<span id="st">${stat}</span>`),
+      lg ? '' : rang('Copies de secours', 'Gardées toutes seules après chaque journée', 'secours', 'Voir ›'),
       lg ? '' : rang('Télécharger une copie', 'Un fichier, si ton navigateur efface tes données', 'exporter', 'Télécharger'),
       lg ? '' : rang('Restaurer une copie', 'Reprendre à partir d’un fichier', 'importer', 'Choisir')])}
     ${groupe('Ligue à deux', !LIGUE_OUVERTE && !lg ? [rang('Jouer contre un ami', 'Deux DG dans la même ligue', '', BIENTOT)] : !Nuage.actif() || !compte ? [] : lg ? [rang(`Code ${esc(lg.code)}`, 'Ta partie solo t’attend', 'lgsortir', 'Revenir au solo')] : [rang('Créer une ligue', 'Joue contre un ami dans la même ligue', 'lgcreer', 'Créer'), rang('Rejoindre un ami', 'Avec le code de sa ligue', 'lgcode', 'Entrer le code')])}
@@ -3133,7 +3189,7 @@
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
-    gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
+    gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
@@ -3218,7 +3274,9 @@
     lgpret: force => { if (!force && !['limite', 'juillet', 'camp'].includes(Ligue.etape(S)) && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
-    deconnecter: () => { retenirSans(false); return Nuage.deconnecter(); },
+    deconnecter: async () => { retenirSans(false); if (nonEnvoye && cloudOK) await Promise.race([cloud(), new Promise(r => setTimeout(r, 4000))]).catch(() => { }); return Nuage.deconnecter(); },
+    secours: () => ouvrirSecours(), copieprend: i => reprendreCopie(+i), avisferme: () => { $('avis-sauv').hidden = true; },
+    sauvessai: () => { $('avis-sauv').hidden = true; alerteVue = ''; echecs = 2; toast('Nouvel essai…'); return cloudOK ? cloud() : relier(compte, db); },
     signaler: () => signaler(), sigenvoi: () => envoyerRapport(), sigcopie: () => copierRapport(),
     effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(() => toast('Ta sauvegarde en ligne est effacée.')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
@@ -3363,7 +3421,9 @@
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.bloct !== undefined) { vueBloc.t = +e.target.value; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cmp !== undefined) { comparer(+e.target.dataset.cmp, +e.target.value); return; } if (e.target.dataset.cap) { Vestiaire.nommer(S, +e.target.dataset.cap, +e.target.value); save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = tableVide(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
-  try { const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
+  let abimee = false;
+  try { const x = localStorage.getItem(KEY); if (x) { abimee = true; const g = lire(x); if (actuelle(g)) { S = g; abimee = false; } } } catch { }
+  if (abimee) reparer();
   // Une page restée ouverte garde l'ancien code : on le dit, et on recharge sans rien perdre
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
   async function nouvelleVersion() {
@@ -3377,7 +3437,7 @@
     // La partie est réécrite telle quelle (sans changer son heure) avant de partir
     if (S && !lg && !hold) try { localStorage.setItem(KEY, ecrire(S)); } catch { return toast('Attention : la partie ne peut pas être sauvegardée sur cet appareil.'); }
     $('maj').textContent = 'Sauvegarde, puis rechargement…';
-    await Promise.race([lg ? new Promise(r => setTimeout(r, 1500)) : dirty ? cloud() : null, new Promise(r => setTimeout(r, 4000))]).catch(() => { });
+    await Promise.race([lg ? new Promise(r => setTimeout(r, 1500)) : nonEnvoye ? cloud() : null, new Promise(r => setTimeout(r, 4000))]).catch(() => { });
     // Après un court délai : la gestion du « retour » (suivreVue) finit d'abord, sinon elle annule le rechargement
     setTimeout(() => location.reload(), 300);
   }
@@ -3400,7 +3460,10 @@
   let aAjuster = 0;
   new MutationObserver(() => { aAjuster ||= requestAnimationFrame(() => { aAjuster = 0; ajuster(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
   // Au retour dans l'application, on regarde si l'autre appareil a joué entre-temps
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier().catch(() => { }); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier().catch(() => { }); else quitter(); });
+  // On quitte la page : ce qui attend part tout de suite
+  const quitter = () => { if (nonEnvoye && cloudOK && !writing && !lg) cloud().catch(() => { }); };
+  window.addEventListener('pagehide', quitter);
   window.addEventListener('online', () => { if (compte && !cloudOK) relier(compte, db); });
   Nuage.demarrer(relier).catch(enPanne);
   if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
