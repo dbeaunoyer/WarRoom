@@ -2542,18 +2542,20 @@
   }
   /* Derrière le banc : changer les trios et clouer un joueur, pour ce match seulement */
   let choisi = null;
-  function banc() {
+  // `touche` : la tuile sous le doigt. La fenêtre se redessine sans qu'elle bouge à l'écran
+  function banc(touche = null) {
     if (!M || M.over) return;
+    const tuiles = () => [...dlg.querySelectorAll('.bj')], place = touche !== null && dlg.open ? tuiles().findIndex(b => b.dataset.a === `bsel:${touche}`) : -1, avant = place >= 0 ? tuiles()[place].getBoundingClientRect().top : 0;
     if (clock) { clearTimeout(clock); clock = null; ctl(); }
     const s = M.sd[my], L = s.L;
     const etat = i => s.hurt.has(i) ? 'blessé' : s.bench.has(i) ? 'cloué au banc' : s.pen.some(x => x.i === i) ? 'au cachot' : s.sit[i] ? 'absent' : '';
     const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)}</small>${note9(E.note(p, b, s.av?.[i]))}<small>${mmss(b[14])} de glace</small><span class="st9">${[['B', b[1]], ['A', b[2]], ['+/-', (b[3] > 0 ? '+' : '') + b[3]]].map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}</span>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
-    const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>`;
-    const x = choisi !== null ? P(choisi) : null;
+    const option = () => `<div class="offre"><p><b>${esc(full(P(choisi)))}</b></p><button class="btn ${s.bench.has(choisi) ? '' : 'alt'}" data-a="clouer:${choisi}">${s.bench.has(choisi) ? 'Le renvoyer au jeu' : 'Le clouer au banc'}</button></div>`;
+    const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>${l.includes(choisi) ? option() : ''}`;
     fenetre('Derrière le banc', `<p class="mut">Touche deux joueurs pour inverser leurs places dans les trios. Les changements valent pour ce match. La note de performance, de 4 à 10, apparaît après 4 minutes de glace.</p>
-      ${x ? `<div class="offre"><p><b>${esc(full(x))}</b></p><button class="btn ${s.bench.has(choisi) ? '' : 'alt'}" data-a="clouer:${choisi}">${s.bench.has(choisi) ? 'Le renvoyer au jeu' : 'Le clouer au banc'}</button></div>` : ''}
       ${L.F.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1er'} trio`, l)).join('')}${L.D.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1re'} paire`, l)).join('')}
       <div class="acts"><button class="btn" data-a="close">Retour au match</button></div>`);
+    if (place >= 0) dlg.scrollTop += tuiles()[place].getBoundingClientRect().top - avant;
   }
   // Deux joueurs échangent leurs places, pour ce match seulement
   function permuter(x, y) {
@@ -2569,9 +2571,9 @@
   }
   const finConseil = () => { const z = $('conseil'); if (z) { z.hidden = true; z.innerHTML = ''; } };
   function bsel(i) {
-    if (choisi === null || choisi === i) { choisi = choisi === i ? null : i; return banc(); }
+    if (choisi === null || choisi === i) { choisi = choisi === i ? null : i; return banc(i); }
     permuter(choisi, i); finConseil();
-    choisi = null; paint(); banc();
+    choisi = null; paint(); banc(i);
   }
   function clouer(i) {
     const s = M.sd[my], p = P(i);
@@ -2582,7 +2584,7 @@
       // Le moral en prend un coup, une seule fois par match
       s.puni ||= new Set(); if (!s.puni.has(i)) { s.puni.add(i); p.moral = Math.max(0, Vestiaire.moral(p) - 4); }
     }
-    choisi = null; paint(); banc();
+    choisi = null; paint(); banc(i);
   }
   const ctl = () => { $('ct').innerHTML = M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : M.per > 1 || M.t ? 'Reprendre' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Temps d’arrêt utilisé' : 'Temps d’arrêt'}</button>`; };
   const run = () => { if (M.attente || arretR) return; finConseil(); clearTimeout(clock); clock = setTimeout(tick, speed); ctl(); };
