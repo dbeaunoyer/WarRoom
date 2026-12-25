@@ -273,6 +273,8 @@ const Gestion = (() => {
     for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
     if (Eng.roster(S, S.me).some(p => p.ir && !p.inj && !p.ltir)) { renvoyer([]); F.suivre(S); }
     club.L = ref;
+    // Un rappelé qu'on vient de renvoyer était peut-être dans cet alignement : quelqu'un du club prend sa place
+    for (const i of new Set(GROUPES.flatMap(g => g === 'G' ? ref.G : (ref[g] || []).flat()))) if (S.P[i]?.t !== S.me) F.remplacer(S, S.me, i);
     const sortis = absents(S), lignes = [], monte = []; let raison = '';
     if (!sortis.length) {
       renvoyer(habilles(ref)); club.L = ref;
