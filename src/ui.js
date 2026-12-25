@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.4.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.4.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.4.1', ['Les boutons côte à côte ont toujours la même hauteur, et les choix pour parler à un joueur sont tous de la même taille']],
     ['3.4.0', ['Un joueur demande moins pour rester avec son grand ami, plus s’il y a un rival dans ton club, et un agent libre peut refuser de venir', 'Chaque duo et chaque rivalité raconte son histoire dans la fiche : depuis quand, et combien de buts ensemble', 'L’entraîneur et tes joueurs ont maintenant une relation : des favoris, des brouillés, et des conflits que tu tranches', 'Congédier l’entraîneur soulage les uns et déçoit les autres', 'Correction : un ami n’apparaît plus deux fois dans la fiche', 'Correction : les rivalités durent maintenant des semaines au lieu de s’effacer en quelques jours']],
     ['3.3.0', ['La chambre a de la mémoire : tiens tes promesses et ta voix prend du poids, sinon les gars ne t’écoutent plus', 'Un geste avec la parole : souper d’équipe, congé, entraînement punitif, nouveau capitaine ou promesse d’échange, chacun avec son prix', 'Les clans : vétérans, jeunes, noyau et amis d’un joueur échangé ne réagissent pas pareil', 'Ton capitaine peut te demander de descendre, ou de lui laisser la chambre', 'Des moments spéciaux : match numéro 7, date limite, retour d’un blessé, grosse transaction', 'Ta visite se voit au match suivant : mises en échec, punitions, chances']],
     ['3.2.0', ['La chambre : descends parler à tout le groupe, une fois aux trois semaines. Cinq messages, et le même peut porter ou se retourner contre toi', 'Ton entraîneur te dit ce qu’il sent avant que tu entres, selon son caractère ; il peut se tromper', 'Mauvaise passe : deux coéquipiers peuvent se brouiller, et la chambre permet de régler la chicane']],
@@ -1760,7 +1761,7 @@
   function blocMoral(p) {
     if (p.t !== S.me) return '';
     const m = Math.round(Vestiaire.moral(p));
-    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>${Vestiaire.peutRencontrer(S, p) ? `<div class="row" style="margin-top:8px">${Vestiaire.approches(p).map(([g, n]) => `<button class="btn alt" data-a="rencontre:${p.i}:${g}">${n}</button>`).join('')}</div>` : '<p class="mut">Rencontré récemment.</p>'}`;
+    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>${Vestiaire.peutRencontrer(S, p) ? `<div class="row pile9">${Vestiaire.approches(p).map(([g, n]) => `<button class="btn alt" data-a="rencontre:${p.i}:${g}">${n}</button>`).join('')}</div>` : '<p class="mut">Rencontré récemment.</p>'}`;
   }
 
   // Le dossier que l'agent met sur la table, pour que le prix ne tombe jamais du ciel
