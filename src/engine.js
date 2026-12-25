@@ -93,7 +93,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv'];
+  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -357,21 +357,23 @@ const E = (() => {
   // Alignement réellement utilisable : remplace les blessés sans toucher à celui que le DG a choisi
   // Quand il ne reste personne en santé, le club-école dépanne : un rappel d'urgence
   const depanneurs = (S, t) => S.P.filter(p => p.t === -4 && p.ferme === t && !absent(S, p));
-  function gameLines(S, t) {
+  // `ecole` à faux : seulement des joueurs de la formation, et l'absent garde sa place s'il n'y a personne
+  function gameLines(S, t, ecole = true) {
+    const depanne = () => ecole ? depanneurs(S, t) : [];
     const L = JSON.parse(JSON.stringify(S.teams[t].L));
     const dressed = new Set([...L.F.flat(), ...L.D.flat()]), out = i => absent(S, S.P[i]);
     const sub = (i, slot) => {
       if (!out(i)) return i;
       const k = slot === 'D' ? 'D' : 'F', libre = p => cat(p) === k && !absent(S, p) && !dressed.has(p.i), mieux = (a, b) => raw(b) * fit(b, slot) - raw(a) * fit(a, slot);
-      const c = roster(S, t).filter(libre).sort(mieux)[0] || depanneurs(S, t).filter(libre).sort(mieux)[0]
-        || roster(S, t).filter(p => p.p !== 'G' && !absent(S, p) && !dressed.has(p.i)).sort(mieux)[0];
+      const c = roster(S, t).filter(libre).sort(mieux)[0] || depanne().filter(libre).sort(mieux)[0]
+        || (ecole ? roster(S, t) : []).filter(p => p.p !== 'G' && !absent(S, p) && !dressed.has(p.i)).sort(mieux)[0];
       if (!c) return i; dressed.add(c.i); return c.i;
     };
     // Un meilleur joueur d'un trio plus bas monte d'abord ; le réserviste prend la place libérée en bas
     const combler = (g, postes) => L[g].forEach((l, x) => l.forEach((i, y) => {
       if (!out(i)) return;
       const slot = postes[y], val = p => raw(p) * fit(p, slot), k = slot === 'D' ? 'D' : 'F', libre = p => cat(p) === k && !absent(S, p) && !dressed.has(p.i);
-      const banc = Math.max(0, ...roster(S, t).filter(libre).map(val), ...depanneurs(S, t).filter(libre).map(val));
+      const banc = Math.max(0, ...roster(S, t).filter(libre).map(val), ...depanne().filter(libre).map(val));
       let m = null;
       for (let a = x + 1; a < L[g].length; a++) L[g][a].forEach((j, b) => { const p = S.P[j]; if (!out(j) && (p.p === slot || postes[b] === slot) && (!m || val(p) > m.v)) m = { a, b, j, v: val(p) }; });
       if (m && m.v > banc + .8) { l[y] = m.j; L[g][m.a][m.b] = i; } else l[y] = sub(i, slot);
@@ -383,7 +385,7 @@ const E = (() => {
     L.G = L.G.map(i => {
       if (!out(i)) return i;
       const libre = p => p.p === 'G' && !absent(S, p) && !gardiens.has(p.i), mieux = (a, b) => raw(b) - raw(a);
-      const c = roster(S, t).filter(libre).sort(mieux)[0] || depanneurs(S, t).filter(libre).sort(mieux)[0];
+      const c = roster(S, t).filter(libre).sort(mieux)[0] || depanne().filter(libre).sort(mieux)[0];
       if (!c) return i; gardiens.add(c.i); return c.i;
     });
     const now = [...L.F.flat(), ...L.D.flat()], inn = new Set(now);

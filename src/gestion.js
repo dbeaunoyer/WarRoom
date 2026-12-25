@@ -94,6 +94,13 @@ const Gestion = (() => {
     }
     return null;
   }
+  // Un joueur au ballottage m'aide s'il est nettement meilleur que mon plus faible régulier en santé et entre sous mon plafond
+  function utile(S, p) {
+    if (C.coup(p) > C.espace(S, S.me)) return null;
+    const L = S.teams[S.me].L, k = Eng.cat(p), lui = Eng.ovr(p);
+    const faible = (k === 'F' ? L.F.flat() : k === 'D' ? L.D.flat() : L.G).map(i => S.P[i]).filter(q => !Eng.absent(S, q)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
+    return faible && lui >= Eng.ovr(faible) + 2 ? { faible: faible.i, gain: lui - Eng.ovr(faible), plein: Eng.roster(S, S.me).length >= C.limiteEffectif(S) } : null;
+  }
   function reclamer(S, i) {
     const b = S.bal.find(b => b.i === i), p = S.P[i];
     if (!b || p.t !== b.de) return non('Ce joueur n’est plus au ballottage.');
@@ -127,7 +134,15 @@ const Gestion = (() => {
       else { p.t = -4; p.ferme = b.de; S.teams[b.de].L = Eng.autoLines(S, b.de); }
       return false;
     });
-    if (S.bal.length < MAX && R() < .45) placerAutre(S);
+    if (S.bal.length < MAX && R() < .45) {
+      const p = placerAutre(S);
+      if (p) for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
+        // Seulement un vrai gain, et pas plus d'une fois aux dix jours
+        const x = utile(S, p); if (!x || x.gain < 5 || (S.dernBal?.yr === S.yr && S.d - S.dernBal.d < 10)) return;
+        S.dernBal = { yr: S.yr, d: S.d }; S.alertesBal = (S.alertesBal || 0) + 1;
+        (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).ballottage(S, p, x);
+      });
+    }
     return S;
   }
 
@@ -180,7 +195,7 @@ const Gestion = (() => {
         if (F.rappeler(S, p.i).ok) { rappels.push(p.i); manque--; }
       }
     }
-    const soir = Eng.gameLines(S, S.me), L = S.teams[S.me].L;
+    const soir = Eng.gameLines(S, S.me, false), L = S.teams[S.me].L;
     L.F = soir.F; L.D = soir.D; L.G = soir.G; L.PP = soir.PP; L.PK = soir.PK;
     return { ltir, rappels };
   }
@@ -207,7 +222,7 @@ const Gestion = (() => {
   const adjointActif = S => S.adjointBlesses === undefined ? !S.ligue : !!S.adjointBlesses;
   const GROUPES = ['F', 'D', 'G', 'PP', 'PK', 'SO', 'SX'], copier = x => JSON.parse(JSON.stringify(x));
   function reference(S, L, r) {
-    const ref = copier(r.L), mien = i => S.P[i].t === S.me || (S.P[i].t === -4 && S.P[i].ferme === S.me);
+    const ref = copier(r.L), mien = i => S.P[i].t === S.me;
     const unites = (A, g) => g === 'G' ? [A.G] : A?.[g] || [];
     for (const g of GROUPES) unites(L, g).forEach((l, x) => l.forEach((i, y) => {
       const u = unites(ref, g)[x], pose = r.pose && unites(r.pose, g)[x];
@@ -217,6 +232,13 @@ const Gestion = (() => {
     return new Set(h).size === h.length && h.every(mien) ? ref : copier(L);
   }
   function adjoint(S) {
+    if (S.ph === 'done' && S.retour) {
+      // La saison est finie : les rappelés retournent au club-école et ton alignement revient
+      const L = S.teams[S.me].L, ref = S.retour.pose ? reference(S, L, S.retour) : null;
+      for (const i of S.retour.rappels) { const p = S.P[i]; if (p.t === S.me && !(ref && habilles(ref).includes(i))) { p.t = -4; p.ferme = S.me; } }
+      S.teams[S.me].L = ref && habilles(ref).every(i => S.P[i].t === S.me) ? ref : Eng.autoLines(S, S.me);
+      delete S.retour; return null;
+    }
     if (!adjointActif(S) || !['season', 'playoffs'].includes(S.ph)) return null;
     const club = S.teams[S.me], r = S.retour?.yr === S.yr ? S.retour : null, avant = r ? r.sortis : [];
     if (!r && !absents(S).length && !Eng.roster(S, S.me).some(p => p.ltir && !p.inj)) return null;
@@ -226,7 +248,12 @@ const Gestion = (() => {
     for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
     club.L = ref;
     const sortis = absents(S), lignes = [], monte = [];
-    if (!sortis.length) { renvoyer(habilles(ref)); delete S.retour; return null; }
+    if (!sortis.length) {
+      renvoyer(habilles(ref)); club.L = ref;
+      // Un rappelé qui devrait passer au ballottage reste, jusqu'à la fin de la saison
+      if (rappels.length) S.retour = { yr: S.yr, L: copier(ref), sortis: [], rappels, pose: copier(ref) }; else delete S.retour;
+      return null;
+    }
     for (const [cat, n] of [['F', 12], ['D', 6], ['G', 2]]) {
       let manque = n - Eng.roster(S, S.me).filter(p => Eng.cat(p) === cat && !Eng.absent(S, p)).length;
       if (manque > 0) for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && Eng.cat(p) === cat && !Eng.absent(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
@@ -236,7 +263,7 @@ const Gestion = (() => {
     }
     // Rappeler ou renvoyer peut toucher l'alignement : on repart toujours de la référence
     const garde = copier(ref); club.L = copier(ref);
-    const soir = Eng.gameLines(S, S.me);
+    const soir = Eng.gameLines(S, S.me, false);
     renvoyer(habilles(soir)); club.L = copier(garde);
     for (const g of ['F', 'D', 'G', 'PP', 'PK']) club.L[g] = soir[g];
     const places = L => [...L.F.flatMap(l => l.map((i, k) => [['AG', 'C', 'AD'][k], i])), ...L.D.flat().map(i => ['D', i]), ...L.G.map(i => ['G', i])], neufs = places(club.L);
@@ -257,6 +284,6 @@ const Gestion = (() => {
     return { ok: true, complet };
   }
 
-  return { soins, soigner, releve, appliquerReleve, adjoint, adjointActif, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
+  return { utile, soins, soigner, releve, appliquerReleve, adjoint, adjointActif, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
 })();
 if (typeof module !== 'undefined') module.exports = Gestion;

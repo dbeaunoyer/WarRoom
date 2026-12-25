@@ -105,3 +105,15 @@ test('le numéro 1 blessé, c’est le numéro 2 qui garde le filet, puis le num
     assert.deepEqual(L().G, [un, deux]); assert.deepEqual(E.gameLines(S, S.me).G, [un, deux]);
   }
 });
+
+test('sur une saison, l’alignement ne contient que mes joueurs, et les rappelés redescendent à la fin', () => {
+  const T = require('../src/trade.js'), S = D.assurer(C.assurer(E.newLeague(0)));
+  while (S.ph !== 'done') {
+    T.jouer(S);
+    const L = S.teams[S.me].L, h = [...L.F.flat(), ...L.D.flat(), ...L.G];
+    assert.ok([...h, ...L.PP.flat(), ...L.PK.flat()].every(i => S.P[i].t === S.me), `jour ${S.d}`);
+    assert.equal(new Set(h).size, 20);
+  }
+  assert.ok(!S.retour);
+  assert.ok(E.roster(S, S.me).length <= 23, `effectif ${E.roster(S, S.me).length}`);
+});

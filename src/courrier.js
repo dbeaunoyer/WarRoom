@@ -194,7 +194,7 @@ const Courrier = (() => {
       const t = S.teams[o.de], p = o.veut != null ? S.P[o.veut] : null, cle = `offre:${an}:${o.id}`;
       if (c.vu[cle]) continue;
       const [suj, mot] = o.contre ? ['Re : ton offre', 'J’ai regardé ce que tu proposes. Voici ce qu’il me faut pour signer.'] : p ? tour(S, 'offre', OFFRE)(p) : tour(S, 'libre', OFFRE_LIBRE);
-      poste(S, cle, { dos: 'echange', de: DGS[o.de], role: `${t.city} ${t.nick}`, eq: o.de, offre: o.id, suj, corps: [mot, tour(S, 'fin', FIN_OFFRE)] });
+      poste(S, cle, { dos: 'echange', de: DGS[o.de], role: `${t.city} ${t.nick}`, eq: o.de, offre: o.id, termes: termes(S, o), suj, corps: [mot, tour(S, 'fin', FIN_OFFRE)] });
     }
 
     for (const m of S.majeurs || []) {
@@ -338,11 +338,26 @@ const Courrier = (() => {
   function adjoint(S, fait) {
     assurer(S);
     const nom = i => `${S.P[i].f} ${S.P[i].l}`;
-    const corps = fait.lignes.map(x => x.par == null ? `${nom(x.i)} : personne pour le remplacer.` : `${nom(x.i)} → ${nom(x.par)}${fait.rappels.includes(x.par) ? ' (rappelé)' : ''}.`);
+    const corps = fait.lignes.map(x => x.par == null ? `${nom(x.i)} : ta formation est pleine, un joueur du club-école dépanne le temps d’un match.` : `${nom(x.i)} → ${nom(x.par)}${fait.rappels.includes(x.par) ? ' (rappelé)' : ''}.`);
     if (fait.ltir.length) corps.push(`Sur la liste à long terme : ${fait.ltir.map(nom).join(', ')}.`);
     return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Blessures : c’est réglé', corps });
   }
 
-  return { journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  // Ce que contient une offre, en mots : le courriel le garde même quand l'offre n'existe plus
+  function termes(S, o) {
+    const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), l = x => x == null ? [] : [x];
+    const mots = (js, cs) => [...js.map(i => `${S.P[i].f} ${S.P[i].l}`), ...cs.map(id => D.nomChoix(S, D.parId(S, id)).replace('Choix', 'choix'))].join(', ') || 'rien';
+    return { fin: o.fin, toi: o.lot ? mots(o.lot.miens, o.lot.cm) : mots(l(o.veut), l(o.cm)), eux: o.lot ? mots(o.lot.leurs, o.lot.cl) : mots(l(o.donne), l(o.cl)) };
+  }
+  // Un joueur au ballottage qui aiderait le club : l'adjoint prévient tout de suite
+  function ballottage(S, p, x) {
+    assurer(S);
+    const f = S.P[x.faible];
+    const corps = [`${S.teams[p.t].city} vient de placer ${p.f} ${p.l} au ballottage : ${p.p}, ${p.age} ans, cote ${Eng.ovr(p)}.`, `Il ferait mieux que ${f.f} ${f.l} (${Eng.ovr(f)}), et son salaire entre sous ton plafond.`];
+    if (x.plein) corps.push('Ta formation est pleine : il faut d’abord libérer une place.');
+    return poste(S, `bal:${S.yr}:${S.d}:${p.i}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `Ballottage : ${p.f} ${p.l}`, corps, joueur: p.i, bal: true });
+  }
+
+  return { ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

@@ -704,12 +704,12 @@ const Trade = (() => {
     if (ouvert(S)) for (const o of offres(S)) {
       if (Eng.humain(S, o.de)) continue;
       // Une offre relancée qui ne tient plus : le DG le dit, sans rancune
-      if (!valide(S, o)) { if (o.relance) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).dg(S, o.de, 'Offre retirée', 'Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.'); continue; }
+      if (!valide(S, o)) { if (o.relance) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).dg(S, o.de, 'Offre retirée', 'Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.', o.id); continue; }
       const retrait = o.fin <= S.d;
       if (!retrait && (o.relance || o.fin - S.d > 5)) continue;
       o.relance = true;
       const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
-      Cr.dg(S, o.de, retrait ? 'Offre retirée' : 'Toujours intéressé?', DG().silence(S, o, retrait), retrait ? undefined : o.id);
+      Cr.dg(S, o.de, retrait ? 'Offre retirée' : 'Toujours intéressé?', DG().silence(S, o, retrait), o.id);
     }
     S.offres = offres(S).filter(o => ouvert(S) && o.fin > S.d && valide(S, o));
     if (!ouvert(S)) return null;

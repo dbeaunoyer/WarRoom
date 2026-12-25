@@ -60,3 +60,23 @@ test('arbitrage : sous le seuil, le contrat est signé et le montant est rendu',
   assert.ok(x.ok && x.signe && Number.isFinite(x.sal));
   assert.strictEqual(p.k.sal, x.sal);
 });
+
+test('ballottage : l’alerte vient seulement si le joueur est meilleur que mon plus faible régulier et entre sous le plafond', () => {
+  const S = partie(0), L = S.teams[S.me].L;
+  const faible = L.F.flat().map(i => S.P[i]).sort((a, b) => E.ovr(a) - E.ovr(b))[0];
+  const eux = S.P.filter(p => p.t >= 0 && p.t !== S.me && E.cat(p) === 'F').sort((a, b) => E.ovr(b) - E.ovr(a));
+  const bon = eux.find(p => E.ovr(p) >= E.ovr(faible) + 2), pire = eux[eux.length - 1];
+  bon.k.sal = C.minimum(S.yr); for (const p of E.roster(S, S.me)) p.k.sal = Math.min(p.k.sal, 3);
+  assert.strictEqual(G.utile(S, bon).faible, faible.i);
+  if (E.ovr(pire) < E.ovr(faible) + 2) assert.strictEqual(G.utile(S, pire), null);
+  bon.k.sal = 1e9; assert.strictEqual(G.utile(S, bon), null);
+});
+
+test('un courriel d’offre garde ce que l’offre contenait, même une fois tombée', () => {
+  const Courrier = require('../src/courrier.js'), Trade = require('../src/trade.js'), Draft = require('../src/draft.js');
+  const S = Draft.assurer(C.assurer(E.newLeague(2)));
+  for (let n = 0; n < 60 && !(S.mail || []).some(m => m.suj === 'Offre retirée'); n++) { Trade.jouer(S); Courrier.relever(S); }
+  const l = S.mail.filter(m => m.offre != null);
+  assert.ok(l.some(m => m.suj === 'Offre retirée'));
+  assert.ok(l.every(m => m.termes && m.termes.toi && m.termes.eux && m.eq != null));
+});
