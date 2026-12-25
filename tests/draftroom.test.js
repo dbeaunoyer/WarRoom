@@ -52,3 +52,17 @@ test('je peux proposer un échange au repêchage : refusé s’il est trop faibl
   assert.strictEqual(D.parId(S, leur.choix[0]).t, S.me);
   assert.ok(fort.choix.every(id => D.parId(S, id).t === vers));
 });
+
+test('au repêchage, la saison d’un espoir est la même que dans son dossier junior', () => {
+  const S = ouverte(2), J = require('../src/parcours.js');
+  J.assurer(S);
+  let vus = 0;
+  for (const p of D.disponibles(S).slice(0, 60)) {
+    const x = J.saisons(S, p, 1)[0]?.s;
+    if (!x || p.p === 'G') continue;
+    assert.strictEqual(S_.saison(p, S), `${x[0]}-${x[1]}-${x[2]}-${x[1] + x[2]}`);
+    assert.strictEqual(S_.profil(p, S).saison, S_.saison(p, S));
+    vus++;
+  }
+  assert.ok(vus > 20);
+});

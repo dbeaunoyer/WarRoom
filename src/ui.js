@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.17.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.18.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.18.0', ['iPhone : les menus déroulants suivent le style du jeu, et la page ne zoome plus toute seule quand tu touches un champ', 'iPhone : les boutons au bas des fenêtres restent au-dessus de la barre de l’appareil, et les articles s’ouvrent aussi sur les modèles plus vieux', 'Repêchage : la saison affichée d’un espoir est maintenant la même que dans son dossier junior', 'Calendrier, blessures, négociation et tactique : flèches, chiffres et boutons mieux alignés sur téléphone']],
     ['3.17.0', ['Effectif : le bouton « Par position » classe tes meilleurs à chaque poste, puis tes meilleurs espoirs, avec une couleur pour les pros et une autre pour le club-école', 'Chaque joueur a maintenant ses saisons d’avant les pros : équipe, ligue et statistiques, dans sa fiche et au repêchage', 'Dossier d’espoir : sa progression, ce que ses points vaudraient chez les pros, un joueur de la ligue qui lui ressemble et le fil de sa saison', 'Nouvelles : trois ans après un repêchage, un article refait la première ronde et note tes choix', 'Mes suivis : une carte par espoir, avec sa saison, ses habiletés estimées et son rang, au lieu d’un grand tableau', 'La fiche d’un ancien espoir ne plante plus quand son rang au repêchage n’est pas connu']],
     ['3.16.0', ['Joueur incertain le soir du match : il joue, il se repose, ou il fait l’échauffement et tu tranches après. Si tu simules, l’entraîneur décide avec l’avis de la médecin', 'Camp : tu invites jusqu’à trois vétérans sans contrat à l’essai. Un bon camp fait monter leur prix, et un autre club peut les signer avant toi', 'Mise à jour : l’écran te dit combien de versions tu as manquées, et l’essentiel de chacune']],
     ['3.15.0', ['Effectif : « Mouvements automatiques » monte et descend les joueurs pour toi. S’il y a un risque de ballottage ou un autre enjeu, le jeu t’explique pourquoi et demande ton accord', 'Les entraîneurs adverses s’adaptent : ils préparent un plan contre toi, changent ce qui ne marche pas et répondent à chaque défaite en séries. Ton adjoint te dit ce qu’il voit venir', 'Bureau : les grands rendez-vous sont annoncés un mois d’avance (Mondial junior, étoiles, date limite, séries, repêchage, joueurs autonomes)', 'Après une mauvaise passe, ton adjoint explique pourquoi tu perds et propose des solutions à un toucher', 'Les DG se souviennent de tes offres et des leurs que tu as refusées, protègent leurs meilleurs espoirs et planifient leur plafond deux ans d’avance', 'Ballottage : trois jours au lieu de neuf, avec le temps qu’il reste', 'Parler à un joueur : une seule vraie conversation. Il te dit son problème, tu vois l’effet sur son moral, et tes promesses sont suivies match par match. Des centaines de phrases, et le jeu évite celles que tu as déjà lues', 'Table d’échange : deux boutons clairs, Joueurs et Choix au repêchage, et les choix classés par année. Changer de club ne vide plus ton côté', 'Nouvel écran d’ouverture']],
@@ -1513,7 +1514,7 @@
   // Les rendez-vous de la saison, sous le calendrier : ceux qui sont passés gardent leur résultat
   function rendezVous() {
     const fait = (titre, act) => `<li><span class="g"><b>${titre}</b></span><button class="btn alt" data-a="${act}">Voir</button></li>`, auj = E.auj(S);
-    return `<h3>Rendez-vous de la saison</h3><ul class="ls">${S.mondial?.an === S.yr ? fait('Mondial junior', 'mondial') : ''}${S.etoiles?.an === S.yr ? fait('Étoiles et bilan de mi-saison', 'etoiles') : ''}${rendezVousAn().filter(x => x.d >= auj).map(x => `<li><span class="g"><b>${x.titre}</b><br><span class="mut">${x.quand || day(x.d, { day: 'numeric', month: 'long' })}</span></span><span class="mut">${x.d > auj ? `dans ${x.d - auj} j` : 'aujourd’hui'}</span></li>`).join('')}</ul>`;
+    return `<h3 style="margin:20px 0 8px">Rendez-vous de la saison</h3><ul class="ls">${S.mondial?.an === S.yr ? fait('Mondial junior', 'mondial') : ''}${S.etoiles?.an === S.yr ? fait('Étoiles et bilan de mi-saison', 'etoiles') : ''}${rendezVousAn().filter(x => x.d >= auj).map(x => `<li><span class="g"><b>${x.titre}</b><br><span class="mut">${x.quand || day(x.d, { day: 'numeric', month: 'long' })}</span></span><span class="mut">${x.d > auj ? `dans ${x.d - auj} j` : 'aujourd’hui'}</span></li>`).join('')}</ul>`;
   }
   // La fiche d'une journée libre : chaque séance avec son effet
   function journeeLibre(d) {
@@ -2321,7 +2322,7 @@
     const relance = Semaine.relancable(S, i) ? `<button class="btn alt" data-a="sem:relancer">Insister sur sa réponse${e.q.length < Semaine.N_QUESTIONS ? ' (une seule fois)' : ''}</button>` : '';
     const bilan = !qs.length && x ? `<div class="avis9 fin9"><b>Ce que tu en retiens : ${esc(x.texte.toLowerCase())}</b><p>${x.traits.length > 1 ? `${esc(x.traits.slice(1).join(', '))}. ` : ''}Une impression, pas une certitude.</p></div>` : '';
     return `${teteSem(`Entrevue ${n + 1} de ${s.invites.length} · 17 juin`, esc(full(p)))}<div class="tabs9 cinq">${s.invites.map(j => `<button data-a="sem:qui:${j}" aria-pressed="${j === i}">${esc(P(j).l)}${fini(j) ? ' ✓' : ''}</button>`).join('')}</div>
-      <div class="cols sem-ent"><section>${fil || `<p class="mut">${esc(full(p))} s’assoit. ${esc(Semaine.contradiction(S, i))}</p>`}${bilan}${relance ? `<div class="row">${relance}</div>` : ''}${choix}</section><section><h2>Son dossier</h2>${boites4(Semaine.boites(S, i).filter(b => ['Combine', 'Médical'].includes(b[0])))}<p>${p.p} · ${Salle.profil(p).taille}, ${Salle.profil(p).poids} lb · ${esc(Salle.profil(p).club)} · ${Salle.profil(p).saison}</p><p class="mut">Projection : ${projete(i)}. ${esc(Salle.reputation(p).texte)}</p>${barresCombine(i)}</section></div>
+      <div class="cols sem-ent"><section>${fil || `<p class="mut">${esc(full(p))} s’assoit. ${esc(Semaine.contradiction(S, i))}</p>`}${bilan}${relance ? `<div class="row">${relance}</div>` : ''}${choix}</section><section><h2>Son dossier</h2>${boites4(Semaine.boites(S, i).filter(b => ['Combine', 'Médical'].includes(b[0])))}<p>${p.p} · ${Salle.profil(p).taille}, ${Salle.profil(p).poids} lb · ${esc(Salle.profil(p).club)} · ${Salle.saison(p, S)}</p><p class="mut">Projection : ${projete(i)}. ${esc(Salle.reputation(p).texte)}</p>${barresCombine(i)}</section></div>
       ${bas9(suivant !== undefined && !qs.length ? `<button class="btn" data-a="sem:qui:${suivant}">Suivant : ${esc(P(suivant).l)}</button>` : `<button class="btn ${qs.length || suivant !== undefined ? 'alt' : ''}" data-a="sem:suite">Terminer les entrevues</button>`)}`;
   }
   function semSouper() {
@@ -2398,7 +2399,7 @@
     const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
     // Ce que la semaine t'a appris, à côté de chaque nom, étage par étage
     const sem = S.semaine?.an === S.yr, vus = new Set(), titre = (p, f) => { const e = sem && Semaine.etage(S, p.i); if (!e || vus.has(e)) return ''; vus.add(e); return f(Semaine.ETAGES[e]); };
-    const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th>Joueur</th><th>Pos</th><th>Projection</th>${sem ? '<th>Combine</th><th>Entrevue</th><th>Médical</th>' : '<th>Club</th><th>Saison</th><th>Centrale</th>'}</tr>${liste.slice(0, 10).map(p => { const x = Salle.profil(p); return `${titre(p, t => `<tr class="etg9"><td colspan="6">${t}</td></tr>`)}<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td>${sem ? pastilles3(p.i).map(y => `<td>${pu(y)}</td>`).join('') : `<td>${esc(x.club)}</td><td>${x.saison}</td><td>${nieme(rangs.get(p.i))}</td>`}</tr>`; }).join('')}</table></div>`;
+    const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th>Joueur</th><th>Pos</th><th>Projection</th>${sem ? '<th>Combine</th><th>Entrevue</th><th>Médical</th>' : '<th>Club</th><th>Saison</th><th>Centrale</th>'}</tr>${liste.slice(0, 10).map(p => { const x = Salle.profil(p); return `${titre(p, t => `<tr class="etg9"><td colspan="6">${t}</td></tr>`)}<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td>${sem ? pastilles3(p.i).map(y => `<td>${pu(y)}</td>`).join('') : `<td>${esc(x.club)}</td><td>${Salle.saison(p, S)}</td><td>${nieme(rangs.get(p.i))}</td>`}</tr>`; }).join('')}</table></div>`;
     let dossier = '';
     const etroit = telephone();
     if (vise) {
@@ -2410,7 +2411,7 @@
     const cartes = () => {
       const l = liste.slice(0, 10);
       if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
-      return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `${titre(p, t => `<li class="etl9">${t}</li>`)}<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${x.saison} · ${nieme(rangs.get(p.i))} à la centrale</small>${sem ? `<span class="pl9">${pastilles3(p.i).map(pu).join('')}</span>` : ''}</button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
+      return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `${titre(p, t => `<li class="etl9">${t}</li>`)}<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${Salle.saison(p, S)} · ${nieme(rangs.get(p.i))} à la centrale</small>${sem ? `<span class="pl9">${pastilles3(p.i).map(pu).join('')}</span>` : ''}</button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
     };
     if (etroit) return `${tete}<div class="salle-tel">${bloc(moi ? 'C’est ton tour' : 'Choix précédents', '', moi ? '<p class="pad mut">Touche un espoir pour voir son dossier.</p>' : faits)}
       ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
@@ -2435,7 +2436,7 @@
   function tableChoix(faits) {
     if (!faits.length) return '<div class="pad">Aucun choix pour le moment.</div>';
     if (telephone()) return `<ul class="choix-tel">${faits.map(f => { const p = P(f.i); return `<li class="${f.t === S.me ? 'me' : ''}"><i>${f.n}</i><em>${esc(T(f.t).ab)}</em>${lk(p)}<span>${p.p}</span></li>`; }).join('')}</ul>`;
-    return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td></tr>`; }).join('')}</table></div>`;
+    return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${Salle.saison(p, S)}</td></tr>`; }).join('')}</table></div>`;
   }
   // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
   const enSalle = () => S && !lg && S.ph === 'repechage' && S.rep && !loterieEnCours() && tab === 'bureau' && (!dlg.open || enAppelRep()) && !document.hidden && !Repechage.termine(S);
@@ -2720,14 +2721,15 @@
     <div class="row" style="margin-top:16px">${nonLus() ? '<button class="btn alt" data-a="toutlu">Tout marquer comme lu</button>' : ''}</div>`;
   }
   let file = [];
-  // Dans un article, chaque joueur nommé ouvre sa fiche et porte l'abréviation de son équipe
+  // Dans un article, chaque joueur nommé ouvre sa fiche et porte l'abréviation de son équipe.
+  // Pas de recherche arrière (?<!…) : Safari ne la connaît que depuis iOS 16.4
   function lier(a) {
     const liste = a.joueurs || News.nommes(S, a.corps.join(' ')), cibles = new Map();
     for (const [i, t] of liste) cibles.set(esc(full(P(i))), [i, t]);
     for (const [i] of liste) if (!cibles.has(esc(P(i).l))) cibles.set(esc(P(i).l), [i, null]);
     if (!cibles.size) return a.corps.map(esc);
-    const re = new RegExp(`(?<![\\p{L}-])(${[...cibles.keys()].sort((x, y) => y.length - x.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}-])`, 'gu');
-    return a.corps.map(c => esc(c).replace(re, x => { const [i, t] = cibles.get(x); return `<button class="lk" data-a="player:${i}">${x}</button>${t === null ? '' : ` (${esc(T(t).ab)})`}`; }));
+    const re = new RegExp(`(^|[^\\p{L}-])(${[...cibles.keys()].sort((x, y) => y.length - x.length).map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}-])`, 'gu');
+    return a.corps.map(c => esc(c).replace(re, (_, av, x) => { const [i, t] = cibles.get(x); return `${av}<button class="lk" data-a="player:${i}">${x}</button>${t === null ? '' : ` (${esc(T(t).ab)})`}`; }));
   }
   // Le palmarès refait : rang d'aujourd'hui, joueur, rang d'origine
   function repechageRevu(r) {

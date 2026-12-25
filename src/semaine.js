@@ -211,9 +211,9 @@ const Semaine = (() => {
   }
   // Un détail bien à lui : sa ville, sa saison, son poste
   function couleur(S, i) {
-    const p = S.P[i], pr = Sl().profil(p), l = Dp.LIEUX[p.lieu], ok = { G: p.p === 'G', D: p.p === 'D', F: 'CAGAD'.includes(p.p) && p.p !== 'D' && p.p !== 'G', europe: l?.continent !== 'Amérique du Nord', ici: l?.continent === 'Amérique du Nord' };
+    const p = S.P[i], pr = Sl().profil(p), ligne = Sl().saison(p, S), l = Dp.LIEUX[p.lieu], ok = { G: p.p === 'G', D: p.p === 'D', F: 'CAGAD'.includes(p.p) && p.p !== 'D' && p.p !== 'G', europe: l?.continent !== 'Amérique du Nord', ici: l?.continent === 'Amérique du Nord' };
     const x = frais(S, 'co', Q.COULEURS, y => !y[0] || ok[y[0]]);
-    return x[1][1].replace('{ville}', l?.ville || pr.club).replace('{pts}', pr.saison.split('-')[3] || '').replace('{pj}', pr.saison.split('-')[0]);
+    return x[1][1].replace('{ville}', l?.ville || pr.club).replace('{pts}', ligne.split('-')[3] || '').replace('{pj}', ligne.split('-')[0]);
   }
   // Relancer sur la dernière réponse, une fois par entrevue : les phrases apprises craquent
   const relancable = (S, i) => { const e = S.semaine.ent[i]; return !!e?.q.length && !e.rel; };
@@ -286,15 +286,15 @@ const Semaine = (() => {
     return { x, y, k, a: un, b: deux, rangs: [...rangs, [kx, ky]], dits, choix: null };
   }
   function plaide(S, c, eux, mots) {
-    const x = S.P[c.i], y = S.P[eux.i], pr = Sl().profil(x), ex = resume(S, c.i), r = teste(S, c.i) ? meilleur(S, c.i) : null, sc = (S.scouts || []).find(s => s.id === c.s) || {}, cat = Eng.cat(x);
+    const x = S.P[c.i], y = S.P[eux.i], ligne = Sl().saison(x, S), ex = resume(S, c.i), r = teste(S, c.i) ? meilleur(S, c.i) : null, sc = (S.scouts || []).find(s => s.id === c.s) || {}, cat = Eng.cat(x);
     const faible = () => { const f = t => { const l = Eng.roster(S, S.me).filter(p => Eng.cat(p) === t).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, t === 'G' ? 1 : 6); return l.reduce((s, p) => s + Eng.ovr(p), 0) / (l.length || 1); }; return ['F', 'D', 'G'].sort((a, b) => f(a) - f(b))[0]; };
-    const ok = { tete: () => true, tout: () => true, vu: () => c.n >= 5, region: () => sc.ville === x.lieu, test: () => r && r[1] <= 12, marge: () => corps(x) === 1 && teste(S, c.i), bati: () => corps(y) === -1 && corps(x) !== -1 && teste(S, eux.i), genou: () => teste(S, c.i) && S.combine.med[eux.i] === 2 && !S.combine.med[c.i], saison: () => x.p !== 'G' && +pr.saison.split('-')[3] >= 45, besoin: () => faible() === cat && Eng.cat(y) !== cat, caractere: () => ex?.ton === 'v' };
+    const ok = { tete: () => true, tout: () => true, vu: () => c.n >= 5, region: () => sc.ville === x.lieu, test: () => r && r[1] <= 12, marge: () => corps(x) === 1 && teste(S, c.i), bati: () => corps(y) === -1 && corps(x) !== -1 && teste(S, eux.i), genou: () => teste(S, c.i) && S.combine.med[eux.i] === 2 && !S.combine.med[c.i], saison: () => x.p !== 'G' && +ligne.split('-')[3] >= 45, besoin: () => faible() === cat && Eng.cat(y) !== cat, caractere: () => ex?.ton === 'v' };
     const precis = t => !['tete', 'tout'].includes(t);
     const neuf = z => !mots.includes(z[1]), permis = ([t, z]) => ok[t]() && !mots.includes(t) && neuf([t, z]);
     const l = Q.POUR.some(z => permis(z) && precis(z[0])) && !mots.some(m => ok[m] && precis(m)) || R() < .55 && Q.POUR.some(z => permis(z) && precis(z[0])) ? z => permis(z) && precis(z[0]) : z => ok[z[0]]() && !precis(z[0]) && neuf(z);
     const [, [t, texte]] = frais(S, 'po', Q.POUR, l);
     if (precis(t)) mots.push(t); mots.push(texte);
-    return texte.replaceAll('{x}', x.l).replaceAll('{y}', y.l).replace('{n}', c.n).replace('{ville}', Dp.LIEUX[x.lieu]?.ville || '').replace('{test}', r ? `${nieme(r[1])} ${TESTS[r[0]][1]}` : '').replace('{saison}', pr.saison).replace('{poste}', POSTES[x.p]).replace('{mot}', ex?.texte || '');
+    return texte.replaceAll('{x}', x.l).replaceAll('{y}', y.l).replace('{n}', c.n).replace('{ville}', Dp.LIEUX[x.lieu]?.ville || '').replace('{test}', r ? `${nieme(r[1])} ${TESTS[r[0]][1]}` : '').replace('{saison}', ligne).replace('{poste}', POSTES[x.p]).replace('{mot}', ex?.texte || '');
   }
   // Ce que ferait le recruteur-chef : il écoute celui qui a vu le joueur le plus souvent, pas toujours
   const conseil = (S, d) => R() < .55 ? (d.a.n >= d.b.n ? d.a.i : d.b.i) : estime(S, d.x) >= estime(S, d.y) ? d.x : d.y;

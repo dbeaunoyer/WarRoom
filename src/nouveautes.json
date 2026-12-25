@@ -1,9 +1,17 @@
 {
-  "version": "3.17.0",
+  "version": "3.18.0",
   "points": [
-    ["Avant les pros", "Chaque joueur a ses statistiques junior : équipe, ligue, matchs et points."],
-    ["Le dossier de tes espoirs", "Sa progression, un joueur qui lui ressemble et le fil de sa saison."],
-    ["Par position", "Dans Effectif, tes meilleurs à chaque poste, pros et club-école ensemble."],
-    ["Le repêchage revu", "Trois ans plus tard, un article refait la première ronde et note tes choix."]
+    [
+      "Mieux sur iPhone",
+      "Menus au style du jeu, plus de zoom involontaire, boutons au-dessus de la barre du bas."
+    ],
+    [
+      "Repêchage plus juste",
+      "La saison d’un espoir est la même dans la salle et dans son dossier junior."
+    ],
+    [
+      "Mieux aligné",
+      "Calendrier, blessures, négociation et tactique : boutons et chiffres à leur place."
+    ]
   ]
 }

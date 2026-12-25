@@ -15,18 +15,23 @@ const Salle = (() => {
     return { texte: Q().REPUTATION[k][bon ? 0 : 1][entre(p, 'mot', 0, 1)], doute: !bon };
   }
 
+  // Sa saison : la même ligne que dans son dossier junior. L'estimation ne sert qu'à un espoir sans passé
+  const Pc = () => typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js');
+  function saison(p, S) {
+    const l = S && p.t === -3 ? Pc().saisons(S, p, 1)[0] : null, x = l?.s;
+    if (x) return p.p === 'G' ? `${Pc().arret(l).toFixed(3).replace('0.', '.')}, ${(x[3] / x[0]).toFixed(2).replace('.', ',')} de moyenne` : `${x[0]}-${x[1]}-${x[2]}-${x[1] + x[2]}`;
+    const note = i => p.a[i] / 20;
+    const pj = entre(p, 'pj', 40, 66);
+    if (p.p === 'G') return `${(0.884 + (p.a[0] - 8) * .004 + alea(p, 'sv') * .012).toFixed(3).replace('0.', '.')}, ${(3.6 - (p.a[0] - 8) * .12 - alea(p, 'moy') * .3).toFixed(2).replace('.', ',')} de moyenne`;
+    const rythme = Math.max(.15, (note(0) + note(1) + note(2) + note(3)) / 4 * 2.4 - .35) * (p.p === 'D' ? .7 : 1) * (.8 + alea(p, 'r') * .45), pts = Math.round(pj * rythme), b = Math.round(pts * (p.p === 'D' ? .25 : .3 + note(0) * .25));
+    return `${pj}-${b}-${pts - b}-${pts}`;
+  }
+
   // `S` : pour savoir ce que la semaine du repêchage a révélé
   function profil(p, S = null) {
     const pouces = p.p === 'D' ? entre(p, 'taille', 71, 77) : p.p === 'G' ? entre(p, 'taille', 72, 78) : entre(p, 'taille', 69, 76);
-    const clubs = p.lieu === undefined ? CLUBS[p.region ?? 0] : [(typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js')).LIEUX[p.lieu].ville], pj = entre(p, 'pj', 40, 66);
-    const note = i => p.a[i] / 20;
-    let saison;
-    if (p.p === 'G') saison = `${(0.884 + (p.a[0] - 8) * .004 + alea(p, 'sv') * .012).toFixed(3).replace('0.', '.')}, ${(3.6 - (p.a[0] - 8) * .12 - alea(p, 'moy') * .3).toFixed(2).replace('.', ',')} de moyenne`;
-    else {
-      const rythme = Math.max(.15, (note(0) + note(1) + note(2) + note(3)) / 4 * 2.4 - .35) * (p.p === 'D' ? .7 : 1) * (.8 + alea(p, 'r') * .45), pts = Math.round(pj * rythme), b = Math.round(pts * (p.p === 'D' ? .25 : .3 + note(0) * .25));
-      saison = `${pj}-${b}-${pts - b}-${pts}`;
-    }
-    return { taille: `${Math.floor(pouces / 12)}-${pouces % 12}`, poids: Math.round(pouces * 2.55 + entre(p, 'poids', -4, 22) - 5), club: clubs[entre(p, 'club', 0, clubs.length - 1)], saison, ...caractere(S, p), sante: S && Sm().teste(S, p.i) ? Sm().medic(p).texte.replace(/^.*guérie\. /, '') : 'Aucune donnée médicale.' };
+    const clubs = p.lieu === undefined ? CLUBS[p.region ?? 0] : [(typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js')).LIEUX[p.lieu].ville];
+    return { taille: `${Math.floor(pouces / 12)}-${pouces % 12}`, poids: Math.round(pouces * 2.55 + entre(p, 'poids', -4, 22) - 5), club: clubs[entre(p, 'club', 0, clubs.length - 1)], saison: saison(p, S), ...caractere(S, p), sante: S && Sm().teste(S, p.i) ? Sm().medic(p).texte.replace(/^.*guérie\. /, '') : 'Aucune donnée médicale.' };
   }
   // Rencontré : ce que l'entrevue a donné. Sinon : la rumeur
   function caractere(S, p) {
@@ -266,6 +271,6 @@ const Salle = (() => {
     return l;
   }
 
-  return { preparerAppel, appelActif, contenu, repondreAppel, reputation, proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
+  return { saison, preparerAppel, appelActif, contenu, repondreAppel, reputation, proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
 })();
 if (typeof module !== 'undefined') module.exports = Salle;
