@@ -769,7 +769,7 @@
     const n = pasIci(), fini = n < 0, x = PAS[n], ok = !fini && S.pas.der !== undefined ? PAS[S.pas.der][0] : '';
     return `<section class="pas9" aria-label="Tes premiers pas"><header><b>Tes premiers pas</b><span>${fini ? 'Terminé' : `${n + 1} sur ${PAS.length}`}</span><button data-a="pas:ferme" aria-label="Fermer le guide">×</button></header>
     <div class="bar" aria-hidden="true">${PAS.map((_, i) => `<i class="${pasFait(i) ? 'f' : i === n ? 'a' : ''}"></i>`).join('')}</div>${ok ? `<div class="ok">✓ ${ok}</div>` : ''}
-    <h3>${fini ? 'Le bureau est à toi' : x[1]}</h3><p>${fini ? 'Tu connais l’essentiel. Pour revoir ces étapes, va dans Plus, puis Réglages.' : x[2]}</p>
+    <h3>${fini ? 'Le bureau est à toi' : x[1]}</h3><p>${fini ? 'Tu connais l’essentiel. Pour revoir ces étapes, va dans Réglages.' : x[2]}</p>
     <div class="bas"><button class="pas-go" data-a="${fini ? 'pas:ferme' : 'pas:va'}">${fini ? 'C’est parti' : x[3]}</button>${fini ? '' : '<button class="ps" data-a="pas:passe">Passer</button>'}</div></section>`;
   }
   function bureau(TB) {
