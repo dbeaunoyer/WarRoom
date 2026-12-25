@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.18.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.19.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.19.0', ['iPhone et iPad : après ton premier match, le jeu te montre en images comment l’ajouter à l’écran d’accueil pour jouer en plein écran', 'Avant d’ajouter l’icône, le jeu t’aide à garder ta partie en te connectant avec Google', 'Ouvert à partir de Facebook ou Messenger : les étapes pour passer dans ton navigateur, et un bouton pour copier le lien']],
     ['3.18.0', ['iPhone : les menus déroulants suivent le style du jeu, et la page ne zoome plus toute seule quand tu touches un champ', 'iPhone : les boutons au bas des fenêtres restent au-dessus de la barre de l’appareil, et les articles s’ouvrent aussi sur les modèles plus vieux', 'Repêchage : la saison affichée d’un espoir est maintenant la même que dans son dossier junior', 'Calendrier, blessures, négociation et tactique : flèches, chiffres et boutons mieux alignés sur téléphone']],
     ['3.17.0', ['Effectif : le bouton « Par position » classe tes meilleurs à chaque poste, puis tes meilleurs espoirs, avec une couleur pour les pros et une autre pour le club-école', 'Chaque joueur a maintenant ses saisons d’avant les pros : équipe, ligue et statistiques, dans sa fiche et au repêchage', 'Dossier d’espoir : sa progression, ce que ses points vaudraient chez les pros, un joueur de la ligue qui lui ressemble et le fil de sa saison', 'Nouvelles : trois ans après un repêchage, un article refait la première ronde et note tes choix', 'Mes suivis : une carte par espoir, avec sa saison, ses habiletés estimées et son rang, au lieu d’un grand tableau', 'La fiche d’un ancien espoir ne plante plus quand son rang au repêchage n’est pas connu']],
     ['3.16.0', ['Joueur incertain le soir du match : il joue, il se repose, ou il fait l’échauffement et tu tranches après. Si tu simules, l’entraîneur décide avec l’avis de la médecin', 'Camp : tu invites jusqu’à trois vétérans sans contrat à l’essai. Un bon camp fait monter leur prix, et un autre club peut les signer avant toi', 'Mise à jour : l’écran te dit combien de versions tu as manquées, et l’essentiel de chacune']],
@@ -263,7 +264,7 @@
   let compte, panne = false, sansCompte = lireSans(), essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     // En ligue, la reconnexion ne doit pas remettre la partie solo à l'écran
-    if (lg && c) { db = base; compte = c; retenirSans(false); return draw(); }
+    if (lg && c) { db = base; compte = c; retenirSans(false); draw(); return suiteCompte(); }
     db = base; cloudOK = false; hold = false; panne = false;
     if (base) try {
       const s = await db.doc('saves/main').get(), d = s.exists ? s.data() : null, g = d ? await unpack(d) : null; cloudOK = true;
@@ -278,7 +279,7 @@
         else marquer(g);
       }
     } catch { echecs = Math.max(echecs, 2); if (c) compte = c; rater(); }
-    compte = c; if (c) retenirSans(false); draw(true);
+    compte = c; if (c) retenirSans(false); draw(true); suiteCompte();
     if (!c) { if (lg) { finEcoute?.(); lg = null; } return; }
     let code = null; try { code = localStorage.getItem(CLE_LIGUE); } catch { }
     if (code && !lg) entrer(code).catch(rate2);
@@ -485,25 +486,68 @@
   const blocInstall = () => invite ? '<div class="compte"><span>Ajoute War Room à ton écran d’accueil : une icône, et ça marche sans réseau.</span><button class="btn alt" data-a="installer">Installer</button></div>' : '';
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; proposerInstall(); if (S && !enPorte() && (tab === 'bureau' || tab === 'reg')) draw(); });
   window.addEventListener('appinstalled', () => { invite = null; document.getElementById('inst')?.remove(); });
-  // La marche à suivre selon le navigateur de l'iPhone, qui n'offre aucun bouton d'installation
-  const etapesApple = () => dansAppli()
-    ? '<p>Tu es dans le navigateur d’une autre application : ouvre le menu <b>⋯</b>, puis <b>Ouvrir dans le navigateur</b>.</p>'
-    : /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)
-    ? '<p>Touche <b>Partager</b> à côté de l’adresse, puis <b>Sur l’écran d’accueil</b>.</p>'
-    : '<p>Touche <b>Partager</b> en bas de l’écran (parfois sous <b>⋯</b>), puis <b>Sur l’écran d’accueil</b>.</p>';
-  // À la première visite, on propose l'installation une seule fois. Sa propre fenêtre : l'écran de connexion ne la ferme pas
+  /* Le plein écran : sur iPhone, seule l'icône de l'écran d'accueil l'ouvre, et aucun navigateur n'offre de bouton pour l'ajouter.
+     On montre donc les étapes : sortir du navigateur de Facebook, garder sa partie, puis ajouter l'icône. */
+  const surApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || surIPad();
+  const surIPad = () => /iPad/.test(navigator.userAgent) || /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  const PICTOS = { partager: 'M12 15V3M8 6.5L12 3l4 3.500M7 10H5.500v11h13V10H17', plus: 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3zM12 8.500v7M8.500 12h7', nav: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM15.500 8.500l-2 5-5 2 2-5z' };
+  const picto = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PICTOS[k]}"/></svg>`;
+  const etapes19 = l => `<ol class="et19">${l.map(([d, t, s], n) => `<li><i aria-hidden="true">${n + 1}</i><span class="pi19">${d}</span><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ol>`;
+  const etapesNavig = () => etapes19([['<b aria-hidden="true">⋯</b>', 'Ouvre le menu ⋯ ou ⋮', 'Dans un coin de l’écran'], [picto('nav'), 'Ouvrir dans le navigateur', surApple() ? 'Le jeu s’ouvre dans Safari' : 'Le jeu s’ouvre dans Chrome']]);
+  const etapesApple = () => dansAppli() ? etapesNavig() : etapes19([
+    [picto('partager'), 'Touche Partager', surIPad() ? 'En haut, à côté de l’adresse' : /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? 'À côté de l’adresse' : 'En bas, parfois sous ⋯'],
+    [picto('plus'), 'Sur l’écran d’accueil', 'Fais défiler la liste au besoin'],
+    ['<img src="icone-192.png" alt="">', 'Touche Ajouter', 'Puis ouvre War Room par l’icône']]);
+  // 'appli' : navigateur de Facebook ou Messenger ; 'offre' ; 'compte' : sa partie d'abord ; 'etapes' ; 'invite' : Android et ordinateur
+  const ECRANS19 = {
+    invite: () => ['Installe War Room', '<p>Une icône sur ton écran, le jeu en plein écran et sans réseau.</p>', [['oui', 'Installer'], ['non', 'Plus tard']]],
+    appli: () => [surApple() ? 'Passe dans Safari' : 'Passe dans ton navigateur', `<p>Tu es dans le navigateur d’une autre application. Le plein écran et ta sauvegarde marchent mieux dans ${surApple() ? 'Safari' : 'Chrome'}.</p>${etapesNavig()}`, [['copier', 'Copier le lien'], ['non', 'Jouer ici quand même']]],
+    offre: () => ['Joue en plein écran', '<p>Mets War Room sur ton écran d’accueil. Sans barre d’adresse, et même hors ligne.</p>', [['suite', 'Montre-moi comment'], ['non', 'Plus tard']]],
+    compte: () => ['Garde ta partie', `<p>Sur iPhone et iPad, l’icône a sa propre sauvegarde. Connecte-toi d’abord, et ta partie t’y attendra.</p><button class="google" data-i="google">${LOGO_G}<span>Se connecter avec Google</span></button>`, [['etapes', 'Continuer sans compte']], '<p class="mut">Sans compte, l’icône ouvre une nouvelle partie.</p>'],
+    etapes: () => ['Ajoute l’icône', etapesApple(), [['non', 'Compris']]]
+  };
+  const sansSauvegarde = () => !!S && Nuage.actif() && !compte;
+  let apresCompte = false, deuxTemps = false;
+  function ecranInstall(quoi) {
+    let d = $('inst');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'inst'; d.setAttribute('aria-labelledby', 'inst-titre');
+      d.addEventListener('close', () => { try { localStorage.setItem(CLE_INSTALL, d.dataset.vu); } catch { } d.remove(); });
+      d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); GESTES19[b.dataset.i](d); });
+      document.body.append(d);
+    }
+    // Vu une fois à l'arrivée, puis une dernière fois après un premier match
+    d.dataset.vu = quoi === 'appli' || quoi === 'invite' ? '1' : '2';
+    const [titre, corps, boutons, pied19 = ''] = ECRANS19[quoi](), pas = deuxTemps && { compte: 1, etapes: 2 }[quoi];
+    d.innerHTML = `<div class="inst9">${pas ? `<span class="pas19">Étape ${pas} de 2</span>` : '<img src="icone-192.png" alt="" width="64" height="64">'}<h2 id="inst-titre">${titre}</h2>${corps}<p class="mut" role="status" id="inst-mot" hidden></p>
+      ${boutons.map(([k, t], n) => `<button class="btn ${n || boutons.length === 1 ? 'alt ' : ''}large-plein" data-i="${k}">${t}</button>`).join('')}${pied19}</div>`;
+    if (!d.open) d.showModal();
+  }
+  const motInstall = t => { const e = $('inst-mot'); if (e) { e.textContent = t; e.hidden = false; } };
+  const versEtapes = () => { deuxTemps = sansSauvegarde(); ecranInstall(deuxTemps ? 'compte' : 'etapes'); };
+  const GESTES19 = {
+    non: d => d.close(),
+    oui: d => { invite?.prompt(); invite = null; d.close(); },
+    suite: versEtapes,
+    etapes: () => ecranInstall('etapes'),
+    google: () => { apresCompte = true; motInstall('La fenêtre Google s’ouvre…'); const rate = () => { apresCompte = false; motInstall('La connexion n’a pas abouti. Réessaie, ou continue sans compte.'); }; try { Nuage.connecter().catch(rate); } catch { rate(); } },
+    copier: () => { const lien = location.origin + location.pathname, rate = () => motInstall(`Copie bloquée ici. L’adresse : ${lien}`); try { navigator.clipboard.writeText(lien).then(() => motInstall('Lien copié. Colle-le dans la barre d’adresse de ton navigateur.'), rate); } catch { rate(); } }
+  };
+  // Une fois connecté, on reprend aux étapes, là où il était rendu
+  const suiteCompte = () => { if (!apresCompte || !compte) return; apresCompte = false; if ($('inst')) ecranInstall('etapes'); };
   const CLE_INSTALL = 'warroom.install';
+  let attente19;
+  const matchJoue = () => { const x = S && (S.yr > 1 ? { w: 1, l: 0, o: 0 } : E.table(S).find(t => t.t === S.me)); return !!x && x.w + x.l + x.o > 0; };
   function proposerInstall() {
-    if ($('maj9').open) return;
-    try { if (autonome() || localStorage.getItem(CLE_INSTALL) || document.getElementById('inst')) return; } catch { return; }
-    if (!invite && !surApple()) return;
-    const d = document.createElement('dialog'); d.id = 'inst'; d.setAttribute('aria-labelledby', 'inst-titre');
-    d.innerHTML = `<div class="inst9"><img src="icone-192.png" alt="" width="72" height="72"><h2 id="inst-titre">Installe War Room</h2><p>Une icône sur ton écran, le jeu en plein écran et sans réseau.</p>
-      ${invite ? '<button class="btn large-plein" data-i="oui">Installer</button>' : etapesApple() + '<p class="mut">L’icône garde sa propre sauvegarde : connecte-toi avec Google pour retrouver ta partie.</p>'}
-      <button class="btn alt large-plein" data-i="non">${invite ? 'Plus tard' : 'J’ai compris'}</button></div>`;
-    d.addEventListener('close', () => { try { localStorage.setItem(CLE_INSTALL, '1'); } catch { } d.remove(); });
-    d.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; e.stopPropagation(); if (b.dataset.i === 'oui') { invite?.prompt(); invite = null; } d.close(); });
-    document.body.append(d); d.showModal();
+    clearTimeout(attente19);
+    let vu; try { vu = localStorage.getItem(CLE_INSTALL); } catch { return; }
+    if (autonome() || $('inst') || vu === '2') return;
+    const quoi = dansAppli() ? 'appli' : invite ? 'invite' : surApple() ? 'offre' : '';
+    if (!quoi || quoi !== 'offre' && vu) return;
+    // Jamais par-dessus autre chose : un match, un article, une offre. Sur iPhone, on attend aussi un premier match, de retour au Bureau
+    const occupe = $('maj9').open || dlg.open || live.open || simu;
+    if (occupe || quoi === 'offre' && (enPorte() || tab !== 'bureau' || !matchJoue())) { attente19 = setTimeout(proposerInstall, 2500); return; }
+    ecranInstall(quoi);
   }
   setTimeout(proposerInstall, 1500);
   if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).catch(() => { });
@@ -2663,7 +2707,6 @@
   const nonLus = () => (S.art || []).filter(a => !a.lu).length;
   // La pastille ne compte que la presse qui parle de ton club
   const autonome = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
-  const surApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
   let aideIcone = '';
   function reg() {
     const icone = autonome() ? '<p>War Room est installé : il s’ouvre en plein écran, sans la barre du navigateur.</p>'
@@ -3338,7 +3381,7 @@
     exporter: () => exporter(), importer: () => importer(), restaurer: () => { if (!copie) return; if (dlg.open) dlg.close(); S = copie; copie = null; undo = []; tab = 'bureau'; save(); draw(true); toast('Partie restaurée.'); },
     nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
-    aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
+    aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : versEtapes() : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },

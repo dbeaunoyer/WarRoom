@@ -1,17 +1,17 @@
 {
-  "version": "3.18.0",
+  "version": "3.19.0",
   "points": [
     [
-      "Mieux sur iPhone",
-      "Menus au style du jeu, plus de zoom involontaire, boutons au-dessus de la barre du bas."
+      "Plein écran sur iPhone",
+      "Les étapes en images pour mettre War Room sur ton écran d’accueil."
     ],
     [
-      "Repêchage plus juste",
-      "La saison d’un espoir est la même dans la salle et dans son dossier junior."
+      "Garde ta partie",
+      "Connecte-toi avant d’ajouter l’icône, et ta partie t’y attendra."
     ],
     [
-      "Mieux aligné",
-      "Calendrier, blessures, négociation et tactique : boutons et chiffres à leur place."
+      "Tu arrives de Facebook ?",
+      "Le jeu te montre comment passer dans Safari ou Chrome, avec le lien à copier."
     ]
   ]
 }
