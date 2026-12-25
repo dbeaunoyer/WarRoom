@@ -2928,26 +2928,40 @@
   /* Une fiche ouverte depuis une autre : le bouton Précédent et la flèche ramènent à la première.
      ouverte : l'action qui a ouvert la fenêtre affichée ; pile : celles d'avant, avec leur défilement */
   const FICHES = ['player', 'team', 'box', 'art'];
-  let pile = [], ouverte = null, defil = 0;
+  let pile = [], ouverte = null, defil = 0, avantClic = null;
+  // Un appel, une offre ou une négociation : on garde la fenêtre telle quelle pour la remettre après la fiche
+  const garder9 = () => ({ noeuds: [...dlg.childNodes], classe: dlg.className, donnees: { ...dlg.dataset }, bas: dlg.querySelector('.db')?.scrollTop || 0 });
+  function remettre9(x) {
+    dlg.replaceChildren(...x.noeuds); dlg.className = x.classe;
+    for (const k of Object.keys(dlg.dataset)) delete dlg.dataset[k];
+    Object.assign(dlg.dataset, x.donnees); const b = dlg.querySelector('.db'); if (b) b.scrollTop = x.bas;
+  }
   const titreDe = () => dlg.querySelector('.dh h3')?.textContent || '';
   const fleche9 = () => { const h = dlg.querySelector('.dh'); if (pile.length && h && !h.querySelector('.retour9')) h.insertAdjacentHTML('afterbegin', '<button class="x retour9" data-a="retour9" aria-label="Fenêtre précédente">‹</button>'); };
   dlg.addEventListener('close', () => { pile = []; ouverte = null; });
   dlg.addEventListener('click', () => { defil = dlg.scrollTop; }, true);
+  // Échap et le geste retour d'Android : une fenêtre à la fois
+  dlg.addEventListener('cancel', e => { if (e.target === dlg && pile.length) { e.preventDefault(); reculer(); } });
   function empiler(f, id, titreAv) {
     if (!dlg.open || f === 'retour9') return;
     const fiche = FICHES.includes(f), change = fiche ? id !== ouverte : titreAv !== null && titreDe() !== titreAv;
-    if (titreAv !== null && ouverte && change) { pile.push([ouverte, defil]); if (pile.length > 20) pile.shift(); }
+    const quoi = ouverte || (fiche ? avantClic : null);
+    if (titreAv !== null && quoi && change) { pile.push([quoi, defil]); if (pile.length > 20) pile.shift(); }
     if (fiche) ouverte = id; else if (change || titreAv === null) ouverte = null;
     fleche9();
   }
   function reculer() {
     const x = pile.pop(); if (!x) return false;
+    if (typeof x[0] !== 'string') { remettre9(x[0]); ouverte = null; dlg.scrollTop = x[1]; fleche9(); return true; }
     const [f, ...a] = x[0].split(':'), reste = pile; act[f](...a);
     pile = reste; ouverte = x[0]; dlg.scrollTop = x[1]; fleche9(); return true;
   }
   act.retour9 = () => { reculer(); };
+  // Fermer une fiche ramène à l'appel ou à l'offre d'où elle vient ; sinon, tout se ferme
+  const quitter9 = () => { const k = pile.findLastIndex(x => typeof x[0] !== 'string'); if (k < 0) return dlg.close(); pile.length = k + 1; reculer(); };
+  act.close = quitter9;
   const SOLO = ['new', 'reset', 'neuf', 'replay', 'fermer', 'commencer', 'poste'];
-  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return dlg.close(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; if (lg && SOLO.includes(f)) return toast('Pas encore offert dans la ligue à deux.'); const titreAv = dlg.open && b.closest('dialog') === dlg ? titreDe() : null; act[f](...a); empiler(f, id, titreAv);
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (e.target === dlg) return quitter9(); if (!b || b.disabled) return; const [f, ...a] = b.dataset.a.split(':'); const id = b.dataset.a; if (lg && SOLO.includes(f)) return toast('Pas encore offert dans la ligue à deux.'); const titreAv = dlg.open && b.closest('dialog') === dlg ? titreDe() : null; avantClic = titreAv !== null && !ouverte ? garder9() : null; act[f](...a); empiler(f, id, titreAv);
     try { sessionStorage.setItem('warroom.vue', JSON.stringify({ tab, sub })); } catch { }
     if (!b.isConnected && !dlg.open) app.querySelector(`[data-a="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); });
   // Toucher n'importe où sur la rangée d'un joueur ouvre sa fiche
