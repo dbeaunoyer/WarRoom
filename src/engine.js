@@ -256,6 +256,24 @@ const E = (() => {
   // Patineur : PJ B A +/- PUN TIR BAN AAN BIN BG MÉ BL MJG MJT TG(s) — Gardien : PJ V D DP TC BC BL TG(s)
   const ST = { gp: 0, g: 1, a: 2, pm: 3, pim: 4, s: 5, ppg: 6, ppa: 7, shg: 8, gw: 9, hit: 10, blk: 11, fw: 12, ft: 13, toi: 14 };
   const GS = { gp: 0, w: 1, l: 2, ot: 3, sa: 4, ga: 5, so: 6, toi: 7 };
+  /* Note de performance d'un match, de 4 à 10. Elle décrit le match, elle n'influence rien.
+     Tirs, blocs et mises en échec se comparent à ce qu'on attend pour le temps de glace reçu. */
+  const EFFORT = { F: .024, D: .022 };
+  function note(p, b) {
+    const g = p.p === 'G', min = b[g ? 7 : 14] / 60;
+    if (min < (g ? 10 : 4)) return null;
+    let n = 6;
+    if (g) n += (b[4] - b[5]) * .1 - b[5] * .7 + (b[6] ? 1 : 0);
+    else n += b[1] * 1.2 + b[2] * .8 + b[3] * .3 - b[4] * .075 + (2 * b[12] - b[13]) * .04 + (b[5] * .1 + b[11] * .15 + b[10] * .08 - min * EFFORT[p.p === 'D' ? 'D' : 'F']) * 15 / Math.max(8, min);
+    return Math.round(clamp(n, 4, 10) * 10) / 10;
+  }
+  // Moyenne de la saison (s) ou des séries (q)
+  const noteMoy = (p, k = 's') => p.nt?.[k]?.[1] ? p.nt[k][0] / p.nt[k][1] : null;
+  function noter(p, b, k) {
+    const n = note(p, b); if (n === null) return;
+    const x = p.nt ||= {}, t = x[k] ||= [0, 0];
+    t[0] = Math.round((t[0] + n) * 10) / 10; t[1]++; (x.d ||= []).push(n); if (x.d.length > 5) x.d.shift();
+  }
 
   function newPlayer(id, t, pos, talent, used, nums) {
     const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(["Joueur d'énergie", 'Spécialiste défensif', 'Attaquant complet', "Joueur d'énergie"]) : k === 'F' && talent > 13 ? pick(['Franc-tireur', 'Fabricant de jeu', 'Attaquant de puissance', 'Attaquant complet']) : pick(Object.keys(ROLES[k]));
@@ -1171,8 +1189,10 @@ const E = (() => {
       S.lastG[s.t] = s.g; (S.lieu ||= {})[s.t] = m.sd[0].t;
       // Départs de suite de chaque gardien
       if (!m.po) { const d1 = S.P[s.used[0]]; d1.ds = (S.gap >= 5 ? 0 : d1.ds || 0) + 1; for (const i of s.L.G) if (i !== d1.i && S.P[i]) delete S.P[i].ds; }
-      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
+      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); noter(p, v, key); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
+    // Le sommaire garde les notes des matchs d'un club dirigé par quelqu'un
+    if (m.sd.some(s => humain(S, s.t))) b.nt = m.sd.map(s => Object.keys(s.b).map(i => [+i, note(S.P[i], s.b[i])]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]));
     // Les gardiens ont des passes : quelques matchs en feu, ou à se chercher
     m.sd.forEach(s => s.used.forEach(i => {
       const p = S.P[i], v = s.b[i];
@@ -1295,7 +1315,7 @@ const E = (() => {
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
     if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   /* La sauvegarde n'écrit pas les valeurs de départ des joueurs : une ligue de 32 clubs en a des milliers.
@@ -1303,7 +1323,7 @@ const E = (() => {
   const vide = (n) => v => Array.isArray(v) && v.length === n && v.every(x => x === 0);
   const OMIS = [['s', vide(15), () => sStat()], ['s', vide(8), () => gStat()], ['q', vide(15), () => sStat()], ['q', vide(8), () => gStat()], ['inj', v => v === 0, () => 0], ['c', v => v === 100, () => 100],
     ['chim', v => v === 0, () => 0], ['graveAn', v => v === false, () => false], ['rechute', v => v === false, () => false], ['demande', v => v === false, () => false], ['courbe', v => v === 'normale', () => 'normale']];
-  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'grippe', 'conge']; // sans objet à la retraite
+  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'nt', 'grippe', 'conge']; // sans objet à la retraite
   const matchsVie = p => Math.max(p.mj || 0, (p.car || []).reduce((t, c) => t + (c.s?.[0] || 0), p.s?.[0] || 0));
   // Moins de 200 matchs et aucun chandail en vue : la retraite n'en garde que le nom
   const fantome = (p, S) => p.t === -2 && matchsVie(p) < 200 && !S.candidats?.includes(p.i) && !S.chandails?.some(x => x.i === p.i);
@@ -1327,6 +1347,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { note, noteMoy, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

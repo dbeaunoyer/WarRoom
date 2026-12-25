@@ -626,12 +626,15 @@
   function mySer() { return S.po ? S.po.flat().filter(s => s.a === S.me || s.b === S.me).pop() : null; }
   /* Statistiques complètes de mes joueurs : un toucher sur un titre de colonne trie. */
   const ratio = (a, b) => b ? Math.round(a / b * 1000) / 10 : null, un = n => n === null ? '-' : n.toFixed(1).replace('.', ',');
-  const COLS_P = [['PJ', s => s[0]], ['B', s => s[1]], ['A', s => s[2]], ['PTS', s => E.pts(s)], ['+/-', s => s[3], sg], ['PUN', s => s[4]], ['TIR', s => s[5]], ['%TIR', s => ratio(s[1], s[5]), un], ['BAN', s => s[6]], ['PAN', s => s[7]], ['BIN', s => s[8]], ['BG', s => s[9]], ['MÉ', s => s[10]], ['TB', s => s[11]], ['%MJ', s => ratio(s[12], s[13]), un], ['TG/PJ', s => s[0] ? s[14] / s[0] : 0, mmss]];
-  const COLS_G = [['PJ', s => s[0]], ['V', s => s[1]], ['D', s => s[2]], ['DP', s => s[3]], ['TC', s => s[4]], ['BC', s => s[5]], ['ARR', s => s[4] - s[5]], ['MOY', s => s[7] ? E.gaa(s) : null, n => n === null ? '-' : dec(n)], ['%ARR', s => s[4] ? E.sv(s) : null, n => n === null ? '-' : pct(n)], ['BL', s => s[6]], ['MIN', s => Math.round(s[7] / 60)]];
+  // Note de performance : rouge, orange ou vert. Une moyenne de saison bouge moins qu'un match, ses seuils sont plus serrés
+  const note9 = (n, moy) => n === null || n === undefined ? '<span class="nt9">-</span>' : `<span class="nt9 ${n >= (moy ? 7 : 7.5) ? 'v' : n < (moy ? 6 : 5.5) ? 'r' : 'o'}">${n.toFixed(1).replace('.', ',')}</span>`;
+  const colNote = ['NOTE', (s, p, k) => E.noteMoy(p, k), n => note9(n, true)];
+  const COLS_P = [['PJ', s => s[0]], colNote, ['B', s => s[1]], ['A', s => s[2]], ['PTS', s => E.pts(s)], ['+/-', s => s[3], sg], ['PUN', s => s[4]], ['TIR', s => s[5]], ['%TIR', s => ratio(s[1], s[5]), un], ['BAN', s => s[6]], ['PAN', s => s[7]], ['BIN', s => s[8]], ['BG', s => s[9]], ['MÉ', s => s[10]], ['TB', s => s[11]], ['%MJ', s => ratio(s[12], s[13]), un], ['TG/PJ', s => s[0] ? s[14] / s[0] : 0, mmss]];
+  const COLS_G = [['PJ', s => s[0]], colNote, ['V', s => s[1]], ['D', s => s[2]], ['DP', s => s[3]], ['TC', s => s[4]], ['BC', s => s[5]], ['ARR', s => s[4] - s[5]], ['MOY', s => s[7] ? E.gaa(s) : null, n => n === null ? '-' : dec(n)], ['%ARR', s => s[4] ? E.sv(s) : null, n => n === null ? '-' : pct(n)], ['BL', s => s[6]], ['MIN', s => Math.round(s[7] / 60)]];
   let tri = { p: 'PTS', g: 'PJ' };
   function tableau(genre, cols, joueurs, k) {
-    const col = cols.find(c => c[0] === tri[genre]), lignes = joueurs.sort((a, b) => (col[1](b[k]) ?? -Infinity) - (col[1](a[k]) ?? -Infinity) || E.raw(b) - E.raw(a));
-    return `<div class="scroll stats"><table><tr><th>Joueur</th><th>Pos</th>${cols.map(c => `<th><button class="lk" data-a="tri:${genre}:${c[0]}" aria-pressed="${tri[genre] === c[0]}">${c[0]}</button></th>`).join('')}</tr>${lignes.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td>${cols.map(c => { const v = c[1](p[k]); return `<td>${p[k][0] ? (c[2] ? c[2](v) : v) : '-'}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
+    const col = cols.find(c => c[0] === tri[genre]), lignes = joueurs.sort((a, b) => (col[1](b[k], b, k) ?? -Infinity) - (col[1](a[k], a, k) ?? -Infinity) || E.raw(b) - E.raw(a));
+    return `<div class="scroll stats"><table><tr><th>Joueur</th><th>Pos</th>${cols.map(c => `<th><button class="lk" data-a="tri:${genre}:${c[0]}" aria-pressed="${tri[genre] === c[0]}">${c[0]}</button></th>`).join('')}</tr>${lignes.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td>${cols.map(c => { const v = c[1](p[k], p, k); return `<td>${p[k][0] ? (c[2] ? c[2](v) : v) : '-'}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
   }
   let phase = 's';
   function stats() {
@@ -640,7 +643,7 @@
     ${r.some(p => p.s[0]) && k === 's' ? cartesStats(r) : ''}
     <p class="mut">Touche un titre de colonne pour trier, et glisse le tableau pour voir la suite.</p>
     <h2>Patineurs</h2>${tableau('p', COLS_P, r.filter(p => p.p !== 'G'), k)}<h2>Gardiens</h2>${tableau('g', COLS_G, r.filter(p => p.p === 'G'), k)}
-    <p class="mut">PUN : minutes de punition. BAN : buts en avantage numérique. PAN : passes en avantage numérique. BIN : buts en infériorité numérique. BG : buts gagnants. MÉ : mises en échec. TB : tirs bloqués. %MJ : mises au jeu gagnées. TG/PJ : temps de jeu par match. TC : tirs reçus. BC : buts accordés.</p>`;
+    <p class="mut">NOTE : performance moyenne par match, de 4 à 10. PUN : minutes de punition. BAN : buts en avantage numérique. PAN : passes en avantage numérique. BIN : buts en infériorité numérique. BG : buts gagnants. MÉ : mises en échec. TB : tirs bloqués. %MJ : mises au jeu gagnées. TG/PJ : temps de jeu par match. TC : tirs reçus. BC : buts accordés.</p>`;
   }
   function bureau(TB) {
     if (S.ph === 'repechage') return repechage();
@@ -1988,7 +1991,7 @@
     const gpMax = Math.max(0, ...joueurs.map(p => p.s[0])), min = Math.max(1, Math.ceil(gpMax * .5)), mn = `min. ${min} PJ`;
     const sk = joueurs.filter(p => p.p !== 'G' && p.s[0]), reg = sk.filter(p => p.s[0] >= min), g = joueurs.filter(p => p.p === 'G' && p.s[0] >= Math.max(1, Math.ceil(gpMax * .2))), pay = reg.filter(p => E.pts(p.s) > 0);
     const par = p => Contrats.coup(p) / E.pts(p.s);
-    return `<div class="cartes">${cartes('Points', '', top5(sk, p => E.pts(p.s)), 'points', equipe)}${cartes('Buts', '', top5(sk, p => p.s[1]), 'buts', equipe)}${cartes('Passes', '', top5(sk, p => p.s[2]), 'passes', equipe)}${cartes('Points par match', mn, top5(reg, p => E.pts(p.s) / p.s[0], x => dec(x)), 'PTS/PJ', equipe)}${cartes('Meilleur rapport', mn, top5(pay, p => -par(p), x => k$(-x)), 'salaire par point', equipe)}${cartes('Pire rapport', mn, top5(pay, par, k$), 'salaire par point', equipe)}${cartes('Temps de glace', mn, top5(reg, p => p.s[14] / p.s[0], mmss), 'par match', equipe)}${cartes('% d’arrêts', 'gardiens', top5(g, p => E.sv(p.s), pct), '% arr.', equipe)}</div>`;
+    return `<div class="cartes">${cartes('Points', '', top5(sk, p => E.pts(p.s)), 'points', equipe)}${cartes('Buts', '', top5(sk, p => p.s[1]), 'buts', equipe)}${cartes('Passes', '', top5(sk, p => p.s[2]), 'passes', equipe)}${cartes('Note moyenne', mn, top5(reg.filter(p => E.noteMoy(p) !== null), p => E.noteMoy(p), x => note9(x, true)), 'sur 10', equipe)}${cartes('Points par match', mn, top5(reg, p => E.pts(p.s) / p.s[0], x => dec(x)), 'PTS/PJ', equipe)}${cartes('Meilleur rapport', mn, top5(pay, p => -par(p), x => k$(-x)), 'salaire par point', equipe)}${cartes('Pire rapport', mn, top5(pay, par, k$), 'salaire par point', equipe)}${cartes('Temps de glace', mn, top5(reg, p => p.s[14] / p.s[0], mmss), 'par match', equipe)}${cartes('% d’arrêts', 'gardiens', top5(g, p => E.sv(p.s), pct), '% arr.', equipe)}</div>`;
   }
 
   /* ---------- Finances ---------- */
@@ -2168,14 +2171,14 @@
   let ficheDe = null, ongletF = 'ap';
   function player(i) {
     if (P(i).t === -3) return ficheEspoir(P(i));
-    const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
+    const p = P(i), g = p.p === 'G', N = g ? E.GK : E.SK, st = (k, n) => p[k][0] ? (g ? `<tr><td>${n}</td><td>${p[k][0]}</td><td>${p[k][1]}-${p[k][2]}-${p[k][3]}</td><td>${dec(E.gaa(p[k]))}</td><td>${pct(E.sv(p[k]))}</td><td>${p[k][6]}</td><td>${note9(E.noteMoy(p, k), true)}</td></tr>` : `<tr><td>${n}</td><td>${p[k][0]}</td><td>${note9(E.noteMoy(p, k), true)}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][6]}</td><td>${mmss(p[k][14] / p[k][0])}</td></tr>`) : '';
     const rows = st('s', 'Saison') + st('q', 'Séries');
     if (ficheDe !== i || !dlg.open) ongletF = 'ap';
     ficheDe = i;
     const [bande, ...infos] = identite(p).split('</section>');
     const volet = (k, html) => `<div data-volet="${k}" ${k === ongletF ? '' : 'hidden'}>${html}</div>`;
     const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
-    const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL'] : ['', 'PJ', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>` : '';
+    const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL', 'NOTE'] : ['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
     ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
@@ -2253,8 +2256,8 @@
     const marque = `<section class="affiche sommaire" style="--a:${T(b.a).c1};--b:${T(b.h).c1}" data-a1="${esc(T(b.a).ab)}" data-b1="${esc(T(b.h).ab)}"><div class="duel">${pointe(b.a, 1, '')}<div class="vs">Final<span>${b.x === 'P' ? 'en prolongation' : b.x === 'TB' ? 'tirs de barrage' : 'temps réglementaire'}</span></div>${pointe(b.h, 0, 'd')}</div></section>`;
     const etoiles = `<div class="etoiles">${b.st.map((i, n) => { const p = P(i), t = b.stt?.[n] ?? p.t, buts = goals.filter(g => g.sh === i).length, aides = goals.filter(g => g.as.includes(i)).length; return `<button data-a="player:${i}" style="--eqc:${T(t).c1}"><i>${'★'.repeat(3 - n)}</i><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><span>${esc(T(t).ab)} · ${p.p === 'G' ? 'gardien' : `${buts} B, ${aides} A`}</span></button>`; }).join('')}</div>`;
     fenetre('Sommaire', `${marque}<h2>Étoiles du match</h2>${etoiles}
-    <div class="sub">${[['but', 'Buts'], ['pun', 'Punitions']].map(([v, t]) => `<button data-a="bx:${v}" aria-pressed="${view === v}">${t}</button>`).join('')}</div>
-    <div class="scroll">${table}</div>${list || `<p class="mut">${view === 'but' ? 'Aucun but.' : 'Aucune punition.'}</p>`}
+    <div class="sub">${[['but', 'Buts'], ['pun', 'Punitions'], ...(b.nt ? [['note', 'Notes']] : [])].map(([v, t]) => `<button data-a="bx:${v}" aria-pressed="${view === v}">${t}</button>`).join('')}</div>
+    ${view === 'note' && b.nt ? [1, 0].map(k => `<h3>${esc(T(k ? b.a : b.h).city)}</h3><ul class="ls">${b.nt[k].map(([i, n]) => `<li ${bande(k ? b.a : b.h)}><span class="g">${lk(P(i))} <span class="mut">${P(i).p}</span></span>${note9(n)}</li>`).join('')}</ul>`).join('') : `<div class="scroll">${table}</div>${list || `<p class="mut">${view === 'but' ? 'Aucun but.' : 'Aucune punition.'}</p>`}`}
     <p class="mut">Gardiens : ${lk(P(b.g[1]))} (${T(b.a).ab}), ${lk(P(b.g[0]))} (${T(b.h).ab}).</p>`);
   }
   function picker(k, a, b) {
@@ -2357,12 +2360,17 @@
     e.innerHTML = `<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : ords(per) + ' période'}, ${heureButs()[n - 1]}</span>`;
     e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500);
   }
+  // Les trois meilleures notes de chaque club, visiteurs d'abord comme au tableau
+  function notesDirect() {
+    const l = [1, 0].map(k => { const s = M.sd[k]; return Object.keys(s.b).map(i => [+i, E.note(P(+i), s.b[i]), s]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]).slice(0, 3); });
+    return l.flat().length ? `<h2>Meilleures notes</h2><ul class="ls">${l.flat().map(([i, n, s]) => `<li ${bande(s.t)}><span class="g"><b>${nm(P(i))}</b> <span class="mut">${P(i).p}</span></span>${note9(n)}</li>`).join('')}</ul>` : '';
+  }
   function sommaireDirect() {
     const s = M.sd, col = [...new Set([1, 2, 3, M.per])];
     const tirs = k => col.map(i => `<td>${s[k].sog[i - 1] || 0}</td>`).join('');
     const heures = heureButs(), buts = M.goals.map(([k, per, , sh, a1, a2], i) => `<li ${bande(s[k].t)}><span class="g"><b>${nm(P(sh))}</b><br><span class="mut">${[a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)).join(', ') || 'sans aide'}</span></span><span class="mut">${per > 3 ? 'P' : per} · ${heures[i]}</span></li>`).reverse().join('');
     const penal = M.pens.map(([k, per, t, i, why, min]) => ({ k, per, t, i, why, min })).reverse().map(x => `<li ${bande(s[x.k].t)}><span class="g"><b>${nm(P(x.i))}</b><br><span class="mut">${esc(x.why[0].toUpperCase() + x.why.slice(1))}, ${x.min} min</span></span><span class="mut">${x.per > 3 ? 'P' : x.per} · ${mmss(x.t)}</span></li>`).join('');
-    $('som').innerHTML = `<table class="tirs9"><tr><th>Tirs</th>${col.map(i => `<th>${i > 3 ? 'Pr.' : i}</th>`).join('')}<th>Pun.</th></tr>${[1, 0].map(k => `<tr><th>${esc(T(s[k].t).ab)}</th>${tirs(k)}<td>${M.pens.filter(x => x[0] === k).length}</td></tr>`).join('')}</table>${buts ? `<ul class="ls">${buts}</ul>` : '<p class="mut">Aucun but encore.</p>'}<h2>Punitions</h2>${penal ? `<ul class="ls">${penal}</ul>` : '<p class="mut">Aucune punition encore.</p>'}`;
+    $('som').innerHTML = `<table class="tirs9"><tr><th>Tirs</th>${col.map(i => `<th>${i > 3 ? 'Pr.' : i}</th>`).join('')}<th>Pun.</th></tr>${[1, 0].map(k => `<tr><th>${esc(T(s[k].t).ab)}</th>${tirs(k)}<td>${M.pens.filter(x => x[0] === k).length}</td></tr>`).join('')}</table>${buts ? `<ul class="ls">${buts}</ul>` : '<p class="mut">Aucun but encore.</p>'}${notesDirect()}<h2>Punitions</h2>${penal ? `<ul class="ls">${penal}</ul>` : '<p class="mut">Aucune punition encore.</p>'}`;
   }
   /* Derrière le banc : changer les trios et clouer un joueur, pour ce match seulement */
   let choisi = null;
@@ -2371,10 +2379,10 @@
     if (clock) { clearTimeout(clock); clock = null; ctl(); }
     const s = M.sd[my], L = s.L;
     const etat = i => s.hurt.has(i) ? 'blessé' : s.bench.has(i) ? 'cloué au banc' : s.pen.some(x => x.i === i) ? 'au cachot' : s.sit[i] ? 'absent' : '';
-    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)}</small><small>${mmss(b[14])} de glace</small><span class="st9">${[['B', b[1]], ['A', b[2]], ['+/-', (b[3] > 0 ? '+' : '') + b[3]]].map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}</span>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
+    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)}</small>${note9(E.note(p, b))}<small>${mmss(b[14])} de glace</small><span class="st9">${[['B', b[1]], ['A', b[2]], ['+/-', (b[3] > 0 ? '+' : '') + b[3]]].map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}</span>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
     const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>`;
     const x = choisi !== null ? P(choisi) : null;
-    fenetre('Derrière le banc', `<p class="mut">Touche deux joueurs pour les échanger. Les changements valent pour ce match.</p>
+    fenetre('Derrière le banc', `<p class="mut">Touche deux joueurs pour les échanger. Les changements valent pour ce match. La note de performance, de 4 à 10, apparaît après 4 minutes de glace.</p>
       ${x ? `<div class="offre"><p><b>${esc(full(x))}</b></p><button class="btn ${s.bench.has(choisi) ? '' : 'alt'}" data-a="clouer:${choisi}">${s.bench.has(choisi) ? 'Le renvoyer au jeu' : 'Le clouer au banc'}</button></div>` : ''}
       ${L.F.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1er'} trio`, l)).join('')}${L.D.map((l, n) => bloc3(`${n ? n + 1 + 'e' : '1re'} paire`, l)).join('')}
       <div class="acts"><button class="btn" data-a="close">Retour au match</button></div>`);
