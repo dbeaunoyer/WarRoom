@@ -128,6 +128,12 @@ table.meneurs{font-size:13px;width:100%;min-width:0}.meneurs th,.meneurs td{padd
 .faf{list-style:none;padding:0;margin:0}
 .faf li{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);text-align:center;align-items:center}
 .faf small{min-width:96px}
+/* Une seule rangée de sous-onglets quand la largeur le permet */
+@media(min-width:900px){#app .sub:has([data-a^="sub:equipe"]),#app .sub:has([data-a^="sub:ligue"]){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,220px);justify-content:start}#app .sub:has([data-a^="sub:equipe"]) button,#app .sub:has([data-a^="sub:ligue"]) button{font-size:14px}}
+/* Barre du bas : un texte lisible */
+@media(max-width:899px){body nav button,body.tel8 nav button{font-size:11px;letter-spacing:0}body.tel8 #nav button{text-transform:none;font-style:normal;font-weight:600;letter-spacing:-.01em}}
+@media(max-width:350px){body nav button,body.tel8 nav button{font-size:10px}}
+.retour9{flex:none;font-size:28px;line-height:1}.dh:has(.retour9) h3{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -801,33 +807,33 @@ body.tel8 #app .courrier .m:not(.nl) .de i,body.tel8 #app .courrier .m:not(.nl) 
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.96.0"></script>
-<script src="trophees.js?v=2.96.0"></script>
-<script src="coachs.js?v=2.96.0"></script>
-<script src="contracts.js?v=2.96.0"></script>
-<script src="depistage.js?v=2.96.0"></script>
-<script src="draft.js?v=2.96.0"></script>
-<script src="farm.js?v=2.96.0"></script>
-<script src="gestion.js?v=2.96.0"></script>
-<script src="news.js?v=2.96.0"></script>
-<script src="room.js?v=2.96.0"></script>
-<script src="backstage.js?v=2.96.0"></script>
-<script src="ambiance.js?v=2.96.0"></script>
-<script src="recits.js?v=2.96.0"></script>
-<script src="pause.js?v=2.96.0"></script>
-<script src="reprise.js?v=2.96.0"></script>
-<script src="camp.js?v=2.96.0"></script>
-<script src="reaction.js?v=2.96.0"></script>
-<script src="trade.js?v=2.96.0"></script>
-<script src="negotiation.js?v=2.96.0"></script>
-<script src="draftroom.js?v=2.96.0"></script>
-<script src="threeway.js?v=2.96.0"></script>
-<script src="courrier.js?v=2.96.0"></script>
-<script src="appels.js?v=2.96.0"></script>
-<script src="carriere.js?v=2.96.0"></script>
-<script src="chronique.js?v=2.96.0"></script>
-<script src="ligue.js?v=2.96.0"></script>
-<script src="nuage.js?v=2.96.0"></script>
-<script src="ui.js?v=2.96.0"></script>
+<script src="engine.js?v=2.97.0"></script>
+<script src="trophees.js?v=2.97.0"></script>
+<script src="coachs.js?v=2.97.0"></script>
+<script src="contracts.js?v=2.97.0"></script>
+<script src="depistage.js?v=2.97.0"></script>
+<script src="draft.js?v=2.97.0"></script>
+<script src="farm.js?v=2.97.0"></script>
+<script src="gestion.js?v=2.97.0"></script>
+<script src="news.js?v=2.97.0"></script>
+<script src="room.js?v=2.97.0"></script>
+<script src="backstage.js?v=2.97.0"></script>
+<script src="ambiance.js?v=2.97.0"></script>
+<script src="recits.js?v=2.97.0"></script>
+<script src="pause.js?v=2.97.0"></script>
+<script src="reprise.js?v=2.97.0"></script>
+<script src="camp.js?v=2.97.0"></script>
+<script src="reaction.js?v=2.97.0"></script>
+<script src="trade.js?v=2.97.0"></script>
+<script src="negotiation.js?v=2.97.0"></script>
+<script src="draftroom.js?v=2.97.0"></script>
+<script src="threeway.js?v=2.97.0"></script>
+<script src="courrier.js?v=2.97.0"></script>
+<script src="appels.js?v=2.97.0"></script>
+<script src="carriere.js?v=2.97.0"></script>
+<script src="chronique.js?v=2.97.0"></script>
+<script src="ligue.js?v=2.97.0"></script>
+<script src="nuage.js?v=2.97.0"></script>
+<script src="ui.js?v=2.97.0"></script>
 </body>
 </html>

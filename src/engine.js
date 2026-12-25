@@ -1132,6 +1132,8 @@ const E = (() => {
       if (!humain(S, t)) S.teams[t].aj = R() < .6 ? { k: pick(['matchup', 'fermer', 'attaque', 'discipline']), yr: S.yr, tour: S.po.length, match: x.g.length } : null;
     }
   }
+  // La date du jour : S.d est celle du prochain match, qui peut être dans deux ou trois jours
+  const auj = S => S.prat?.an === S.yr && S.prat.auj < S.d && !['done', 'repechage', 'intersaison'].includes(S.ph) ? S.prat.auj : S.d;
   const myGame = S => today(S).find(g => g.h === S.me || g.a === S.me);
   const mk = (S, g) => new Match(S, g.h, g.a, S.ph === 'playoffs');
 
@@ -1362,6 +1364,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { auj, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

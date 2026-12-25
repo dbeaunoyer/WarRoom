@@ -122,7 +122,7 @@ const Chronique = (() => {
     const x = visites(S).filter(v => !S.courrier.vu[`visite:${S.yr}:${v.p.i}`] && v.type !== S.visiteType).sort((a, b) => b.poids + R() * 8 - a.poids - R() * 8)[0];
     if (!x) return;
     S.visite = S.d; S.visiteType = x.type; S.courrier.vu[`visite:${S.yr}:${x.p.i}`] = 1;
-    S.mail.unshift({ id: ++S.courrier.n, d: S.d, yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'direction', de: nom(x.p), role: 'Joueur', suj: x.suj, joueur: x.p.i, corps: [x.texte], rep: x.type, cible: x.p.i, choix: REPONSES[x.type].map(r => r[0]), nego: x.type === 'contrat' });
+    S.mail.unshift({ id: ++S.courrier.n, d: Eng.auj(S), yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'direction', de: nom(x.p), role: 'Joueur', suj: x.suj, joueur: x.p.i, corps: [x.texte], rep: x.type, cible: x.p.i, choix: REPONSES[x.type].map(r => r[0]), nego: x.type === 'contrat' });
     if (S.mail.length > 80) S.mail.length = 80;
   }
 
@@ -131,7 +131,7 @@ const Chronique = (() => {
   const ECART = [5, 3, 2]; // jours entre deux publications
   function publier(S, post) {
     S.fil ||= []; S.nFil = (S.nFil || 0) + 1;
-    S.fil.unshift({ id: S.nFil, d: S.d, yr: S.yr, jaime: ri(12, 900), ...post });
+    S.fil.unshift({ id: S.nFil, d: Eng.auj(S), yr: S.yr, jaime: ri(12, 900), ...post });
     S.fil.length = Math.min(S.fil.length, 12);
   }
   const partisan = () => { const [qui, compte] = pick(PARTISANS); return { qui, compte }; };
@@ -228,7 +228,7 @@ const Chronique = (() => {
     if (!s) return;
     const [de, role] = pick(Eng.anglophone(S) ? PLUMES_EN : PLUMES), rep = s.type ? REPONSES[s.type] : null;
     S.chron = S.d; S.chronGenre = s.cle.split(':')[0]; S.courrier.vu[`hist:${S.yr}:${s.cle}`] = 1;
-    S.mail.unshift({ id: ++S.courrier.n, d: S.d, yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'media', de, role, suj: s.suj, joueur: s.p?.i, corps: [s.fait, ...(s.q ? [s.q] : [])], rep: s.type, cible: s.p?.i ?? null, choix: rep ? rep.map(x => x[0]) : null });
+    S.mail.unshift({ id: ++S.courrier.n, d: Eng.auj(S), yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'media', de, role, suj: s.suj, joueur: s.p?.i, corps: [s.fait, ...(s.q ? [s.q] : [])], rep: s.type, cible: s.p?.i ?? null, choix: rep ? rep.map(x => x[0]) : null });
     if (S.mail.length > 80) S.mail.length = 80;
   }
   function repondre(S, id, n) {

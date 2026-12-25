@@ -125,7 +125,7 @@ const Courrier = (() => {
     const c = S.courrier;
     if (c.vu[cle]) return null;
     c.vu[cle] = 1; c.n++;
-    const msg = { id: c.n, d: S.d, yr: S.yr, lu: false, drap: false, etat: 'recu', ...m };
+    const msg = { id: c.n, d: Eng.auj(S), yr: S.yr, lu: false, drap: false, etat: 'recu', ...m };
     S.mail.unshift(msg);
     if (S.mail.length > MAX) S.mail.length = MAX;
     return msg;
@@ -180,6 +180,8 @@ const Courrier = (() => {
     assurer(S);
     const avant = S.courrier.n, c = S.courrier, an = S.yr, moi = S.teams[S.me];
     depistage(S);
+    // Un message d'information de plus de deux semaines ne compte plus comme non lu
+    for (const m of S.mail) if (!m.lu && !attend(S, m) && (m.yr !== S.yr || Eng.auj(S) - m.d > 14)) m.lu = true;
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup
     for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `${p.bil.d < 0 ? 'Bonne nouvelle' : 'Retard'} : ${p.l}`,
       corps: [p.bil.d < 0 ? `${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.` : `La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });

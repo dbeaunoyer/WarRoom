@@ -19,7 +19,7 @@ const News = (() => {
     const [by, media] = a.by || pick(Eng.anglophone(S) ? PRESSE_EN : PRESSE);
     S.art ||= [];
     S.nArt = (S.nArt || 0) + 1;
-    S.art.unshift({ ...a, joueurs: nommes(S, (a.corps || []).join(' ')), id: S.nArt, d: S.d, by, media, lu: false });
+    S.art.unshift({ ...a, joueurs: nommes(S, (a.corps || []).join(' ')), id: S.nArt, d: Eng.auj(S), by, media, lu: false });
     S.art.length = Math.min(S.art.length, 30);
     return S.art[0];
   }

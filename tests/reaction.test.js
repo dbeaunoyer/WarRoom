@@ -26,3 +26,14 @@ test('les commentaires se renouvellent d’un échange à l’autre', () => {
   for (let n = 0; n < 4; n++) textes.push(...Re.echange(S, { de: 5, donnes: [tri(S, S.me)[n]], recus: [tri(S, 5)[n]] }).com.map(c => c.texte.replace(/\b[A-ZÉ][a-zé'-]+\b/g, '')));
   assert.ok(new Set(textes).size >= textes.length * .75, `${new Set(textes).size}/${textes.length}`);
 });
+
+test('sur une saison d’échanges, un partisan ne se répète presque jamais', () => {
+  const S = neuve(), vus = []; let suite = 0;
+  for (let n = 0; n < 12; n++) {
+    const c = Re.echange(S, { de: 5, donnes: [tri(S, S.me)[n % 6 + 6]], recus: [tri(S, 5)[n % 6 + 6]] }).com.map(c => c.texte.replace(tri(S, S.me)[n % 6 + 6].l, '').replace(tri(S, 5)[n % 6 + 6].l, ''));
+    if (n && c.some(x => vus.at(-1).includes(x))) suite++;
+    vus.push(c);
+  }
+  assert.strictEqual(suite, 0, 'le même commentaire deux échanges de suite');
+  assert.ok(new Set(vus.flat()).size >= vus.flat().length * .8, `${new Set(vus.flat()).size}/${vus.flat().length}`);
+});
