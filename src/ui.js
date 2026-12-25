@@ -66,7 +66,7 @@
   const VERSION = '3.10.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.10.0', ['Réglages refaits : cinq groupes clairs, une page plus courte et un seul style de boutons. Les crédits ont leur place', 'Semaine, événement et fin de saison : tu vois la date, ta fiche et tes résultats avancer, et tu peux arrêter en chemin', 'Sauvegarde plus légère : l’historique des joueurs prend beaucoup moins de place', 'Plafond salarial : il monte maintenant de 2 à 8 % selon l’année. La ligue annonce le prochain plafond à la fin de la saison, puis le rappelle au premier match avec ton espace', 'Révision vidéo redessinée : une caméra par question, de vrais joueurs avec leur numéro, et l’image qui explique la décision', 'Une révision claire se règle vite ; une décision serrée repasse sous plusieurs angles', 'Réputation de négociateur : les DG se parlent. Sois correct, ils t’appellent plus et demandent moins. Fais des offres insultantes ou ne réponds pas, et le téléphone sonne moins (Bureau, Mon club)', 'Travail individuel : ton entraîneur recommande quoi développer chez chaque jeune. Tu acceptes, tu choisis autre chose ou tu laisses faire', 'Ligue à deux : fermée pour le moment, disponible bientôt', 'Corrigé : au retour d’un blessé, un joueur pouvait se retrouver deux fois dans la même unité d’avantage numérique']],
+    ['3.10.0', ['Réglages refaits : cinq groupes clairs, une page plus courte et un seul style de boutons. Les crédits ont leur place', 'Semaine, événement et fin de saison : tu vois la date, ta fiche et tes résultats avancer, et tu peux arrêter en chemin', 'Sauvegarde plus légère : l’historique des joueurs prend beaucoup moins de place', 'Plafond salarial : il monte maintenant de 2 à 8 % selon l’année. La ligue annonce le prochain plafond à la fin de la saison, puis le rappelle au premier match avec ton espace', 'Révision vidéo redessinée : une caméra par question, de vrais joueurs avec leur numéro, et l’image qui explique la décision', 'Une révision claire se règle vite ; une décision serrée repasse sous plusieurs angles', 'Réputation de négociateur : les DG se parlent. Sois correct, ils t’appellent plus et demandent moins. Fais des offres insultantes ou ne réponds pas, et le téléphone sonne moins (Bureau, Mon club)', 'Travail individuel : ton entraîneur recommande quoi développer chez chaque jeune. Tu acceptes, tu choisis autre chose ou tu laisses faire', 'Ligue à deux : fermée pour le moment, disponible bientôt', 'Corrigé : au retour d’un blessé, un joueur pouvait se retrouver deux fois dans la même unité d’avantage numérique', 'Jouer sans compte : le choix est offert dès le premier écran, et le jeu s’en souvient', 'Signaler un problème : dans les Réglages, un message prêt à envoyer avec les détails utiles', 'Le lien du jeu montre une image et une description quand tu le partages']],
     ['3.9.0', ['Choix médical refait : la date de retour, le risque en clair et la recommandation de la médecin pour chaque option. Tu touches une option, puis tu confirmes', 'Une grosse blessure soignée au repos seulement peut revenir, environ une fois sur sept. L’opération est plus longue, mais plus sûre', 'Jouer blessé : tu vois maintenant le vrai risque que ça s’aggrave', 'Entrevues et points de presse : sous chaque réponse, tu vois à qui elle plaît et à qui elle déplaît', 'Appel d’une suspension : tes chances en chiffres, ce qui t’aide, ce qui te nuit, et ce que tu risques', 'La suite de tes décisions : un message te dit ce que tes soins, tes échanges, tes déclarations et tes promesses ont donné', 'Corrigé : fermer le dernier article ne ramène plus à l’article d’avant']],
     ['3.8.0', ['Bilan de DG : tes échanges, tes signatures et tes choix au repêchage sont notés 1, 3 et 5 ans plus tard (Bureau, Mon club). On voit aussi quels dépisteurs voient juste', 'Repêchage : le téléphone sonne pendant ton choix, et le chrono roule. Demande qui il vise, exige plus ou raccroche', 'Guerre d’information au repêchage : ton souper se remarque, et tu peux couler un nom à un journaliste, vrai ou faux', 'En saison, les rumeurs font bouger les prix. Appelle un journaliste pour en lancer une, ou démens celles des autres. Ta crédibilité monte et descend', 'Appel d’une suspension : conteste la décision devant le commissaire, puis devant l’arbitre indépendant à 6 matchs et plus. Une cause perdue nuit aux suivantes', 'Audience : la ligue t’écrit la décision et ses raisons', 'Récidivistes : un joueur déjà suspendu dans les 18 derniers mois reçoit une peine plus longue. Son dossier est dans sa fiche, onglet Stats', 'Suspensions automatiques : trop d’expulsions, ou une bagarre provoquée dans les cinq dernières minutes', 'Un bâton élevé qui blesse vaut quatre minutes ; un cinglage qui blesse, une majeure et l’expulsion']],
     ['3.6.0', ['Liste des blessés : un joueur absent 7 jours et plus libère sa place dans les 23, mais son salaire compte encore. À son retour, il attend si ta formation est pleine', 'Rappel d’urgence : s’il ne te reste plus assez de joueurs en santé à une position, un joueur du club-école monte même si ta formation est pleine', 'Club-école : un joueur que personne n’a réclamé monte et descend librement pendant 10 matchs ou 30 jours. Un joueur descendu doit jouer un match là-bas avant de remonter', 'Espoirs : la fin de tes droits est affichée, et ton adjoint t’avertit avant que tu les perdes', 'Junior : avant 20 ans, un espoir du junior canadien reste avec toi ou retourne dans son équipe. Sous 10 matchs, son contrat ne perd pas d’année', 'Gel des Fêtes : aucun échange ni renvoi du 20 au 27 décembre, et les DG se dépêchent juste avant', 'Après la date limite des échanges, tu as cinq rappels. Les urgences ne comptent pas', 'Quand un remplacement est impossible, le jeu dit la vraie raison']],
@@ -187,10 +187,13 @@
     ['2.4.0', ['22 trophées de fin de saison', 'Sauvegarde plus légère', 'Statistiques, blessures, suspensions et échanges entre DG plus réalistes']],
     ['2.3', ['Ligue à 32 clubs, associations et divisions', 'Dépistage par pays et par ville', 'Connexion Google et sauvegarde en ligne', 'Le bouton retour du téléphone fonctionne dans le jeu']],
   ];
-  let compte, panne = false, sansCompte = false, essai = ''; // compte : undefined tant que Google n'a pas répondu
+  // Jouer sans compte : l'appareil s'en souvient, jusqu'à une déconnexion
+  const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
+  const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
+  let compte, panne = false, sansCompte = lireSans(), essai = ''; // compte : undefined tant que Google n'a pas répondu
   async function relier(c, base) {
     // En ligue, la reconnexion ne doit pas remettre la partie solo à l'écran
-    if (lg && c) { db = base; compte = c; return draw(); }
+    if (lg && c) { db = base; compte = c; retenirSans(false); return draw(); }
     db = base; cloudOK = false; hold = false; panne = false;
     if (base) try {
       const s = await db.doc('saves/main').get(), d = s.exists ? s.data() : null, g = d ? await unpack(d) : null; cloudOK = true;
@@ -205,7 +208,7 @@
         else marquer(g);
       }
     } catch { status('La sauvegarde en ligne ne répond pas'); toast('La sauvegarde en ligne ne répond pas.'); }
-    compte = c; draw(true);
+    compte = c; if (c) retenirSans(false); draw(true);
     if (!c) { if (lg) { finEcoute?.(); lg = null; } return; }
     let code = null; try { code = localStorage.getItem(CLE_LIGUE); } catch { }
     if (code && !lg) entrer(code).catch(rate2);
@@ -373,12 +376,33 @@
   }
   const LOGO_G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
   const pied = () => `<p class="pied"><button data-a="nouveautes">War Room ${VERSION} · Nouveautés</button></p>`;
+  /* Signaler un problème : la personne raconte, le jeu ajoute de quoi le retrouver. Rien ne part tout seul. */
+  const details = () => {
+    let err = ''; try { err = localStorage.getItem('warroom.erreur') || ''; } catch { }
+    const u = navigator.userAgent, app = /Android/.test(u) ? 'Android' : /iPhone|iPad|iPod/.test(u) ? 'iPhone ou iPad' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'autre', nav = /SamsungBrowser/.test(u) ? 'Samsung Internet' : /Edg/.test(u) ? 'Edge' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'autre';
+    return [`Version ${VERSION}`, `Écran ${window.contexteErreur()}`, S ? `Club ${T(S.me).city} ${T(S.me).nick}` : '', `Appareil ${app}, ${nav}, ${innerWidth} x ${innerHeight}${dansAppli() ? ', dans une autre application' : autonome() ? ', installé' : ''}`, err.includes(`v${VERSION}`) ? `Dernière erreur : ${err.split('\n').slice(0, 2).join(' ')}` : ''].filter(Boolean).join('\n');
+  };
+  const rapport = () => `War Room, un problème\n\n${$('sig-texte').value.trim() || '(sans description)'}\n\n${details()}`;
+  function signaler() {
+    fenetre('Signaler un problème', `<div class="sig9"><label for="sig-texte">Qu’est-ce qui s’est passé ?</label><textarea id="sig-texte" maxlength="1500" placeholder="Ce que tu faisais, et ce qui cloche"></textarea>
+      <p class="mut">Envoie le message à la personne qui t’a partagé le jeu, avec une capture d’écran si tu peux.</p><details><summary>Ce qui est ajouté à ton message</summary><pre>${esc(details())}</pre></details>
+      ${navigator.share ? '<button class="btn" data-a="sigenvoi">Envoyer</button><button class="btn alt" data-a="sigcopie">Copier le message</button>' : '<button class="btn" data-a="sigcopie">Copier le message</button>'}</div>`);
+  }
+  const copierRapport = () => navigator.clipboard.writeText(rapport()).then(() => toast('Message copié. Colle-le où tu veux.'), () => toast('Ton navigateur bloque la copie.'));
+  const envoyerRapport = () => navigator.share({ title: 'War Room : un problème', text: rapport() }).catch(e => { if (e.name !== 'AbortError') copierRapport(); });
   // Sans réseau, on ne bloque pas une partie déjà sur l'appareil derrière la connexion
+  const dansAppli = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(navigator.userAgent);
   const enPorte = () => Nuage.actif() && !compte && !sansCompte && !(navigator.onLine === false && S);
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
     $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = ''; if (dlg.open) dlg.close();
-    app.innerHTML = `<div class="porte" data-ab="WR"><small>Simulation de gérant de hockey</small><h1>War Room</h1><p>Connecte-toi pour commencer. Ta partie te suit sur tous tes appareils.</p>${panne ? '<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>' : compte === null ? `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>` : '<p class="mut">Vérification de ton compte…</p>'}${essai && !panne ? `<p class="mut" role="alert">${esc(essai)}</p><button class="btn alt" data-a="sanscompte">Jouer sans compte</button>` : ''}${pied()}</div>`;
+    const google = `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>`, sans = principal => `<button class="btn ${principal ? '' : 'alt'}" data-a="sanscompte">Jouer sans compte</button>`;
+    // Google refuse souvent la connexion dans le navigateur de Messenger, Facebook ou Instagram : on y joue d'abord sans compte
+    const corps = compte === undefined && !panne ? '<p class="mut">Vérification de ton compte…</p>'
+      : panne ? `<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p>${sans(true)}`
+      : dansAppli() ? `<p class="ou9">Tu es dans le navigateur d’une autre application. Pour garder ta partie, ouvre le menu <b>⋯</b> ou <b>⋮</b>, puis <b>Ouvrir dans le navigateur</b>.</p>${sans(true)}${google}<p class="mut ou9">Ici, Google refuse souvent la connexion.</p>`
+      : `${google}${sans()}<p class="mut ou9">Sans compte, ta partie reste sur cet appareil. Tu peux te connecter plus tard dans les Réglages.</p>`;
+    app.innerHTML = `<div class="porte" data-ab="WR"><small>Simulation de gérant de hockey</small><h1>War Room</h1><p>${dansAppli() || panne ? 'Dirige un club, du camp aux séries.' : 'Avec un compte, ta partie te suit sur tous tes appareils.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
   }
   const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button></div>`;
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
@@ -387,7 +411,7 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); invite = e; proposerInstall(); if (S && !enPorte() && (tab === 'bureau' || tab === 'reg')) draw(); });
   window.addEventListener('appinstalled', () => { invite = null; document.getElementById('inst')?.remove(); });
   // La marche à suivre selon le navigateur de l'iPhone, qui n'offre aucun bouton d'installation
-  const etapesApple = () => /FBAN|FBAV|Instagram|Messenger|Line\//.test(navigator.userAgent)
+  const etapesApple = () => dansAppli()
     ? '<p>Tu es dans le navigateur d’une autre application : ouvre le menu <b>⋯</b>, puis <b>Ouvrir dans le navigateur</b>.</p>'
     : /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent)
     ? '<p>Touche <b>Partager</b> à côté de l’adresse, puis <b>Sur l’écran d’accueil</b>.</p>'
@@ -2415,6 +2439,7 @@
     ${groupe('L’application', [
       autonome() ? rang('Installée', 'Plein écran, et marche sans réseau') : rang('Installer sur le téléphone', 'Plein écran, et marche sans réseau', invite ? 'installer' : 'aideinst', invite ? 'Installer' : 'Comment ›'),
       rang('Nouveautés', `Version ${VERSION}`, 'nouveautes', 'Voir ›'),
+      rang('Signaler un problème', 'Un bogue, une idée, quelque chose de pas clair', 'signaler', 'Écrire ›'),
       rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>'),
       rang('Crédits', 'Jean-Philippe Gagné, bêta-testeur')])}
     ${groupe('Recommencer', [
@@ -3118,9 +3143,9 @@
     connecter: () => {
       const rate = e => { essai = `La connexion n’a pas abouti (${e.code || e.message}).` + (e.code === 'auth/popup-blocked' ? ' Autorise les fenêtres pop-up pour ce site, puis réessaie.' : '') + (/native code/.test(String(window.open)) ? '' : ' Fonction d’ouverture remplacée.'); if (enPorte()) porte(); else toast(essai); };
       Nuage.connecter().catch(rate);
-      essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée? Tu peux jouer sur cet appareil et te connecter plus tard.'; if (enPorte()) porte();
+      essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée ? Joue sans compte et connecte-toi plus tard.'; if (enPorte()) porte();
     },
-    sanscompte: () => { sansCompte = true; draw(true); },
+    sanscompte: () => { retenirSans(true); draw(true); },
     lgcreer: () => fenetre('Créer une ligue', `<p>La ligue part d’une saison neuve. Ta partie solo ne change pas.</p><label for="lg-club">Ton club<select id="lg-club">${listeClubs(-1, S ? S.me : pickMe ?? 0)}</select></label><label for="lg-delai">Si ton ami tarde à être prêt<select id="lg-delai"><option value="24">La semaine avance après 24 h</option><option value="48" selected>La semaine avance après 48 h</option><option value="72">La semaine avance après 72 h</option><option value="0">La ligue attend toujours</option></select></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgouvrir">Créer la ligue</button></div>`),
     lgouvrir: () => { toast('Création de la ligue…'); creerLigue().catch(rate2); },
     lgcode: () => fenetre('Rejoindre une ligue', '<label for="lg-code">Code de la ligue<input type="text" id="lg-code" maxlength="10" placeholder="WR-XXXXX" autocapitalize="characters"></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgchercher">Chercher</button></div>'),
@@ -3129,7 +3154,8 @@
     lgpret: force => { if (!force && !['limite', 'juillet', 'camp'].includes(Ligue.etape(S)) && avantSim('pret')) return; const prets = { ...(lg.fiche.prets || {}), [S.me]: Date.now() }; salle2().changer(lg.code, { [`prets.${S.me}`]: prets[S.me] }).then(() => { lg.fiche = { ...lg.fiche, prets }; draw(); avancerSiPret(); }).catch(rate2); },
     lgecrire: () => ecrireAuDg(), lgrepondre: id => { const m = S.mail.find(x => x.id === +id); ecrireAuDg(/^Re : /.test(m.suj) ? m.suj : `Re : ${m.suj}`); },
     lgenvoyer: () => { const r = Ligue.ecrire(S, S.me, autreDg(), $('lg-sujet').value, $('lg-texte').value); if (!r.ok) return toast(r.raison); save(); dlg.close(); toast('Message envoyé.'); },
-    deconnecter: () => Nuage.deconnecter(),
+    deconnecter: () => { retenirSans(false); return Nuage.deconnecter(); },
+    signaler: () => signaler(), sigenvoi: () => envoyerRapport(), sigcopie: () => copierRapport(),
     effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(() => toast('Ta sauvegarde en ligne est effacée.')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
     virer: id => { const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast('Dépisteur congédié.'); },

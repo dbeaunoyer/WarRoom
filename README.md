@@ -1,6 +1,6 @@
 # War Room — hockey simulé
 
-Jeu de gérant d'équipe de hockey, en solo, avec une ligue fictive de huit clubs du Canada et des États-Unis. Tout roule dans le navigateur.
+Jeu de gérant d'équipe de hockey, en solo, avec une ligue fictive de 32 clubs du Canada et des États-Unis. Tout roule dans le navigateur.
 
 ## Démarrer
 
@@ -18,7 +18,7 @@ Aucune dépendance à installer.
 - Expulsions et suspensions (gestes sur la glace, dopage, paris sportifs), et une fenêtre d’après-match pour les événements majeurs
 - Actions de DG : liste des blessés à long terme, ballottage (réclamations par priorité) et arbitrage salarial
 - Un descriptif en phrases sur la fiche de chaque joueur : forces, point faible, tempérament et priorités au contrat
-- 8 équipes avec écussons, saison de 56 matchs, séries 4 de 7 à quatre équipes
+- 32 équipes avec logos, saison de 84 matchs, séries 4 de 7 à seize équipes
 - Trios, unités spéciales, tactiques et gardiens, avec tuiles de joueurs à glisser-déposer
 - Matchs simulés ou suivis en direct sur une patinoire
 - Section Nouvelles : compte rendu après chaque match, rumeurs et dossiers entre les matchs, avec fenêtres désactivables
