@@ -492,7 +492,7 @@ input.retenue+small{display:block;margin-top:2px}
 .pistes9 li>div{width:100%}.tete-piste{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}.tete-piste span{white-space:nowrap;color:#ffb3b8;font-weight:700}
 /* Séries : noir et or */
 .affiche.po9{border:2px solid var(--or);background:linear-gradient(115deg,color-mix(in srgb,var(--a) 55%,#08090b),#08090b 45%,#08090b 55%,color-mix(in srgb,var(--b) 55%,#08090b))!important;box-shadow:0 0 24px -8px var(--or)}
-.enjeu9{text-align:center;padding:6px 10px;margin-bottom:8px;border-top:1px solid var(--or);border-bottom:1px solid var(--or);background:rgba(0,0,0,.35);color:#fff}.enjeu9 b{display:block;font:700 24px/1.1 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--or)}.enjeu9 span{font-size:12px;opacity:.85}
+.enjeu9{text-align:center;padding:6px 10px;margin-bottom:8px;border-top:1px solid var(--or);border-bottom:1px solid var(--or);background:rgba(0,0,0,.35);color:#fff}.enjeu9 b{display:block;font:700 24px/1.1 'IBM Plex Sans Condensed',sans-serif;text-transform:uppercase;letter-spacing:.14em;color:var(--or)}.enjeu9 span{font-size:12px;opacity:.85}.enjeu9 .arbre-btn{display:block;width:max-content;margin:8px auto 4px}
 .pips9{display:flex;gap:4px;margin-top:4px}.pips9 i{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--or)}.pips9 i.on{background:var(--or)}.eq.d .pips9{justify-content:flex-end}
 .aj9{margin-top:10px}.aj9 h3{margin:0 0 6px}.aj9 button{display:block;width:100%;margin-top:6px;padding:10px 12px;text-align:left;border:1px solid var(--ln);border-radius:6px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}.aj9 b,.aj9 small{display:block}.aj9 small{font-size:12px;color:var(--mut)}.aj9 button[aria-pressed=true]{border:2px solid var(--or);background:linear-gradient(90deg,color-mix(in srgb,var(--or) 22%,var(--soft)),var(--soft))}
 #live.po9{background:#08090b}#live.po9 .enjeu9{margin:0;padding-top:calc(6px + env(safe-area-inset-top,0px))}#live.po9 .sb{background:linear-gradient(100deg,color-mix(in srgb,var(--a) 60%,#08090b),#08090b 35%,#08090b 65%,color-mix(in srgb,var(--b) 60%,#08090b));border-bottom:3px solid var(--or);padding-top:10px}#live.po9 .sb>div:last-child .pips9{justify-content:flex-end}
@@ -788,13 +788,13 @@ body.tel8 #app .courrier .m:not(.nl) .de i,body.tel8 #app .courrier .m:not(.nl) 
 #live .lv{overflow:hidden}
 #live .lg{max-width:1640px;height:100%;padding:14px 20px;grid-template-columns:minmax(270px,1fr) minmax(500px,2fr) minmax(300px,1.15fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"som glace fil" "som banc fil";gap:14px 22px}
 #live .lg>div:first-child{grid-area:glace;min-width:0}#live .lg>div:last-child{display:contents}
-#live .volets-m{display:none}#live .glace9 .rink{width:100%;max-height:26vh}
+#live .volets-m{display:none}#live .glace9 .rink{width:100%;max-height:26vh}#live.po9 .glace9 .rink{max-height:21vh}
 #live [data-lv][hidden]{display:block}
 #live #som{grid-area:som}#live #feed{grid-area:fil}#live [data-lv=banc]{grid-area:banc}
 #live #som,#live #feed,#live [data-lv=banc]{min-height:0;overflow-y:auto;scrollbar-width:thin}
 #live .co{grid-template-columns:repeat(4,minmax(0,1fr))}#live .co .btn{grid-column:span 2!important}
 #live .tb9{display:block;margin:0 0 4px;font-size:18px}#live .mt9{display:none}#live .tt9{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}#live .tt9 h2{flex:1;margin:0;font-size:18px}#live .tt9 .btn{min-height:32px;height:32px;padding-block:0;font-size:13px}
-#live #trios9{display:grid;grid-template-columns:3fr 2fr;gap:4px 12px;margin-top:6px}@media(max-height:860px){#live .elan .frise{display:none}#live .glace9 .rink{max-height:17vh}}
+#live #trios9{display:grid;grid-template-columns:3fr 2fr;gap:4px 12px;margin-top:6px}@media(max-height:860px){#live .elan .frise{display:none}#live .glace9 .rink{max-height:17vh}#live.po9 .glace9 .rink{max-height:13vh}}
 #trios9 .r9{display:flex;gap:4px;align-items:stretch;margin-bottom:4px}#trios9 .r9>span{flex:0 0 24px;align-self:center;font-size:12px;color:var(--mut)}
 #trios9 button{flex:1 1 0;min-width:0;min-height:40px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:4px;padding:1px 6px;line-height:1.25;text-align:left;background:var(--soft);border:1px solid var(--ln);border-left:3px solid transparent;border-radius:3px;color:var(--ink)}
 #trios9 button.glace{border-left-color:var(--or);background:color-mix(in srgb,var(--c1) 45%,#141920)}
@@ -846,33 +846,33 @@ body.tel8 #app .groupes+.sub button{font-size:11px!important;line-height:1.15;mi
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.98.0"></script>
-<script src="trophees.js?v=2.98.0"></script>
-<script src="coachs.js?v=2.98.0"></script>
-<script src="contracts.js?v=2.98.0"></script>
-<script src="depistage.js?v=2.98.0"></script>
-<script src="draft.js?v=2.98.0"></script>
-<script src="farm.js?v=2.98.0"></script>
-<script src="gestion.js?v=2.98.0"></script>
-<script src="news.js?v=2.98.0"></script>
-<script src="room.js?v=2.98.0"></script>
-<script src="backstage.js?v=2.98.0"></script>
-<script src="ambiance.js?v=2.98.0"></script>
-<script src="recits.js?v=2.98.0"></script>
-<script src="pause.js?v=2.98.0"></script>
-<script src="reprise.js?v=2.98.0"></script>
-<script src="camp.js?v=2.98.0"></script>
-<script src="reaction.js?v=2.98.0"></script>
-<script src="trade.js?v=2.98.0"></script>
-<script src="negotiation.js?v=2.98.0"></script>
-<script src="draftroom.js?v=2.98.0"></script>
-<script src="threeway.js?v=2.98.0"></script>
-<script src="courrier.js?v=2.98.0"></script>
-<script src="appels.js?v=2.98.0"></script>
-<script src="carriere.js?v=2.98.0"></script>
-<script src="chronique.js?v=2.98.0"></script>
-<script src="ligue.js?v=2.98.0"></script>
-<script src="nuage.js?v=2.98.0"></script>
-<script src="ui.js?v=2.98.0"></script>
+<script src="engine.js?v=2.99.0"></script>
+<script src="trophees.js?v=2.99.0"></script>
+<script src="coachs.js?v=2.99.0"></script>
+<script src="contracts.js?v=2.99.0"></script>
+<script src="depistage.js?v=2.99.0"></script>
+<script src="draft.js?v=2.99.0"></script>
+<script src="farm.js?v=2.99.0"></script>
+<script src="gestion.js?v=2.99.0"></script>
+<script src="news.js?v=2.99.0"></script>
+<script src="room.js?v=2.99.0"></script>
+<script src="backstage.js?v=2.99.0"></script>
+<script src="ambiance.js?v=2.99.0"></script>
+<script src="recits.js?v=2.99.0"></script>
+<script src="pause.js?v=2.99.0"></script>
+<script src="reprise.js?v=2.99.0"></script>
+<script src="camp.js?v=2.99.0"></script>
+<script src="reaction.js?v=2.99.0"></script>
+<script src="trade.js?v=2.99.0"></script>
+<script src="negotiation.js?v=2.99.0"></script>
+<script src="draftroom.js?v=2.99.0"></script>
+<script src="threeway.js?v=2.99.0"></script>
+<script src="courrier.js?v=2.99.0"></script>
+<script src="appels.js?v=2.99.0"></script>
+<script src="carriere.js?v=2.99.0"></script>
+<script src="chronique.js?v=2.99.0"></script>
+<script src="ligue.js?v=2.99.0"></script>
+<script src="nuage.js?v=2.99.0"></script>
+<script src="ui.js?v=2.99.0"></script>
 </body>
 </html>

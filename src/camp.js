@@ -95,7 +95,7 @@ const Camp = (() => {
     const coupes = c.invites.filter(i => !garde.has(i) && S.P[i].t === S.me), rappels = c.invites.filter(i => garde.has(i) && S.P[i].t === -4);
     for (const i of coupes) {
       const p = S.P[i], note = moyenne(S, i), r = F.renvoyer(S, i);
-      if (!r.ok) { c.bilan.push(`${nom(p)} reste : ${r.raison}`); continue; }
+      if (!r.ok) { c.bilan.push(`${nom(p)} reste : ${r.raison[0].toLowerCase()}${r.raison.slice(1)}`); continue; }
       c.bilan.push(r.reclame !== undefined ? `${nom(p)} est réclamé au ballottage par ${S.teams[r.reclame].city}.` : `${nom(p)} est retranché.`);
       if (note >= 7) { p.moral = borne((p.moral ?? 70) - 10, 0, 100); c.bilan.push(`${p.l} méritait sa place et le sait : son moral chute.`); }
     }

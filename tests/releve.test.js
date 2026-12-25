@@ -24,8 +24,9 @@ test('l’adjoint remplace les absents, puis chaque rétabli reprend sa place à
   const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S);
   const L = () => S.teams[S.me].L, a = L().F[0][1], b = L().D[0][0];
   S.P[a].inj = 10; S.P[b].inj = 30; S.ph = 'season';
-  assert.equal(G.adjoint(S), null, 'désactivé par défaut');
-  S.adjointBlesses = true;
+  S.adjointBlesses = false;
+  assert.equal(G.adjoint(S), null, 'le DG décide lui-même');
+  delete S.adjointBlesses; // par défaut, l'adjoint s'en occupe
   assert.ok(G.adjoint(S).lignes.length === 2);
   assert.ok(!L().F.flat().includes(a) && !L().D.flat().includes(b));
   S.P[a].inj = 0; G.adjoint(S);
@@ -66,4 +67,41 @@ test('choix médicaux : opération plus longue, jouer blessé rend disponible, c
   assert.ok(G.soigner(S, b.i, 'jouer').ok && b.inj === 0 && b.joue);
   assert.equal(G.soins(S, c).length, 0);
   for (let j = 0; j < 12; j++) E.finishDay(S);
+});
+
+test('un meilleur joueur d’un trio plus bas monte, le réserviste entre en bas, et le changement du DG est gardé au retour', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season';
+  const L = () => S.teams[S.me].L, avant = JSON.stringify(L().F), a = L().F[0][0], pairs = L().D[2].slice();
+  S.P[a].inj = 10; G.adjoint(S);
+  const mieux = Math.max(...[1, 2, 3].map(k => L().F[k][0]).map(i => E.raw(S.P[i])));
+  assert.ok(E.raw(S.P[L().F[0][0]]) >= mieux - .8);
+  const h = [...L().F.flat(), ...L().D.flat(), ...L().G];
+  assert.ok(new Set(h).size === h.length && h.every(i => !E.absent(S, S.P[i])));
+  L().D[2] = [pairs[1], pairs[0]]; // le DG inverse sa troisième paire pendant l'absence
+  G.adjoint(S); assert.deepEqual(L().D[2], [pairs[1], pairs[0]]);
+  S.P[a].inj = 0; G.adjoint(S);
+  assert.equal(JSON.stringify(L().F), avant);
+  assert.deepEqual(L().D[2], [pairs[1], pairs[0]]);
+  assert.ok(!S.retour);
+});
+
+test('un rétabli inscrit sur la liste à long terme reprend sa place sans intervention', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season';
+  const L = () => S.teams[S.me].L, a = L().F[0][1];
+  S.P[a].inj = 40; assert.ok(G.placer(S, a).ok); G.adjoint(S);
+  assert.ok(!L().F.flat().includes(a));
+  S.P[a].inj = 0; G.adjoint(S);
+  assert.ok(!S.P[a].ltir && L().F[0][1] === a);
+});
+
+test('le numéro 1 blessé, c’est le numéro 2 qui garde le filet, puis le numéro 1 revient', () => {
+  for (const actif of [true, false]) {
+    const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season'; S.adjointBlesses = actif;
+    const L = () => S.teams[S.me].L, [un, deux] = L().G;
+    S.P[un].inj = 12; G.adjoint(S);
+    const soir = E.gameLines(S, S.me).G;
+    assert.equal(soir[0], deux); assert.ok(soir[1] !== un && soir[1] !== deux);
+    S.P[un].inj = 0; G.adjoint(S);
+    assert.deepEqual(L().G, [un, deux]); assert.deepEqual(E.gameLines(S, S.me).G, [un, deux]);
+  }
 });

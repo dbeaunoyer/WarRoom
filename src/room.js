@@ -78,6 +78,9 @@ const Vestiaire = (() => {
     if (x.chim) { S.chim ||= {}; for (const u of unites(S)) S.chim[cle(u)] = (S.chim[cle(u)] || 0) + x.chim; }
     if (x.prep) { club.prep ||= {}; club.prep[x.prep] = Math.min(1, preparation(club, x.prep) + .4); }
     p9.auj = d + 1;
+    // Un blessé à l'entraînement est remplacé le jour même
+    const Ge = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js'), fait = Ge.adjoint(S);
+    if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
   }
   // Toutes les journées libres avant le prochain match
   function pauses(S) { for (let d = plan(S).auj; d < S.d; d++) vivre(S, d); }

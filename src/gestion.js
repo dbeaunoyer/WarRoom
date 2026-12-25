@@ -202,24 +202,47 @@ const Gestion = (() => {
     preparer(S); S.retour = garde;
     return plan;
   }
-  // L'adjoint s'en occupe : chaque rétabli reprend sa place, chaque nouvel absent est remplacé
+  // L'adjoint s'en occupe, sauf si le DG a choisi de décider lui-même. L'alignement du DG reste la référence :
+  // chaque jour, celui du soir en est refait. Un rétabli reprend donc sa place, et un changement du DG est gardé.
+  const adjointActif = S => S.adjointBlesses === undefined ? !S.ligue : !!S.adjointBlesses;
+  const GROUPES = ['F', 'D', 'G', 'PP', 'PK', 'SO', 'SX'], copier = x => JSON.parse(JSON.stringify(x));
+  function reference(S, L, r) {
+    const ref = copier(r.L), mien = i => S.P[i].t === S.me || (S.P[i].t === -4 && S.P[i].ferme === S.me);
+    const unites = (A, g) => g === 'G' ? [A.G] : A?.[g] || [];
+    for (const g of GROUPES) unites(L, g).forEach((l, x) => l.forEach((i, y) => {
+      const u = unites(ref, g)[x], pose = r.pose && unites(r.pose, g)[x];
+      if (u && ((pose && pose[y] !== i) || !mien(u[y]))) u[y] = i;
+    }));
+    const h = habilles(ref);
+    return new Set(h).size === h.length && h.every(mien) ? ref : copier(L);
+  }
   function adjoint(S) {
-    if (!S.adjointBlesses || S.ph !== 'season') return null;
-    const L = S.teams[S.me].L, r = S.retour?.yr === S.yr ? S.retour : null;
-    const sain = p => p.t === S.me && !p.inj && !p.sus && !p.conge;
-    const renvoyer = () => { for (const i of r.rappels) { const p = S.P[i]; if (p.t === S.me && !habilles(L).includes(i) && !F.ballottage(p)) F.renvoyer(S, i); } };
-    if (r) {
-      for (const i of [...r.sortis]) {
-        const p = S.P[i];
-        if (!sain(p)) { if (p.t !== S.me) r.sortis.splice(r.sortis.indexOf(i), 1); continue; }
-        if (p.ltir && !activer(S, i).ok) { renvoyer(); if (!activer(S, i).ok) continue; }
-        if (!habilles(L).includes(i)) for (const g of ['F', 'D']) r.L[g].forEach((l, x) => l.forEach((j, y) => { if (j === i) L[g][x][y] = i; }));
-        if (!habilles(L).includes(i) && r.L.G.includes(i)) L.G[r.L.G.indexOf(i)] = i;
-        r.sortis.splice(r.sortis.indexOf(i), 1);
+    if (!adjointActif(S) || !['season', 'playoffs'].includes(S.ph)) return null;
+    const club = S.teams[S.me], r = S.retour?.yr === S.yr ? S.retour : null, avant = r ? r.sortis : [];
+    if (!r && !absents(S).length && !Eng.roster(S, S.me).some(p => p.ltir && !p.inj)) return null;
+    const ref = r ? reference(S, club.L, r) : copier(club.L), rappels = r ? r.rappels : [];
+    const renvoyer = garde => { for (const i of [...rappels]) { const p = S.P[i]; if (p.t !== S.me) rappels.splice(rappels.indexOf(i), 1); else if (!garde.includes(i) && !F.ballottage(p) && F.renvoyer(S, i).ok) rappels.splice(rappels.indexOf(i), 1); } };
+    // Un rétabli quitte la liste à long terme dès que son salaire entre ; au besoin, un rappelé redescend
+    for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
+    club.L = ref;
+    const sortis = absents(S), lignes = [], monte = [];
+    if (!sortis.length) { renvoyer(habilles(ref)); delete S.retour; return null; }
+    for (const [cat, n] of [['F', 12], ['D', 6], ['G', 2]]) {
+      let manque = n - Eng.roster(S, S.me).filter(p => Eng.cat(p) === cat && !Eng.absent(S, p)).length;
+      if (manque > 0) for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && Eng.cat(p) === cat && !Eng.absent(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
+        if (manque <= 0) break;
+        if (F.rappeler(S, p.i).ok) { rappels.push(p.i); monte.push(p.i); manque--; }
       }
-      if (!r.sortis.length) { renvoyer(); delete S.retour; }
     }
-    return absents(S).length ? appliquerReleve(S) : null;
+    // Rappeler ou renvoyer peut toucher l'alignement : on repart toujours de la référence
+    const garde = copier(ref); club.L = copier(ref);
+    const soir = Eng.gameLines(S, S.me);
+    renvoyer(habilles(soir)); club.L = copier(garde);
+    for (const g of ['F', 'D', 'G', 'PP', 'PK']) club.L[g] = soir[g];
+    const places = L => [...L.F.flatMap(l => l.map((i, k) => [['AG', 'C', 'AD'][k], i])), ...L.D.flat().map(i => ['D', i]), ...L.G.map(i => ['G', i])], neufs = places(club.L);
+    places(garde).forEach(([poste, i], n) => { if (sortis.includes(i) && !avant.includes(i)) lignes.push({ poste, i, par: neufs[n][1] === i ? null : neufs[n][1] }); });
+    S.retour = { yr: S.yr, L: garde, sortis, rappels, pose: copier(club.L) };
+    return { ltir: [], rappels: monte, sortis, lignes, rien: !lignes.length };
   }
   const revenus = S => S.retour?.yr === S.yr && S.retour.sortis.length > 0 && S.retour.sortis.every(i => !S.P[i].inj && !S.P[i].sus && !S.P[i].conge);
   function retablir(S) {
@@ -234,6 +257,6 @@ const Gestion = (() => {
     return { ok: true, complet };
   }
 
-  return { soins, soigner, releve, appliquerReleve, adjoint, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
+  return { soins, soigner, releve, appliquerReleve, adjoint, adjointActif, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
 })();
 if (typeof module !== 'undefined') module.exports = Gestion;

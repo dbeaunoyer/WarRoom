@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.98.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.99.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.99.0', ['Blessés : ton adjoint les remplace chaque jour, fait monter le meilleur joueur d’un trio plus bas et remet chacun à sa place au retour. Tes changements sont gardés, et tu peux reprendre la main dans Réglages', 'Corrigé : si ton gardien numéro 1 se blesse, le numéro 2 prend le filet, pas le rappelé du club-école', 'Corrigé : l’été et au camp, l’en-tête affiche le bon moment de l’année', 'Séries sur ordinateur : tes quatre trios sont visibles pendant le match']],
     ['2.98.0', ['Match sur ordinateur : sommaire, glace, banc et fil visibles en même temps, avec tes trios, leurs notes et leur temps de glace', 'Équipe sur téléphone : le menu tient sur deux rangées', 'Partout, un bouton choisi prend la couleur de ton club avec un trait doré ; le doré plein est réservé aux actions', 'Corrigé : l’heure des punitions au sommaire du match suit celle du fil']],
     ['2.97.0', ['La date affichée est celle d’aujourd’hui, et chaque nouvelle ou courriel porte la date de l’événement', 'Une offre d’échange pour toi passe avant les nouvelles des autres clubs, avec un titre clair', 'Partisans : plus de 130 nouveaux commentaires, et ils ne se répètent plus d’un échange à l’autre', 'Fiches : Précédent ou la flèche ‹ ramène à la fenêtre d’avant', 'Première partie : on choisit d’abord son club, puis quand commencer', 'Effectif : un onglet Club pro et un onglet Club-école, avec « Descendre » d’un côté et « Monter » de l’autre', 'Agents libres : deux fois plus de joueurs, et un filtre « Acceptent 2 volets » dans « Libres maintenant »', 'Bloc : une rangée par joueur, avec l’intérêt des autres clubs et les boutons sur la même ligne', 'À faire : le nom de chaque blessé à long terme ; courriel : les vieux messages d’information ne comptent plus comme non lus']],
     ['2.96.0', ['Note de performance de 4 à 10 pour chaque joueur : pendant le match, au sommaire, dans les stats et sur sa fiche', 'Entre les périodes, ton adjoint peut proposer de monter un joueur qui connaît un gros match', 'Derrière le banc : chaque statistique garde sa place', 'Téléphone : les DG appellent plus souvent, et une pastille montre les appels en attente', 'Agents libres : filtre par position dans « Libres maintenant »']],
@@ -430,7 +431,7 @@
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     const maSerie = E.serieDe(S, S.me);
-    $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${day(E.auj(S), { day: 'numeric', month: 'long', year: 'numeric' })}, direction des opérations hockey</p></div><div class="cap-top"><p>${maSerie ? `Série ${gagnees(maSerie, S.me)}-${gagnees(maSerie, maSerie.a === S.me ? maSerie.b : maSerie.a)} contre ${esc(T(maSerie.a === S.me ? maSerie.b : maSerie.a).ab)}` : `${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang`}</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
+    $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${enTeteDate()}, direction des opérations hockey</p></div><div class="cap-top"><p>${maSerie ? `Série ${gagnees(maSerie, S.me)}-${gagnees(maSerie, maSerie.a === S.me ? maSerie.b : maSerie.a)} contre ${esc(T(maSerie.a === S.me ? maSerie.b : maSerie.a).ab)}` : S.ph === 'intersaison' ? `Entre-saison ${S.yr - 1}-${S.yr}` : Camp.actif(S) ? 'Camp d’entraînement' : `${m.w}-${m.l}-${m.o}, ${m.pts} pts, ${ords(k + 1)} rang`}</p><p>Plafond : <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> libres</p></div></div>`;
     $('nav').dataset.ab = me().ab; $('nav').firstElementChild.dataset.nom = `${me().city}\n${me().nick}`;
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' ? (Courrier.aRepondre(S) ? `<span class="badge">${Courrier.aRepondre(S)}</span>` : Courrier.nonLus(S) ? POINT : '') : ''}${i === 'nouv' && nonLusClub() ? POINT : ''}${i === 'contacts' && Appels.enAttente(S).length ? `<span class="badge" aria-label="appels en attente">${Appels.enAttente(S).length}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Plus${nonLusClub() ? POINT : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
@@ -724,6 +725,8 @@
       ${titre('Gardiens')}${cotes.map(k => { const tirs = somme(b.sog[1 - k]); return `<div>${ab(k)} : ${tirs - buts.filter(g => (g[0] ? 1 : 0) !== k).length} arrêts sur ${tirs} (${lk(P(b.g[k]))})</div>`; }).join('')}
       ${titre('3 étoiles')}<div>${b.st.map((i, x) => `${x + 1}. ${lk(P(i))}`).join(' · ')}</div></div>`;
   }
+  // L'été, le calendrier de la prochaine saison est déjà prêt mais n'a pas commencé : on affiche le vrai moment de l'année
+  const enTeteDate = () => S.ph === 'intersaison' ? `${Contrats.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Camp.actif(S) ? `Septembre ${2025 + S.yr}` : day(E.auj(S), { day: 'numeric', month: 'long', year: 'numeric' });
   const boutonArbre = () => '<button class="btn alt arbre-btn" data-a="arbre:">Arbre des séries</button>';
   function carteAjust(sr) {
     const l = E.ajustements(S);
@@ -814,7 +817,7 @@
   }
   function reglerReleve() {
     undo.push(JSON.stringify(me().L)); Gestion.appliquerReleve(S);
-    if ($('toujours9')?.checked) S.adjointBlesses = true;
+    if ($('toujours9')?.checked) { S.adjointBlesses = true; Gestion.adjoint(S); }
     dlg.close(); save(); draw();
   }
   // Ce qui attend une décision. `tout` : même les jours sans match (avant une simulation)
@@ -846,7 +849,7 @@
     { const l = club.filter(p => Gestion.soins(S, p).length); if (l.length) add('Choix médical à faire', `${qui(l)} : à toi de décider des soins.`, 'voir:bles', 'Voir', 1); }
     for (const p of club.filter(p => p.inj >= Contrats.LTIR_JOURS && !p.ltir)) add(`Blessé à long terme : ${qui([p])}`, `${qui([p])} peut aller sur la liste et libérer de la place sous le plafond.`, `player:${p.i}`, 'Voir sa fiche');
     const partir = club.filter(p => p.demande);
-    if (partir.length) add('Vestiaire', `${qui(partir)} veut partir.`, 'voir:vest', 'Voir le vestiaire');
+    if (partir.length) add('Vestiaire', `${qui(partir)} ${partir.length > 1 ? 'veulent' : 'veut'} partir.`, 'voir:vest', 'Voir le vestiaire');
     if (S.bal?.length) add('Ballottage', `${S.bal.length} joueur${S.bal.length > 1 ? 's' : ''} disponible${S.bal.length > 1 ? 's' : ''}.`, 'voir:bal', 'Voir');
     const fin = club.filter(p => Contrats.prolongeable(S, p) && E.ovr(p) >= 72);
     if (fin.length && S.r >= 28) add('Contrats à échéance', `${qui(fin.slice(0, 4))}${fin.length > 4 ? ` et ${fin.length - 4} autres` : ''}.`, 'voir:ctr', 'Prolonger');
@@ -1976,7 +1979,7 @@
   function hostiles() {
     const c = Carriere.cibles(S).slice(0, 6), comp = sal => Carriere.compensation(sal).map(r => `${r === 1 ? '1re' : r + 'e'}`).join(', ') || 'aucune';
     return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${comp(o.sal)}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}
-    ${c.length ? `<h2>Faire une offre hostile</h2><p class="mut">Ces jeunes viennent de s’entendre avec leur club, qui peut égaler. S’il ne le fait pas, tu paies en choix de repêchage.</p><ul class="ls">${c.map(p => { const sal = Carriere.prixHostile(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(p.t).city)} · ${p.p} · ${E.ovr(p)} · ${p.age} ans · ${M$(sal)} × 4 ans · rondes : ${comp(sal)}</span></span><button class="btn alt" data-a="offre-hostile:${p.i}">Offrir</button></li>`; }).join('')}</ul>` : ''}`;
+    ${c.length ? `<h2>Faire une offre hostile</h2><p class="mut">Ces jeunes viennent de s’entendre avec leur club, qui peut égaler. S’il ne le fait pas, tu paies en choix de repêchage.</p><ul class="ls">${c.map(p => { const sal = Carriere.prixHostile(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(p.t).city)} · ${p.p} · ${E.ovr(p)} · ${p.age} ans · ${M$(sal)} × 4 ans · compensation : ${comp(sal)}</span></span><button class="btn alt" data-a="offre-hostile:${p.i}">Offrir</button></li>`; }).join('')}</ul>` : ''}`;
   }
   function intersaison() {
     const attente = E.roster(S, S.me).filter(p => p.k.an === 0), non = Contrats.obstacles(S), b = S.bilan || { retraites: [] };
@@ -2055,7 +2058,7 @@
       : '<p>Dans Chrome : menu <b>⋮</b> en bas ou en haut, puis <b>Ajouter à l’écran d’accueil</b> et <b>Installer</b>.</p><p class="mut">Si le menu dit plutôt <b>Ouvrir War Room</b>, c’est déjà fait : utilise l’icône.</p>'}`;
     return `<h2>Icône sur le téléphone</h2>${icone}
     <h2>Histoires et imprévus</h2><p class="mut">Entrevues, drames de vestiaire, appels d’échange et transactions dans la ligue.</p>${choixNiveau('dose', Chronique.dose(S))}
-    ${lg ? '' : `<h2>Remplacement des blessés</h2><p class="mut">Mon adjoint place les longues blessures sur la liste, rappelle au besoin et remet l’alignement au retour.</p><div class="pastilles">${['Je décide', 'Mon adjoint'].map((n, v) => `<button data-a="adj:${v}" aria-pressed="${!!S.adjointBlesses === !!v}">${n}</button>`).join('')}</div>`}
+    ${lg ? '' : `<h2>Remplacement des blessés</h2><p class="mut">Mon adjoint remplace les blessés chaque jour, rappelle au besoin et remet chacun à sa place au retour. La liste à long terme reste ta décision.</p><div class="pastilles">${['Je décide', 'Mon adjoint'].map((n, v) => `<button data-a="adj:${v}" aria-pressed="${Gestion.adjointActif(S) === !!v}">${n}</button>`).join('')}</div>`}
     <h2>Blessures</h2><p class="mut">Réaliste : environ deux ou trois blessés par club en cours de saison.</p>${choixNiveau('bles', S.blessures ?? 1)}
     <h2>Bureau sur téléphone</h2><div class="sub">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>
     <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>

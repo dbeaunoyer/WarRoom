@@ -367,7 +367,18 @@ const E = (() => {
         || roster(S, t).filter(p => p.p !== 'G' && !absent(S, p) && !dressed.has(p.i)).sort(mieux)[0];
       if (!c) return i; dressed.add(c.i); return c.i;
     };
-    L.F = L.F.map(l => l.map((i, k) => sub(i, ['AG', 'C', 'AD'][k]))); L.D = L.D.map(l => l.map(i => sub(i, 'D')));
+    // Un meilleur joueur d'un trio plus bas monte d'abord ; le réserviste prend la place libérée en bas
+    const combler = (g, postes) => L[g].forEach((l, x) => l.forEach((i, y) => {
+      if (!out(i)) return;
+      const slot = postes[y], val = p => raw(p) * fit(p, slot), k = slot === 'D' ? 'D' : 'F', libre = p => cat(p) === k && !absent(S, p) && !dressed.has(p.i);
+      const banc = Math.max(0, ...roster(S, t).filter(libre).map(val), ...depanneurs(S, t).filter(libre).map(val));
+      let m = null;
+      for (let a = x + 1; a < L[g].length; a++) L[g][a].forEach((j, b) => { const p = S.P[j]; if (!out(j) && (p.p === slot || postes[b] === slot) && (!m || val(p) > m.v)) m = { a, b, j, v: val(p) }; });
+      if (m && m.v > banc + .8) { l[y] = m.j; L[g][m.a][m.b] = i; } else l[y] = sub(i, slot);
+    }));
+    combler('F', ['AG', 'C', 'AD']); combler('D', ['D', 'D']);
+    // Le numéro 1 est absent : le numéro 2 prend le filet, et le rappelé devient l'auxiliaire
+    if (out(L.G[0]) && !out(L.G[1])) L.G.reverse();
     const gardiens = new Set(L.G);
     L.G = L.G.map(i => {
       if (!out(i)) return i;
@@ -377,6 +388,7 @@ const E = (() => {
     });
     const now = [...L.F.flat(), ...L.D.flat()], inn = new Set(now);
     for (const [k, v] of [['PP', ppVal], ['PK', pkVal]]) { const usedU = new Set(L[k].flat().filter(i => inn.has(i))); L[k] = L[k].map(u => u.map(i => { if (inn.has(i)) return i; const d = cat(S.P[i]) === 'D', c = now.filter(x => !usedU.has(x) && (cat(S.P[x]) === 'D') === d).sort((a, b) => v(S.P[b]) - v(S.P[a]))[0] ?? now.find(x => !usedU.has(x)); usedU.add(c); return c; })); }
+    if (L.G.every(i => !out(i)) && L.G[0] !== S.teams[t].L.G[0] && raw(S.P[L.G[1]]) > raw(S.P[L.G[0]])) L.G.reverse();
     if (out(L.G[0]) && !out(L.G[1])) L.G.reverse();
     return L;
   }
