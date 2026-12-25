@@ -103,9 +103,10 @@ const Contrats = (() => {
     return p.age <= 35 && cote >= 78 ? 2 : 1;
   }
   // Salaire exigé pour une durée et une clause données (sans hasard)
-  function demande(S, p, an, cl) {
+  const Rel = () => typeof Relations !== 'undefined' ? Relations : require('./relations.js');
+  function demande(S, p, an, cl, t = p.t === -1 ? S.me : p.t) {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
-    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais, minimum(S.yr), maximum(S.yr)));
+    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t), minimum(S.yr), maximum(S.yr)));
   }
   const prolongeable = (S, p) => p.t === S.me && S.ph === 'season' && p.k.an === 1 && !p.k.prol;
   const libre = (S, p) => p.t === -1;
@@ -135,6 +136,7 @@ const Contrats = (() => {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     const sien = prolongeable(S, p) || enSuspens(S, p);
     if (!sien && !libre(S, p)) return non('Ce joueur n’est pas disponible.');
+    const mauvais = libre(S, p) && Rel().refus(S, p, S.me); if (mauvais) return non(mauvais);
     sal = arrondi(sal);
     if (sal < minimum(S.yr)) return non('Sous le salaire minimum.');
     if (sal > maximum(S.yr)) return non('Au-dessus du maximum de 20 % du plafond.');
@@ -193,7 +195,8 @@ const Contrats = (() => {
   const poids = (p, o) => o.sal * (1 - .02 * Math.abs(o.an - dureeVoulue(p))) * (.97 + R() * .06);
   const meilleur = l => (l || []).slice().sort((a, b) => b.sal - a.sal)[0];
   // Ce que la priorité du joueur change quand il compare des offres
-  function gout(S, p, c) {
+  function gout(S, p, c) { return priorites(S, p, c) * Rel().attrait(S, p, c.t); }
+  function priorites(S, p, c) {
     const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), k = Ng.priorite(p);
     if (k === 'argent') return 1 + (c.sal / (marche(S, p) || 1) - 1) * .5;
     if (k === 'coupe') { const r = Ng.rangClub(S, c.t); return r < 8 ? 1.12 : r >= 22 ? .9 : 1; }
@@ -202,8 +205,8 @@ const Contrats = (() => {
   }
   function courtiser(S, i, t) {
     const p = S.P[i], an = Math.max(1, Math.min(6, dureeVoulue(p) + ri(-1, 1)));
-    const sal = borne(arrondi(demande(S, p, an, null) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr));
-    if (!peutPayer(S, t, sal)) return false;
+    const sal = borne(arrondi(demande(S, p, an, null, t) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr));
+    if (!peutPayer(S, t, sal) || Rel().refus(S, p, t)) return false;
     (S.jf.rivaux[i] ||= []).push({ t, sal, an });
     return true;
   }
@@ -213,7 +216,7 @@ const Contrats = (() => {
     garnirBassin(S);
     const libres = S.P.filter(p => p.t === -1 && p.k && Eng.ovr(p) >= 66).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 40);
     libres.forEach((p, n) => {
-      const voulu = n < 6 ? ri(3, 5) : n < 18 ? ri(1, 4) : ri(0, 2), clubs = clubsIA(S).sort(() => R() - .5);
+      const voulu = n < 6 ? ri(3, 5) : n < 18 ? ri(1, 4) : ri(0, 2), ordre = Object.fromEntries(clubsIA(S).map(t => [t, R() - (S.liens && Rel().autour(S, p, t).amis.length ? .6 : 0)])), clubs = clubsIA(S).sort((a, b) => ordre[a] - ordre[b]); // là où joue un ami, on appelle en premier
       for (const t of clubs) { if ((S.jf.rivaux[p.i]?.length || 0) >= voulu) break; courtiser(S, p.i, t); }
     });
     for (const i of Object.keys(S.jf.rivaux).slice(0, 4)) noter(S, S.jf.rumeurs, `${ville(S, pick(S.jf.rivaux[i]).t)} a appelé l’agent de ${vedette(S, i)} dès midi.`);
@@ -222,10 +225,11 @@ const Contrats = (() => {
   }
   // Un club mené par la machine embauche un agent libre hors du marché de juillet
   function engager(S, i, t, sal, an) { const p = S.P[i]; p.t = t; p.k = contrat(S, p, sal, an, null); }
+  const retrouve = (S, p, t) => { const a = Rel().autour(S, p, t).amis[0]; return a ? ` Il y retrouve son ami ${a.f} ${a.l}.` : ''; };
   function signerRival(S, i, o) {
     const p = S.P[i];
     p.t = o.t; p.k = contrat(S, p, o.sal, o.an, clause(p, o.sal));
-    noter(S, S.jf.fil, `${ville(S, o.t)} embauche ${vedette(S, i)} : ${o.an} an${o.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.`);
+    noter(S, S.jf.fil, `${ville(S, o.t)} embauche ${vedette(S, i)} : ${o.an} an${o.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.${retrouve(S, p, o.t)}`);
     delete S.jf.rivaux[i];
   }
   // Le joueur compare les offres des DG à la meilleure des autres clubs
@@ -241,7 +245,7 @@ const Contrats = (() => {
       if (!r.ok) { noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} : ton offre tombe. ${r.raison}`); continue; }
       gagnant = c;
       if (c.role) Eng.chez(S, c.t, () => (S.promesses ||= []).push({ i, reste: 8, tenus: 0 }));
-      noter(S, S.jf.fil, `${vedette(S, i)} choisit ${ville(S, c.t)} : ${c.an} an${c.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.`);
+      noter(S, S.jf.fil, `${vedette(S, i)} choisit ${ville(S, c.t)} : ${c.an} an${c.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.${retrouve(S, p, c.t)}`);
       noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} a dit oui.`);
       delete S.jf.rivaux[i];
       break;

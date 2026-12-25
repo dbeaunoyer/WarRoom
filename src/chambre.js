@@ -309,7 +309,7 @@ const Chambre = (() => {
     const x = portrait(S);
     if (!x.gagne && x.suite >= 3 && !x.chicanes.length && R() < .08) {
       const t = l.filter(p => !p.inj && p.p !== 'G').map(p => [V().moral(p) + N(8), p]).sort((a, z) => a[0] - z[0]).map(z => z[1]), a = t[0], c = t.find(p => p !== a && !((S.liens?.[a.i < p.i ? `${a.i}-${p.i}` : `${p.i}-${a.i}`]?.f || 0) >= 40));
-      if (a && c) { Eng.brouiller(S, a.i, c.i, 65 + Math.floor(R() * 20)); Presse().note(S, `Accrochage à l’entraînement entre ${a.f} ${a.l} et ${c.f} ${c.l}. Les défaites pèsent sur la chambre.`); }
+      if (a && c) { Eng.brouiller(S, a.i, c.i, 65 + Math.floor(R() * 20), 'chambre'); Presse().note(S, `Accrochage à l’entraînement entre ${a.f} ${a.l} et ${c.f} ${c.l}. Les défaites pèsent sur la chambre.`); }
     }
     leCapitaine(S, e, x, tous);
     (e.hist ||= []).push([S.d, groupe(S)]); if (e.hist.length > 9) e.hist.shift();
@@ -334,8 +334,9 @@ const Chambre = (() => {
     const r = etat(S).bilan; if (!r || S.d - r.d > 7) return null;
     return `Au match suivant : ${r.gagne ? 'victoire' : 'défaite'}, ${r.coups} mise${r.coups > 1 ? 's' : ''} en échec, ${r.tirs} tirs, ${r.pun} punition${r.pun > 1 ? 's' : ''}.`;
   }
+  const facher = (S, j) => { const e = ouvrir(S); e.boude = Math.max(e.boude || 0, S.d + j); };
   const boude = S => S.chambre?.yr === S.yr && S.chambre.boude > S.d;
 
-  return { MESSAGES, PAUSE, voix, clans, moment, gestes, demande, regulier, echange, lendemain, portrait, possible, attente, alerte, climat, conseil, parler, apres, boude, LECTURES, DITS, SCENES };
+  return { facher, MESSAGES, PAUSE, voix, clans, moment, gestes, demande, regulier, echange, lendemain, portrait, possible, attente, alerte, climat, conseil, parler, apres, boude, LECTURES, DITS, SCENES };
 })();
 if (typeof module !== 'undefined') module.exports = Chambre;

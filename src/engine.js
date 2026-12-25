@@ -93,7 +93,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre'];
+  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -459,13 +459,13 @@ const E = (() => {
   // Liens entre joueurs (S.liens, clé = paire de joueurs) : un duo se forme sur la même ligne, une rivalité naît des gestes salauds.
   // Ils sont liés aux joueurs et non aux équipes : un échange ne les efface pas.
   const LIEN = { duo: 40, riv: 30 };
-  const rivaux = (S, a, b, n) => { const r = (S.liens ||= {})[paire(a, b)] ||= { f: 0, h: 0, yr: S.yr }; r.h = Math.min(100, r.h + n); r.yr = S.yr; };
+  const rivaux = (S, a, b, n, cause = 'coup') => { const r = (S.liens ||= {})[paire(a, b)] ||= { f: 0, h: 0, yr: S.yr }; if (!r.c && r.h + n >= LIEN.riv) r.c = [S.yr, auj(S), cause, a]; r.n = (r.n || 0) + 1; r.h = Math.min(100, r.h + n); r.yr = S.yr; };
   // Mentor : un vétéran du même poste et du même club, nettement meilleur, aide un jeune qui a encore du potentiel
   const groupe = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   const mentor = (S, p) => { if (!p || p.t < 0 || p.age > 23 || !((p.pot || 0) > ovr(p))) return null; const m = S.P.filter(q => q.t === p.t && q.i !== p.i && q.age >= 29 && groupe(q) === groupe(p) && ovr(q) >= ovr(p) + 5).sort((a, b) => ovr(b) - ovr(a))[0]; return m || null; };
   // Ambiance d'équipe : les duos et les mentors la soutiennent, les rivalités la minent (bornées à +/-3)
   const ambiance = (S, t) => { const T = S.P.filter(p => p.t === t).map(p => p.i), dans = new Set(T); let bon = 0, mal = 0; for (const [k, r] of Object.entries(S.liens || {})) { const [a, b] = k.split('-').map(Number); if (!dans.has(a) || !dans.has(b)) continue; if (r.f >= LIEN.duo) bon++; if (r.h >= LIEN.riv) mal++; } for (const i of T) if (mentor(S, S.P[i])) bon++; const gr = T.reduce((s, i) => s + traits(S.P[i]).e, 0) / (T.length || 1); return Math.max(-3, Math.min(3, bon - mal + Math.trunc(gr * 7))); };
-  const liens = (S, i) => Object.entries(S.liens || {}).map(([k, r]) => { const [a, b] = k.split('-').map(Number); return { j: a === i ? b : a, f: r.f, h: r.h, duo: r.f >= LIEN.duo, riv: r.h >= LIEN.riv, yr: r.yr }; }).filter(x => (x.j !== i) && (x.duo || x.riv) && (S.liens[paire(i, x.j)])).sort((x, y) => y.f + y.h - (x.f + x.h));
+  const liens = (S, i) => Object.entries(S.liens || {}).map(([k, r]) => { const [a, b] = k.split('-').map(Number); return a !== i && b !== i ? null : { j: a === i ? b : a, f: r.f, h: r.h, duo: r.f >= LIEN.duo, riv: r.h >= LIEN.riv, yr: r.yr }; }).filter(x => x && (x.duo || x.riv)).sort((x, y) => y.f + y.h - (x.f + x.h));
   // Qui sera devant le filet : la consigne du match d'abord, sinon le plan de l'équipe
   function gardienPrevu(S, t, playoff, L = gameLines(S, t)) {
     const T = S.teams[t].T, prev = S.lastG?.[t], c = S.teams[t].gs, pret = !absent(S, S.P[L.G[1]]);
@@ -567,7 +567,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     // Le sang-froid compte quand le match est serré en fin de rencontre ; en séries, les compétitifs montent d'un cran
     clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 + (this.po ? traits(p).c * .5 : 0) : 0; }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
@@ -603,11 +603,14 @@ const E = (() => {
     liensMaj() {
       const S = this.S, R = S.liens ||= {}, vus = new Set(), equipes = new Set(this.sd.map(s => s.t));
       for (const s of this.sd) for (const ligne of [s.L.F[0], s.L.F[1], s.L.D[0]]) for (let x = 0; x < ligne.length; x++) for (let y = x + 1; y < ligne.length; y++) {
-        const k = paire(ligne[x], ligne[y]); vus.add(k); const r = R[k] ||= { f: 0, h: 0, yr: S.yr }; r.f = Math.min(100, r.f + 2); r.yr = S.yr; }
+        const k = paire(ligne[x], ligne[y]); vus.add(k); const r = R[k] ||= { f: 0, h: 0, yr: S.yr }; if (r.f < LIEN.duo && r.f + 2 >= LIEN.duo) r.o = [S.yr, auj(S)]; r.f = Math.min(100, r.f + 2); r.m = (r.m || 0) + 1; r.yr = S.yr; }
+      // Les buts qu'ils fabriquent ensemble font partie de leur histoire
+      for (const g of this.goals) for (const p of [g[4], g[5]]) if (p >= 0) { const k = paire(g[3], p); if (vus.has(k)) R[k].b = (R[k].b || 0) + 1; }
       for (const k in R) {
         const [a, b] = k.split('-').map(Number), r = R[k];
         if (!vus.has(k) && S.P[a]?.t >= 0 && S.P[a].t === S.P[b]?.t && equipes.has(S.P[a].t)) r.f = Math.max(0, r.f - 1);
-        r.h = Math.max(0, r.h - .2);
+        // Une rancune s'use quand l'un des deux joue, un peu plus vite entre coéquipiers
+        if (r.h && (equipes.has(S.P[a]?.t) || equipes.has(S.P[b]?.t))) { const meme = S.P[a]?.t === S.P[b]?.t; r.h = Math.max(0, +(r.h - (meme ? .7 : .12)).toFixed(2)); if (!r.h) { delete r.c; delete r.n; } }
         if (!r.f && !r.h) delete R[k];
       }
     }
@@ -867,7 +870,7 @@ const E = (() => {
       if (f.some(i => i === undefined)) return false;
       if (!f.every(i => this.p(i).a[12] >= 9)) return false;
       f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); });
-      rivaux(this.S, f[0], f[1], 25);
+      rivaux(this.S, f[0], f[1], 32, 'bagarre');
       const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1;
       this.pushLog('pen', w, `${mot}Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`);
       this.chaud = Math.max(0, this.chaud - .3); // les poings règlent une partie du compte

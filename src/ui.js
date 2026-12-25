@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.3.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.4.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.4.0', ['Un joueur demande moins pour rester avec son grand ami, plus s’il y a un rival dans ton club, et un agent libre peut refuser de venir', 'Chaque duo et chaque rivalité raconte son histoire dans la fiche : depuis quand, et combien de buts ensemble', 'L’entraîneur et tes joueurs ont maintenant une relation : des favoris, des brouillés, et des conflits que tu tranches', 'Congédier l’entraîneur soulage les uns et déçoit les autres', 'Correction : un ami n’apparaît plus deux fois dans la fiche', 'Correction : les rivalités durent maintenant des semaines au lieu de s’effacer en quelques jours']],
     ['3.3.0', ['La chambre a de la mémoire : tiens tes promesses et ta voix prend du poids, sinon les gars ne t’écoutent plus', 'Un geste avec la parole : souper d’équipe, congé, entraînement punitif, nouveau capitaine ou promesse d’échange, chacun avec son prix', 'Les clans : vétérans, jeunes, noyau et amis d’un joueur échangé ne réagissent pas pareil', 'Ton capitaine peut te demander de descendre, ou de lui laisser la chambre', 'Des moments spéciaux : match numéro 7, date limite, retour d’un blessé, grosse transaction', 'Ta visite se voit au match suivant : mises en échec, punitions, chances']],
     ['3.2.0', ['La chambre : descends parler à tout le groupe, une fois aux trois semaines. Cinq messages, et le même peut porter ou se retourner contre toi', 'Ton entraîneur te dit ce qu’il sent avant que tu entres, selon son caractère ; il peut se tromper', 'Mauvaise passe : deux coéquipiers peuvent se brouiller, et la chambre permet de régler la chicane']],
     ['3.1.0', ['Offres d’échange : ton DG adjoint analyse chaque offre en deux phrases, selon les besoins du club, les contrats et l’avenir. Il a ses penchants et il se trompe parfois', 'Fermer une fiche ouverte pendant un appel te ramène à l’appel, tel que tu l’as laissé', 'Derrière le banc : la fenêtre reste en place quand tu touches un joueur', 'Fin de match : les trois étoiles en haut du sommaire', 'Fiche de joueur : la fenêtre garde sa hauteur d’un onglet à l’autre', 'Noms des clubs : jamais coupés ni cachés par le pointage, même les plus longs', 'Notes de match : le contrôle du jeu et la qualité des chances comptent, plus seulement les buts et le +/-']],
@@ -1127,13 +1128,15 @@
     return `<table class="fiche9"><tr><th></th><th>V-D-P</th><th>Pts %</th></tr><tr><td>Cette saison</td><td>${vdp(f.saison)}</td><td>${pctV(f.saison)}</td></tr><tr><td>Carrière dans ta partie</td><td>${vdp(c)}</td><td>${pctV(c)}</td></tr></table>${f.an ? `<p class="mut fiche9n">${f.an} saison${f.an > 1 ? 's' : ''} complétée${f.an > 1 ? 's' : ''}${f.coupes ? ` · ${f.coupes} Coupe${f.coupes > 1 ? 's' : ''}` : ''}</p>` : ''}`;
   }
   function ent() {
-    const k = Entraineurs.coach(S), a = Entraineurs.accord(S), du = Entraineurs.du(S), fav = E.roster(S, S.me).filter(p => p.chouchou);
+    const k = Entraineurs.coach(S), a = Entraineurs.accord(S), du = Entraineurs.du(S), ses = E.roster(S, S.me).map(p => [p, Relations.avecCoach(S, p)]).sort((x, y) => y[1].v - x[1].v), bons = ses.filter(x => x[1].ton > 0), froids = ses.filter(x => x[1].v <= 40).reverse();
+    const rangs = l => `<ul class="rx9">${l.map(([p, x]) => `<li style="--k:${x.v >= 58 ? '#5fb98a' : x.ton < 0 ? '#e0606a' : 'var(--or)'}">${lk(p)}<em>${x.v}</em><small><b>${x.nom}.</b> ${esc(x.mot)}</small></li>`).join('')}</ul>`;
     return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Entraîneur-chef</small><strong>${esc(k.nom)}</strong><span>${esc(k.mot)}</span></div><div class="chiffres"><div><b>${Entraineurs.cote(k)}</b><small>Cote</small></div><div><b>${a}/4</b><small>Accord avec ton plan</small></div><div><b>${k.patience}/5</b><small>Patience</small></div></div></section>
     ${habCoach(k)}
     ${ficheCoach(S.bancs[S.me])}
-    <ul class="ls faits"><li><span class="mut">Son système</span><span>${systeme(k)}</span></li><li><span class="mut">Avec les jeunes</span><span>${PATIENCE[k.patience]}</span></li><li><span class="mut">Ses chouchous</span><span>${fav.map(p => lk(p)).join(', ')}</span></li><li><span class="mut">Salaire</span><span>${M$(k.salaire)} par saison</span></li>${du ? `<li><span class="mut">Encore à payer aux anciens</span><span class="D">${M$(du)}</span></li>` : ''}${S.regain ? `<li><span class="mut">Regain après le changement</span><span class="V">encore ${S.regain} matchs</span></li>` : ''}</ul>
-    <p class="mut">Quand ton plan suit son système, l’équipe joue mieux ; à 0 sur 4, elle joue à contrecœur. Ses chouchous ont un peu plus de confiance.</p>
+    <ul class="ls faits"><li><span class="mut">Son système</span><span>${systeme(k)}</span></li><li><span class="mut">Avec les jeunes</span><span>${PATIENCE[k.patience]}</span></li><li><span class="mut">Salaire</span><span>${M$(k.salaire)} par saison</span></li>${du ? `<li><span class="mut">Encore à payer aux anciens</span><span class="D">${M$(du)}</span></li>` : ''}${S.regain ? `<li><span class="mut">Regain après le changement</span><span class="V">encore ${S.regain} matchs</span></li>` : ''}</ul>
+    <p class="mut">Quand ton plan suit son système, l’équipe joue mieux. À 0 sur 4, elle joue à contrecœur.</p>
     <div class="row"><button class="btn" data-a="systeme" ${a === 4 ? 'disabled' : ''}>Appliquer son système</button></div>
+    <h2>Avec tes joueurs</h2><p class="mut">Un favori joue avec plus de confiance. Un joueur brouillé en donne moins et perd le moral. Le rôle, la forme et l’effort font bouger la relation.</p>${rangs([...(bons.length ? bons.slice(0, 4) : ses.slice(0, 3)), ...froids.slice(0, 5)])}${froids.length ? '' : '<p class="mut">Personne n’est en froid avec lui en ce moment.</p>'}
     <h2>Disponibles</h2><div class="humeurs">${Entraineurs.libres(S).sort((a, b) => Entraineurs.cote(Entraineurs.BANC[b]) - Entraineurs.cote(Entraineurs.BANC[a])).map(i => { const c = Entraineurs.BANC[i]; return `<article class="humeur" style="--h:var(--or)"><div class="tete" data-ab="${c.patience}"><small>Cote ${Entraineurs.cote(c)} · ${M$(c.salaire)} par saison</small><strong>${esc(c.nom)}</strong></div>${habCoach(c)}${ficheCoach(i)}<p class="trait">${esc(c.mot)}<br>${systeme(c)}<br>${PATIENCE[c.patience]}.</p><footer><button class="btn ${armeCoach === i ? '' : 'alt'}" data-a="embaucher-coach:${i}">${armeCoach === i ? `Confirmer : congédier ${esc(k.nom)}` : 'Embaucher'}</button></footer></article>`; }).join('')}</div>`;
   }
 
@@ -2425,13 +2428,15 @@
   document.addEventListener('pointerdown', viserProgression);
   // Relations : duos (joueurs qui jouent ensemble) et rivalités (gestes salauds), où qu'ils soient
   function blocLiens(p) {
-    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays && !l.some(x => x.j === q.i)) : [], m = E.mentor(S, p);
-    if (!l.length && !comp.length && !m) return '';
-    // Une ligne par type : les relations de même nature sont regroupées
+    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays && !l.some(x => x.j === q.i)) : [], m = E.mentor(S, p), k = Relations.avecCoach(S, p);
+    const effets = p.t === -1 || Contrats.prolongeable(S, p) || Contrats.enSuspens(S, p) ? Relations.raisons(S, p) : [];
+    if (!l.length && !comp.length && !m && !k && !effets.length) return '';
+    // Une ligne par type : les relations de même nature sont regroupées ; duos et rivaux racontent leur histoire
     const groupe = (badge, cls, liste, detail) => liste.length ? `<p class="${cls}"><b>${badge}${liste.length > 1 ? ` (${liste.length})` : ''}</b><span class="noms9">${liste.map(q => `<span class="it9">${lk(q)}${detail(q)}</span>`).join('')}</span></p>` : '';
     const club = q => q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>';
-    const duos = l.filter(x => x.duo && !x.riv).map(x => P(x.j)), rivaux = l.filter(x => x.riv).map(x => P(x.j));
-    return `<section class="liens9"><h2>Relations</h2>${groupe('Duo', 'duo9', duos, club)}${groupe('Rival', 'riv9', rivaux, club)}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}</section>`;
+    const recit = (badge, cls, liste) => liste.map(q => `<p class="${cls} recit9"><b>${badge}</b><span>${lk(q)}${club(q)}<small>${esc(Relations.histoire(S, p.i, q.i))}</small></span></p>`).join('');
+    const duos = l.filter(x => x.duo && !x.riv).slice(0, 5).map(x => P(x.j)), rivaux = l.filter(x => x.riv).slice(0, 5).map(x => P(x.j));
+    return `<section class="liens9"><h2>Relations</h2>${k ? `<p class="recit9 coach9 ${k.ton > 0 ? 'oui' : k.ton < 0 ? 'non' : ''}"><b>Coach</b><span><strong>${k.nom}</strong><small>${esc(k.mot)}</small></span></p>` : ''}${recit('Duo', 'duo9', duos)}${recit('Rival', 'riv9', rivaux)}${m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${effets.length ? `<p class="recit9 contrat9"><b>Contrat</b><span>${effets.map(x => `<small>${esc(x[1])}</small>`).join('')}</span></p>` : ''}</section>`;
   }
   function dossier(p) {
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;

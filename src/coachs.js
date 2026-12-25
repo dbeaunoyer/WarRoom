@@ -66,7 +66,7 @@ const Entraineurs = (() => {
     return r.slice(0, 2).map(p => p.i);
   }
   function marquer(S) {
-    S.P.forEach(p => delete p.chouchou);
+    S.P.forEach(p => { delete p.chouchou; delete p.froid; });
     S.teams.forEach(t => favoris(S, t.id).forEach(i => S.P[i].chouchou = true));
   }
   function assurer(S) {
@@ -99,6 +99,7 @@ const Entraineurs = (() => {
   function congedier(S, i) {
     if (!libres(S).includes(i)) return { ok: false, raison: 'Cet entraîneur n’est pas disponible.' };
     const ancien = coach(S);
+    (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).departCoach(S);
     S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
     archiver(S, S.me);
     const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = { w: x.w, l: x.l, o: x.o };

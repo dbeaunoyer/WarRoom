@@ -68,6 +68,7 @@ const Recits = (() => {
   function regler(S, n) {
     ajuster(S);
     const x = S.evt; if (!x) return null;
+    if (x.type === 'coach') { S.dernEvt = S.d; return (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).regler(S, n); }
     const tous = d => Eng.roster(S, S.me).forEach(p => p.moral = borne(V.moral(p) + d)), un = (i, d) => S.P[i].moral = borne(V.moral(S.P[i]) + d);
     let mot;
     if (x.type === 'capitaine') {

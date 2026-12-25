@@ -103,6 +103,8 @@ const Vestiaire = (() => {
   }
   const grandRole = S => new Set([...S.teams[S.me].L.F.slice(0, 2).flat(), ...S.teams[S.me].L.D.slice(0, 2).flat()]);
 
+  const roles = S => { const L = S.teams[S.me].L; return { habilles: new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), veut: attentes(S), role: grandRole(S) }; };
+
   /* ---------- Rencontres ---------- */
   const peutRencontrer = (S, p) => p.t === S.me && (p.vuDG === undefined || S.d - p.vuDG >= 10 || S.d < p.vuDG);
   // Le caractère découle des attributs et de l'âge ; il décide de ce qui porte
@@ -431,6 +433,7 @@ const Vestiaire = (() => {
         }
       }
     }
+    if (b) (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).apres(S);
     if (b) (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).apres(S, b.s[b.h === S.me ? 0 : 1] > b.s[b.h === S.me ? 1 : 0], b);
     // Bilan du propriétaire à la fin de la saison régulière
     if (ph === 'season' && S.ph !== 'season' && !S.bilanFait) {
@@ -443,6 +446,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { roles, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

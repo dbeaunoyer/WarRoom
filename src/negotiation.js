@@ -119,6 +119,8 @@ const Negociation = (() => {
       const base = C.demande(S, p, voulues(S, p), null);
       if (moins && moins.k.sal > base * f) { plancherClub = Math.min(moins.k.sal * .97, base * 1.15); args.push({ pour: true, poids: plancherClub / base - 1, texte: `${moins.f} ${moins.l} gagne ${M(moins.k.sal)} chez toi et il se juge meilleur.` }); }
     }
+    // Un ami, un rival ou le coach : déjà compté dans la demande, l'agent le dit tout haut
+    for (const [pour, texte, poids] of (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).raisons(S, p)) args.push({ pour, poids, texte });
     return { facteur: f, plancher: plancherClub, args: args.sort((a, b) => b.poids - a.poids) };
   }
   /* Parier sur lui-même : un jeune qui connaît une saison du tonnerre à sa dernière année préfère attendre */
