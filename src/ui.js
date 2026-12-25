@@ -30,6 +30,13 @@
   const status = x => { stat = x; const e = $('st'); if (e) e.textContent = x; };
   function save() { if (!S) return; if (lg) return pousser(); S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = true; try { localStorage.setItem(KEY, ecrire(S)); status('Partie sauvegardée sur cet appareil'); } catch { status('Sauvegarde locale impossible'); toast('Attention : la partie n’a pas pu être sauvegardée sur cet appareil.'); } clearTimeout(tmr); tmr = setTimeout(cloud, 1500); }
   // La dernière version échangée avec le nuage, pour reconnaître le travail d'un autre appareil
+  /* Compteur de visites (GoatCounter) : une simple image, sans script ni témoin. Vide : rien n'est envoyé.
+     Le nom de site va aussi dans la règle img-src de index.html. */
+  const COMPTEUR = '';
+  const compter = (page, evenement) => {
+    if (!COMPTEUR || location.hostname !== 'dbeaunoyer.github.io' || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+    new Image().src = `https://${COMPTEUR}.goatcounter.com/count?${new URLSearchParams({ p: page, t: 'War Room', ...(evenement ? { e: 'true' } : { r: document.referrer, s: `${screen.width},${screen.height},${devicePixelRatio}` }), rnd: Math.random().toString(36).slice(2) })}`;
+  };
   const VU = 'warroom.vu';
   const vu = () => { try { const v = JSON.parse(localStorage.getItem(VU)); return v && v.gid === S?.gid ? v.ts : 0; } catch { return 0; } };
   const marquer = g => { try { localStorage.setItem(VU, JSON.stringify({ gid: g.gid, ts: g.ts })); } catch { } };
@@ -66,7 +73,7 @@
   const VERSION = '3.12.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.12.0', ['Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
+    ['3.12.0', ['Un compteur de visites anonyme, expliqué dans la page de confidentialité', 'Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
     ['3.11.1', ['Sécurité : une copie de partie reçue de quelqu’un d’autre ne peut plus contenir de code caché', 'Sécurité : le navigateur refuse maintenant tout script qui ne vient pas du jeu ou de la connexion Google']],
     ['3.11.0', ['Choix du club : la cote globale et l’objectif du propriétaire sont affichés pour les 32 clubs. Choisis ton défi : viser la coupe, faire les séries ou reconstruire', 'Une fois le club choisi, tu vois son rang, son attaque, sa défense, ses gardiens et la patience du propriétaire', '« Tirer une autre ligue » refait les 32 clubs avec de nouveaux joueurs', 'Nouvelles parties : les écarts entre les clubs sont plus grands, avec de vrais favoris et de vrais clubs à reconstruire. Ton club ne part plus toujours au milieu. Ta partie actuelle ne change pas']],
     ['3.10.0', ['Réglages refaits : cinq groupes clairs, une page plus courte et un seul style de boutons. Les crédits ont leur place', 'Semaine, événement et fin de saison : tu vois la date, ta fiche et tes résultats avancer, et tu peux arrêter en chemin', 'Sauvegarde plus légère : l’historique des joueurs prend beaucoup moins de place', 'Plafond salarial : il monte maintenant de 2 à 8 % selon l’année. La ligue annonce le prochain plafond à la fin de la saison, puis le rappelle au premier match avec ton espace', 'Révision vidéo redessinée : une caméra par question, de vrais joueurs avec leur numéro, et l’image qui explique la décision', 'Une révision claire se règle vite ; une décision serrée repasse sous plusieurs angles', 'Réputation de négociateur : les DG se parlent. Sois correct, ils t’appellent plus et demandent moins. Fais des offres insultantes ou ne réponds pas, et le téléphone sonne moins (Bureau, Mon club)', 'Travail individuel : ton entraîneur recommande quoi développer chez chaque jeune. Tu acceptes, tu choisis autre chose ou tu laisses faire', 'Ligue à deux : fermée pour le moment, disponible bientôt', 'Corrigé : au retour d’un blessé, un joueur pouvait se retrouver deux fois dans la même unité d’avantage numérique', 'Jouer sans compte : le choix est offert dès le premier écran, et le jeu s’en souvient', 'Signaler un problème : dans les Réglages, un message prêt à envoyer avec les détails utiles', 'Le lien du jeu montre une image et une description quand tu le partages']],
@@ -3086,7 +3093,7 @@
     aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
-    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
+    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
@@ -3349,5 +3356,5 @@
   Nuage.demarrer(relier).catch(enPanne);
   if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
   try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
-  bootTs = S?.ts || 0; draw(); link();
+  bootTs = S?.ts || 0; draw(); link(); compter('jeu');
 }

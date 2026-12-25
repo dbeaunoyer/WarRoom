@@ -24,3 +24,9 @@ test('la page n’autorise que ses propres scripts', () => {
   assert.ok(!/<[^>]+\son[a-z]+=/i.test(page));
   for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) assert.ok(!/<[a-z][^>]*\son(click|load|error|input|change)=/i.test(fs.readFileSync(path.join(src, f), 'utf8')), `${f} : un gestionnaire écrit dans le HTML serait bloqué`);
 });
+
+test('le compteur de visites : même site dans le code et dans la règle, sans script', () => {
+  const fs = require('fs'), path = require('path'), src = path.join(__dirname, '..', 'src'), assert = require('node:assert');
+  const site = /const COMPTEUR = '([a-z0-9-]*)';/.exec(fs.readFileSync(path.join(src, 'ui.js'), 'utf8'))[1], regle = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
+  if (site) assert.ok(regle.includes(`https://${site}.goatcounter.com`)); else assert.ok(!regle.includes('goatcounter'));
+});
