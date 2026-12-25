@@ -781,6 +781,41 @@ body.tel8 #app .courrier .m:not(.nl) .de i,body.tel8 #app .courrier .m:not(.nl) 
 .conseil9 p>span:first-child{font-weight:700}.conseil9 small{font-weight:400;color:var(--mut)}.conseil9 em{grid-column:1/-1;font-style:normal;color:var(--mut);font-size:14px}
 .conseil9 .row{display:flex;gap:8px;margin:0}.conseil9 .row .btn{flex:1}
 .ls+.cont9{margin-top:16px}
+
+#live .tb9,#live .tt9,#trios9{display:none}
+/* Le match sur ordinateur : sommaire, glace et banc, fil, tout visible en même temps */
+@media(min-width:1100px){
+#live .lv{overflow:hidden}
+#live .lg{max-width:1640px;height:100%;padding:14px 20px;grid-template-columns:minmax(270px,1fr) minmax(500px,2fr) minmax(300px,1.15fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"som glace fil" "som banc fil";gap:14px 22px}
+#live .lg>div:first-child{grid-area:glace;min-width:0}#live .lg>div:last-child{display:contents}
+#live .volets-m{display:none}#live .glace9 .rink{width:100%;max-height:26vh}
+#live [data-lv][hidden]{display:block}
+#live #som{grid-area:som}#live #feed{grid-area:fil}#live [data-lv=banc]{grid-area:banc}
+#live #som,#live #feed,#live [data-lv=banc]{min-height:0;overflow-y:auto;scrollbar-width:thin}
+#live .co{grid-template-columns:repeat(4,minmax(0,1fr))}#live .co .btn{grid-column:span 2!important}
+#live .tb9{display:block;margin:0 0 4px;font-size:18px}#live .mt9{display:none}#live .tt9{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}#live .tt9 h2{flex:1;margin:0;font-size:18px}#live .tt9 .btn{min-height:32px;height:32px;padding-block:0;font-size:13px}
+#live #trios9{display:grid;grid-template-columns:3fr 2fr;gap:4px 12px;margin-top:6px}@media(max-height:860px){#live .elan .frise{display:none}#live .glace9 .rink{max-height:17vh}}
+#trios9 .r9{display:flex;gap:4px;align-items:stretch;margin-bottom:4px}#trios9 .r9>span{flex:0 0 24px;align-self:center;font-size:12px;color:var(--mut)}
+#trios9 button{flex:1 1 0;min-width:0;min-height:40px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:center;column-gap:4px;padding:1px 6px;line-height:1.25;text-align:left;background:var(--soft);border:1px solid var(--ln);border-left:3px solid transparent;border-radius:3px;color:var(--ink)}
+#trios9 button.glace{border-left-color:var(--or);background:color-mix(in srgb,var(--c1) 45%,#141920)}
+#trios9 b{font:600 13px 'IBM Plex Sans Condensed',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#trios9 b{grid-column:1/-1}#trios9 .nt9{min-width:0;padding:1px 6px;font-size:12px;line-height:1.25}#trios9 .nt9:not(.v,.o,.r){visibility:hidden}#trios9 small{grid-row:2;font-size:11px;color:var(--mut)}#trios9 em{font-style:normal;color:#e2686d}#trios9 .nt9{grid-column:2;grid-row:2}
+#live .co select{font-size:14px;padding-inline:8px 2px;width:100%}#live .sb:focus{outline:none}
+#live #ice{display:none}#live .co{padding:8px 10px;gap:6px 8px}#live .co select,#live .co .btn{min-height:36px;height:36px;padding-block:0;white-space:nowrap;font-size:13px}
+#live #som h2{margin:14px 0 6px;font-size:18px}#live #som .ls li{padding-block:6px}
+#live .ct{display:flex;justify-content:center;max-width:none}#live .ct .btn{flex:0 1 190px}
+}
+
+/* Un bouton choisi a partout le même look : couleur du club et trait doré. Le doré plein reste aux actions. */
+html body:not(.z9) :is(#app,#dlg,#live) :is(.sub,.groupes,.pastilles,.puces,.filtre9,.tabs9,.tel8-ong,.ol-onglets,.cont9 .ong) button[aria-pressed=true]{background:color-mix(in srgb,var(--c1) 86%,#fff)!important;color:#fff!important;border-color:transparent!important;box-shadow:inset 0 -3px 0 var(--or)!important;transform:none!important;clip-path:none!important}
+html body.tel8:not(.z9) #app .sub button[aria-pressed=false]{background:#141a22!important;color:#c3cad2!important;box-shadow:inset 0 0 0 1px #ffffff14!important}
+/* Équipe sur téléphone : deux rangées de menu, les sections aux couleurs du club puis les pages sur une seule ligne */
+@media(max-width:899px){
+#app .affiche.banniere:has(+.groupes){display:none}
+body #app .groupes{margin-top:8px;border:0;border-radius:4px;overflow:hidden;background:linear-gradient(104deg,var(--c1),color-mix(in srgb,var(--c1) 45%,#000) 60%,#12161c)}
+body #app .groupes button{background:none;color:#ffffffb8;min-height:44px;border:0!important;font-size:13px!important}
+body.tel8 #app .groupes+.sub{display:grid!important;grid-template-columns:none!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px!important;padding-block:6px 4px}
+body.tel8 #app .groupes+.sub button{font-size:11px!important;line-height:1.15;min-height:42px;font-style:normal!important;white-space:normal;text-transform:none!important}
+}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -811,33 +846,33 @@ body.tel8 #app .courrier .m:not(.nl) .de i,body.tel8 #app .courrier .m:not(.nl) 
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=2.97.0"></script>
-<script src="trophees.js?v=2.97.0"></script>
-<script src="coachs.js?v=2.97.0"></script>
-<script src="contracts.js?v=2.97.0"></script>
-<script src="depistage.js?v=2.97.0"></script>
-<script src="draft.js?v=2.97.0"></script>
-<script src="farm.js?v=2.97.0"></script>
-<script src="gestion.js?v=2.97.0"></script>
-<script src="news.js?v=2.97.0"></script>
-<script src="room.js?v=2.97.0"></script>
-<script src="backstage.js?v=2.97.0"></script>
-<script src="ambiance.js?v=2.97.0"></script>
-<script src="recits.js?v=2.97.0"></script>
-<script src="pause.js?v=2.97.0"></script>
-<script src="reprise.js?v=2.97.0"></script>
-<script src="camp.js?v=2.97.0"></script>
-<script src="reaction.js?v=2.97.0"></script>
-<script src="trade.js?v=2.97.0"></script>
-<script src="negotiation.js?v=2.97.0"></script>
-<script src="draftroom.js?v=2.97.0"></script>
-<script src="threeway.js?v=2.97.0"></script>
-<script src="courrier.js?v=2.97.0"></script>
-<script src="appels.js?v=2.97.0"></script>
-<script src="carriere.js?v=2.97.0"></script>
-<script src="chronique.js?v=2.97.0"></script>
-<script src="ligue.js?v=2.97.0"></script>
-<script src="nuage.js?v=2.97.0"></script>
-<script src="ui.js?v=2.97.0"></script>
+<script src="engine.js?v=2.98.0"></script>
+<script src="trophees.js?v=2.98.0"></script>
+<script src="coachs.js?v=2.98.0"></script>
+<script src="contracts.js?v=2.98.0"></script>
+<script src="depistage.js?v=2.98.0"></script>
+<script src="draft.js?v=2.98.0"></script>
+<script src="farm.js?v=2.98.0"></script>
+<script src="gestion.js?v=2.98.0"></script>
+<script src="news.js?v=2.98.0"></script>
+<script src="room.js?v=2.98.0"></script>
+<script src="backstage.js?v=2.98.0"></script>
+<script src="ambiance.js?v=2.98.0"></script>
+<script src="recits.js?v=2.98.0"></script>
+<script src="pause.js?v=2.98.0"></script>
+<script src="reprise.js?v=2.98.0"></script>
+<script src="camp.js?v=2.98.0"></script>
+<script src="reaction.js?v=2.98.0"></script>
+<script src="trade.js?v=2.98.0"></script>
+<script src="negotiation.js?v=2.98.0"></script>
+<script src="draftroom.js?v=2.98.0"></script>
+<script src="threeway.js?v=2.98.0"></script>
+<script src="courrier.js?v=2.98.0"></script>
+<script src="appels.js?v=2.98.0"></script>
+<script src="carriere.js?v=2.98.0"></script>
+<script src="chronique.js?v=2.98.0"></script>
+<script src="ligue.js?v=2.98.0"></script>
+<script src="nuage.js?v=2.98.0"></script>
+<script src="ui.js?v=2.98.0"></script>
 </body>
 </html>
