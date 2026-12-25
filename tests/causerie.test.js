@@ -32,3 +32,19 @@ test('parler à un joueur n’efface pas son dossier disciplinaire', () => {
   assert.ok(V.discuter(S, p.i, 'reste').ok); assert.strictEqual(p.disc.s.length, 1);
   assert.doesNotThrow(() => Di.juger(S, p, { w: 'un coup à la tête', n: 2, min: 1 }));
 });
+
+test('les phrases ne se répètent pas d’une conversation à l’autre', () => {
+  const S = partie(); for (let n = 0; n < 25; n++) T.jouer(S);
+  const dits = [], siens = [], echos = [];
+  for (let tour = 0; tour < 3; tour++) { for (const p of E.roster(S, S.me)) {
+    assert.strictEqual(V.sujet(S, p).dit, V.sujet(S, p).dit, 'la phrase ne change pas sous les yeux');
+    const l = V.reponses(S, p).filter(x => x.k !== 'echange'); if (!l.length) continue;
+    delete p.vuDG; const r = V.causer(S, p.i, l[(p.i + tour) % l.length].k); assert.ok(r.ok);
+    for (const t of [r.sujet.dit, r.dit, r.reponse]) assert.ok(t && !/undefined|NaN|null|\[object/.test(t), t);
+    siens.push(r.sujet.dit); dits.push(r.dit); echos.push(r.reponse);
+  } S.d += 11; }
+  const pareil = l => l.filter((x, i) => x === l[i - 1]).length;
+  console.log(`${siens.length} conversations : ${new Set(siens).size}, ${new Set(dits).size}, ${new Set(echos).size} phrases`);
+  assert.strictEqual(pareil(siens) + pareil(dits) + pareil(echos), 0);
+  assert.ok(new Set(siens).size > siens.length * .55); assert.ok(new Set(siens.slice(0, 22)).size >= 20);
+});
