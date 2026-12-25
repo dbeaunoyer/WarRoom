@@ -2037,7 +2037,7 @@
     if (!x.plan.length) return x.bloques.length ? fenetre('Mouvements', `<p>Aucun mouvement possible pour améliorer ton effectif.</p>${blocBloques(x.bloques)}`) : toast('Ton effectif est déjà à son meilleur.');
     planMvt = x; const surs = x.plan.filter(m => !m.risques.length), n = x.plan.length - surs.length;
     if (!n) return faireMouvements(x.plan);
-    fenetre('Mouvements', `<p><b>${n === 1 ? 'Un mouvement demande' : `${n} mouvements demandent`} ton accord.</b> Rien n’est encore fait.</p><ul class="mvts9">${[...x.plan].sort((a, b) => b.risques.length - a.risques.length).map(carteMvt).join('')}</ul>${blocBloques(x.bloques)}<div class="choixmvt9"><button class="btn" data-a="mouvfaire:tout">Faire quand même</button>${surs.length ? `<button class="btn alt" data-a="mouvfaire:surs">Seulement ${surs.length === 1 ? 'celui' : `les ${surs.length}`} sans risque</button>` : ''}<button class="btn alt" data-a="close">Annuler</button></div>`);
+    fenetre('Mouvements', `<p><b>${n === 1 ? 'Un mouvement demande' : `${n} mouvements demandent`} ton accord.</b> Rien n’est encore fait.</p><ul class="mvts9">${[...x.plan].sort((a, b) => b.risques.length - a.risques.length).map(carteMvt).join('')}</ul>${blocBloques(x.bloques)}<div class="choixmvt9 fixe9"><button class="btn" data-a="mouvfaire:tout">${x.plan.length === 1 ? 'Accepter le mouvement' : `Accepter les ${x.plan.length} mouvements`}</button><div>${surs.length ? '<button class="btn alt" data-a="mouvfaire:surs">Sans risque seulement</button>' : ''}<button class="btn alt" data-a="close">Annuler</button></div></div>`);
   }
   function faireMouvements(plan) {
     const faits = Ferme.appliquer(S, plan), bloques = planMvt?.bloques || []; planMvt = null;
