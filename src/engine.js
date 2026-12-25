@@ -853,7 +853,7 @@ const E = (() => {
       const tombe = (cle, v, i, quoi) => { const r = records[cle]?.v; if (r && v === r + 1) this.annonce(k, i, `Record battu ! ${this.nm(i)} ${quoi} (ancienne marque : ${r}).`, true); };
       for (const i of [sh, ...as]) {
         const p = this.p(i), b = s.b[i], buts = i === sh, pts = b[1] + b[2], saison = p.s[1] + p.s[2] + pts;
-        if (buts && b[1] === 1 && !avant(i, 1) && p.age <= 22 && (p.sais || 0) <= 1 && !this.po) this.annonce(k, i, `Premier but dans la LNH pour ${this.nm(i)} ! On récupère la rondelle pour lui.`);
+        if (buts && b[1] === 1 && !avant(i, 1) && p.age <= 22 && (p.sais || 0) <= 1 && !this.po) this.annonce(k, i, `Premier but dans la grande ligue pour ${this.nm(i)} ! On récupère la rondelle pour lui.`);
         if (pts === 1 && (p.serie || 0) >= 4) { this.annonce(k, i, `${this.nm(i)} porte sa séquence à ${p.serie + 1} matchs avec au moins un point.`); tombe('seriePts', p.serie + 1, i, `établit la plus longue séquence avec ${p.serie + 1} matchs`); }
         tombe('matchPts', pts, i, `récolte ${pts} points dans un match`);
         if (buts) tombe('matchButs', b[1], i, `marque ${b[1]} buts dans un match`);
