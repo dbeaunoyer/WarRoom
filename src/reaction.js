@@ -187,6 +187,7 @@ const Reaction = (() => {
 
   // Juge et publie d'un coup, pour le club dont le bureau est ouvert
   function echange(S, t) {
+    (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).echange(S, t);
     (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).echange(S, t.donnes || [], t.recus || []);
     const j = juger(S, t);
     suivre(S, t);
@@ -203,6 +204,7 @@ const Reaction = (() => {
       fans: ['Autant d’argent pour {p}? Sérieux?', 'On va le regretter dans deux ans.', 'Il faut ce qu’il faut, mais là…', 'Qui va-t-on perdre à cause de ce contrat-là?', '{p} est mieux de marquer dès le premier soir.', 'Son agent mérite une étoile du match.', 'On paie pour ses belles années… passées.', 'Ça vient de réduire notre marge de manœuvre.'] },
   };
   function signature(S, i) {
+    (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).signature(S, i);
     const Co = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js'), p = S.P[i], k = p.k.prol || p.k, ville = S.teams[S.me].city;
     const marche = Co.marche(S, p) || k.sal, ratio = k.sal / marche, v = ratio < .9 ? 'aubaine' : ratio > 1.15 ? 'cher' : 'juste', b = SIGNATURE[v];
     const dire = x => x.replaceAll('{p}', p.l).replaceAll('{v}', ville), sal = `${(k.sal / 1000).toFixed(2).replace('.', ',')} M$`;

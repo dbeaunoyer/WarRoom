@@ -873,6 +873,10 @@ dialog:has([data-volet]){height:88dvh}dialog[open]:has([data-volet]){display:fle
 .vest9[data-v=chambre]>:not(.chambre),.vest9[data-v=mentors]>:not(.mentors),.vest9[data-v=joueurs]>:not(.joueurs){display:none}.vest9 h2:first-child{margin-top:12px}
 .desc9{display:none!important}.aide9{display:block;margin:10px 0 0;font-size:13px}
 body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}body.tel8 #app .puces button,.puces button{min-height:44px}.courrier .ol-onglets button{min-height:44px!important}body.tel8 #app .ol-onglets button{padding:0 10px 0 8px;flex:1 1 auto;justify-content:center}body.tel8 #app :is(.tons,.humeur footer) .btn{min-height:44px}body.tel8 #app .filtre9 button{min-height:44px}}
+.nbs9{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 12px}.nbs9>div{background:var(--soft);border-radius:8px;padding:10px 4px;text-align:center}.nbs9 span{display:block;margin-top:6px;font-size:12px;color:var(--mut)}
+.nb9{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:6px;font-size:20px;font-weight:800;line-height:1;color:#10151d;background:#d8a54a;flex:none}.nb9.nA{background:#4cb782}.nb9.nB{background:#8fca9f}.nb9.nD{background:#e39a6a}.nb9.nE{background:#e5646c}.nb9.nx{background:none;border:1px dashed var(--ln);color:var(--mut)}
+@media(max-width:600px){html body.tel8 #app .salle-tel>.actions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}html body.tel8 #app .salle-tel>.actions .btn{width:auto!important;min-width:0;min-height:44px;padding:6px 8px!important;font-size:14px!important;white-space:normal;margin:0!important}html body.tel8 #app .salle-tel>.actions .btn:last-child:nth-child(odd){grid-column:1/-1}}
+.bil9{list-style:none;margin:12px 0 0;padding:0}.bil9>li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--ln)}.bil9>li>div{flex:1;min-width:0}.bil9 p{display:block!important;margin:4px 0 0;line-height:1.6}.bil9 .lk{display:inline!important;min-height:0;padding:0}.bil9 small{display:block;margin-top:6px;color:var(--mut);font-size:13px}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
@@ -903,40 +907,42 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=3.7.0"></script>
-<script src="trophees.js?v=3.7.0"></script>
-<script src="coachs.js?v=3.7.0"></script>
-<script src="contracts.js?v=3.7.0"></script>
-<script src="depistage.js?v=3.7.0"></script>
-<script src="draft.js?v=3.7.0"></script>
-<script src="entrevues.js?v=3.7.0"></script>
-<script src="semaine.js?v=3.7.0"></script>
-<script src="farm.js?v=3.7.0"></script>
-<script src="gestion.js?v=3.7.0"></script>
-<script src="news.js?v=3.7.0"></script>
-<script src="room.js?v=3.7.0"></script>
-<script src="chambre.js?v=3.7.0"></script>
-<script src="relations.js?v=3.7.0"></script>
-<script src="backstage.js?v=3.7.0"></script>
-<script src="ambiance.js?v=3.7.0"></script>
-<script src="recits.js?v=3.7.0"></script>
-<script src="pause.js?v=3.7.0"></script>
-<script src="reprise.js?v=3.7.0"></script>
-<script src="camp.js?v=3.7.0"></script>
-<script src="reaction.js?v=3.7.0"></script>
-<script src="trade.js?v=3.7.0"></script>
-<script src="conseiller.js?v=3.7.0"></script>
-<script src="negotiation.js?v=3.7.0"></script>
-<script src="draftroom.js?v=3.7.0"></script>
-<script src="threeway.js?v=3.7.0"></script>
-<script src="courrier.js?v=3.7.0"></script>
-<script src="discipline.js?v=3.7.0"></script>
-<script src="appels.js?v=3.7.0"></script>
-<script src="carriere.js?v=3.7.0"></script>
-<script src="chronique.js?v=3.7.0"></script>
-<script src="ligue.js?v=3.7.0"></script>
-<script src="nuage.js?v=3.7.0"></script>
-<script src="logos.js?v=3.7.0"></script>
-<script src="ui.js?v=3.7.0"></script>
+<script src="engine.js?v=3.8.0"></script>
+<script src="trophees.js?v=3.8.0"></script>
+<script src="coachs.js?v=3.8.0"></script>
+<script src="contracts.js?v=3.8.0"></script>
+<script src="depistage.js?v=3.8.0"></script>
+<script src="draft.js?v=3.8.0"></script>
+<script src="entrevues.js?v=3.8.0"></script>
+<script src="semaine.js?v=3.8.0"></script>
+<script src="farm.js?v=3.8.0"></script>
+<script src="gestion.js?v=3.8.0"></script>
+<script src="news.js?v=3.8.0"></script>
+<script src="room.js?v=3.8.0"></script>
+<script src="chambre.js?v=3.8.0"></script>
+<script src="relations.js?v=3.8.0"></script>
+<script src="backstage.js?v=3.8.0"></script>
+<script src="ambiance.js?v=3.8.0"></script>
+<script src="recits.js?v=3.8.0"></script>
+<script src="pause.js?v=3.8.0"></script>
+<script src="reprise.js?v=3.8.0"></script>
+<script src="camp.js?v=3.8.0"></script>
+<script src="reaction.js?v=3.8.0"></script>
+<script src="trade.js?v=3.8.0"></script>
+<script src="conseiller.js?v=3.8.0"></script>
+<script src="negotiation.js?v=3.8.0"></script>
+<script src="draftroom.js?v=3.8.0"></script>
+<script src="threeway.js?v=3.8.0"></script>
+<script src="courrier.js?v=3.8.0"></script>
+<script src="discipline.js?v=3.8.0"></script>
+<script src="bilan.js?v=3.8.0"></script>
+<script src="bruit.js?v=3.8.0"></script>
+<script src="appels.js?v=3.8.0"></script>
+<script src="carriere.js?v=3.8.0"></script>
+<script src="chronique.js?v=3.8.0"></script>
+<script src="ligue.js?v=3.8.0"></script>
+<script src="nuage.js?v=3.8.0"></script>
+<script src="logos.js?v=3.8.0"></script>
+<script src="ui.js?v=3.8.0"></script>
 </body>
 </html>

@@ -329,6 +329,7 @@ const Courrier = (() => {
       m.fin ??= S.d + DELAIS[genre];
       if (!(S.d > m.fin || (genre !== 'nego' && m.yr !== S.yr))) continue;
       m.etat = 'expire';
+      if (m.bruit != null) { m.suite = 'L’histoire est morte d’elle-même.'; continue; }
       if (m.appel) { m.suite = 'Sans appel, la décision tient.'; const p = S.P[m.joueur]; if (p.susp?.etat === 'choix') delete p.susp; continue; }
       if (m.yr !== S.yr) continue;
       const p = m.joueur != null ? S.P[m.joueur] : null;
@@ -350,6 +351,7 @@ const Courrier = (() => {
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
     if (m?.options && m.etat === 'recu' && m.options[n]) {
+      if (m.bruit != null) { m.etat = 'repondu'; m.reponse = m.options[n][0]; return m.suite = (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).repondre(S, m, n); }
       if (m.appel) { m.etat = 'repondu'; m.reponse = m.options[n][0]; return m.suite = (typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js')).repondre(S, m, n); }
       // Un joueur : son moral à lui. L'entraîneur : celui du groupe
       const [ton, moral, suite] = m.options[n];

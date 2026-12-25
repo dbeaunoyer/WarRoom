@@ -69,7 +69,9 @@ const Appels = (() => {
     const club = Eng.roster(S, S.me), bas = club.slice().sort((a, b) => Vs().moral(a) - Vs().moral(b))[0];
     const vise = (S.bloc || []).map(i => S.P[i]).find(p => p.t === S.me) || (S.offres || []).map(o => o.veut != null ? S.P[o.veut] : null).find(Boolean);
     const contrat = club.filter(p => p.k && p.k.an <= 1 && !p.k.prol && S.pression?.[p.i]?.yr !== S.yr).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
-    return { bas, vise, contrat };
+    const Br = typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js'), saison = S.ph === 'season' && Tr().ouvert(S);
+    const gonfle = saison ? [vise, ...(S.bloc || []).map(i => S.P[i])].find(p => p && p.t === S.me && Br.libre(S, p.i)) : null, brasse = saison ? Br.convoite(S) : null;
+    return { bas, vise, contrat, gonfle, brasse: brasse && Br.libre(S, brasse.i) ? brasse : null };
   }
 
   function choixOffre(S, c, o) {
@@ -135,11 +137,13 @@ const Appels = (() => {
       else {
         lui(c, rappel(S, c) || dis(S, 'media', ['Un DG qui m’appelle ? Ça, c’est une nouvelle.', 'Je t’écoute. C’est officiel ou entre nous ?', 'J’ai mon calepin. Vas-y.', 'Tu tombes bien, j’ai une page à remplir.', 'Attends, je ferme la radio. Vas-y.', 'On enregistre ou pas ?']));
         const x = sujets(S);
-        c.vise = { bas: x.bas?.i, vise: x.vise?.i, contrat: x.contrat?.i };
+        c.vise = { bas: x.bas?.i, vise: x.vise?.i, contrat: x.contrat?.i, gonfle: x.gonfle?.i, brasse: x.brasse?.i };
         c.choix = [['m:couler', 'Entre nous : j’écoute les offres.', 'les DG appellent'], ['m:vanter', 'Parlons du bon travail du groupe.', 'les partisans aiment'],
           ...(x.bas ? [['m:defendre', `Je tiens à défendre ${x.bas.l}.`, 'son moral monte']] : []),
           ['m:vestiaire', 'Certains doivent se regarder dans le miroir.', 'risqué'],
           ...(x.vise ? [['m:dementir', `${x.vise.l} ne s’en va nulle part.`, 'il est rassuré']] : []),
+          ...(x.gonfle ? [['m:gonfle', `Plusieurs clubs m’appellent pour ${x.gonfle.l}.`, 'son prix monte, si on te croit']] : []),
+          ...(x.brasse ? [['m:brasse', `${x.brasse.l} voudrait quitter ${S.teams[x.brasse.t].city}, à ce qu’on dit.`, 'son prix baisse, si on te croit']] : []),
           ...(x.contrat ? [['m:agent', `Les demandes pour ${x.contrat.l} sont exagérées.`, 'pression sur son agent']] : []),
           ['fin', 'Finalement, rien. Bonne journée.', '']];
       }
@@ -205,6 +209,8 @@ const Appels = (() => {
         S.fans = Math.max(0, (S.fans ?? 55) - 2);
         const n = Tr().appels(S, 4);
         finir(c, n ? 'Ça, ça va faire du bruit. Attends-toi à des appels.' : 'Noté. Je sors ça demain.');
+      } else if (arg === 'gonfle' || arg === 'brasse') {
+        finir(c, (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).couler(S, arg === 'gonfle' ? 'monte' : 'trouble', c.vise[arg], c.nom).texte);
       } else if (arg === 'vanter') { Cr().toucherPresse(S, c.nom, c.sous, .5); S.fans = Math.min(100, (S.fans ?? 55) + 2); finir(c, 'Bon angle. Je le prends.'); }
       else {
         Cr().toucherPresse(S, c.nom, c.sous, .5);

@@ -1,0 +1,165 @@
+/* La guerre d'information : fausses pistes au repêchage, rumeurs de saison, et ta crédibilité auprès des médias. Aucun accès à la page.
+   S.credit : 0 à 100. S.bruits : les rumeurs qui changent un prix, jusqu'au jour `fin`.
+   S.piste : le repêchage de l'année, { an, noms: [{ i, src, cru }], vise: { tour: i }, prises: [] } */
+const Bruit = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const D = () => typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+  const Cr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+  const Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
+  const Tr = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+  const Pr = () => typeof News !== 'undefined' ? News : require('./news.js');
+  const Ch = () => typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js');
+  const R = () => Math.random(), pick = a => a[Math.floor(R() * a.length)], borne = (x, a, b) => Math.max(a, Math.min(b, x));
+  const nom = p => `${p.f} ${p.l}`, ville = (S, t) => S.teams[t].city, DUREE = 12;
+
+  const credit = S => S.credit ?? 60;
+  const mot = S => { const c = credit(S); return c >= 75 ? 'solide' : c >= 50 ? 'bonne' : c >= 30 ? 'fragile' : 'à terre'; };
+  const bouger = (S, x) => { S.credit = Math.round(borne(credit(S) + x, 0, 100)); };
+  const actifs = S => (S.bruits ||= []).filter(b => b.yr === S.yr && b.fin > S.d);
+
+  /* ---------- Pendant la saison ---------- */
+  // Ce qu'une rumeur change au prix. recoit : ils reçoivent mon joueur ; sinon, je veux le leur
+  function effet(S, t, p, recoit) {
+    let x = 1, texte = '';
+    for (const b of S.bruits?.length ? actifs(S) : []) {
+      if (recoit && b.c === 'monte' && b.i === p.i) { x *= 1.1; texte = 'On sait que plusieurs clubs t’ont appelé pour lui.'; }
+      if (recoit && b.c === 'dementi' && b.i === p.i) { x *= .93; texte = 'Personne d’autre ne t’appelle pour lui : on le sait.'; }
+      if (!recoit && b.c === 'trouble' && b.i === p.i) { x *= .91; texte = 'Avec tout ce qui s’écrit sur lui, on est prêts à bouger.'; }
+      if (!recoit && b.c === 'besoin' && b.pos === Eng.cat(p)) { x *= 1.07; texte = 'On lit les journaux : tu as besoin d’aide à cette position.'; }
+      if (!recoit && b.c === 'dette' && b.t === t) { x *= .95; texte = 'Bon. Je te devais bien quelque chose.'; }
+    }
+    return { x, texte };
+  }
+  // Un joueur d'un autre club, à la position qui me manque, dont on peut parler
+  function convoite(S) {
+    const c = Tr().besoin(S, S.me).c;
+    return S.P.filter(p => p.t >= 0 && !Eng.humain(S, p.t) && Eng.cat(p) === c && Eng.ovr(p) >= 74 && Eng.ovr(p) <= 84 && p.k?.an && !p.inj).sort((a, b) => (b.demande ? 9 : 0) + (b.k.an === 1 ? 4 : 0) + Eng.ovr(b) / 4 - (a.demande ? 9 : 0) - (a.k.an === 1 ? 4 : 0) - Eng.ovr(a) / 4)[0] || null;
+  }
+  const libre = (S, i) => !actifs(S).some(b => b.i === i);
+  /* J'appelle un journaliste. monte : faire croire qu'on se bat pour mon joueur ; trouble : brasser le joueur d'un autre club */
+  function couler(S, c, i, media) {
+    const p = S.P[i], vrai = c === 'monte' && (S.offres || []).filter(o => o.veut === i || o.lot?.miens?.includes(i)).length > 0, b = { yr: S.yr, i, fin: S.d + DUREE };
+    S.bruits ||= [];
+    if (vrai) { S.bruits.push({ ...b, c: 'monte' }); bouger(S, 3); return { ok: true, texte: `J’ai vérifié, et c’est vrai pour ${p.l}. Je publie.` }; }
+    if (R() < .3 + credit(S) / 180) {
+      S.bruits.push({ ...b, c }); p.moral = borne((p.moral ?? 70) - (c === 'monte' ? 3 : 5), 0, 100);
+      Pr().publier(S, { genre: 'Rumeur', titre: c === 'monte' ? `${p.l} attire les convoitises` : `Ça brasse autour de ${p.l}`, corps: [c === 'monte' ? `Plusieurs clubs auraient appelé ${ville(S, S.me)} pour ${nom(p)}, selon nos sources.` : `${nom(p)} ne serait plus aussi heureux à ${ville(S, p.t)}, selon nos sources.`, `Par ${media || 'nos informateurs'}.`] });
+      // Un DG finit parfois par savoir d'où ça vient
+      if (c === 'trouble' && R() < .3) { Ca().toucher(S, p.t, -.05); Cr().dg(S, p.t, 'Je sais d’où ça vient', `Laisse ${p.l} tranquille. Le journaliste parle trop, et je sais qui l’a appelé. Je m’en souviendrai.`); }
+      return { ok: true, texte: 'Intéressant. Tu vas lire ça demain matin.' };
+    }
+    bouger(S, -10);
+    if (c === 'monte') S.bruits.push({ ...b, c: 'dementi' }); else Ca().toucher(S, p.t, -.04);
+    return { ok: false, texte: c === 'monte' ? `J’ai appelé trois DG. Personne ne veut de ${p.l}. Ne me refais pas ça.` : `Son DG m’a ri au nez. ${p.l} est heureux là-bas, et maintenant ils savent que tu fouilles.` };
+  }
+
+  // Les autres clubs coulent des histoires sur moi aussi
+  const POS = { F: 'un attaquant', D: 'un défenseur', G: 'un gardien' };
+  function jour(S) {
+    regler(S);
+    if (S.ph !== 'season' || S.r < 6 || !Tr().ouvert?.(S) || S.dernBruit?.yr === S.yr && S.d - S.dernBruit.d < 16 || R() > .035 + .02 * Ch().dose(S)) return null;
+    const rivaux = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)), froids = rivaux.filter(t => Ca().relation(S, t) < -.02 || S.teams[t].div === S.teams[S.me].div), t = pick(froids.length ? froids : rivaux);
+    S.dernBruit = { yr: S.yr, d: S.d }; S.bruits ||= [];
+    const besoin = Tr().besoin(S, S.me), cible = Eng.roster(S, S.me).filter(p => Eng.ovr(p) >= 74 && libre(S, p.i) && !p.demande).sort(() => R() - .5)[0], surBesoin = R() < .45 || !cible;
+    const b = surBesoin ? { yr: S.yr, c: 'besoin', pos: besoin.c, t, fin: S.d + DUREE } : { yr: S.yr, c: 'marche', i: cible.i, t, fin: S.d + DUREE };
+    S.bruits.push(b);
+    if (!surBesoin) cible.moral = borne((cible.moral ?? 70) - 6, 0, 100);
+    const corps = surBesoin ? [`Un journaliste écrit que tu cherches ${POS[besoin.c]} à tout prix.`, `Tant que ça circule, les autres DG vont demander plus cher à cette position. Ça dure environ ${DUREE} jours.`]
+      : [`Un journaliste écrit que ${nom(cible)} est sur le marché.`, 'Il l’a lu, et ça l’inquiète.'];
+    return Cr().avis(S, `bruit:${S.yr}:${S.d}`, surBesoin ? `Une rumeur fait monter les prix` : `Le nom de ${cible.l} circule`, [...corps, `Ta crédibilité auprès des médias est ${mot(S)}. Plus elle est haute, plus un démenti est cru.`], surBesoin ? undefined : cible.i, { bruit: S.bruits.indexOf(b), fin: S.d + 7, options: [['Démentir publiquement'], ['Trouver qui a parlé'], ['Laisser passer']] });
+  }
+  function repondre(S, m, n) {
+    const b = S.bruits?.[m.bruit]; if (!b || b.fin <= S.d) return 'L’histoire est déjà morte.';
+    const p = b.i != null ? S.P[b.i] : null;
+    if (n === 0) {
+      const cru = R() < .25 + credit(S) / 130;
+      if (cru) b.fin = S.d;
+      if (p) { p.moral = borne((p.moral ?? 70) + (cru ? 7 : 2), 0, 100); (S.dementis ||= []).push({ i: p.i, yr: S.yr, d: S.d }); }
+      return cru ? `On te croit. ${p ? `${p.l} respire. Si tu l’échanges d’ici un mois, ta parole ne vaudra plus grand-chose.` : 'Les prix reviennent à la normale.'}` : 'Le démenti fait sourire. L’histoire continue de circuler.';
+    }
+    if (n === 1) {
+      if (R() > .6) return 'Ton adjoint a fait le tour. Personne ne parle.';
+      Ca().toucher(S, b.t, .02); S.bruits.push({ yr: S.yr, c: 'dette', t: b.t, fin: S.d + 30 });
+      return `Ça vient de ${ville(S, b.t)}. ${Ca().nomDG(b.t)} sait que tu sais : pendant un mois, il te demandera un peu moins.`;
+    }
+    return 'Tu ne réponds pas. Ça va passer.';
+  }
+  // Une parole donnée publiquement se vérifie
+  function regler(S) {
+    if (S.dementis?.length) S.dementis = S.dementis.filter(x => {
+      if (x.yr !== S.yr) return false;
+      const p = S.P[x.i];
+      if (p.t !== S.me && p.ech !== undefined) {
+        bouger(S, -20); Pr().publier(S, { genre: 'Rumeur', titre: `« Il ne bouge pas », disait-il de ${p.l}`, corps: [`Le directeur général avait démenti la rumeur. ${nom(p)} est parti quand même. Son prochain démenti aura moins de poids.`] });
+        return false;
+      }
+      if (S.d - x.d >= 30) { bouger(S, 4); return false; }
+      return true;
+    });
+    // Les courriels pointent une rumeur par sa place : on ne vide la liste qu'à la fin de la saison
+    if (S.bruits?.length && S.bruits.every(b => b.yr !== S.yr)) S.bruits = [];
+  }
+
+  /* ---------- Le repêchage ---------- */
+  const PORTEE = 4; // jusqu'à quatre choix devant moi, un club peut croire mes signaux
+  // Ouvre le repêchage : qui les autres visent vraiment, et ce que mon souper a révélé
+  function ouvrir(S) {
+    if (S.piste?.an === S.yr) return S.piste;
+    const x = S.piste = { an: S.yr, noms: [], vise: {}, dits: {}, prises: [], coule: false }, s = S.semaine?.an === S.yr ? S.semaine : null;
+    if (s?.souper != null) x.noms.push({ i: s.souper, src: 'souper', cru: R() < .55 });
+    const l = S.rep.classe.slice().sort((a, b) => D().central(S.P[b]) - D().central(S.P[a]));
+    S.rep.tours.slice(0, 32).forEach((t, n) => {
+      if (Eng.humain(S, t.t) || R() > .5) return;
+      const vrai = l[Math.max(0, n + Math.floor(R() * 7) - 2)], faux = R() < .3 ? l[Math.max(0, n + Math.floor(R() * 9) - 2)] : null;
+      if (vrai === undefined) return;
+      x.vise[n] = vrai; x.dits[n] = faux ?? vrai;
+    });
+    return x;
+  }
+  /* Couler un nom à un journaliste, une fois par repêchage. Vraie cible ou fausse piste : eux ne le savent pas */
+  function coulerNom(S, i) {
+    const x = ouvrir(S);
+    if (x.coule || S.P[i].droits !== undefined) return null;
+    x.coule = true;
+    const cru = R() < .3 + credit(S) / 170;
+    x.noms.push({ i, src: 'fuite', cru, n: S.rep.n });
+    return { cru };
+  }
+  const monProchain = S => S.rep.tours.findIndex((t, n) => n >= S.rep.n && t.t === S.me);
+  // Le club au micro : prend-il celui que je semble vouloir, ou celui qu'il visait ?
+  function influence(S, restants) {
+    const x = S.piste; if (!x || x.an !== S.rep.an) return null;
+    const n = S.rep.n, t = S.rep.tours[n].t, rang = i => restants.findIndex(p => p.i === i);
+    const vise = x.vise[n], k = vise !== undefined ? rang(vise) : -1;
+    if (k >= 0 && k <= 9 && (x.force === n || R() < .8)) return restants[k];
+    for (const h of Eng.humains(S)) {
+      const y = Eng.chez(S, h, () => S.piste && { p: S.piste, m: monProchain(S) });
+      if (!y || y.m < 0 || y.m - n > PORTEE) continue;
+      for (const z of y.p.noms) { const r = rang(z.i); if (z.cru && r >= 0 && r <= 8 + (y.m - n) && R() < .38) { y.p.prises.push({ t, i: z.i, n: n + 1, src: z.src }); return restants[r]; } }
+    }
+    return null;
+  }
+  // Ce qui se dit dans la salle sur les prochains clubs ; trois fois sur dix, c'est du bluff
+  function dits(S) {
+    const x = S.piste; if (!x || x.an !== S.rep?.an) return [];
+    return Object.entries(x.dits).filter(([n, i]) => +n >= S.rep.n && +n < S.rep.n + 6 && !Eng.humain(S, S.rep.tours[n].t) && S.P[i].droits === undefined).slice(0, 3).map(([n, i]) => ({ n: +n + 1, t: S.rep.tours[n].t, i }));
+  }
+  // À la fermeture : l'effet de mes signaux, raconté par un journaliste
+  function fermer(S) {
+    const x = S.piste; if (!x || x.an !== S.rep?.an) return null;
+    const mien = i => S.rep.faits.some(f => f.i === i && f.t === S.me), corps = [];
+    for (const z of x.noms) {
+      const p = S.P[z.i], pris = x.prises.find(y => y.i === z.i), quoi = z.src === 'souper' ? `ton souper avec ${nom(p)}` : `le nom de ${nom(p)}, que tu avais laissé couler,`;
+      if (pris) corps.push(`${ville(S, pris.t)} a pris ${nom(p)} au ${pris.n === 1 ? '1er' : `${pris.n}e`} rang. Selon nos sources, ${quoi} n’est pas passé inaperçu.`);
+      if (z.src === 'fuite') {
+        // Il était là à mon tour et je l'ai ignoré : le journaliste comprend qu'il a servi
+        const f = S.rep.faits.find(y => y.i === z.i), la = S.rep.faits.some(y => y.t === S.me && y.n > (z.n || 0) && y.ronde === 1 && (!f || f.n > y.n));
+        if (mien(z.i)) bouger(S, 8); else if (la) { bouger(S, -10); corps.push(`Tu pouvais prendre ${nom(p)} et tu ne l’as pas fait. Le journaliste a compris qu’il avait servi d’appât.`); }
+      }
+    }
+    if (corps.length) Cr().avis(S, `piste:${S.yr}`, 'Ce que tes signaux ont changé', corps);
+    const r = x.prises.length; delete S.piste; return { corps, prises: r };
+  }
+  return { credit, mot, bouger, actifs, effet, convoite, couler, jour, repondre, ouvrir, coulerNom, influence, dits, fermer, libre };
+})();
+if (typeof module !== 'undefined') module.exports = Bruit;

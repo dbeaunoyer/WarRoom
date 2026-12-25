@@ -119,6 +119,7 @@ const Repechage = (() => {
     return { texte: phrases.join(' '), avis, risque, arrivee };
   }
   // Le classement public de la centrale : utile, mais imparfait. Les autres équipes s'y fient.
+  const Br = () => typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js');
   const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
   const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
 
@@ -260,6 +261,7 @@ const Repechage = (() => {
     (S.loteries ||= []).push({ yr: S.yr, t: o.premiere[0] });
     S.rep = { dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => Br().ouvrir(S));
     if (!direct) avancer(S);
     return true;
   }
@@ -278,7 +280,7 @@ const Repechage = (() => {
     S.rep.faits.push({ n: ++S.rep.n, ronde: t.ronde, t: t.t, i: p.i });
   }
   // Les autres équipes choisissent parmi les trois meilleurs, sans toujours prendre le premier
-  const choisirAuto = S => { const d = auTour(S) ? disponibles(S) : restants(S).sort((a, b) => central(b) - central(a)); selection(S, d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
+  const choisirAuto = S => { const d = auTour(S) ? disponibles(S) : restants(S).sort((a, b) => central(b) - central(a)); selection(S, (!Eng.humain(S, S.rep.tours[S.rep.n].t) && Br().influence(S, d)) || d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   // Une seule sélection des autres équipes
   const pas = S => { if (S.ph !== 'repechage' || termine(S) || auTour(S)) return false; choisirAuto(S); return true; };
@@ -292,6 +294,7 @@ const Repechage = (() => {
   /* Ferme le repêchage : les choix utilisés disparaissent, les non repêchés aussi. */
   function fermer(S) {
     if (S.ph !== 'repechage' || !termine(S)) return false;
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => { (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).repechage(S); Br().fermer(S); });
     S.anRep = S.rep.an;
     S.choix = S.choix.filter(c => c.an > S.rep.an);
     for (const i of S.rep.classe) if (S.P[i].droits === undefined) S.P[i].t = -2;
@@ -344,6 +347,6 @@ const Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, 'Ceux qui sont prêts pour la LNH sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

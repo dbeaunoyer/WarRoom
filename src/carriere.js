@@ -119,19 +119,6 @@ const Carriere = (() => {
   }
   const DESCRIPTION = t => STYLES[t];
 
-  /* ---------- Trois ans plus tard ---------- */
-  function retrospective(S) {
-    for (const x of S.journal.filter(x => S.yr - x.yr === 3)) {
-      const de = i => i == null ? null : S.P[i], a = de(x.recu), b = de(x.donne);
-      if (!a && !b) continue;
-      const val = p => !p || p.t === -2 ? 0 : Eng.ovr(p), ecart = val(a) - val(b);
-      const etat = p => p.t === -2 ? `${nom(p)} a pris sa retraite` : `${nom(p)} a une cote de ${Eng.ovr(p)} à ${p.age} ans${p.t >= 0 ? `, chez ${ville(S, p.t)}` : ''}`;
-      const verdict = ecart >= 4 ? `${ville(S, S.me)} a gagné cet échange` : ecart <= -4 ? `${ville(S, x.de)} rit encore` : 'Personne n’a vraiment gagné';
-      Presse.publier(S, { genre: 'Rétrospective', titre: `Trois ans plus tard : ${verdict}`, corps: [`Retour sur la transaction de ${2025 + x.yr}-${String(26 + x.yr).slice(-2)} avec ${ville(S, x.de)}.`,
-        `Reçu : ${[a && etat(a), x.cl].filter(Boolean).join(' ; ') || 'rien'}.`, `Cédé : ${[b && etat(b), x.cm].filter(Boolean).join(' ; ') || 'rien'}.`] });
-    }
-  }
-
   /* ---------- Offres hostiles ---------- */
   // Compensation selon le salaire offert : les rondes à céder
   const compensation = sal => sal < 1500 ? [] : sal < 4500 ? [2] : sal < 6800 ? [1, 3] : sal < 9200 ? [1, 2, 3] : [1, 1, 2, 3];
@@ -197,7 +184,8 @@ const Carriere = (() => {
   function intersaison(S) {
     assurer(S);
     S.dgs.forEach(g => { g.rancune = Math.max(0, g.rancune - .02); g.bon = Math.max(0, (g.bon || 0) - .02); g.envoyes = []; });
-    retrospective(S); courbes(S); viser(S);
+    courbes(S); viser(S);
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).annuel(S));
     // Les clubs qui changent de cap l'annoncent
     for (const c of planifier(S).filter(c => c.t !== S.me && c.plan !== 'equilibre').slice(0, 3)) {
       const club = S.teams[c.t].city, rebatit = c.plan === 'reconstruction';
@@ -232,6 +220,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, retrospective, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

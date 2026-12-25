@@ -99,6 +99,8 @@ const Trade = (() => {
       if (u.plafond && p.k?.an && C.coup(p) > 3000) pese(.9);
       if (p.demande) pese(.87);
     }
+    const bruit = (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).effet(S, t, p, recoit);
+    if (bruit.x !== 1) pese(bruit.x, bruit.texte);
     return { m: Math.max(.72, Math.min(1.22, m)), motifs };
   }
   // Les choix de repêchage : un vendeur les collectionne, un acheteur les dépense

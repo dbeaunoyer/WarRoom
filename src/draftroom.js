@@ -98,9 +98,12 @@ const Salle = (() => {
     }
   }
   function donner(S, ids, vers) { for (const id of ids) { const c = D.parId(S, id), n = position(S, c); c.t = vers; if (n >= 0) S.rep.tours[n].t = vers; } }
+  // Un échange de choix entre au bilan du DG
+  const consigner = (S, de, donnes, ids) => (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).echange(S, { de, donnes: [], recus: [], choixDonnes: donnes, choixRecus: ids.map(id => D.parId(S, id)) });
   function accepter(S, k) {
     const o = offres(S)[k];
     if (!o || o.donne.some(id => D.parId(S, id).t !== o.t)) return false;
+    consigner(S, o.t, [du(S, S.rep.tours[S.rep.n])], o.donne);
     ceder(S, S.rep.tours[S.rep.n], o.t); prendre(S, o.donne); S.rep.offres = null;
     return true;
   }
@@ -128,6 +131,7 @@ const Salle = (() => {
     const m = monter(S);
     if (!m?.donne) return false;
     const tour = S.rep.tours[S.rep.n], eux = tour.t;
+    consigner(S, eux, m.donne.map(id => D.parId(S, id)), [du(S, tour).id]);
     donner(S, m.donne, eux); ceder(S, tour, S.me);
     return true;
   }
@@ -167,6 +171,75 @@ const Salle = (() => {
     return { ok: true };
   }
 
+  /* ---------- Le téléphone sonne pendant ton choix ---------- */
+  const Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
+  const RINGS = [.8, .45, .25];
+  // Un appel au plus par tour ; `reste` est la seconde du chrono où il sonne
+  function preparerAppel(S) {
+    const r = S.rep;
+    if (S.ligue || !D.auTour(S) || r.appel?.n === r.n) return null;
+    const tour = r.tours[r.n], base = { n: r.n };
+    r.appel = base;
+    if (Math.random() > (RINGS[tour.ronde - 1] || 0)) return null;
+    const cible = cote(S, du(S, tour)), deja = offres(S).map(o => o.t), rangs = D.disponibles(S).length;
+    for (const t of S.teams.map(x => x.id).filter(t => !Eng.humain(S, t) && !deja.includes(t)).sort(() => Math.random() - .5)) {
+      let donne = lot(S, t, cible * (1.05 + Math.random() * .2)), joueur = null;
+      // Parfois, un joueur et un choix plus tardif au lieu de choix seulement
+      if (Math.random() < .4) {
+        const premier = libres(S, t).filter(c => position(S, c) > r.n && cote(S, c) < cible * .9).sort((a, b) => cote(S, b) - cote(S, a))[0];
+        const p = premier && joueursOfferts(S, t).find(p => { const v = coteJoueur(S, p) + cote(S, premier); return p.k.cl !== 'NMC' && v >= cible * .98 && v <= cible * 1.35 && !M().refuseClause(S, p, S.me); });
+        if (p) { donne = [premier.id]; joueur = p.i; }
+      }
+      if (!donne || !rangs) continue;
+      const l = S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined).sort((a, b) => D.central(b) - D.central(a)), vise = l[Math.floor(Math.random() * Math.min(4, l.length))].i;
+      Object.assign(base, { t, donne, joueur, vise, reste: 165 - Math.floor(Math.random() * 90), etat: 'attente', dits: [], ajoute: false });
+      return base;
+    }
+    return null;
+  }
+  const appelActif = S => { const a = S.rep?.appel; return a?.t !== undefined && a.n === S.rep.n && D.auTour(S) && a.etat !== 'fini' ? a : null; };
+  const contenu = (S, a) => [...(a.joueur != null ? [`${S.P[a.joueur].f} ${S.P[a.joueur].l}`] : []), ...a.donne.map(id => `mon ${nom(S, D.parId(S, id))}`)];
+  /* Ma réplique au bout du fil : qui, plus, oui, non */
+  function repondreAppel(S, quoi) {
+    const a = appelActif(S); if (!a) return { fini: true, texte: 'Il a raccroché.' };
+    const dire = (moi, lui) => { a.dits.push(['moi', moi], ['lui', lui]); return { texte: lui }; };
+    if (quoi === 'qui') {
+      a.demande = true;
+      // Une bonne relation délie les langues ; sinon il lance un autre nom
+      const franc = Math.random() < .6 + Ca().relation(S, a.t) * 2, autres = D.disponibles(S).slice(0, 8).filter(p => p.i !== a.vise), p = franc ? S.P[a.vise] : autres[Math.floor(Math.random() * autres.length)] || S.P[a.vise];
+      a.dit = p.i;
+      return dire('Tu montes pour qui ?', `Entre toi et moi : ${p.f} ${p.l}. Décide-toi vite.`);
+    }
+    if (quoi === 'plus') {
+      a.pousse = true;
+      const plus = libres(S, a.t).filter(c => !a.donne.includes(c.id)).sort((x, y) => cote(S, x) - cote(S, y)).find(c => cote(S, c) >= .5);
+      if (plus && Math.random() < .5) { a.donne.push(plus.id); return dire('Il m’en faut plus.', `D’accord, j’ajoute mon ${nom(S, plus)}. C’est ma dernière offre.`); }
+      if (Math.random() < .5) return dire('Il m’en faut plus.', 'Non. C’est ça ou rien, et le chrono roule pour toi, pas pour moi.');
+      a.etat = 'fini'; return { fini: true, texte: 'Trop gourmand. Il a raccroché.' };
+    }
+    if (quoi === 'oui') {
+      const r = S.rep, n = r.n;
+      if (a.donne.some(id => D.parId(S, id).t !== a.t) || (a.joueur != null && S.P[a.joueur].t !== a.t)) { a.etat = 'fini'; return { fini: true, texte: 'Son offre ne tient plus.' }; }
+      if (a.joueur != null) {
+        const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js'), p = S.P[a.joueur];
+        if (C.espace(S, S.me) < C.coup(p)) return dire('Marché conclu.', `Tu n’as pas la place sous le plafond pour ${p.l}. Dommage.`);
+        if (C.compter(S, S.me, [...Eng.roster(S, S.me), p]) > Math.max(C.places(S, S.me), C.limiteEffectif(S))) return dire('Marché conclu.', 'Ta formation est pleine, tu ne peux pas le prendre.');
+      }
+      a.etat = 'fini';
+      // Un simple changement de rang ne soulève pas la foule ; un joueur, oui
+      if (a.joueur == null) consigner(S, a.t, [du(S, r.tours[n])], a.donne);
+      else (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).echange(S, { de: a.t, donnes: [], recus: [S.P[a.joueur]], choixDonnes: [du(S, r.tours[n])], choixRecus: a.donne.map(id => D.parId(S, id)) });
+      ceder(S, r.tours[n], a.t); prendre(S, a.donne);
+      if (a.joueur != null) { M().changer(S, S.P[a.joueur], S.me); for (const t of [S.me, a.t]) S.teams[t].L = Eng.autoLines(S, t); }
+      // Il est monté pour quelqu'un : il le prend
+      if (S.piste) { S.piste.vise[n] = a.vise; S.piste.force = n; }
+      r.offres = null;
+      return { fini: true, conclu: true, texte: `Marché conclu avec ${S.teams[a.t].city}.` };
+    }
+    a.etat = 'fini'; if (quoi === 'ignore') Ca().toucher(S, a.t, -.015);
+    return { fini: true, texte: quoi === 'ignore' ? 'Tu laisses sonner.' : 'Tu gardes ton choix.' };
+  }
+
   /* ---------- Ambiance ---------- */
   // Chaque dépisteur défend son favori parmi les dix premiers de ta liste
   function table(S) {
@@ -183,7 +256,7 @@ const Salle = (() => {
   function rumeurs(S) {
     const r = S.rep;
     if (D.termine(S)) return [];
-    const suivants = r.tours.slice(r.n, r.n + 6).filter(t => !Eng.humain(S, t.t)), l = [];
+    const suivants = r.tours.slice(r.n, r.n + 6).filter(t => !Eng.humain(S, t.t)), l = (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).dits(S).map(x => `${S.teams[x.t].city} (${rang(x.n)} rang) serait très tenté par ${S.P[x.i].l}.`);
     const faible = t => ['F', 'D', 'G'].map(c => { const a = Eng.roster(S, t).filter(p => Eng.cat(p) === c).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(0, c === 'F' ? 9 : c === 'D' ? 6 : 1); return [c, a.reduce((s, p) => s + Eng.ovr(p), 0) / a.length]; }).sort((a, b) => a[1] - b[1])[0][0];
     if (suivants[0]) l.push(`${S.teams[suivants[0].t].city} cherche surtout ${POSTES[faible(suivants[0].t)]}.`);
     const monte = suivants[1 + r.n % 3];
@@ -193,6 +266,6 @@ const Salle = (() => {
     return l;
   }
 
-  return { reputation, proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
+  return { preparerAppel, appelActif, contenu, repondreAppel, reputation, proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
 })();
 if (typeof module !== 'undefined') module.exports = Salle;
