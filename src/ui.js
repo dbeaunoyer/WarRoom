@@ -1054,6 +1054,7 @@
   const rosterT = t => { const k = S.ph === 'season' ? 's' : 's', a = E.roster(S, t).sort((x, y) => E.raw(y) - E.raw(x)), sk = a.filter(p => p.p !== 'G'), g = a.filter(p => p.p === 'G'); return `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th><th>+/-</th><th>PUN</th><th>TIR</th><th>MÉ</th><th>TG/PJ</th><th>Âge</th></tr>${sk.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b>${fleche(p)}</td><td>${Repechage.lettre(p)}</td><td>${p[k][0]}</td><td>${p[k][1]}</td><td>${p[k][2]}</td><td><b>${E.pts(p[k])}</b></td><td>${sg(p[k][3])}</td><td>${p[k][4]}</td><td>${p[k][5]}</td><td>${p[k][10]}</td><td>${p[k][0] ? mmss(p[k][14] / p[k][0]) : '-'}</td><td>${p.age}</td></tr>`).join('')}</table></div><h2>Gardiens</h2>${goalT(g)}`; };
   const goalT = (g, team) => `<div class="scroll"><table><tr><th>Joueur</th>${team ? '<th>Éq.</th>' : ''}<th>Cote</th>${team ? '' : '<th>Pot.</th>'}<th>PJ</th><th>V</th><th>D</th><th>DP</th><th>MOY</th><th>% ARR</th><th>BL</th></tr>${g.map(p => `<tr class="${team && p.t === S.me ? 'me' : ''}"><td>${lk(p)}</td>${team ? `<td>${T(p.t).ab}</td>` : ''}<td>${E.ovr(p)}${fleche(p)}</td>${team ? '' : `<td>${Repechage.lettre(p)}</td>`}<td>${p.s[0]}</td><td>${p.s[1]}</td><td>${p.s[2]}</td><td>${p.s[3]}</td><td>${p.s[0] ? dec(E.gaa(p.s)) : '-'}</td><td><b>${p.s[4] ? pct(E.sv(p.s)) : '-'}</b></td><td>${p.s[6]}</td></tr>`).join('')}</table></div>`;
   /* Monter et descendre sans ouvrir les fiches : la formation ou le club-école, rangés par position */
+  const POSITIONS9 = [['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']];
   let mvt = 'pro', armeMvt = null;
   function mouvements() {
     const pro = E.roster(S, S.me), ecole = Ferme.liste(S, S.me), max = Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `/${Contrats.MAX_EFFECTIF}` : '';
@@ -1069,7 +1070,7 @@
       const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '<b class="alerte9">ballottage</b>' : mvt === 'pro' ? 'exempté' : p.k.type === 'AHL' ? 'contrat LAH' : '';
       return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${note ? ` · ${note}` : ''}</small></button>${bouton(p)}</li>`;
     };
-    const groupes = [['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([c, n]) => {
+    const groupes = POSITIONS9.map(([c, n]) => {
       const l = liste.filter(p => E.cat(p) === c).sort((a, b) => E.ovr(b) - E.ovr(a)), sains = l.filter(p => !p.inj).length;
       return `<h3 class="grp9"><span>${n}</span><span>${l.length}${l.length - sains ? ` · ${sains} en santé` : ''}</span></h3><ul class="mv9">${l.map(ligne).join('')}</ul>`;
     }).join('');
@@ -1692,14 +1693,15 @@
   function jeunesEcole(r) {
     const jeunes = r.filter(p => p.age <= 23), roles = Ferme.roles(S, S.me);
     if (!jeunes.length) return '';
-    return `<h3>Développement <span class="mut">${jeunes.filter(p => p.prio).length}/${Ferme.MAX_PRIO} priorités</span></h3><ul class="jeunes9">${jeunes.sort((a, b) => Repechage.plafondJoueur(b) - Repechage.plafondJoueur(a)).slice(0, 12).map(p => `<li><div>${lk(p)}<small class="mut">${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${Ferme.ROLES[roles.get(p.i)]}</small></div><button data-a="prio:${p.i}" aria-pressed="${!!p.prio}">Priorité</button></li>`).join('')}</ul>`;
+    const l = jeunes.sort((a, b) => Repechage.plafondJoueur(b) - Repechage.plafondJoueur(a)).slice(0, 12).sort((a, b) => E.ovr(b) - E.ovr(a));
+    return `<h2>Développement <span class="mut">${jeunes.filter(p => p.prio).length}/${Ferme.MAX_PRIO} priorités</span></h2><p class="mut">Plus son rôle est grand, plus un jeune progresse.</p>${POSITIONS9.map(([c, n]) => [n, l.filter(p => E.cat(p) === c)]).filter(x => x[1].length).map(([n, g]) => `<h3 class="grp9"><span>${n}</span><span>${g.length}</span></h3><ul class="mv9 jeunes9">${g.map(p => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans · pot. ${Repechage.lettre(p)} · ${Ferme.ROLES[roles.get(p.i)]}</small></button><button class="btn ${p.prio ? '' : 'alt'}" data-a="prio:${p.i}" aria-pressed="${!!p.prio}">Priorité</button></li>`).join('')}</ul>`).join('')}`;
   }
   function ferme() {
-    const r = Ferme.liste(S, S.me).sort((a, b) => E.ovr(b) - E.ovr(a)), sk = r.filter(p => p.p !== 'G'), g = r.filter(p => p.p === 'G'), l = S.lah;
+    const r = Ferme.liste(S, S.me).sort((a, b) => E.ovr(b) - E.ovr(a)), sk = [...r.filter(p => E.cat(p) === 'F'), ...r.filter(p => E.cat(p) === 'D')], g = r.filter(p => p.p === 'G'), l = S.lah;
     const debut = p => `<td>${lk(p)}${p.k.type === 'AHL' ? ' <small class="mut">LAH</small>' : ''}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td>`, s = p => p.lah || [0, 0, 0, 0];
-    return `<h2>${esc(Ferme.nomClub(S, S.me))} <span class="mut">${l.v}-${l.d}-${l.dp}</span></h2><p class="mut">Plus son rôle est grand, plus un jeune progresse.</p>${jeunesEcole(r)}
+    return `${jeunesEcole(r)}<h2>Statistiques des patineurs <span class="mut">${esc(Ferme.nomClub(S, S.me))}, ${l.v}-${l.d}-${l.dp}</span></h2>
     <div class="scroll stats"><table><tr><th>Patineur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2]}</td><td><b>${s(p)[1] + s(p)[2]}</b></td></tr>`).join('')}</table></div>
-    <div class="scroll stats"><table><tr><th>Gardien</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>V</th><th>% ARR</th></tr>${g.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2] ? pct(1 - s(p)[3] / s(p)[2]) : '-'}</td></tr>`).join('')}</table></div>`;
+    <h2>Gardiens</h2><div class="scroll stats"><table><tr><th>Gardien</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>V</th><th>% ARR</th></tr>${g.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2] ? pct(1 - s(p)[3] / s(p)[2]) : '-'}</td></tr>`).join('')}</table></div>`;
   }
   // Boutons de mouvement sur la fiche d'un de mes joueurs
   function blocFerme(p) {
