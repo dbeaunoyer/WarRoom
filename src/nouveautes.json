@@ -1,8 +1,9 @@
 {
-  "version": "3.14.0",
+  "version": "3.15.0",
   "points": [
-    ["Copies de secours", "Le jeu garde une copie après chaque journée. Si ta partie s’abîme, il la reprend tout seul."],
-    ["Sauvegarde plus légère", "En ligne aux deux minutes et quand tu quittes, avec un avis clair si ça ne passe pas."],
-    ["Mises à jour expliquées", "À chaque mise à jour importante, tu vois ici ce qui change avant de continuer."]
+    [
+      "Mouvements automatiques",
+      "Dans Effectif, un bouton monte et descend les joueurs. S’il y a un risque, il te demande avant."
+    ]
   ]
 }

@@ -86,3 +86,34 @@ test('une organisation compte une soixantaine de joueurs, dont des contrats de l
   assert.ok(C.contrats(S, 0) >= 38 && C.contrats(S, 0) <= C.MAX_CONTRATS);
   assert.ok(F.rappeler(S, ahl[0].i, 0).ok || E.roster(S, 0).length >= C.limiteEffectif(S));
 });
+
+test('mouvements automatiques : le plan ne touche pas à la partie, respecte les règles et améliore l’équipe', () => {
+  let mouvements = 0;
+  for (let k = 0; k < 6; k++) {
+    const S = partie(k), pro = () => E.roster(S, S.me), ec = F.liste(S, S.me);
+    const bon = ec.find(p => E.cat(p) === 'F'), modele = pro().find(p => E.cat(p) === 'F' && E.ovr(p) >= 75);
+    bon.a = [...modele.a]; bon.p = modele.p;
+    bon.k = { sal: 900, an: 2, type: 'STD', cl: null, ret: [] }; delete bon.papier;
+    const fige = JSON.stringify(S), x = F.planifier(S);
+    assert.strictEqual(JSON.stringify(S), fige);
+    assert.ok(x.plan.some(m => m.haut === bon.i), 'le meilleur du club-école monte');
+    for (const m of x.plan) if (m.bas !== null && F.ballottage(S.P[m.bas])) assert.ok(m.risques.some(r => r.quoi === 'ballottage' || r.quoi === 'junior'));
+    const faits = F.appliquer(S, x.plan); mouvements += faits.length;
+    assert.ok(faits.every(f => !f.refus), JSON.stringify(faits));
+    assert.ok(C.places(S, S.me) <= C.MAX_EFFECTIF && C.espace(S, S.me) >= 0);
+    for (const [c, n] of [['F', 12], ['D', 6], ['G', 2]]) assert.ok(pro().filter(p => E.cat(p) === c).length >= n);
+    const L = S.teams[S.me].L, dedans = [...L.F.flat(), ...L.D.flat(), ...L.G];
+    assert.strictEqual(new Set(dedans).size, dedans.length); assert.ok(dedans.every(i => S.P[i].t === S.me));
+    assert.strictEqual(F.planifier(S).plan.filter(m => m.haut === bon.i).length, 0, 'pas de va-et-vient');
+  }
+  assert.ok(mouvements >= 6);
+});
+
+test('mouvements automatiques : un dépassement du plafond est expliqué, jamais forcé', () => {
+  const S = partie(1), bon = F.liste(S, S.me).find(p => E.cat(p) === 'D'), m = E.roster(S, S.me).filter(p => p.p === 'D').sort((a, b) => E.ovr(b) - E.ovr(a))[0];
+  bon.a = [...m.a];
+  bon.k = { sal: 60000, an: 2, type: 'STD', cl: null, ret: [] };
+  const x = F.planifier(S), b = x.bloques.find(y => y.i === bon.i);
+  assert.ok(b && b.quoi === 'plafond' && b.manque > 0);
+  assert.ok(x.plan.every(y => y.haut !== bon.i));
+});

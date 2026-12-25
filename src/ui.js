@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.14.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.15.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.15.0', ['Effectif : « Mouvements automatiques » monte et descend les joueurs pour toi. S’il y a un risque de ballottage ou un autre enjeu, le jeu t’explique pourquoi et demande ton accord']],
     ['3.14.0', ['Copies de secours : le jeu garde une copie après chaque journée. Tu peux en reprendre une dans Réglages, et le jeu le fait tout seul si ta sauvegarde s’abîme', 'Sauvegarde en ligne plus légère, aux deux minutes et quand tu quittes le jeu, avec un avis clair si elle ne répond pas', 'Les pannes sont comptées sans rien dire de toi, pour les corriger plus vite']],
     ['3.13.0', ['Signaler un problème : ton message part maintenant par courriel, déjà prêt à envoyer', 'Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
     ['3.12.0', ['Un compteur de visites anonyme, expliqué dans la page de confidentialité', 'Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
@@ -1289,7 +1290,7 @@
       const l = liste.filter(p => E.cat(p) === c).sort((a, b) => E.ovr(b) - E.ovr(a)), sains = l.filter(p => !p.inj).length;
       return `<h3 class="grp9"><span>${n}</span><span>${l.length}${l.length - sains ? ` · ${sains} en santé` : ''}</span></h3><ul class="mv9">${l.map(ligne).join('')}</ul>`;
     }).join('');
-    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${max ? Contrats.places(S, S.me) : pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button></div>${mvt === 'pro' ? '<p class="mut aide9">Pour descendre un joueur au club-école, touche son nom, puis « Contrat ».</p>' : ''}${regles}${groupes}`;
+    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${max ? Contrats.places(S, S.me) : pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button></div><button class="btn mvauto9" data-a="mouvauto">Mouvements automatiques</button>${mvt === 'pro' ? '<p class="mut aide9">Pour descendre un joueur au club-école, touche son nom, puis « Contrat ».</p>' : ''}${regles}${groupes}`;
   }
   const eff = () => `${mouvements()}${mvt === 'ecole' ? ferme() : `<h2>Statistiques des patineurs</h2>${rosterT(S.me)}`}`;
 
@@ -2024,6 +2025,31 @@
     if (non) return `<h2>${titre}</h2><p class="neg" role="note"><b>Renvoi impossible.</b> ${esc(non)}</p>`;
     if (Ferme.junior(p)) return `<h2>${titre}</h2><p class="mut">À ${p.age} ans, il ne peut pas aller au club-école. S’il retourne au junior, il y reste jusqu’à la fin de la saison. ${p.k.type === 'ELC' ? p.s[0] < 10 ? `Sous 10 matchs avec toi, son contrat ne perd pas d’année : il en a joué ${p.s[0]}.` : `Avec ${p.s[0]} matchs joués, son année de contrat est déjà utilisée.` : ''}</p><button class="btn alt" data-a="renvoyer:${p.i}">Retourner au junior</button>`;
     return `<h2>Club-école</h2><p class="mut">${Ferme.ballottage(p) ? 'Il doit passer au ballottage : une autre équipe peut le réclamer.' : va ? `Il a passé le ballottage : il monte et descend librement pour encore ${va.matchs} match${va.matchs > 1 ? 's' : ''} ou ${va.jours} jour${va.jours > 1 ? 's' : ''} avec toi.` : 'Exempté du ballottage.'}${S.ph === 'season' && S.r > 0 ? ' Il devra jouer un match là-bas avant de remonter.' : ''}${Contrats.enfoui(S, p) ? ` Il compterait encore ${M$(Contrats.enfoui(S, p))} au plafond.` : ''}</p><button class="btn alt" data-a="renvoyer:${p.i}">Renvoyer au club-école</button>`;
+  }
+  /* Les mouvements automatiques : sans risque, ils se font tout de suite ; sinon une fenêtre dit pourquoi et demande */
+  let planMvt = null;
+  const nomMvt = i => `${full(P(i))} <small>${P(i).p} · ${E.ovr(P(i))}</small>`;
+  const carteMvt = m => `<li class="${m.risques.length ? 'risque9' : ''}">${m.haut !== null ? `<p class="monte9"><i>▲</i><span>${nomMvt(m.haut)}</span><b>monte</b></p>` : ''}${m.bas !== null ? `<p class="descend9"><i>▼</i><span>${nomMvt(m.bas)}</span><b>descend</b></p>` : ''}<p class="mut">${esc(m.pourquoi)}</p>${m.risques.map(x => `<p class="attention9">${esc(x.texte)}</p>`).join('')}</li>`;
+  const texteBloque = x => x.quoi === 'plafond' ? `${full(P(x.i))} aiderait, mais il ferait dépasser le plafond de ${M$(x.manque)}.` : `${full(P(x.i))} ne peut pas monter : ${x.raison}`;
+  const blocBloques = l => l.length ? `<h4 class="titre9">Impossible pour l’instant</h4><ul class="bloques9">${l.map(x => `<li>${esc(texteBloque(x))}</li>`).join('')}</ul>` : '';
+  function mouvementsAuto() {
+    const x = Ferme.planifier(S); if (x.raison) return toast(x.raison);
+    if (!x.plan.length) return x.bloques.length ? fenetre('Mouvements', `<p>Aucun mouvement possible pour améliorer ton effectif.</p>${blocBloques(x.bloques)}`) : toast('Ton effectif est déjà à son meilleur.');
+    planMvt = x; const surs = x.plan.filter(m => !m.risques.length), n = x.plan.length - surs.length;
+    if (!n) return faireMouvements(x.plan);
+    fenetre('Mouvements', `<p><b>${n === 1 ? 'Un mouvement demande' : `${n} mouvements demandent`} ton accord.</b> Rien n’est encore fait.</p><ul class="mvts9">${[...x.plan].sort((a, b) => b.risques.length - a.risques.length).map(carteMvt).join('')}</ul>${blocBloques(x.bloques)}<div class="choixmvt9"><button class="btn" data-a="mouvfaire:tout">Faire quand même</button>${surs.length ? `<button class="btn alt" data-a="mouvfaire:surs">Seulement ${surs.length === 1 ? 'celui' : `les ${surs.length}`} sans risque</button>` : ''}<button class="btn alt" data-a="close">Annuler</button></div>`);
+  }
+  function faireMouvements(plan) {
+    const faits = Ferme.appliquer(S, plan), bloques = planMvt?.bloques || []; planMvt = null;
+    for (const f of faits) {
+      if (f.bas != null) {
+        const p = P(f.bas); if (f.reclame === undefined) p.moral = Math.max(0, Vestiaire.moral(p) - 15);
+        News.note(S, f.reclame !== undefined ? `${full(p)} réclamé au ballottage par ${T(f.reclame).city}.` : `${full(p)} ${f.junior ? 'retourne au junior' : 'renvoyé au club-école'}.`);
+      }
+      if (f.haut != null) News.note(S, `${full(P(f.haut))} rappelé du club-école.`);
+    }
+    undo = []; armeMvt = null; save(); draw();
+    fenetre('Mouvements faits', `<ul class="mvts9">${faits.map(f => f.refus ? `<li><p class="attention9">${full(P(f.i))} : ${esc(f.refus)}</p></li>` : `<li>${f.haut !== null ? `<p class="monte9"><i>▲</i><span>${nomMvt(f.haut)}</span><b>monte</b></p>` : ''}${f.bas !== null ? `<p class="descend9"><i>▼</i><span>${nomMvt(f.bas)}</span><b>${f.reclame !== undefined ? 'réclamé' : 'descend'}</b></p>` : ''}${f.reclame !== undefined ? `<p class="attention9">${T(f.reclame).city} le réclame au ballottage.</p>` : ''}</li>`).join('')}</ul>${blocBloques(bloques)}<div class="choixmvt9"><button class="btn" data-a="close">Fermer</button></div>`);
   }
   function renvoyer(i) {
     const r = Ferme.renvoyer(S, i); if (!r.ok) return toast(r.raison);
@@ -3342,6 +3368,7 @@
     chambreparler: () => { const r = Chambre.parler(S, motChambre, gesteChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
+    mouvauto: () => mouvementsAuto(), mouvfaire: q => { if (planMvt) faireMouvements(q === 'surs' ? planMvt.plan.filter(m => !m.risques.length) : planMvt.plan); },
     mvt: v => { mvt = v; armeMvt = null; draw(); },
     // Un joueur qui doit passer au ballottage peut être perdu : on demande un second toucher
     descendre: i => { i = +i; if (Ferme.ballottage(P(i)) && armeMvt !== i) { armeMvt = i; draw(); return toast('Il doit passer au ballottage : touche encore pour confirmer.'); } armeMvt = null; renvoyer(i); },

@@ -122,7 +122,7 @@ const Ferme = (() => {
     return null;
   }
   /* Envoie un joueur au club-école. Un joueur non exempté peut être réclamé au ballottage. */
-  function renvoyer(S, i, t = S.me) {
+  function renvoyer(S, i, t = S.me, essai = false) {
     const p = S.P[i], raison = empeche(S, i, t);
     if (raison) return { ok: false, raison };
     const c = Eng.cat(p);
@@ -132,7 +132,7 @@ const Ferme = (() => {
       return { ok: true, junior: true };
     }
     const doit = ballottage(p);
-    if (doit) {
+    if (doit && !essai) {
       // Les équipes les moins bien classées ont la priorité
       for (const x of Eng.table(S).map(r => r.t).reverse()) {
         if (x === t) continue;
@@ -174,6 +174,83 @@ const Ferme = (() => {
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
     return { ok: true };
+  }
+
+  /* Les mouvements automatiques. Le plan se prépare sur une copie de la partie, avec les vraies règles, sans rien changer.
+     Chaque mouvement : { bas, haut, pourquoi, risques } ; `bloques` : ce qui aurait aidé, mais que les règles refusent. */
+  const VISE = { F: 13, D: 7, G: 2 }, ECART = 3;
+  function planifier(S0) {
+    const S = JSON.parse(JSON.stringify(S0)), t = S.me, plan = [], bloques = [], vus = new Set();
+    if (!ouvert(S)) return { plan, bloques, raison: 'Les mouvements sont gelés jusqu’à l’entre-saison.' };
+    const attend = p => p.ir && !p.inj && !p.ltir, sain = p => attend(p) || !Eng.absent(S, p);
+    const pros = c => Eng.roster(S, t).filter(p => Eng.cat(p) === c), forme = c => pros(c).filter(sain).length;
+    const releve = c => liste(S, t).filter(p => Eng.cat(p) === c && !p.inj && !p.papier && p.k.an > 0 && !vus.has(p.i)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+    const libere = p => C.coup(p) - C.enfoui(S, p), manquePlace = () => C.places(S, t) >= C.limiteEffectif(S);
+    // Le moins bon qui peut descendre ; à cotes proches, plutôt un joueur exempté de ballottage
+    const poids = p => Eng.ovr(p) + (junior(p) || ballottage(p) ? ECART : 0);
+    // Il faut garder quatre centres en santé : un ailier ne prend pas la place du quatrième
+    const centreRare = (p, haut) => p.p === 'C' && haut?.p !== 'C' && pros('F').filter(x => x.p === 'C' && sain(x)).length <= 4;
+    const sortant = (c, reste, haut) => pros(c).filter(p => !centreRare(p, haut) && sain(p) && !C.surListe(p) && !vus.has(p.i) && !empeche(S, p.i) && forme(c) > reste).sort((a, b) => poids(a) - poids(b))[0];
+    const risquesBas = p => junior(p) ? [{ quoi: 'junior', texte: `${p.f} ${p.l} retourne au junior jusqu’à la fin de la saison.` }] : ballottage(p) ? [{ quoi: 'ballottage', texte: `${p.f} ${p.l} doit passer au ballottage : une autre équipe peut le réclamer.` }] : [];
+    const risquesHaut = p => {
+      const l = [], q = rappels(S);
+      if (q && !urgence(S, p, t)) l.push({ quoi: 'rappel', texte: `${p.f} ${p.l} utilise un de tes ${q.max} rappels d’après la date limite (${q.faits} déjà fait${q.faits > 1 ? 's' : ''}).` });
+      if (p.k.type === 'AHL') l.push({ quoi: 'contrat', texte: `${p.f} ${p.l} a un contrat de la Ligue américaine : il faut lui donner un contrat de la LNH d’un an.` });
+      return l;
+    };
+    // Essaie un mouvement sur la copie ; bas et haut peuvent manquer
+    function essayer(bas, haut, pourquoi) {
+      const risques = [...(bas ? risquesBas(bas) : []), ...(haut ? risquesHaut(haut) : [])];
+      if (haut) {
+        const trou = libere(haut) - C.espace(S, t) - (bas ? libere(bas) : 0);
+        if (trou > 0 && !urgence(S, haut, t)) { vus.add(haut.i); if (!bloques.some(x => x.quoi === 'plafond')) bloques.push({ i: haut.i, quoi: 'plafond', manque: trou }); return false; }
+        if (haut.k.type === 'AHL' && C.contrats(S, t) >= C.MAX_CONTRATS) { vus.add(haut.i); return false; }
+      }
+      if (bas && !renvoyer(S, bas.i, t, true).ok) { vus.add(bas.i); return false; }
+      if (haut) { const x = rappeler(S, haut.i, t); vus.add(haut.i); if (!x.ok) { bloques.push({ i: haut.i, quoi: 'regle', raison: x.raison }); haut = null; if (!bas) return false; } }
+      if (bas) vus.add(bas.i);
+      plan.push({ bas: bas ? bas.i : null, haut: haut ? haut.i : null, pourquoi, risques: haut ? risques : risques.filter(x => x.quoi === 'junior' || x.quoi === 'ballottage') });
+      return true;
+    }
+    const pireEnTrop = () => ['F', 'D', 'G'].map(c => sortant(c, VISE[c])).filter(Boolean).sort((a, b) => poids(a) - poids(b))[0];
+    // 1. Trop de joueurs, ou un blessé rétabli qui attend sa place
+    for (let n = 0; n < 12; n++) {
+      const retour = Eng.roster(S, t).find(attend), trop = C.places(S, t) - C.limiteEffectif(S);
+      if (trop <= 0 && !(retour && trop === 0)) break;
+      const bas = pireEnTrop(); if (!bas) break;
+      essayer(bas, null, trop > 0 ? `Tu as plus de ${C.limiteEffectif(S)} joueurs.` : `Fait une place à ${retour.f} ${retour.l}, rétabli.`);
+    }
+    // 2. Trop de salaire : on descend le réserviste qui en libère le plus
+    for (let n = 0; n < 8 && C.espace(S, t) < 0; n++) {
+      const bas = ['F', 'D', 'G'].flatMap(c => forme(c) > VISE[c] ? pros(c) : []).filter(p => sain(p) && !vus.has(p.i) && !empeche(S, p.i) && libere(p) > 0).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
+      if (!bas) break; essayer(bas, null, 'Ta masse salariale dépasse le plafond.');
+    }
+    // 3. Pas assez de joueurs en santé à une position
+    for (const c of ['G', 'D', 'F']) for (let n = 0; n < 8 && forme(c) < VISE[c]; n++) {
+      const haut = releve(c)[0]; if (!haut) break;
+      const bas = manquePlace() && !urgence(S, haut, t) ? pireEnTrop() : null;
+      if (manquePlace() && !urgence(S, haut, t) && !bas) break;
+      essayer(bas, haut, `Il te manque un ${{ F: 'attaquant', D: 'défenseur', G: 'gardien' }[c]} en santé.`);
+    }
+    // 4. Un meilleur joueur attend au club-école
+    for (const c of ['G', 'D', 'F']) for (let n = 0; n < 6; n++) {
+      const haut = releve(c)[0], bas = haut && sortant(c, HABILLES[c], haut);
+      if (!haut || !bas || Eng.ovr(haut) < Eng.ovr(bas) + ECART) break;
+      essayer(bas, haut, `${haut.l} a une cote de ${Eng.ovr(haut)}, contre ${Eng.ovr(bas)} pour ${bas.l}.`);
+    }
+    return { plan, bloques: bloques.slice(0, 3) };
+  }
+  // Applique les mouvements pour vrai. Le rappelé prend la place exacte de celui qui descend dans les trios et les unités.
+  function appliquer(S, plan) {
+    const faits = [];
+    for (const m of plan) {
+      const avant = JSON.stringify(S.teams[S.me].L), f = { bas: null, haut: null };
+      if (m.bas !== null) { const x = renvoyer(S, m.bas); if (!x.ok) { faits.push({ refus: x.raison, i: m.bas }); continue; } f.bas = m.bas; f.junior = x.junior; f.reclame = x.reclame; }
+      if (m.haut !== null) { const x = rappeler(S, m.haut); if (x.ok) f.haut = m.haut; else faits.push({ refus: x.raison, i: m.haut }); }
+      if (f.bas !== null && f.haut !== null && Eng.cat(S.P[f.bas]) === Eng.cat(S.P[f.haut])) S.teams[S.me].L = JSON.parse(avant, (k, v) => v === f.bas ? f.haut : v);
+      if (f.bas !== null || f.haut !== null) faits.push(f);
+    }
+    return faits;
   }
 
   /* Une journée de matchs pour les clubs-écoles : statistiques simplifiées. lah = [PJ, B, A] ou [PJ, V, tirs, buts] */
@@ -226,6 +303,6 @@ const Ferme = (() => {
       }
     }
   }
-  return { junior, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
+  return { junior, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, planifier, appliquer, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;
