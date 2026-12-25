@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Seuls le jeu et la connexion Google peuvent exécuter du code. Le sha256 est celui du script écrit dans cette page (vérifié par tests/securite.test.js) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3OCqUnlx2mF2WKzTqSsIlwNTvWxjm7GrBTuX2+ki74Y=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cl0eofPixx3gLZLbPP7tdo9llp4bBjuybFPNqy6bVQc=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>War Room</title>
 <meta name="description" content="Dirige un club de hockey : contrats, échanges, blessures, vestiaire et repêchage. Une simulation réaliste, sur téléphone et ordinateur.">
@@ -938,10 +938,21 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
     boite.querySelector('small').textContent = m.slice(0, 160); boite.querySelector('code').textContent = code; boite.hidden = false;
   };
   let rapport = '';
+  // L'adresse n'est écrite nulle part en clair : elle se forme seulement quand une personne touche le bouton.
+  // Cinq messages par jour et par appareil, pour freiner les envois à répétition.
+  window.adresseRapport = () => String.fromCharCode(...[71,69,73,4,70,67,75,71,77,106,71,69,69,88,88,75,93,1,88,79,83,69,68,95,75,79,72,78].map(n => n ^ 42).reverse());
+  window.ecrireRapport = (sujet, texte) => {
+    const jour = new Date().toDateString(); let n = 0;
+    try { const v = JSON.parse(localStorage.getItem('warroom.envois') || '[]'); n = v[0] === jour ? +v[1] || 0 : 0; } catch { }
+    if (n >= 5) return false;
+    try { localStorage.setItem('warroom.envois', JSON.stringify([jour, n + 1])); } catch { }
+    location.href = `mailto:${window.adresseRapport()}?subject=${encodeURIComponent(sujet)}&body=${encodeURIComponent(texte.slice(0, 2500))}`;
+    return true;
+  };
   document.getElementById('filet-copie').onclick = async ev => {
-    // Le partage du téléphone d'abord ; sinon, on copie le rapport
-    if (navigator.share) try { await navigator.share({ title: 'War Room : un problème', text: rapport }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(rapport); ev.target.textContent = 'Copié'; } catch { ev.target.textContent = 'Impossible'; }
+    // Copié aussi, au cas où aucune application de courriel ne s'ouvre
+    try { await navigator.clipboard.writeText(rapport); } catch { }
+    ev.target.textContent = window.ecrireRapport('War Room : panne', `Ce que je faisais :\n\n\n${rapport}`) ? 'Courriel prêt' : 'Limite atteinte';
   };
   addEventListener('error', e => montrer(e.error || e.message, e.filename));
   addEventListener('unhandledrejection', e => { if (e.reason instanceof TypeError || e.reason instanceof ReferenceError || e.reason instanceof RangeError) montrer(e.reason); });

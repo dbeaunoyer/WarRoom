@@ -30,3 +30,8 @@ test('le compteur de visites : même site dans le code et dans la règle, sans s
   const site = /const COMPTEUR = '([a-z0-9-]*)';/.exec(fs.readFileSync(path.join(src, 'ui.js'), 'utf8'))[1], regle = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
   if (site) assert.ok(regle.includes(`https://${site}.goatcounter.com`)); else assert.ok(!regle.includes('goatcounter'));
 });
+
+test('aucune adresse de courriel en clair dans le jeu', () => {
+  const fs = require('fs'), path = require('path'), src = path.join(__dirname, '..', 'src');
+  for (const f of fs.readdirSync(src).filter(f => /\.(js|html|webmanifest)$/.test(f))) require('node:assert').doesNotMatch(fs.readFileSync(path.join(src, f), 'utf8'), /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, f);
+});

@@ -73,7 +73,7 @@
   const VERSION = '3.13.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.13.0', ['Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
+    ['3.13.0', ['Signaler un problème : ton message part maintenant par courriel, déjà prêt à envoyer', 'Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
     ['3.12.0', ['Un compteur de visites anonyme, expliqué dans la page de confidentialité', 'Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
     ['3.11.1', ['Sécurité : une copie de partie reçue de quelqu’un d’autre ne peut plus contenir de code caché', 'Sécurité : le navigateur refuse maintenant tout script qui ne vient pas du jeu ou de la connexion Google']],
     ['3.11.0', ['Choix du club : la cote globale et l’objectif du propriétaire sont affichés pour les 32 clubs. Choisis ton défi : viser la coupe, faire les séries ou reconstruire', 'Une fois le club choisi, tu vois son rang, son attaque, sa défense, ses gardiens et la patience du propriétaire', '« Tirer une autre ligue » refait les 32 clubs avec de nouveaux joueurs', 'Nouvelles parties : les écarts entre les clubs sont plus grands, avec de vrais favoris et de vrais clubs à reconstruire. Ton club ne part plus toujours au milieu. Ta partie actuelle ne change pas']],
@@ -396,11 +396,16 @@
   const rapport = () => `War Room, un problème\n\n${$('sig-texte').value.trim() || '(sans description)'}\n\n${details()}`;
   function signaler() {
     fenetre('Signaler un problème', `<div class="sig9"><label for="sig-texte">Qu’est-ce qui s’est passé ?</label><textarea id="sig-texte" maxlength="1500" placeholder="Ce que tu faisais, et ce qui cloche"></textarea>
-      <p class="mut">Envoie le message à la personne qui t’a partagé le jeu, avec une capture d’écran si tu peux.</p><details><summary>Ce qui est ajouté à ton message</summary><pre>${esc(details())}</pre></details>
-      ${navigator.share ? '<button class="btn" data-a="sigenvoi">Envoyer</button><button class="btn alt" data-a="sigcopie">Copier le message</button>' : '<button class="btn" data-a="sigcopie">Copier le message</button>'}</div>`);
+      <p class="mut">Ton application de courriel s’ouvre avec le message prêt. Ajoute une capture d’écran si tu peux. Le créateur du jeu verra ton adresse de courriel.</p><details><summary>Ce qui est ajouté à ton message</summary><pre>${esc(details())}</pre></details>
+      <button class="btn" data-a="sigenvoi">Écrire le courriel</button><button class="btn alt" data-a="sigcopie">Copier le message</button><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
   }
   const copierRapport = () => navigator.clipboard.writeText(rapport()).then(() => toast('Message copié. Colle-le où tu veux.'), () => toast('Ton navigateur bloque la copie.'));
-  const envoyerRapport = () => navigator.share({ title: 'War Room : un problème', text: rapport() }).catch(e => { if (e.name !== 'AbortError') copierRapport(); });
+  const envoyerRapport = () => {
+    const t = $('sig-texte'), aide = $('sig-aide');
+    if (t.value.trim().length < 10) { t.focus(); return toast('Écris quelques mots sur le problème.'); }
+    if (!window.ecrireRapport('War Room : un problème', rapport())) return toast('Tu as déjà envoyé cinq messages aujourd’hui. Réessaie demain.');
+    aide.hidden = false; aide.textContent = `Rien ne s’ouvre ? Copie le message et envoie-le à ${window.adresseRapport()}.`;
+  };
   // Sans réseau, on ne bloque pas une partie déjà sur l'appareil derrière la connexion
   const dansAppli = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(navigator.userAgent);
   const enPorte = () => Nuage.actif() && !compte && !sansCompte && !(navigator.onLine === false && S);
