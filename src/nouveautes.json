@@ -2,8 +2,20 @@
   "version": "3.15.0",
   "points": [
     [
+      "Pourquoi tu perds",
+      "Après une mauvaise passe, ton adjoint trouve ce qui cloche et te propose des solutions."
+    ],
+    [
+      "Des DG qui ont de la mémoire",
+      "Ils se souviennent de tes offres, protègent leurs espoirs et planifient leur plafond."
+    ],
+    [
+      "Des entraîneurs qui s’adaptent",
+      "Ils préparent un plan contre toi et changent ce qui ne marche pas."
+    ],
+    [
       "Mouvements automatiques",
-      "Dans Effectif, un bouton monte et descend les joueurs. S’il y a un risque, il te demande avant."
+      "Un bouton règle ton effectif, et t’avertit avant tout risque."
     ]
   ]
 }

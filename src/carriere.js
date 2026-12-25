@@ -67,6 +67,25 @@ const Carriere = (() => {
   /* ---------- Leur mémoire ---------- */
   const fait = (S, g, texte) => { (g.faits ||= []).unshift({ yr: S.yr, t: texte }); g.faits.length = Math.min(g.faits.length, 4); };
   const relation = (S, t) => { const g = assurer(S).dgs[t]; return (g.bon || 0) - g.rancune; };
+  /* Tes offres refusées et les siennes que tu as refusées : il compare la prochaine à ce qu'il a déjà entendu cette saison. */
+  const cleOffre = (js, cs) => [...js].sort((a, b) => a - b).join() + '|' + [...cs].sort().join();
+  const garder = (g, k, x) => { const l = g[k] ||= []; l.push(x); if (l.length > 6) l.shift(); };
+  function retenir(S, t, js, cs, v) {
+    const g = assurer(S).dgs[t], cle = cleOffre(js, cs), x = (g.dites || []).find(o => o.cle === cle && o.yr === S.yr), jour = S.d;
+    if (!x) return garder(g, 'dites', { cle, yr: S.yr, d: jour, v: +v.toFixed(2), n: 1 });
+    if (x.d !== jour) { x.n++; x.av = x.v; x.d = jour; x.v = +v.toFixed(2); } else x.v = Math.max(x.v, +v.toFixed(2));
+  }
+  function retenirRefus(S, o) { const js = o.lot ? o.lot.leurs : o.donne != null ? [o.donne] : []; if (js.length) garder(assurer(S).dgs[o.de], 'refus', { yr: S.yr, d: S.d, js: [...js] }); }
+  // Ce que ce souvenir change au prix qu'il exige. Une offre améliorée le jour même est de la négociation, pas un souvenir.
+  function souvenir(S, t, js, cs, v) {
+    const g = assurer(S).dgs[t], cle = cleOffre(js, cs), quand = d => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, '1er ');
+    const x = (g.dites || []).find(o => o.cle === cle && o.yr === S.yr), ref = x && (x.d !== S.d ? { v: x.v, d: x.d } : null);
+    if (ref && v >= ref.v * 1.08) return { x: -.02, texte: `C’est mieux que ton offre du ${quand(ref.d)}. Là, on peut se parler.` };
+    if (ref && v <= ref.v * 1.02) return { x: .03, texte: `Tu m’as déjà offert ça le ${quand(ref.d)}. Ma réponse n’a pas changé.` };
+    const r = (g.refus || []).filter(o => o.yr === S.yr && o.d < S.d && o.js.some(i => js.includes(i))).at(-1);
+    if (r) { const p = S.P[r.js.find(i => js.includes(i))]; return { x: .03, texte: `Je t’ai offert ${p.l} le ${quand(r.d)} et tu as dit non. Le prix a monté.` }; }
+    return null;
+  }
   // Un geste envers un DG : positif, il s'en souvient ; négatif, il nourrit la rancune
   function toucher(S, t, x) { const g = assurer(S).dgs[t]; if (x > 0) g.bon = Math.min(.12, (g.bon || 0) + x); else g.rancune = Math.min(.18, g.rancune - x); }
   /* Ta réputation de négociateur : ce que les DG se disent de toi. 50 au départ ; elle revient lentement vers le milieu.
@@ -236,6 +255,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { retenir, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

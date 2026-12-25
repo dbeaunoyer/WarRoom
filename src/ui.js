@@ -7,7 +7,7 @@
   // Une liste de joueurs se lit par position
   const parPoste = (l, titre, rendu, de = x => x) => [['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([c, n]) => { const g = l.filter(x => E.cat(de(x)) === c); return g.length ? titre(n) + g.map(rendu).join('') : ''; }).join('');
   const nm = p => esc(p.f[0] + '. ' + p.l), full = p => esc(p.f + ' ' + p.l), sg = n => (n > 0 ? '+' : '') + n, pct = x => x.toFixed(3).replace('0.', ',').replace('1.', '1,'), dec = (x, n = 2) => x.toFixed(n).replace('.', ',');
-  const day = (d, o = { day: 'numeric', month: 'short' }) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { ...o, timeZone: 'UTC' });
+  const day = (d, o = { day: 'numeric', month: 'short' }) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { ...o, timeZone: 'UTC' }).replace(/(^|\s)1 (?=\p{L})/u, '$11er ');
   const ords = n => n === 1 ? '1er' : n + 'e', mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const PN = { C: 'Centre', AG: 'Ailier gauche', AD: 'Ailier droit', D: 'Défenseur', G: 'Gardien' };
   const lk = (p, x) => `<button class="lk" data-a="player:${p.i}">${x || nm(p)}</button>`;
@@ -127,7 +127,7 @@
   const VERSION = '3.15.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.15.0', ['Effectif : « Mouvements automatiques » monte et descend les joueurs pour toi. S’il y a un risque de ballottage ou un autre enjeu, le jeu t’explique pourquoi et demande ton accord']],
+    ['3.15.0', ['Effectif : « Mouvements automatiques » monte et descend les joueurs pour toi. S’il y a un risque de ballottage ou un autre enjeu, le jeu t’explique pourquoi et demande ton accord', 'Les entraîneurs adverses s’adaptent : ils préparent un plan contre toi, changent ce qui ne marche pas et répondent à chaque défaite en séries. Ton adjoint te dit ce qu’il voit venir', 'Bureau : les grands rendez-vous sont annoncés un mois d’avance (Mondial junior, étoiles, date limite, séries, repêchage, joueurs autonomes)', 'Après une mauvaise passe, ton adjoint explique pourquoi tu perds et propose des solutions à un toucher', 'Les DG se souviennent de tes offres et des leurs que tu as refusées, protègent leurs meilleurs espoirs et planifient leur plafond deux ans d’avance', 'Ballottage : trois jours au lieu de neuf, avec le temps qu’il reste', 'Nouvel écran d’ouverture']],
     ['3.14.0', ['Copies de secours : le jeu garde une copie après chaque journée. Tu peux en reprendre une dans Réglages, et le jeu le fait tout seul si ta sauvegarde s’abîme', 'Sauvegarde en ligne plus légère, aux deux minutes et quand tu quittes le jeu, avec un avis clair si elle ne répond pas', 'Les pannes sont comptées sans rien dire de toi, pour les corriger plus vite']],
     ['3.13.0', ['Signaler un problème : ton message part maintenant par courriel, déjà prêt à envoyer', 'Tes premiers pas : un petit guide dans le Bureau aide les nouveaux DG à découvrir le jeu, une étape à la fois. Tu peux aussi l’ouvrir dans Réglages', 'Statistiques du club sur téléphone : une ligne par joueur, avec les colonnes réparties en groupes']],
     ['3.12.0', ['Un compteur de visites anonyme, expliqué dans la page de confidentialité', 'Les Barracudas de Tampa Bay deviennent les Makos', 'Vancouver et Edmonton ont un nouveau nom d’aréna', 'Les noms de vrais joueurs connus ne sont plus tirés au hasard dans les nouvelles générations']],
@@ -928,6 +928,15 @@
   function carteFin(x) {
     return `<section class="affiche po9 fini9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div class="enjeu9"><b>${x.titre}</b><span>${x.texte}</span>${x.sr ? resultatsSerie(x.sr) : ''}${boutonArbre()}</div><div class="go3">${tuile('sim:end', 'Terminer les séries', 'et passer à l’entre-saison', 'prim')}<h4>Ou suivre les autres</h4>${tuile('sim:1', 'Une journée', 'les matchs de ce soir')}${tuile('sim:7', 'Une semaine', '7 jours')}</div></section>`;
   }
+  // Ce que l'entraîneur adverse prépare, tel que ton adjoint le voit venir
+  function planAdverse() {
+    const g = E.myGame(S); if (!g) return '';
+    const t = g.h === S.me ? g.a : g.h; if (E.humain(S, t)) return '';
+    const l = [...E.planDuMatch(S, t, S.me, g.h === t).raisons], k = E.ajustement(S, t), v = T(t).vire;
+    if (k) l.unshift(`Depuis sa défaite : ${{ matchup: 'sa meilleure paire suivra ton premier trio', fermer: 'il referme le jeu', attaque: 'il ouvre le jeu', discipline: 'il veut éviter les punitions', gardien: 'il change de gardien', discours: 'il joue sa saison' }[k]}.`);
+    if (v && v.yr === S.yr && S.r - v.r <= 10 && S.ph === 'season') l.push(`Changement récent : ${v.texte}.`);
+    return l.length ? `<div class="filet9 adv9"><small>Ce que ${esc(T(t).city)} prépare</small><ul>${l.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+  }
   // Le choix du gardien avant le match, avec l'avis de l'entraîneur
   function gardienDuSoir() {
     const c = E.conseilGardien(S, S.me);
@@ -948,7 +957,7 @@
     return `<section class="affiche ${sr ? 'po9' : ''}" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
     ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${!g ? 'ce soir' : chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
-    ${g && !lg ? gardienDuSoir() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
+    ${g && !lg ? gardienDuSoir() + planAdverse() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
   }
   // La date du match de la date limite, et les jours qu'il reste
   function joursLimite() {
@@ -956,11 +965,32 @@
     d += E.jourDe(Trade.limite(S) - 1) - E.jourDe(S.r);
     return { d, reste: d - S.d };
   }
+  /* Ce qui s'en vient : les grands rendez-vous de l'année, annoncés un mois d'avance. Chaque date est un jour depuis le 2 octobre. */
+  const ANNONCE = 30, REPECHAGE = 266, AUTONOMIE = 272; // 25 juin, 1er juillet
+  function rendezVousAn() {
+    const l = [], saison = S.ph === 'season';
+    if (saison) {
+      if (S.mondial?.an !== S.yr) l.push({ d: Pause.MONDIAL[0], nom: 'le Mondial junior', titre: 'Mondial junior', quand: 'Du 26 décembre au 5 janvier' });
+      if (S.etoiles?.an !== S.yr) l.push({ d: Pause.ETOILES, nom: 'le match des étoiles', titre: 'Étoiles et bilan de mi-saison' });
+      if (Trade.ouvert(S) && Trade.limite(S) > S.r) l.push({ d: joursLimite().d, nom: 'la date limite des échanges', titre: 'Date limite des échanges', limite: true });
+      l.push({ d: S.d + E.jourDe(S.sched.length - 1) - E.jourDe(S.r) + 5, nom: 'le début des séries', titre: 'Début des séries' });
+    }
+    if (saison || S.ph === 'playoffs' || S.ph === 'done') l.push({ d: REPECHAGE, nom: 'le repêchage', titre: 'Repêchage' });
+    l.push({ d: AUTONOMIE, nom: 'l’ouverture du marché des joueurs autonomes', titre: 'Joueurs autonomes' });
+    return l.sort((a, b) => a.d - b.d);
+  }
   function dateLimite() {
-    const n = Trade.limite(S) - S.r;
-    if (S.ph !== 'season' || !Trade.ouvert(S) || n < 1) return '';
-    const x = joursLimite();
-    return `<div class="limite ${n <= 5 ? '' : 'calme'}"><b>${x.reste || '!'}</b><span>${x.reste ? `jour${x.reste > 1 ? 's' : ''} avant la date limite des échanges, le ${day(x.d, { day: 'numeric', month: 'long' })}.` : 'C’est la date limite des échanges.'}${n <= 5 ? ' Les téléphones sonnent.' : ''}</span></div>`;
+    if (!['season', 'playoffs', 'done'].includes(S.ph) || Camp.actif(S)) return '';
+    const auj = E.auj(S), jours = n => n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : `dans ${n} jours`, l = rendezVousAn().map(x => ({ ...x, n: x.d - auj })).filter(x => x.n >= 0 && x.n <= ANNONCE);
+    if (!l.length) return '';
+    const [x, ...suite] = l, presse = x.limite && Trade.limite(S) - S.r <= 5;
+    return `<button class="limite avenir9 ${x.limite ? '' : 'autre9'} ${presse ? '' : 'calme'}" data-a="tab:cal"><b>${x.n || '!'}</b><span>${x.n ? `jour${x.n > 1 ? 's' : ''} avant ${x.nom}, le ${day(x.d, { day: 'numeric', month: 'long' }).replace(' ', '\u00a0')}.` : `C’est aujourd’hui : ${x.nom}.`}${presse ? ' Les téléphones sonnent.' : ''}${suite.slice(0, 2).map(y => `<small>${y.titre} ${jours(y.n)}</small>`).join('')}</span></button>`;
+  }
+  // Après une mauvaise passe, l'adjoint dit ce qui ne va pas et ce qu'il ferait
+  function pourquoi() {
+    const a = Diagnostic.avis(S);
+    if (!a) return '';
+    return `<div class="micro vestiaire diag9"><div class="titre-bloc">Ton adjoint · ${a.pertes} défaites en ${a.n} matchs</div>${a.causes.map(c => `<p>${esc(c.titre)}</p><div class="dit">${esc(c.texte)}</div>${c.sol.length ? `<div class="sol9">${c.sol.map(x => `<button class="btn alt" data-a="${x.act}"><b>${esc(x.b)}</b><small>${esc(x.effet)}</small></button>`).join('')}</div>` : ''}`).join('')}<button class="lien9" data-a="diagtaire">Merci, je m’en occupe</button></div>`;
   }
   function crise() {
     Recits.ajuster(S);
@@ -1020,11 +1050,8 @@
     if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
     if (S.ph === 'season') {
-      const m = Pause.MONDIAL[0] - E.auj(S), e = Pause.ETOILES - E.auj(S);
       if (S.mondial?.an === S.yr && S.d <= Pause.MONDIAL.at(-1) + 7) add('Mondial junior', S.mondial.podium ? 'Le tournoi est terminé.' : 'Tes espoirs sont sur la glace.', 'mondial', 'Voir', 0);
-      else if (m > 0 && m <= 10) add('Mondial junior', `Dans ${m} jour${m > 1 ? 's' : ''}.`, 'tab:cal', 'Calendrier', 0);
       if (S.etoiles?.an === S.yr && S.d <= Pause.ETOILES + 10) add('Étoiles et mi-saison', 'Les gagnants et ta note.', 'etoiles', 'Voir', 0);
-      else if (e > 0 && e <= 10) add('Fin de semaine des étoiles', `Dans ${e} jour${e > 1 ? 's' : ''}.`, 'tab:cal', 'Calendrier', 0);
     }
     if (nbOffres()) add(`${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange`, 'Une réponse est attendue.', 'offres', 'Répondre', 1);
     const entrevues = (S.mail || []).filter(m => m.entrevue != null && m.etat === 'recu');
@@ -1089,8 +1116,8 @@
     const fini = S.ph === 'done', rang = TB.findIndex(x => x.t === S.me) + 1, z = TB[rang - 1], series = soireeSeries();
     const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4);
     const tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, g = !fini && !saisonFinie() && E.myGame(S);
-    const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? gardienDuSoir() : '';
-    const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${crise()}${presse}`, avant = g ? soir.avant.replace('<details', '<details open') : '';
+    const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? gardienDuSoir() + planAdverse() : '';
+    const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}`, avant = g ? soir.avant.replace('<details', '<details open') : '';
     // Spectateur en séries : les résultats prennent la première colonne
     const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + faceAFace(TB) + avant, classementPC(TB) + longTerme()];
     return `<div class="pc8">${fini ? champion() : affichePC(TB)}
@@ -1103,11 +1130,11 @@
     const g = !fini && !saisonFinie() && E.myGame(S), tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
     const face = faceAFace(TB), vu = face && telOnglet === 'face' ? 'face' : 'class';
     const sous = face ? `<div class="tel8-ong">${[['face', 'Face à face'], ['class', 'Classement']].map(([k, n]) => `<button data-a="tel8o:${k}" aria-pressed="${vu === k}">${n}</button>`).join('')}</div>` : '';
-    const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? gardienDuSoir() : ''}`;
+    const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? gardienDuSoir() + planAdverse() : ''}`;
     const tete = fini ? champion() : affichePC(TB);
     return `<div class="tel8-bur">${bilanLimite()}${dehors ? series : ''}${tete}${match}
       <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', ords(rang))}${tu('Points', z.pts)}${tu('Plafond', `${(Contrats.espace(S, S.me) / 1000).toFixed(1).replace('.', ',')} M$`)}</div>
-      ${dehors ? '' : series}${aFaire()}${dateLimite()}${crise()}${presse}${longTerme()}${sous}<div class="tel8-vue ${vu}">${vu === 'face' ? face : classementPC(TB)}</div>${soir.avant}</div>`;
+      ${dehors ? '' : series}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}${longTerme()}${sous}<div class="tel8-vue ${vu}">${vu === 'face' ? face : classementPC(TB)}</div>${soir.avant}</div>`;
   }
   function apercu(TB) {
     const hero = S.ph === 'done' ? champion() : affiche(TB);
@@ -1137,7 +1164,7 @@
     if (nouveauTel()) return bureauTel(TB, soir, presse);
     // Éliminé, on est spectateur : les résultats passent devant
     const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4), series = soireeSeries();
-    return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + crise() + presse + longTerme() + soir.avant;
+    return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + pourquoi() + crise() + presse + longTerme() + soir.avant;
   }
   // Les plus attendus à la fin : on garde la coupe pour le dernier
   const ORDRE = ['Gentilhomme', 'Fondation', 'Ouverture', 'Leadership', 'Engagement', 'Persévérance', 'du DG', 'Entraîneur', 'Muraille', 'Attaquant défensif', 'du Gardien', 'Défenseur', 'Recrue', 'Franc-tireur', 'Marqueur', 'des Joueurs', 'Joueur utile', 'Président', 'de l’Est', 'de l’Ouest', 'des Séries', 'War Room'];
@@ -1175,13 +1202,13 @@
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
-    return `${sommaireCap()}<p class="mut">Réclame un joueur avant la prochaine journée de matchs. La priorité va au club le moins bien classé ; personne n’en veut après ${Gestion.DUREE} jours, il descend au club-école.</p>${l.length ? parPoste(l, n => `<h3 class="div-titre">${n}</h3>`, b => { const p = P(b.i); return `<div class="offre" style="--c1:${T(b.de).c1};--eqc:${T(b.de).c1};border-left:6px solid ${T(b.de).c1}"><p>${crest(T(b.de), 26)} ${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · au ballottage par ${esc(T(b.de).city)}</span></p><p>${M$(Contrats.coup(p))} par saison, encore ${ans(p.k.an)}.</p><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Annuler la réclamation' : 'Réclamer'}</button></div>`; }, b => P(b.i)) : '<p>Personne au ballottage pour le moment.</p>'}`;
+    return `${sommaireCap()}<p class="mut">Réclame un joueur avant la prochaine journée de matchs. La priorité va au club le moins bien classé ; personne n’en veut après ${Gestion.DUREE} jours, il descend au club-école.</p>${l.length ? parPoste(l, n => `<h3 class="div-titre">${n}</h3>`, b => { const p = P(b.i); return `<div class="offre" style="--c1:${T(b.de).c1};--eqc:${T(b.de).c1};border-left:6px solid ${T(b.de).c1}"><p>${crest(T(b.de), 26)} ${lk(p)} <span class="mut">${p.p} · ${p.age} ans · cote ${E.ovr(p)} · au ballottage par ${esc(T(b.de).city)}</span></p><p>${M$(Contrats.coup(p))} par saison, encore ${ans(p.k.an)}. <b>${(n => n <= 1 ? 'Dernière\u00a0chance' : `Encore\u00a0${n}\u00a0jours`)(b.jour + Gestion.DUREE - S.d)}</b>.</p><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Annuler la réclamation' : 'Réclamer'}</button></div>`; }, b => P(b.i)) : '<p>Personne au ballottage pour le moment.</p>'}`;
   }
   // Liste des blessés à long terme, sur le Bureau et dans la fiche
   function longTerme() {
     const a = Gestion.admissibles(S), l = Gestion.liste(S);
     if (!a.length && !l.some(p => !p.inj)) return '';
-    return `<div class="offre"><p><b>Liste des blessés à long terme</b></p>${a.map(p => `<p>${lk(p)} est absent ${E.duree(p.inj)}. Le placer libère ${M$(Contrats.coup(p))}. <button class="btn" data-a="ltir:${p.i}">Placer sur la liste</button></p>`).join('')}${l.filter(p => !p.inj).map(p => `<p>${lk(p)} est rétabli. ${Gestion.manque(S, p) ? `Il te manque ${M$(Gestion.manque(S, p))} sous le plafond pour l’activer.` : 'Tu as la place pour l’activer.'} <button class="btn" data-a="activer:${p.i}">Activer</button></p>`).join('')}</div>`;
+    return `<div class="offre lt9"><p><b>Liste des blessés à long terme</b></p>${a.map(p => `<p>${lk(p)} est absent ${E.duree(p.inj)}. Le placer libère ${M$(Contrats.coup(p))}. <button class="btn" data-a="ltir:${p.i}">Placer sur la liste</button></p>`).join('')}${l.filter(p => !p.inj).map(p => `<p>${lk(p)} est rétabli. ${Gestion.manque(S, p) ? `Il te manque ${M$(Gestion.manque(S, p))} sous le plafond pour l’activer.` : 'Tu as la place pour l’activer.'} <button class="btn" data-a="activer:${p.i}">Activer</button></p>`).join('')}</div>`;
   }
   // Tous les blessés au même endroit, avec la liste à long terme à un toucher
   function bles() {
@@ -1211,13 +1238,13 @@
     const p = P(i), l = Gestion.soins(S, p), avis = Gestion.conseilMedical(S, p);
     if (!l.length) return;
     cle = l.some(x => x.cle === cle) ? cle : avis.cle;
-    const long = { day: 'numeric', month: 'long' }, quand = j => day(E.auj(S) + j, long).replace(/^1 /, '1er '), maxi = Math.max(...l.map(x => x.max), 1);
+    const long = { day: 'numeric', month: 'long' }, quand = j => day(E.auj(S) + j, long), maxi = Math.max(...l.map(x => x.max), 1);
     const LE = { repos: 'le repos', operation: 'l’opération', readaptation: 'la réadaptation', specialiste: 'le spécialiste', jouer: 'son retour au jeu', precipiter: 'son retour au jeu' };
     const sur = r => r >= .4 && r < .5 ? 'presque 1 chance sur 2' : r >= .5 && r < .56 ? '1 chance sur 2' : r >= .56 ? `${Math.round(r * 10)} chances sur 10` : `1 chance sur ${Math.round(1 / r)}`;
     const risque = x => !x.risque ? ['bas', 'Aucun risque de rechute'] : x.aggrave ? ['haut', `S’aggrave : ${sur(x.risque)}. Il raterait 2 à 5 semaines.`] : x.risque <= .03 ? ['bas', 'Rechute : presque aucune'] : [x.risque < .1 ? 'bas' : x.risque < .25 ? 'moy' : 'haut', `Rechute : ${sur(x.risque)}`];
     const carte = x => {
       const [c, r] = risque(x), pct = v => Math.round(v / maxi * 100), dispo = !x.max;
-      const date = dispo ? 'Tout de suite' : x.min === x.max ? quand(x.max) : `${day(E.auj(S) + x.min)} au ${day(E.auj(S) + x.max).replace(/^1 /, '1er ')}`;
+      const date = dispo ? 'Tout de suite' : x.min === x.max ? quand(x.max) : `${day(E.auj(S) + x.min)} au ${day(E.auj(S) + x.max)}`;
       const g = dispo ? `Diminué pendant ${E.duree(x.duree)}` : x.cle === 'specialiste' ? 'Il refait le diagnostic' : E.duree(x.max);
       return `<button class="op9" data-a="soinvu:${i}:${x.cle}" aria-pressed="${x.cle === cle}"><span class="opl9"><b>${x.nom}</b><strong>${date}</strong></span><span class="opl9 mut"><span>${g}</span><span>${dispo ? 'Disponible' : x.min === x.max ? 'Retour prévu' : 'Retour possible'}</span></span>${dispo ? '' : `<span class="opb9"><i style="width:${pct(x.min)}%"></i>${x.max > x.min ? `<u style="left:${pct(x.min)}%;width:${pct(x.max) - pct(x.min)}%"></u>` : ''}</span>`}<span class="opr9 ${c}">${r}</span></button>`;
     };
@@ -1436,10 +1463,10 @@
     fenetre('Mondial junior', `${M.podium ? carte9('Médaille d’or', paysDe(M.champion), `Argent : ${paysDe(M.podium[1])} · Bronze : ${paysDe(M.podium[2])}`) : carte9('En cours', M.matchs.at(-1)?.ronde, 'Fin du tournoi le 5 janvier')}
       ${volets('mondial', [['mes', 'Mes espoirs', mes], ['top', 'Marqueurs', marqueurs], ['res', 'Résultats', resultats]])}`);
   }
-  // Les deux rendez-vous de la saison, sous le calendrier
+  // Les rendez-vous de la saison, sous le calendrier : ceux qui sont passés gardent leur résultat
   function rendezVous() {
-    const ligne = (titre, quand, d, fait, act) => `<li><span class="g"><b>${titre}</b><br><span class="mut">${quand}</span></span>${fait ? `<button class="btn alt" data-a="${act}">Voir</button>` : `<span class="mut">${S.d < d ? `dans ${d - S.d} j` : ''}</span>`}</li>`;
-    return `<h3>Rendez-vous de la saison</h3><ul class="ls">${ligne('Mondial junior', 'Du 26 décembre au 5 janvier', Pause.MONDIAL[0], S.mondial?.an === S.yr, 'mondial')}${ligne('Étoiles et bilan de mi-saison', day(Pause.ETOILES, { day: 'numeric', month: 'long' }), Pause.ETOILES, S.etoiles?.an === S.yr, 'etoiles')}</ul>`;
+    const fait = (titre, act) => `<li><span class="g"><b>${titre}</b></span><button class="btn alt" data-a="${act}">Voir</button></li>`, auj = E.auj(S);
+    return `<h3>Rendez-vous de la saison</h3><ul class="ls">${S.mondial?.an === S.yr ? fait('Mondial junior', 'mondial') : ''}${S.etoiles?.an === S.yr ? fait('Étoiles et bilan de mi-saison', 'etoiles') : ''}${rendezVousAn().filter(x => x.d >= auj).map(x => `<li><span class="g"><b>${x.titre}</b><br><span class="mut">${x.quand || day(x.d, { day: 'numeric', month: 'long' })}</span></span><span class="mut">${x.d > auj ? `dans ${x.d - auj} j` : 'aujourd’hui'}</span></li>`).join('')}</ul>`;
   }
   // La fiche d'une journée libre : chaque séance avec son effet
   function journeeLibre(d) {
@@ -3265,6 +3292,10 @@
     fil: (id, n) => { const x = Chronique.reagir(S, +id, +n); if (x === null) return; save(); draw(); toast(x); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); toast('Ton plan suit maintenant son système.'); },
     'embaucher-coach': i => { if (armeCoach !== +i) { armeCoach = +i; return draw(); } armeCoach = null; const r = Entraineurs.congedier(S, +i); if (!r.ok) return toast(r.raison); News.note(S, `${r.ancien} congédié. ${r.neuf} prend les commandes.`); Reaction.limogeage(S, r.ancien, r.neuf); save(); draw(true); toast(`${r.neuf} est ton nouvel entraîneur-chef.`); },
+    diagtaire: () => { Diagnostic.taire(S); save(); draw(); },
+    diagtac: (k, v) => { me().T[k] = k === 'phys' ? +v : v; Diagnostic.taire(S); save(); draw(); toast(k === 'phys' ? 'C’est passé aux joueurs : on reste loin du cachot.' : `${E.TAC[k].n} : ${E.TAC[k].o[v][0]}.`); },
+    diagplace: (a, b) => { undo.push(JSON.stringify(me().L)); if (!Diagnostic.placer(S, +a, +b)) { undo.pop(); return toast('Ce changement n’est plus possible.'); } Diagnostic.taire(S); save(); draw(); toast(`${P(+b).l} prend la place de ${P(+a).l}.`); },
+    diaggardien: i => { me().gs = { yr: S.yr, d: S.d, g: +i }; Diagnostic.taire(S); save(); draw(); toast(`${P(+i).l} sera devant le filet au prochain match.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     pause: () => { if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); paint(); ctl(); },

@@ -82,7 +82,8 @@ const Gestion = (() => {
   }
 
   /* ---------- Ballottage ---------- */
-  const DUREE = 9, MAX = 5, GARDE = { F: 12, D: 6, G: 2 };
+  // Une journée dans la LNH ; trois ici, parce que tu avances d'un match à l'autre
+  const DUREE = 3, MAX = 5, GARDE = { F: 12, D: 6, G: 2 };
   // Un club ne se dégarnit jamais sous ce qu'il lui faut pour jouer
   const enTrop = (S, t, p) => Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).length > GARDE[Eng.cat(p)];
   const interesse = (S, t, p) => Eng.roster(S, t).length < C.limiteEffectif(S) && C.coup(p) <= C.espace(S, t)

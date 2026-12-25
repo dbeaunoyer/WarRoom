@@ -450,6 +450,54 @@ const E = (() => {
     return { fore: best('fore'), style: best('style'), ment: pick([2, 3, 3, 3, 4]), phys: pick([2, 3, 3, 4]), use: pick(['top', 'eq', 'eq', 'roll']), conf: pick(['def', 'def', 'force', 'libre']), pp: best('pp'), pk: best('pk'), g: pick(['b2b', 'b2b', 'alt']), pull: pick([1, 2, 2, 3]) };
   }
 
+  /* ---------- Les entraîneurs adverses ----------
+     Ils relisent leurs dix derniers matchs, puis préparent chaque adversaire. Rien n'est secret : tout vient des résultats. */
+  const FEN = 10;
+  // Les derniers matchs d'un club : buts, avantage numérique, points
+  function recents(S, t, n = FEN) {
+    const o = { n: 0, bp: 0, bc: 0, an: 0, anb: 0, dn: 0, dnb: 0, pts: 0 };
+    for (let r = S.res.length - 1; r >= 0 && o.n < n; r--) {
+      const b = S.res[r]?.find(b => b.h === t || b.a === t); if (!b) continue;
+      const k = b.h === t ? 0 : 1, pp = b.pp || [[0, 0], [0, 0]];
+      o.n++; o.bp += b.s[k]; o.bc += b.s[1 - k]; o.anb += pp[k][0]; o.an += pp[k][1]; o.dnb += pp[1 - k][0]; o.dn += pp[1 - k][1];
+      o.pts += b.s[k] > b.s[1 - k] ? 2 : b.x ? 1 : 0;
+    }
+    return o;
+  }
+  // Tous les dix matchs, un entraîneur garde ce qui marche et change ce qui ne marche pas
+  function revoir(S, t) {
+    const x = recents(S, t); if (x.n < FEN) return null;
+    const T = S.teams[t].T, neuf = { ...T }, dit = [], score = (k, v) => tacFit(S, t, k, v), mieux = (k, sauf) => Object.keys(TAC[k].o).filter(v => v !== sauf).sort((a, b) => score(k, b) - score(k, a))[0];
+    // L'effectif a changé (échange, blessures) : le système suit les joueurs
+    for (const k of ['fore', 'style']) { const v = mieux(k, null); if (score(k, v) > score(k, T[k]) + .35) neuf[k] = v; }
+    if (x.an >= 20 && x.anb / x.an < .12) { neuf.pp = mieux('pp', T.pp); dit.push(`un nouveau dessin en avantage numérique (${x.anb} en ${x.an} dernièrement)`); }
+    if (x.dn >= 20 && x.dnb / x.dn > .3) { neuf.pk = mieux('pk', T.pk); if (T.phys > 2) neuf.phys = T.phys - 1; dit.push('un jeu plus discipliné'); }
+    const bc = x.bc / x.n, bp = x.bp / x.n;
+    if (x.pts <= FEN * 2 * .4) {
+      if (bc >= 3.5) { neuf.ment = Math.max(2, T.ment - 1); neuf.conf = 'def'; dit.push(`un jeu plus serré après ${x.bc} buts accordés en ${FEN} matchs`); }
+      else if (bp <= 2.4) { neuf.ment = Math.min(4, T.ment + 1); neuf.use = 'top'; dit.push(`plus de glace pour ses gros trios, après ${x.bp} buts en ${FEN} matchs`); }
+    } else if (x.pts >= FEN * 2 * .7 && T.ment !== 3) neuf.ment += T.ment < 3 ? 1 : -1;
+    S.teams[t].T = neuf;
+    if (dit.length) S.teams[t].vire = { yr: S.yr, r: S.r, texte: dit[0] }; else delete S.teams[t].vire;
+    return dit;
+  }
+  /* Le plan pour un match : deux changements au plus, chacun avec sa raison. Sans hasard : ton adjoint peut le voir venir. */
+  function planDuMatch(S, t, o, chez) {
+    const base = S.teams[t].T, T = { ...base }, raisons = [];
+    if (humain(S, t) || S.ph === 'done') return { T, raisons };
+    const eux = recents(S, o), club = S.teams[o], fit = (k, v) => tacFit(S, t, k, v), dit = (k, v, texte) => { if (raisons.length < 2 && T[k] !== v) { T[k] = v; raisons.push(texte); } };
+    if (eux.n >= FEN && eux.an >= 20 && eux.anb / eux.an >= .27) dit('phys', Math.max(1, base.phys - 1), `Rester loin du cachot : ${eux.anb} buts en avantage numérique à ses ${FEN} derniers matchs.`);
+    const L = club.L.F.map(l => l.reduce((n, i) => n + ovr(S.P[i]), 0) / 3), D = club.L.D.map(l => avg(l.map(i => ovr(S.P[i]))));
+    // Le club local change en dernier : lui seul peut choisir ses confrontations
+    if (chez && L[0] - avg(L.slice(1)) >= 9) dit('conf', 'def', `Son meilleur trio défensif suivra ${S.P[club.L.F[0][1]].l} et ses ailiers.`);
+    const ecart = teamOvr(S, o).all - teamOvr(S, t).all;
+    if (ecart >= 4 && fit('fore', 'trap') > -.3) dit('fore', 'trap', 'Se replier en zone neutre contre une équipe plus talentueuse.');
+    else if (D[2] <= D[0] - 9 && fit('fore', 'agr') > -.1) dit('fore', 'agr', `Mettre de la pression sur la troisième paire de défenseurs.`);
+    const g = S.P[gardienPrevu(S, o, S.ph === 'playoffs')];
+    if (g && (g.gar?.v < 0 || g.c < 72) && fit('style', 'vol') > -.4) dit('style', 'vol', `Tirer de partout : ${g.l} ${g.gar?.v < 0 ? 'se cherche' : 'est fatigué'}.`);
+    return { T, raisons };
+  }
+
   /* ---------- Match ---------- */
   // Latitude, longitude, fuseau par rapport à l'Est
   const VILLES = Object.fromEntries(TEAMS.map(t => [t.ab, [t.lat, t.lon, t.tz]]));
@@ -488,6 +536,8 @@ const E = (() => {
     // Le calendrier est serré : même un numéro un laisse environ un match sur quatre à son auxiliaire
     if (!playoff && pret && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 4 === 3)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
     if (playoff && pret && ajustement(S, t) === 'gardien') g = L.G[1];
+    // Un entraîneur adverse n'attend pas : si son partant se cherche et que l'auxiliaire est proche, il alterne
+    if (!playoff && !humain(S, t) && pret && g === L.G[0] && prev === g && S.P[g].gar?.v < 0 && ovr(S.P[L.G[1]]) >= ovr(S.P[g]) - 6) g = L.G[1];
     // Après cinq départs de suite, le gardien est usé : sauf « toujours le numéro 1 », il souffle
     if (!playoff && S.gap < 5 && T.g !== 'one' && pret && g === L.G[0] && (S.P[g].ds || 0) >= 5) g = L.G[1];
     if (c && c.yr === S.yr && c.d === S.d && L.G.includes(c.g) && !absent(S, S.P[c.g])) g = c.g;
@@ -508,7 +558,7 @@ const E = (() => {
     constructor(S, h, a, playoff) {
       this.S = S; this.arb = arbitre(S, h); this.po = playoff; this.t = 0; this.per = 1; this.over = false; this.x = ''; this.log = []; this.shots = [];
       this.sd = [h, a].map((t, k) => {
-        const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
+        const L = gameLines(S, t), T = planDuMatch(S, t, k ? h : a, !k).T, prev = S.lastG?.[t];
         const aj = playoff ? ajustement(S, t) : null, suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
         const g = gardienPrevu(S, t, playoff, L);
         const s = { k, t, L, T, g, aj: chambre(S, t, AJUSTEMENTS[aj]), sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, av: {}, home: k === 0 ? 1.025 : .985 };
@@ -518,7 +568,7 @@ const E = (() => {
         // Le plan suit-il le système du coach ? Et le regain après un congédiement
         const k9 = S.bancs && Entraineurs_(); if (k9) { s.coach = k9.notes(k9.coach(S, t)); if (t === S.me ? S.chambre?.yr === S.yr && S.chambre.boude > S.d : S.bureaux?.[t]?.chambre?.boude > S.d) s.coach.mot -= 3; } // vexé que le DG joue dans ses plates-bandes
         if (k9) s.banc = 1 + (k9.accord(S, t) - 2) * .006 + (s.coach.mot - 13) * .002 + ((t === S.me ? S.regain : S.bureaux?.[t]?.regain) ? .025 : 0);
-        this.refit(s); return s;
+        s.base = T; this.refit(s); return s;
       });
       this.mom = 0; // l'élan : positif pour l'équipe locale, négatif pour les visiteurs
       this.goals = []; this.pens = []; this.pushLog('per', null, 'Mise au jeu initiale.');
@@ -1080,7 +1130,7 @@ const E = (() => {
       if (this.per === 2) this.clouer();
       this.sd.forEach(s => {
         if (s.t === this.S.me) return;
-        const ecart = s.sc - this.sd[1 - s.k].sc, plan = this.S.teams[s.t].T;
+        const ecart = s.sc - this.sd[1 - s.k].sc, plan = s.base;
         const neuf = ecart <= -2 ? { ...plan, fore: 'agr', ment: Math.min(5, plan.ment + 1) } : ecart >= 2 ? { ...plan, fore: 'trap', ment: Math.max(1, plan.ment - 1) } : plan;
         if (neuf.fore === s.T.fore && neuf.ment === s.T.ment) return;
         s.T = neuf; this.refit(s);
@@ -1230,13 +1280,21 @@ const E = (() => {
     S.teams[S.me].aj = k && ajustement(S, S.me) !== k ? { k, yr: S.yr, tour: S.po.length, match: x.g.length } : null;
     return true;
   }
-  // Un adversaire mené dans la série ajuste lui aussi
+  /* Entre deux matchs de série, l'entraîneur adverse répond à ce qu'il vient de voir, comme ton adjoint te le propose.
+     Il ne répète pas un ajustement qui vient d'échouer, et ne touche à rien quand il gagne. */
   function riposter(S) {
     if (S.ph !== 'playoffs') return;
     for (const x of S.po[S.po.length - 1]) {
-      if (serOver(x) || x.w[0] === x.w[1]) continue;
-      const t = x.w[0] < x.w[1] ? x.a : x.b;
-      if (!humain(S, t)) S.teams[t].aj = R() < .6 ? { k: pick(['matchup', 'fermer', 'attaque', 'discipline']), yr: S.yr, tour: S.po.length, match: x.g.length } : null;
+      if (serOver(x) || !x.g.length) continue;
+      const b = x.g[x.g.length - 1], perdant = b.s[0] > b.s[1] ? b.a : b.h;
+      for (const t of [x.a, x.b]) {
+        if (humain(S, t)) continue;
+        const avant = S.teams[t].aj; S.teams[t].aj = null;
+        if (t !== perdant || R() > .85) continue;
+        const L = S.teams[t].L.G, releve = ovr(S.P[L[1]]) >= ovr(S.P[L[0]]) - 7, rate = avant?.yr === S.yr && avant.tour === S.po.length ? avant.k : '';
+        const c = ajustements(S, t).find(a => a.k !== rate && (a.k !== 'gardien' || releve));
+        if (c) S.teams[t].aj = { k: c.k, yr: S.yr, tour: S.po.length, match: x.g.length };
+      }
     }
   }
   // La date du jour : S.d est celle du prochain match, qui peut être dans deux ou trois jours
@@ -1319,6 +1377,7 @@ const E = (() => {
     });
     // Le sommaire garde les notes des matchs d'un club dirigé par quelqu'un
     if (m.sd.some(s => humain(S, s.t))) b.nt = m.sd.map(s => Object.keys(s.b).map(i => [+i, note(S.P[i], s.b[i], s.av[i])]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]));
+    m.sd.forEach((s, k) => { if (humain(S, s.t)) (typeof Diagnostic !== 'undefined' ? Diagnostic : require('./diagnostic.js')).noter(S, m, k); });
     // Les gardiens ont des passes : quelques matchs en feu, ou à se chercher
     m.sd.forEach(s => s.used.forEach(i => {
       const p = S.P[i], v = s.b[i];
@@ -1383,6 +1442,7 @@ const E = (() => {
         delete p.soin; delete p.risque; p.rechute = false; p.c = Math.min(p.c, 78); marquer(p); chez(S, p.t, () => news(S, `${p.f} ${p.l} est de retour au jeu.`));
       } } });
     S.teams.forEach(t => { if (!humain(S, t.id) && S.r % 4 === 0) t.L = autoLines(S, t.id); });
+    if (S.ph === 'season') for (const t of S.teams) if (!humain(S, t.id) && S.r % FEN === t.id % FEN) revoir(S, t.id);
     return out;
   }
   function alleger(S, r) {
@@ -1496,6 +1556,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

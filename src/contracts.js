@@ -110,6 +110,9 @@ const Contrats = (() => {
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
   const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir || p.urg === 2 : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
+  /* Ce qui est déjà engagé dans un an (k = 1) ou deux (k = 2), en part du plafond prévu. Un DG serré pour ces années-là évite les longs contrats. */
+  const engage = (S, t, k) => Eng.roster(S, t).reduce((s, p) => s + (!p.k ? 0 : p.k.an > k ? coup(p) : p.k.prol && p.k.an + p.k.prol.an > k ? p.k.prol.sal : 0), 0) / plafond(S.yr + k, S);
+  const serre = (S, t) => engage(S, t, 1) > .74 ? 1 : engage(S, t, 2) > .57 ? 2 : 0;
   const espace = (S, t) => plafond(S.yr, S) + allegement(S, t) - masse(S, t);
 
   /* ---------- Négociation ---------- */
@@ -225,7 +228,9 @@ const Contrats = (() => {
     return 1;
   }
   function courtiser(S, i, t) {
-    const p = S.P[i], an = Math.max(1, Math.min(6, dureeVoulue(p) + ri(-1, 1)));
+    // Serré pour les prochaines années : il offre un contrat court, ou laisse passer un vétéran
+    const p = S.P[i], tendu = serre(S, t); if (tendu && p.age >= 31 && marche(S, p) > 3500) return false;
+    const an = Math.max(1, Math.min(tendu ? 2 : 6, dureeVoulue(p) + ri(-1, 1)));
     const sal = borne(arrondi(demande(S, p, an, null, t) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr, S));
     if (!peutPayer(S, t, sal) || Rel().refus(S, p, t)) return false;
     (S.jf.rivaux[i] ||= []).push({ t, sal, an });
@@ -429,8 +434,9 @@ const Contrats = (() => {
       if (Eng.humain(S, t.id)) continue;
       for (const p of Eng.roster(S, t.id).filter(p => p.k.an === 0).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
         const an = Math.min(7, dureeVoulue(p)), sal = demande(S, p, an, null) * 1.03;
-        const reste = espace(S, t.id);
-        if (R() < (autonome(p) ? .65 : .95) && sal <= reste - 1000) p.k = contrat(S, p, sal, an, clause(p, sal));
+        // Il pense aux deux prochaines années : un vétéran cher ne passe pas avant la relève à payer
+        const reste = espace(S, t.id), lourd = p.age >= 31 && an >= 2 && sal > 3500 && serre(S, t.id);
+        if (R() < (autonome(p) ? lourd ? .3 : .65 : .95) && sal <= reste - 1000) p.k = contrat(S, p, sal, an, clause(p, sal));
         else if (!autonome(p) && qualificative(S, p) <= reste) p.k = contrat(S, p, qualificative(S, p), 1, null);
         else { p.t = -1; bilan.partis.push(p.i); }
       }
@@ -539,6 +545,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

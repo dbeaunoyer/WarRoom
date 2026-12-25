@@ -77,6 +77,10 @@ const Trade = (() => {
     const trop = C.coup(p) - C.marche(S, p) * 1.3;
     return trop > 0 ? trop / 1000 * Math.min(4, p.k.an) * .5 : 0;
   }
+  /* La relève qu'un club protège : ses deux meilleurs espoirs de 22 ans et moins, un seul s'il vise la coupe */
+  const intouchables = (S, t) => S.P.filter(p => (p.t === t || (p.t === -4 && p.ferme === t)) && p.age <= 22 && (p.pot || 0) >= 84).sort((a, b) => b.pot - a.pot || a.i - b.i).slice(0, DG().planDe(S, t) === 'course' ? 1 : 2);
+  // Un long contrat lourd, quand l'argent des prochaines années est déjà promis
+  const pese2 = (S, t, p) => p.k?.an >= 3 && C.coup(p) > 3000 ? C.serre(S, t) : 0;
   /* La valeur d'un joueur aux yeux d'un club : recoit = il l'obtiendrait, sinon il le céderait */
   function vuPar(S, t, p, recoit) {
     let m = 1; const motifs = [];
@@ -90,13 +94,16 @@ const Trade = (() => {
       if (sit === 'vendeur' && p.age <= 24) pese(1.1, 'Les jeunes comme lui nous intéressent beaucoup.');
       if (u.gardien && p.p === 'G') pese(1.2, 'Notre gardien est blessé : on a besoin d’aide tout de suite.');
       if (u.plafond && p.k?.an && C.coup(p) > 3000) pese(.85, 'On n’a presque plus de place sous le plafond.');
+      else { const k = pese2(S, t, p); if (k) pese(.9, `On a déjà ${Math.round(C.engage(S, t, k) * 100)} % du plafond d’engagé ${k === 1 ? 'l’an prochain' : 'dans deux ans'} : son contrat est trop long.`); }
     } else {
       if (sit === 'vendeur' && location && p.age >= 27) pese(S.dl?.yr === S.yr && S.dl.h >= 13 ? .76 : .86);
       if (sit === 'vendeur' && p.age >= 31) pese(.9);
-      if (sit === 'vendeur' && p.age <= 24 && (p.pot || 0) - note >= 5) pese(1.15, 'On ne cède pas notre relève.');
+      if (p.age <= 22 && (p.pot || 0) >= 84 && intouchables(S, t).includes(p)) pese(1.18, `${p.l} est l’avenir du club : il ne bouge pas, sauf pour une offre folle.`);
+      else if (sit === 'vendeur' && p.age <= 24 && (p.pot || 0) - note >= 5) pese(1.15, 'On ne cède pas notre relève.');
       if (sit === 'acheteur' && location && note >= 72) pese(1.15, 'On veut gagner cette année : on ne s’affaiblit pas.');
       if (sit === 'acheteur' && p.age >= 28 && note >= 78) pese(1.08, 'Il fait partie de notre noyau.');
       if (u.plafond && p.k?.an && C.coup(p) > 3000) pese(.9);
+      else if (p.age >= 27 && pese2(S, t, p)) pese(.94);
       if (p.demande) pese(.87);
     }
     const bruit = (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).effet(S, t, p, recoit);
@@ -229,7 +236,7 @@ const Trade = (() => {
     return { part, arrive, cm, cl };
   }
   // Un non clair vaut mieux qu'un silence
-  function refuser(S, id) { const o = offres(S).find(o => o.id === id); if (o && !o.contre && !Eng.humain(S, o.de) && valide(S, o)) DG().noterNego(S, .5, `Réponse claire à ${S.teams[o.de].city}`); S.offres = offres(S).filter(o => o.id !== id); }
+  function refuser(S, id) { const o = offres(S).find(o => o.id === id); if (o && !o.contre && !Eng.humain(S, o.de) && valide(S, o)) { DG().noterNego(S, .5, `Réponse claire à ${S.teams[o.de].city}`); DG().retenirRefus(S, o); } S.offres = offres(S).filter(o => o.id !== id); }
 
   /* Ce que l'équipe `t` exige en retour de son joueur : un rapport de valeur.
      Sans hasard, pour qu'on ne puisse pas redemander jusqu'à ce que ça passe. */
@@ -374,11 +381,12 @@ const Trade = (() => {
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
     const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);
     const perso = humeurContexte(S, de, cible); seuil += perso.x;
+    const deja = Eng.humain(S, de) ? null : DG().souvenir(S, de, T.leurs, T.cl, offert); if (deja) seuil += deja.x;
     const course = enCours(S) ? leurs.reduce((n, p) => n + (S.dl.recherches.find(r => r.i === p.i && r.vers === undefined)?.clubs.length || 0), 0) : 0;
     seuil += course * .025;
     const ratio = demande ? offert / (demande * seuil) : 0;
     // Les raisons qui pèsent le plus, dites par le DG
-    const lourd = miens.find(p => boulet(S, p) > .5), motifs = [...(lourd && !Eng.humain(S, de) ? [{ x: 2, texte: `Le contrat de ${lourd.l} est un boulet : il faudrait ajouter un choix pour qu’on le prenne.` }] : []), ...nous.flatMap(x => x.motifs), ...eux_.flatMap(x => x.motifs), ...perso.motifs]
+    const lourd = miens.find(p => boulet(S, p) > .5), motifs = [...(lourd && !Eng.humain(S, de) ? [{ x: 2, texte: `Le contrat de ${lourd.l} est un boulet : il faudrait ajouter un choix pour qu’on le prenne.` }] : []), ...nous.flatMap(x => x.motifs), ...eux_.flatMap(x => x.motifs), ...perso.motifs, ...(deja ? [{ x: 1.5, texte: deja.texte }] : [])]
       .sort((a, b) => Math.abs(b.x - 1) - Math.abs(a.x - 1)).map(x => x.texte);
     return { ...base, motifs: [...new Set(motifs)].slice(0, 2), seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
   }
@@ -397,6 +405,7 @@ const Trade = (() => {
     if (x.raison) return { reponse: 'non', raison: x.raison };
     if (!entente && !x.accepte) {
       const vexe = x.ratio < .6 && !Eng.humain(S, T.t) && DG().insulte(S, T.t);
+      if (!Eng.humain(S, T.t)) DG().retenir(S, T.t, T.leurs, T.cl, x.offert);
       if (vexe) Eng.noterDg(S, -2, 'Offres jugées insultantes');
       return { reponse: 'non', raison: vexe ? `${DG().nomDG(T.t)} trouve ton offre insultante. Il s’en souviendra.` : x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
     }
@@ -640,7 +649,7 @@ const Trade = (() => {
   function entreClubs(S) {
     if (!actif(S) || S.ph !== 'season' || R() > (S.r >= limite(S) - 8 ? .9 : .3) * volume(S)) return null;
     const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
-    const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p));
+    const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p) && !intouchables(S, t).includes(p));
     const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
     for (let essai = 0; essai < 12; essai++) {
       // Les clubs en reconstruction vendent, ceux qui visent la coupe achètent
@@ -729,6 +738,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, MAX_LOT, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
