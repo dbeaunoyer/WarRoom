@@ -66,7 +66,7 @@
   const VERSION = '2.97.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['2.97.0', ['La date affichée est celle d’aujourd’hui, et chaque nouvelle ou courriel porte la date de l’événement', 'Une offre d’échange pour toi passe avant les nouvelles des autres clubs, avec un titre clair', 'Partisans : plus de 130 nouveaux commentaires, et ils ne se répètent plus d’un échange à l’autre', 'Fiches : Précédent ou la flèche ‹ ramène à la fenêtre d’avant', 'Première partie : on choisit d’abord son club, puis quand commencer', 'À faire : le nom de chaque blessé à long terme ; courriel : les vieux messages d’information ne comptent plus comme non lus']],
+    ['2.97.0', ['La date affichée est celle d’aujourd’hui, et chaque nouvelle ou courriel porte la date de l’événement', 'Une offre d’échange pour toi passe avant les nouvelles des autres clubs, avec un titre clair', 'Partisans : plus de 130 nouveaux commentaires, et ils ne se répètent plus d’un échange à l’autre', 'Fiches : Précédent ou la flèche ‹ ramène à la fenêtre d’avant', 'Première partie : on choisit d’abord son club, puis quand commencer', 'Effectif : un onglet Club pro et un onglet Club-école, avec « Descendre » d’un côté et « Monter » de l’autre', 'À faire : le nom de chaque blessé à long terme ; courriel : les vieux messages d’information ne comptent plus comme non lus']],
     ['2.96.0', ['Note de performance de 4 à 10 pour chaque joueur : pendant le match, au sommaire, dans les stats et sur sa fiche', 'Entre les périodes, ton adjoint peut proposer de monter un joueur qui connaît un gros match', 'Derrière le banc : chaque statistique garde sa place', 'Téléphone : les DG appellent plus souvent, et une pastille montre les appels en attente', 'Agents libres : filtre par position dans « Libres maintenant »']],
     ['2.95.0', ['Sur téléphone : un bouton Téléphone dans la barre du bas', 'Courriel : les messages non lus ressortent des messages lus', 'Grosses signatures et bons échanges : les partisans réagissent davantage', 'Lignes auto : les relations départagent les joueurs de cote proche', 'Boutons de même largeur, pointage stable en avantage numérique, fin d’appel polie']],
     ['2.94.0', ['Relations entre joueurs : duos, rivalités, compatriotes et mentors, visibles dans la fiche', 'Page Lignes : des traits relient les duos et les rivaux ; touche le compteur d’un joueur pour voir ses liens', 'Noms de joueurs plus variés dans les nouvelles parties', 'Temps morts plus rares, élan stable pendant les matchs', 'Appels et textos : les noms de joueurs sont cliquables', 'Appel d’un DG : comparatif de ton joueur et du sien, avec cap et contrat', 'Remplacement : le choix explique quoi faire']],
@@ -974,7 +974,8 @@
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li ${bande(b.h)}><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
 
   function equipe() {
-    const groupes = [['Alignement', [['trios', 'Lignes'], ['bles', `Blessures${E.roster(S, S.me).filter(p => p.inj).length ? ` (${E.roster(S, S.me).filter(p => p.inj).length})` : ''}`], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', 'Entraîneur'], ['ferme', 'Club-école']]],
+    if (sub.equipe === 'ferme') { sub.equipe = 'eff'; mvt = 'ecole'; }
+    const groupes = [['Alignement', [['trios', 'Lignes'], ['bles', `Blessures${E.roster(S, S.me).filter(p => p.inj).length ? ` (${E.roster(S, S.me).filter(p => p.inj).length})` : ''}`], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', 'Entraîneur']]],
       ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['dispo', `Bloc${Trade.bloc(S).length + Trade.blocChoix(S).length ? ` (${Trade.bloc(S).length + Trade.blocChoix(S).length})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
       ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
@@ -1058,7 +1059,7 @@
     const pro = E.roster(S, S.me), ecole = Ferme.liste(S, S.me), max = Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `/${Contrats.MAX_EFFECTIF}` : '';
     const liste = mvt === 'pro' ? pro : ecole;
     const bouton = p => {
-      if (mvt === 'ecole') return `<button class="btn" data-a="rappeler:${p.i}">Monter</button>`;
+      if (mvt === 'ecole') return `<button class="btn alt" data-a="rappeler:${p.i}">Monter</button>`;
       const non = Ferme.empeche(S, p.i);
       if (non) return '';
       return `<button class="btn ${armeMvt === p.i ? '' : 'alt'}" data-a="descendre:${p.i}">${armeMvt === p.i ? 'Confirmer' : 'Descendre'}</button>`;
@@ -1072,9 +1073,9 @@
       const l = liste.filter(p => E.cat(p) === c).sort((a, b) => E.ovr(b) - E.ovr(a)), sains = l.filter(p => !p.inj).length;
       return `<h3 class="grp9"><span>${n}</span><span>${l.length}${l.length - sains ? ` · ${sains} en santé` : ''}</span></h3><ul class="mv9">${l.map(ligne).join('')}</ul>`;
     }).join('');
-    return `<div class="sub onglets9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Formation ${pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}</button></div>${groupes}`;
+    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button></div>${groupes}`;
   }
-  const eff = () => `${mouvements()}<h2>Statistiques des patineurs</h2>${rosterT(S.me)}`;
+  const eff = () => `${mouvements()}${mvt === 'ecole' ? ferme() : `<h2>Statistiques des patineurs</h2>${rosterT(S.me)}`}`;
 
   const FIT = x => x > .5 ? ['Très bien adapté à ton équipe', 'V'] : x > .1 ? ['Convient à ton équipe', 'V'] : x > -.35 ? ['Correct pour ton équipe', 'P'] : ['Mal adapté à ton équipe', 'D'];
   /* ---------- Entraîneur ---------- */
@@ -1695,10 +1696,10 @@
   }
   function ferme() {
     const r = Ferme.liste(S, S.me).sort((a, b) => E.ovr(b) - E.ovr(a)), sk = r.filter(p => p.p !== 'G'), g = r.filter(p => p.p === 'G'), l = S.lah;
-    const debut = p => `<td>${lk(p)}${p.k.type === 'AHL' ? ' <small class="mut">LAH</small>' : ''}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td>`, fin = p => `<td><button class="btn alt" data-a="rappeler:${p.i}">Rappeler</button></td>`, s = p => p.lah || [0, 0, 0, 0];
-    return `<h2>${esc(Ferme.nomClub(S, S.me))} <span class="mut">${l.v}-${l.d}-${l.dp}</span></h2><p class="mut">${r.length} joueurs sur ${Ferme.MAX}. Plus son rôle est grand, plus un jeune progresse. Pour renvoyer un joueur, ouvre sa fiche dans l’effectif.</p>${jeunesEcole(r)}
-    <div class="scroll stats"><table><tr><th>Patineur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th><th></th></tr>${sk.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2]}</td><td><b>${s(p)[1] + s(p)[2]}</b></td>${fin(p)}</tr>`).join('')}</table></div>
-    <div class="scroll stats"><table><tr><th>Gardien</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>V</th><th>% ARR</th><th></th></tr>${g.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2] ? pct(1 - s(p)[3] / s(p)[2]) : '-'}</td>${fin(p)}</tr>`).join('')}</table></div>`;
+    const debut = p => `<td>${lk(p)}${p.k.type === 'AHL' ? ' <small class="mut">LAH</small>' : ''}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${Repechage.lettre(p)}</td><td>${p.age}</td>`, s = p => p.lah || [0, 0, 0, 0];
+    return `<h2>${esc(Ferme.nomClub(S, S.me))} <span class="mut">${l.v}-${l.d}-${l.dp}</span></h2><p class="mut">Plus son rôle est grand, plus un jeune progresse.</p>${jeunesEcole(r)}
+    <div class="scroll stats"><table><tr><th>Patineur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2]}</td><td><b>${s(p)[1] + s(p)[2]}</b></td></tr>`).join('')}</table></div>
+    <div class="scroll stats"><table><tr><th>Gardien</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>PJ</th><th>V</th><th>% ARR</th></tr>${g.map(p => `<tr>${debut(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2] ? pct(1 - s(p)[3] / s(p)[2]) : '-'}</td></tr>`).join('')}</table></div>`;
   }
   // Boutons de mouvement sur la fiche d'un de mes joueurs
   function blocFerme(p) {
