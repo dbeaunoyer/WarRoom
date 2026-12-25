@@ -1,17 +1,17 @@
 {
-  "version": "3.19.0",
+  "version": "3.20.0",
   "points": [
     [
-      "Plein écran sur iPhone",
-      "Les étapes en images pour mettre War Room sur ton écran d’accueil."
+      "Plus de limite aux échanges",
+      "Mets autant de joueurs et de choix que tu veux sur la table."
     ],
     [
-      "Garde ta partie",
-      "Connecte-toi avant d’ajouter l’icône, et ta partie t’y attendra."
+      "Des DG plus intelligents",
+      "Ils comparent leur équipe avant et après. Un paquet de joueurs moyens n’achète plus une vedette."
     ],
     [
-      "Tu arrives de Facebook ?",
-      "Le jeu te montre comment passer dans Safari ou Chrome, avec le lien à copier."
+      "Ils te disent pourquoi",
+      "Le DG nomme ce qui ne lui sert pas et ce qu’il veut à la place."
     ]
   ]
 }
