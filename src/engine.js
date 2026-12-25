@@ -1442,10 +1442,19 @@ const E = (() => {
   // Moins de 200 matchs et aucun chandail en vue : la retraite n'en garde que le nom
   const fantome = (p, S) => p.t === -2 && matchsVie(p) < 200 && !S.candidats?.includes(p.i) && !S.chandails?.some(x => x.i === p.i);
   const revenant = x => ({ i: x.i, t: -2, n: 0, p: x.p, r: '', age: x.age, h: 'G', a: Array(x.g).fill(5), c: 100, fo: 0, inj: 0, s: x.p === 'G' ? gStat() : sStat(), q: x.p === 'G' ? gStat() : sStat(), f: x.f, l: x.l, pays: x.pays, sais: 0, k: { sal: 0, an: 0, cl: null, ret: [] } });
+  /* L'historique de carrière est le plus gros morceau d'une sauvegarde : on l'écrit en rangées, sans les zéros de la fin.
+     [année, équipe, longueur, stats, longueur, séries, salaire] ; une ligne inhabituelle garde sa forme d'origine */
+  const CAR = ['an', 't', 's', 'q', 'sal'], anneeDe = n => `${n}-${String((n + 1) % 100).padStart(2, '0')}`;
+  const sansFin = a => { let n = a.length; while (n && a[n - 1] === 0) n--; return a.slice(0, n); };
+  const tasser = c => Array.isArray(c.s) && Array.isArray(c.q) && Object.keys(c).every(k => CAR.includes(k)) && c.an === anneeDe(+c.an.slice(0, 4))
+    ? [+c.an.slice(0, 4), c.t, c.s.length, sansFin(c.s), c.q.length, sansFin(c.q), ...(c.sal === undefined ? [] : [c.sal])] : c;
+  const plein = (a, n) => a.concat(Array(n - a.length).fill(0));
+  const detasser = x => Array.isArray(x) ? { an: anneeDe(x[0]), t: x[1], s: plein(x[3], x[2]), q: plein(x[5], x[4]), ...(x.length > 6 ? { sal: x[6] } : {}) } : x;
   function compacter(S) {
     return { ...S, P: S.P.map(p => {
       if (fantome(p, S)) return { i: p.i, f: p.f, l: p.l, p: p.p, age: p.age, pays: p.pays, g: p.a.length };
       const x = { ...p }; let z = 0;
+      if (x.car?.length) { x.cz = x.car.map(tasser); delete x.car; }
       if (p.t === -2) for (const k of PERDU) delete x[k];
       OMIS.forEach(([k, egal], i) => { if (k in x && egal(x[k])) { delete x[k]; z |= 1 << i; } });
       if (x.k && Array.isArray(x.k.ret) && !x.k.ret.length) { x.k = { ...x.k }; delete x.k.ret; z |= 1 << OMIS.length; }
@@ -1456,6 +1465,7 @@ const E = (() => {
     // Surnom changé : les parties commencées suivent
     for (const t of S?.teams || []) if (t.city === 'Miami' && t.nick === 'Manatees') t.nick = 'Flamingos';
     if (S?.P) S.P = S.P.map(p => p.g ? revenant(p) : p);
+    for (const p of S?.P || []) if (p.cz) { p.car = p.cz.map(detasser).concat(p.car || []); delete p.cz; }
     for (const p of S?.P || []) if (p.z) { OMIS.forEach(([k, , defaut], i) => { if (p.z & 1 << i) p[k] = defaut(); }); if (p.z & 1 << OMIS.length) p.k.ret = []; delete p.z; }
     if (S?.P && !S.freres) lierFreres(S);
     if (S?.P) distinguer(S.P);

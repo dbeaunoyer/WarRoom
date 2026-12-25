@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.9.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.10.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.10.0', ['Réglages refaits : cinq groupes clairs, une page plus courte et un seul style de boutons. Les crédits ont leur place', 'Semaine, événement et fin de saison : tu vois la date, ta fiche et tes résultats avancer, et tu peux arrêter en chemin', 'Sauvegarde plus légère : l’historique des joueurs prend beaucoup moins de place']],
     ['3.9.0', ['Choix médical refait : la date de retour, le risque en clair et la recommandation de la médecin pour chaque option. Tu touches une option, puis tu confirmes', 'Une grosse blessure soignée au repos seulement peut revenir, environ une fois sur sept. L’opération est plus longue, mais plus sûre', 'Jouer blessé : tu vois maintenant le vrai risque que ça s’aggrave', 'Entrevues et points de presse : sous chaque réponse, tu vois à qui elle plaît et à qui elle déplaît', 'Appel d’une suspension : tes chances en chiffres, ce qui t’aide, ce qui te nuit, et ce que tu risques', 'La suite de tes décisions : un message te dit ce que tes soins, tes échanges, tes déclarations et tes promesses ont donné', 'Corrigé : fermer le dernier article ne ramène plus à l’article d’avant']],
     ['3.8.0', ['Bilan de DG : tes échanges, tes signatures et tes choix au repêchage sont notés 1, 3 et 5 ans plus tard (Bureau, Mon club). On voit aussi quels dépisteurs voient juste', 'Repêchage : le téléphone sonne pendant ton choix, et le chrono roule. Demande qui il vise, exige plus ou raccroche', 'Guerre d’information au repêchage : ton souper se remarque, et tu peux couler un nom à un journaliste, vrai ou faux', 'En saison, les rumeurs font bouger les prix. Appelle un journaliste pour en lancer une, ou démens celles des autres. Ta crédibilité monte et descend', 'Appel d’une suspension : conteste la décision devant le commissaire, puis devant l’arbitre indépendant à 6 matchs et plus. Une cause perdue nuit aux suivantes', 'Audience : la ligue t’écrit la décision et ses raisons', 'Récidivistes : un joueur déjà suspendu dans les 18 derniers mois reçoit une peine plus longue. Son dossier est dans sa fiche, onglet Stats', 'Suspensions automatiques : trop d’expulsions, ou une bagarre provoquée dans les cinq dernières minutes', 'Un bâton élevé qui blesse vaut quatre minutes ; un cinglage qui blesse, une majeure et l’expulsion']],
     ['3.6.0', ['Liste des blessés : un joueur absent 7 jours et plus libère sa place dans les 23, mais son salaire compte encore. À son retour, il attend si ta formation est pleine', 'Rappel d’urgence : s’il ne te reste plus assez de joueurs en santé à une position, un joueur du club-école monte même si ta formation est pleine', 'Club-école : un joueur que personne n’a réclamé monte et descend librement pendant 10 matchs ou 30 jours. Un joueur descendu doit jouer un match là-bas avant de remonter', 'Espoirs : la fin de tes droits est affichée, et ton adjoint t’avertit avant que tu les perdes', 'Junior : avant 20 ans, un espoir du junior canadien reste avec toi ou retourne dans son équipe. Sous 10 matchs, son contrat ne perd pas d’année', 'Gel des Fêtes : aucun échange ni renvoi du 20 au 27 décembre, et les DG se dépêchent juste avant', 'Après la date limite des échanges, tu as cinq rappels. Les urgences ne comptent pas', 'Quand un remplacement est impossible, le jeu dit la vraie raison']],
@@ -2369,23 +2370,40 @@
   // La pastille ne compte que la presse qui parle de ton club
   const autonome = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
   const surApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent);
-  const choixNiveau = (action, courant) => `<div class="puces">${Chronique.DOSES.map((n, k) => `<button data-a="${action}:${k}" aria-pressed="${courant === k}">${n}</button>`).join('')}</div>`;
+  let aideIcone = '';
   function reg() {
     const icone = autonome() ? '<p>War Room est installé : il s’ouvre en plein écran, sans la barre du navigateur.</p>'
       : `<p>Avec une icône, War Room s’ouvre en plein écran, sans la barre du navigateur, et marche sans réseau.</p>${invite ? '<p><button class="btn" data-a="installer">Ajouter à l’écran d’accueil</button></p>'
       : surApple() ? etapesApple() + '<p class="mut">Sur iPhone, l’icône garde sa propre sauvegarde : connecte ta sauvegarde en ligne avant, pour retrouver ta partie.</p>'
       : '<p>Dans Chrome : menu <b>⋮</b> en bas ou en haut, puis <b>Ajouter à l’écran d’accueil</b> et <b>Installer</b>.</p><p class="mut">Si le menu dit plutôt <b>Ouvrir War Room</b>, c’est déjà fait : utilise l’icône.</p>'}`;
-    return `<h2>Icône sur le téléphone</h2>${icone}
-    <h2>Histoires et imprévus</h2><p class="mut">Entrevues, drames de vestiaire, appels d’échange et transactions dans la ligue.</p>${choixNiveau('dose', Chronique.dose(S))}
-    ${lg ? '' : `<h2>Remplacement des blessés</h2><p class="mut">Mon adjoint remplace les blessés chaque jour, rappelle au besoin et remet chacun à sa place au retour. La liste à long terme reste ta décision.</p><div class="pastilles">${['Je décide', 'Mon adjoint'].map((n, v) => `<button data-a="adj:${v}" aria-pressed="${Gestion.adjointActif(S) === !!v}">${n}</button>`).join('')}</div>`}
-    <h2>Blessures</h2><p class="mut">Réaliste : environ deux ou trois blessés par club en cours de saison.</p>${choixNiveau('bles', S.blessures ?? 1)}
-    <h2>Bureau sur téléphone</h2><div class="sub">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>
-    <h2>Fenêtres de nouvel article</h2><p><button class="btn alt" data-a="popups" aria-pressed="${!S.nopop}">${S.nopop ? 'Désactivées' : 'Activées'}</button></p>
-    ${lg ? '<p class="mut">Dans la ligue à deux, ces réglages valent pour les deux DG.</p>' : '<p class="mut">Les changements s’appliquent à partir des prochains matchs.</p>'}
-    ${Nuage.actif() ? '<h2>En ligne</h2>' : ''}${blocCompte()}${blocLigue()}
-    ${compte ? '<p><button class="btn alt" data-a="effacer">Effacer ma sauvegarde en ligne et mon compte</button></p>' : ''}<p class="mut"><a href="confidentialite.html" target="_blank" rel="noopener">Confidentialité : ce qui est conservé</a></p>
-    <h2>Notes de mise à jour</h2>${NOUVEAUTES.slice(0, 3).map(([v, l], i) => `<details class="notes" ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')}<p><button class="btn alt" data-a="nouveautes">Toutes les versions</button></p>
-    <h2>Ta partie</h2><p class="mut"><span id="st">${stat}</span></p>${lg ? '' : `<p class="mut">Garde une copie dans un fichier : tu pourras la restaurer si ton navigateur efface tes données ou si tu changes d’appareil.</p><div class="row"><button class="btn" data-a="exporter">Télécharger une copie</button><button class="btn alt" data-a="importer">Restaurer une copie</button></div>`}<p style="margin-top:12px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>${pied()}`;
+    aideIcone = icone;
+    const seg = (a, noms, k) => `<div class="sg9">${noms.map((n, v) => `<button data-a="${a}:${v}" aria-pressed="${v === k}">${n}</button>`).join('')}</div>`;
+    const choix = (t, d, x) => `<div class="rc9"><b>${t}</b><small>${d}</small>${x}</div>`;
+    const rang = (t, d, a, mot, plus = '') => `<div class="rl9 ${plus}"><span><b>${t}</b><small>${d}</small></span>${a ? `<button data-a="${a}">${mot}</button>` : mot || ''}</div>`;
+    const groupe = (t, l) => { const x = l.filter(Boolean).join(''); return x ? `<section><h2>${t}</h2><div class="rg9">${x}</div></section>` : ''; };
+    const dose = Chronique.dose(S), bles = S.blessures ?? 1, adj = Gestion.adjointActif(S);
+    return `<div class="regl9">${groupe('Ta partie', [
+      choix('Histoires et imprévus', `Entrevues, vestiaire, appels et transactions : ${['moins souvent', 'un rythme normal', 'plus souvent'][dose]}.`, seg('dose', Chronique.DOSES, dose)),
+      choix('Blessures', ['Moins de blessés que dans la réalité.', 'Environ deux ou trois blessés par club.', 'Plus de blessés que dans la réalité.'][bles], seg('bles', Chronique.DOSES, bles)),
+      lg ? '' : choix('Remplacer les blessés', adj ? 'Ton adjoint s’en occupe chaque jour. La liste à long terme reste ta décision.' : 'Tu remplaces toi-même chaque blessé.', seg('adj', ['Je décide', 'Mon adjoint'], +adj)),
+      `<p class="mut">${lg ? 'Dans la ligue à deux, ces réglages valent pour les deux DG.' : 'Les changements s’appliquent à partir des prochains matchs.'}</p>`])}
+    ${groupe('Affichage', [
+      rang('Articles après un match', S.nopop ? 'Ils t’attendent dans Nouvelles' : 'Ils s’ouvrent tout seuls', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Ouvrir les articles après un match" data-a="popups"></button>`),
+      choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`)])}
+    ${groupe('Sauvegarde', [
+      !Nuage.actif() ? '' : compte ? rang('Compte Google', esc(compte.courriel), 'deconnecter', 'Se déconnecter') : rang('Compte Google', 'Retrouve ta partie sur tous tes appareils', 'connecter', `${LOGO_G}Se connecter`),
+      rang('Ta partie', `<span id="st">${stat}</span>`),
+      lg ? '' : rang('Télécharger une copie', 'Un fichier, si ton navigateur efface tes données', 'exporter', 'Télécharger'),
+      lg ? '' : rang('Restaurer une copie', 'Reprendre à partir d’un fichier', 'importer', 'Choisir')])}
+    ${groupe('Ligue à deux', !Nuage.actif() || !compte ? [] : lg ? [rang(`Code ${esc(lg.code)}`, 'Ta partie solo t’attend', 'lgsortir', 'Revenir au solo')] : [rang('Créer une ligue', 'Joue contre un ami dans la même ligue', 'lgcreer', 'Créer'), rang('Rejoindre un ami', 'Avec le code de sa ligue', 'lgcode', 'Entrer le code')])}
+    ${groupe('L’application', [
+      autonome() ? rang('Installée', 'Plein écran, et marche sans réseau') : rang('Installer sur le téléphone', 'Plein écran, et marche sans réseau', invite ? 'installer' : 'aideinst', invite ? 'Installer' : 'Comment ›'),
+      rang('Nouveautés', `Version ${VERSION}`, 'nouveautes', 'Voir ›'),
+      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>'),
+      rang('Crédits', 'Jean-Philippe Gagné, bêta-testeur')])}
+    ${groupe('Recommencer', [
+      rang('Nouvelle ligue', 'Efface ta partie actuelle', 'reset', 'Effacer', 'dan9'),
+      compte ? rang('Mon compte', 'Efface ta sauvegarde en ligne et ton compte', 'effacer', 'Effacer', 'dan9') : ''])}</div>`;
   }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
   // Un article sur mon club porte mes couleurs ; ailleurs, celles du club dont on parle, sinon du gris
@@ -2928,7 +2946,27 @@
     const res = d.resultats[S.me] || [];
     return `<div class="micro"><div class="titre-bloc">Bilan du 1er juillet</div><p>${d.fil.filter(f => /embauche|choisit/.test(f.texte)).length} signatures dans la ligue. ${res.length ? res.map(x => esc(x.texte)).join(' ') : 'Tu n’as déposé aucune offre contestée.'}</p></div>`;
   }
-  function sim(n, force) {
+  /* Une longue simulation rend la main à l'écran après chaque journée : on voit la date avancer, et on peut arrêter */
+  let simu = null;
+  const boiteSimu = $('simu9'), souffler = () => new Promise(r => setTimeout(r, 12));
+  function ouvrirSimu(titre, arretable) {
+    simu = { arret: false, l: [] };
+    boiteSimu.innerHTML = `<h3>${titre}</h3><p class="simd9"></p><span class="opb9"><i style="width:0"></i></span><p class="simf9"></p><ul></ul>${arretable ? '<button class="btn alt" data-a="simstop">Arrêter ici</button>' : ''}`;
+    if (!boiteSimu.open) boiteSimu.showModal();
+  }
+  function avancerSimu(part, res) {
+    const z = E.table(S).find(x => x.t === S.me), b = res?.find(b => b.h === S.me || b.a === S.me);
+    if (b) { const k = b.h === S.me ? 0 : 1, v = b.s[k] > b.s[1 - k]; simu.l.unshift(`<li><b class="${v ? 'v' : 'd'}">${v ? 'V' : 'D'}</b><span>${b.s[k]}-${b.s[1 - k]} ${k ? 'à' : 'contre'} ${esc(T(k ? b.h : b.a).city)}</span></li>`); simu.l.length = Math.min(simu.l.length, 4); }
+    boiteSimu.querySelector('.simd9').textContent = day(S.d, { day: 'numeric', month: 'long' });
+    boiteSimu.querySelector('.opb9 i').style.width = `${Math.round(Math.max(0, Math.min(1, part)) * 100)}%`;
+    boiteSimu.querySelector('.simf9').textContent = z ? `${z.w}-${z.l}-${z.o} · ${z.pts} points` : '';
+    boiteSimu.querySelector('ul').innerHTML = simu.l.join('');
+  }
+  const fermerSimu = () => { simu = null; boiteSimu.close(); };
+  const partSaison = () => S.ph === 'season' ? S.r / S.sched.length : S.ph === 'playoffs' ? (S.po.length - 1 + S.po.at(-1).reduce((t, x) => t + x.w[0] + x.w[1], 0) / (S.po.at(-1).length * 6)) / 4 : 1;
+  boiteSimu.addEventListener('cancel', e => { e.preventDefault(); if (simu) simu.arret = true; });
+  async function sim(n, force) {
+    if (simu) return;
     if (lg) return toast('En ligue, la semaine avance avec le bouton « Prêt ».');
     if (Camp.actif(S)) { tab = 'bureau'; sub.bureau = 'auj'; draw(true); return toast('Termine d’abord le camp d’entraînement.'); }
     if (Trade.jourLimite(S)) return versLimite();
@@ -2941,15 +2979,22 @@
     // Journée par journée jusqu'au prochain match : une blessure à l'entraînement arrête tout
     const pratiques = un => { const p = Vestiaire.plan(S); while (p.auj < S.d) { Vestiaire.vivre(S, p.auj); if (un || (n !== 'end' && grave())) return true; } return false; };
     if (n === 'jour' || n === 'match') { pratiques(n === 'jour'); save(); draw(true); if (grave()) toast('Blessure à l’entraînement : regarde ton alignement.'); return annoncer(avant); }
-    let o, halte = false; do { if (pratiques() && n !== '1') { halte = true; break; } ({ matchs: res, offre: o } = Trade.jouer(S)); c++; } while (!Trade.jourLimite(S) && (!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false));
+    let o, halte = false, arret = false; const long = ['7', 'ev', 'end'].includes(n), partie = S;
+    if (long) { ouvrirSimu({ 7: 'Une semaine', ev: 'Jusqu’au prochain événement', end: S.ph === 'playoffs' ? 'Fin des séries' : 'Fin de la saison' }[n], true); avancerSimu(n === '7' ? 0 : partSaison()); await souffler(); }
+    try { do {
+      if (pratiques() && n !== '1') { halte = true; break; } ({ matchs: res, offre: o } = Trade.jouer(S)); c++;
+      if (long) { avancerSimu(n === '7' ? (S.d - d0) / 7 : partSaison(), res); await souffler(); if (S !== partie) return; if (simu.arret) { arret = true; break; } }
+    } while (!Trade.jourLimite(S) && (!o || n === 'end') && !S.congedie && S.ph !== 'done' && c < 200 && (n === 'end' ? S.ph === wasPh : n === '7' ? S.d < d0 + 7 && S.ph === wasPh && !grave() : n === 'ev' ? S.ph === wasPh && !grave() : false)); } finally { if (long) fermerSimu(); }
     save(); draw(true); const b = n === '1' && my0 && res.find(b => b.h === S.me || b.a === S.me); if (b) { const k = b.h === S.me ? 0 : 1; toast(`${b.s[k] > b.s[1 - k] ? 'Victoire' : 'Défaite'} ${b.s[k]}-${b.s[1 - k]}${b.x ? (b.x === 'P' ? ' en prolongation' : ' en tirs de barrage') : ''}`); }
+    if (arret && (n === 'end' || !(o || grave()))) toast('Simulation arrêtée.');
     if ((n === '7' || n === 'ev') && (o || grave())) toast(o ? 'Simulation arrêtée : nouvelle offre d’échange.' : aideBal() ? 'Simulation arrêtée : un joueur au ballottage peut t’aider.' : 'Simulation arrêtée : il se passe quelque chose dans ton club.');
     if (Trade.jourLimite(S)) return versLimite();
     annoncer(avant, o);
   }
   // Une première saison jouée sans toi, puis tu prends le bureau à la soirée du repêchage
-  function saisonMorte() {
-    for (let n = 0; S.ph !== 'done' && n < 400; n++) Trade.jouer(S);
+  async function saisonMorte() {
+    const partie = S; ouvrirSimu('La première saison se joue sans toi', false); await souffler();
+    try { for (let n = 0; S.ph !== 'done' && n < 400; n++) { const { matchs } = Trade.jouer(S); avancerSimu(S.ph === 'season' ? partSaison() * .8 : .8 + partSaison() * .2, matchs); await souffler(); if (S !== partie) return; } } finally { fermerSimu(); }
     Object.assign(S, { confiance: 60, congedie: null, offres: [], promesses: [], majeurs: [] });
     S.mail.forEach(m => m.lu = true);
     act.replay();
@@ -2974,7 +3019,9 @@
   }
   const act = {
     exporter: () => exporter(), importer: () => importer(), restaurer: () => { if (!copie) return; if (dlg.open) dlg.close(); S = copie; copie = null; undo = []; tab = 'bureau'; save(); draw(true); toast('Partie restaurée.'); },
-    nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('') + '<h2>Crédits</h2><p>Jean-Philippe Gagné, bêta-testeur</p>'),
+    nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
+    simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
+    aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
@@ -3187,6 +3234,7 @@
   addEventListener('popstate', e => {
     if (ignorer) { ignorer = false; return; }
     // Pendant un match, on ne perd rien : retour met le match en pause
+    if (simu) { simu.arret = true; history.pushState({ ...vue(), d: true }, ''); return; }
     if (live.open) { if (M?.over) act.liveend(); else { if (clock) act.pause(); history.pushState({ ...vue(), d: true }, ''); toast('Match en pause. Touche « Finir » pour le quitter.'); } return; }
     if (dlg.open && pile.length) { reculer(); history.pushState({ ...vue(), d: true }, ''); return; }
     if (dlg.open) { dlg.close(); if (!e.state?.d && memeVue(e.state, vue())) return; }
@@ -3204,6 +3252,7 @@
     if (v && rang(v) > rang(VERSION)) $('maj').hidden = false;
   }
   async function rechargerVersion() {
+    if (simu) return;
     if (live.open && !M?.over) return toast('Termine ton match d’abord.');
     // La partie est réécrite telle quelle (sans changer son heure) avant de partir
     if (S && !lg && !hold) try { localStorage.setItem(KEY, ecrire(S)); } catch { return toast('Attention : la partie ne peut pas être sauvegardée sur cet appareil.'); }

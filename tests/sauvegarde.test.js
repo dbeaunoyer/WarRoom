@@ -50,3 +50,13 @@ test('l’été recalibre les buts quand la ligue marque trop peu', () => {
   E.replay(S);
   assert.ok(tot > 0 && S.cal > 1.05 && S.cal <= 1.3, `calibrage ${S.cal}`);
 });
+
+test('l’historique de carrière est allégé sans rien perdre, même pour une ligne inhabituelle', () => {
+  const S = E.newLeague(0); C.assurer(S); F.assurer(S);
+  const p = E.roster(S, S.me)[0], z = Array(15).fill(0);
+  p.car = [{ an: '2014-15', t: 2, s: [70, 7, 12, ...Array(12).fill(0)], q: [...z] }, { an: '1999-00', t: 3, s: [1, ...Array(14).fill(0)], q: [5, ...Array(14).fill(0)], sal: 900 }, { an: '2025-26', t: 1, s: [80, 10, 10] }];
+  const avant = JSON.parse(JSON.stringify(p.car)), texte = JSON.stringify(E.compacter(S)), relu = E.etendre(JSON.parse(texte));
+  assert.deepStrictEqual(relu.P[p.i].car, avant); assert.deepStrictEqual(p.car, avant); assert.equal(relu.P[p.i].cz, undefined);
+  // Une version plus ancienne a pu ajouter une saison à côté : elle suit les autres
+  const vieux = JSON.parse(texte); vieux.P[p.i].car = [avant[0]]; assert.equal(E.etendre(vieux).P[p.i].car.length, 4);
+});
