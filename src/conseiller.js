@@ -46,7 +46,7 @@ const Conseiller = (() => {
     const prix = () => {
       if (a && b && vu < -.05 && dc <= -3) return cl.length ? `${choix(cl[0])} ne comble pas les ${pts(-dc)} de cote entre ${nom(a)} et ${nom(b)}` : `${nom(b)} a ${pts(-dc)} de cote de moins ${que(nom(a))}`;
       if (a && b && vu > .05 && dc >= 3) return `${nom(b)} a ${pts(dc)} de cote de plus ${que(nom(a))}`;
-      if (a && b && vu > .05 && dc < 0 && cl.length) return `${choix(cl[0])} compense largement l’écart entre ${nom(a)} et ${nom(b)}`;
+      if (a && b && vu > .05 && dc < 0 && cl.length) return `${choix(cl[0])} compense ${vu > .2 ? 'largement ' : ''}l’écart entre ${nom(a)} et ${nom(b)}`;
       if (a && b && Math.abs(dc) <= 2 && Math.abs(ds) >= 500 && ds * vu < 0) return `${dc ? 'à cote presque égale' : 'à cote égale'}, ${nom(b)} coûte ${M(Math.abs(ds))} de ${ds > 0 ? 'plus' : 'moins'}`;
       if (a && !b && cl.length && vu < -.05) return `${choix(cl[0])}, c’est peu pour un joueur coté ${Eng.ovr(a)}`;
       if (a && b && vu > .05 && Math.abs(dc) <= 2 && a.age - b.age >= 2) return `${dc ? 'à cote presque égale' : 'à cote égale'}, ${nom(b)} a ${a.age - b.age} ans de moins`;
