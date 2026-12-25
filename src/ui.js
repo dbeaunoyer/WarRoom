@@ -724,8 +724,19 @@
   const COLS_P = [['PJ', s => s[0]], colNote, ['B', s => s[1]], ['A', s => s[2]], ['PTS', s => E.pts(s)], ['+/-', s => s[3], sg], ['PUN', s => s[4]], ['TIR', s => s[5]], ['%TIR', s => ratio(s[1], s[5]), un], ['BAN', s => s[6]], ['PAN', s => s[7]], ['BIN', s => s[8]], ['BG', s => s[9]], ['MÉ', s => s[10]], ['TB', s => s[11]], ['%MJ', s => ratio(s[12], s[13]), un], ['TG/PJ', s => s[0] ? s[14] / s[0] : 0, mmss]];
   const COLS_G = [['PJ', s => s[0]], colNote, ['V', s => s[1]], ['D', s => s[2]], ['DP', s => s[3]], ['TC', s => s[4]], ['BC', s => s[5]], ['ARR', s => s[4] - s[5]], ['MOY', s => s[7] ? E.gaa(s) : null, n => n === null ? '-' : dec(n)], ['%ARR', s => s[4] ? E.sv(s) : null, n => n === null ? '-' : pct(n)], ['BL', s => s[6]], ['MIN', s => Math.round(s[7] / 60)]];
   let tri = { p: 'PTS', g: 'PJ' };
+  // Sur téléphone, les colonnes sont réparties en groupes : [nom, colonne de tri proposée, colonnes]. Le tri choisi dit quel groupe est ouvert
+  const GROUPES = {
+    p: [['Points', 'PTS', ['PJ', 'NOTE', 'B', 'A', 'PTS']], ['Tirs et buts', 'TIR', ['BAN', 'PAN', 'BIN', 'BG', '%TIR', 'TIR']], ['Jeu complet', 'TG/PJ', ['+/-', 'PUN', 'MÉ', 'TB', '%MJ', 'TG/PJ']]],
+    g: [['Fiche', 'PJ', ['PJ', 'V', 'D', 'DP', 'BL', 'NOTE']], ['Arrêts', '%ARR', ['MIN', 'TC', 'BC', 'ARR', 'MOY', '%ARR']]]
+  };
+  function tableauTel(genre, cols, lignes, k) {
+    const t = tri[genre], ici = GROUPES[genre].find(g => g[2].includes(t)) || GROUPES[genre][0], c5 = ici[2].map(n => cols.find(c => c[0] === n)), moi = me();
+    return `<div class="sub groupes-stats">${GROUPES[genre].map(g => `<button data-a="tri:${genre}:${g[1]}" aria-pressed="${g === ici}">${g[0]}</button>`).join('')}</div>
+    <table class="meneurs club9"><tr><th>Joueur</th>${c5.map(c => `<th><button class="lk" data-a="tri:${genre}:${c[0]}" aria-pressed="${t === c[0]}">${c[0]}</button></th>`).join('')}</tr>${lignes.map((p, i) => `<tr style="--eqc:${moi.c1}"><td data-ab="${esc(moi.ab)}">${i + 1}. ${lk(p)} <small>${p.p}</small></td>${c5.map(c => { const v = c[1](p[k], p, k), x = p[k][0] ? (c[2] ? c[2](v) : v) : '-'; return `<td>${t === c[0] ? `<b>${x}</b>` : x}</td>`; }).join('')}</tr>`).join('')}</table>`;
+  }
   function tableau(genre, cols, joueurs, k) {
     const col = cols.find(c => c[0] === tri[genre]), lignes = joueurs.sort((a, b) => (col[1](b[k], b, k) ?? -Infinity) - (col[1](a[k], a, k) ?? -Infinity) || E.raw(b) - E.raw(a));
+    if (!large.matches) return tableauTel(genre, cols, lignes, k);
     return `<div class="scroll stats"><table><tr><th>Joueur</th><th>Pos</th>${cols.map(c => `<th><button class="lk" data-a="tri:${genre}:${c[0]}" aria-pressed="${tri[genre] === c[0]}">${c[0]}</button></th>`).join('')}</tr>${lignes.map(p => `<tr><td>${lk(p)}</td><td>${p.p}</td>${cols.map(c => { const v = c[1](p[k], p, k); return `<td>${p[k][0] ? (c[2] ? c[2](v) : v) : '-'}</td>`; }).join('')}</tr>`).join('')}</table></div>`;
   }
   let phase = 's';
@@ -733,7 +744,7 @@
     const r = E.roster(S, S.me), k = S.po ? phase : 's';
     return `${S.po ? `<div class="sub"><button data-a="phase:s" aria-pressed="${k === 's'}">Saison</button><button data-a="phase:q" aria-pressed="${k === 'q'}">Séries</button></div>` : ''}
     ${r.some(p => p.s[0]) && k === 's' ? cartesStats(r) : ''}
-    <p class="mut">Touche un titre de colonne pour trier, et glisse le tableau pour voir la suite.</p>
+    <p class="mut">Touche un titre de colonne pour trier${large.matches ? ', et glisse le tableau pour voir la suite' : ''}.</p>
     <h2>Patineurs</h2>${tableau('p', COLS_P, r.filter(p => p.p !== 'G'), k)}<h2>Gardiens</h2>${tableau('g', COLS_G, r.filter(p => p.p === 'G'), k)}
     <p class="mut">NOTE : performance moyenne par match, de 4 à 10. PUN : minutes de punition. BAN : buts en avantage numérique. PAN : passes en avantage numérique. BIN : buts en infériorité numérique. BG : buts gagnants. MÉ : mises en échec. TB : tirs bloqués. %MJ : mises au jeu gagnées. TG/PJ : temps de jeu par match. TC : tirs reçus. BC : buts accordés.</p>`;
   }
