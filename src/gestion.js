@@ -167,7 +167,7 @@ const Gestion = (() => {
     const p = S.P[i];
     if (!arbitrable(S, p) || p.arb) return non('Ce joueur n’est pas admissible à l’arbitrage.');
     if (an !== 1 && an !== 2) return non('Un contrat d’arbitrage dure un ou deux ans.');
-    const juste = C.marche(S, p), borne = x => Math.max(C.minimum(S.yr), Math.min(C.maximum(S.yr), arrondi(x)));
+    const juste = C.marche(S, p), borne = x => Math.max(C.minimum(S.yr), Math.min(C.maximum(S.yr, S), arrondi(x)));
     const offre = borne(Math.max(C.qualificative(S, p), juste * .82)), demande = borne(Math.max(offre, juste * 1.18));
     const sal = borne(Math.max(offre, Math.min(demande, juste * (.9 + R() * .22))));
     const decision = { an, offre, demande, sal }, signe = sal < SEUIL_DESISTEMENT;

@@ -142,7 +142,7 @@ const Negociation = (() => {
       d = S.nego[i] = { cle: cle(S), tours: 0, patience: patienceAgent(S, p, tr), msgs: [], rompu: null };
       const v = voulu(S, p, d);
       d.max = Math.max(PATIENCE, d.patience);
-      d.off = { an, sal: arrondi(borne(C.marche(S, p) * .92, C.minimum(S.yr), C.maximum(S.yr))), sb: 0, cl: '', role: 0, bonis: 0 };
+      d.off = { an, sal: arrondi(borne(C.marche(S, p) * .92, C.minimum(S.yr), C.maximum(S.yr, S))), sb: 0, cl: '', role: 0, bonis: 0 };
       const g = agent(p), r = relation(S, g.nom);
       if (r >= 3) d.msgs.push([0, '« Content de vous revoir. Ça s’est toujours bien passé entre nous. »']);
       else if (r <= -3) d.msgs.push([0, '« Je n’ai pas oublié notre dernière discussion. Soyez sérieux cette fois. »']);
@@ -176,16 +176,16 @@ const Negociation = (() => {
     // Une sortie publique du DG fait plier l'agent, ou le braque
     if (S.pression?.[p.i]?.yr === S.yr) f *= S.pression[p.i].x;
     const ev = evaluation(S, p);
-    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr)));
+    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr, S)));
   }
   // Ce que l'agent réclame à voix haute
   function voulu(S, p, d) {
     const tr = traits(S, p), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
     const v = { an, sb: tr.argent >= 75 ? 40 : tr.argent >= 45 ? 25 : 10, cl: C.autonome(p) && C.marche(S, p) >= 5000 ? (tr.rester >= 60 ? 'NTC' : 'M-NTC') : '', role: attendu(S, p), bonis: 0 };
-    v.sal = arrondi(borne(exige(S, p, v) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr)));
+    v.sal = arrondi(borne(exige(S, p, v) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr, S)));
     return v;
   }
-  const seuil = (S, p, d, off) => arrondi(Math.min(C.maximum(S.yr), exige(S, p, off) * (1 + marge(d) * .4)));
+  const seuil = (S, p, d, off) => arrondi(Math.min(C.maximum(S.yr, S), exige(S, p, off) * (1 + marge(d) * .4)));
 
   /* Un joueur ne coche pas une liste : il juge l'ensemble. Il peut signer un peu sous son seuil,
      surtout si on lui donne autre chose. Sa souplesse ne change pas d'un essai à l'autre. */
@@ -247,7 +247,7 @@ const Negociation = (() => {
     if (off.sb < v.sb && traits(S, p).argent >= 60) points.push('il veut plus d’argent garanti à la signature');
     if (annees(S, p, off.an) > 1) points.push(off.an < v.an ? `à ${ans(off.an)}, le prix monte` : `${ans(off.an)}, c’est long pour lui`);
     else if (off.an <= v.an && off.an < max && p.age >= 29) points.push('une année de plus aiderait');
-    const contre = arrondi(borne(exige(S, p, off) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr)));
+    const contre = arrondi(borne(exige(S, p, off) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr, S)));
     const fort = evaluation(S, p).args.find(a => a.pour);
     const phrase = points.length ? points.join(', et ') : 'il manque encore un peu';
     dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''}${fort && d.tours === 1 ? ` N’oubliez pas ceci. ${fort.texte}` : ''} »`);
@@ -309,7 +309,7 @@ const Negociation = (() => {
   function souffle(S, i, off) {
     const p = S.P[i];
     if (p.t !== -1 || Math.random() >= risque(S, p, off)) return null;
-    const sal = arrondi(borne(off.sal * (1.03 + Math.random() * .12), C.minimum(S.yr), C.maximum(S.yr)));
+    const sal = arrondi(borne(off.sal * (1.03 + Math.random() * .12), C.minimum(S.yr), C.maximum(S.yr, S)));
     const clubs = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && C.espace(S, t) >= sal + 500 && Eng.roster(S, t).length < C.MAX_EFFECTIF).sort(() => Math.random() - .5);
     if (!clubs.length) return null;
     C.engager(S, i, clubs[0], sal, off.an);
@@ -356,7 +356,7 @@ const Negociation = (() => {
   function avis(S, i) {
     const p = S.P[i], d = dossier(S, i), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
     const idee = { ...d.off, an, role: attendu(S, p) };
-    const cible = arrondi(borne(seuil(S, p, d, idee) * (1 + (alea(p, 'adjoint') - .5) * .06), C.minimum(S.yr), C.maximum(S.yr)));
+    const cible = arrondi(borne(seuil(S, p, d, idee) * (1 + (alea(p, 'adjoint') - .5) * .06), C.minimum(S.yr), C.maximum(S.yr, S)));
     const r = d.off.sal / (plancher(S, p, d, d.off) || 1);
     return { an, cible, role: idee.role, chance: r >= 1.01 ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }

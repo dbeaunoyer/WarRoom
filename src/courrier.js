@@ -232,11 +232,33 @@ const Courrier = (() => {
       corps: [...debut, ...top.map(t => `${t.rang}. ${t.nom}, ${t.pos} : ${t.proj}.`), ...chute, ...toi] });
   }
 
+  /* Le plafond salarial : la ligue annonce celui de l'an prochain à la fin de la saison régulière, puis rappelle les règles au premier match */
+  function plafonds(S) {
+    const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js'), N = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js');
+    if (!S.plafonne) return;
+    const M = v => `${(v / 1000).toLocaleString('fr-CA', { maximumFractionDigits: 1 })} M$`, saison = an => `${2025 + an}-${String(26 + an).slice(-2)}`, ligue = { dos: 'ligue', de: 'Bureau de la ligue', role: 'Plafond salarial' };
+    const fin = S.ph === 'season' ? S.r >= S.sched.length - 8 : S.ph === 'playoffs' || S.ph === 'done';
+    if (fin) {
+      const an = S.yr + 1; C.fixerPlafond(S, an);
+      const p = C.plafond(an, S), avant = C.plafond(S.yr, S), h = (p / avant - 1) * 100, eng = N.engage(S, 1), n = Eng.roster(S, S.me).filter(x => x.k?.an > 1 || x.k?.prol).length;
+      poste(S, `plaf:${an}`, { ...ligue, suj: `Plafond ${saison(an)} : ${M(p)}`, corps: [
+        `Le plafond salarial passera de ${M(avant)} à ${M(p)} la saison prochaine, une hausse de ${h.toFixed(1).replace('.', ',')} %. Le plancher sera de ${M(C.plancher(an, S))}.`,
+        h >= 6 ? 'C’est une grosse hausse : les clubs auront de l’argent, et les agents libres vont coûter plus cher cet été.' : h < 3.5 ? 'C’est une petite hausse : les clubs serrés devront libérer de l’argent cet été.' : 'C’est à peu près ce que les clubs attendaient.',
+        `De ton côté : ${n} joueur${n > 1 ? 's' : ''} déjà sous contrat pour ${M(eng)}. ${eng > p ? `Tu dépasses de ${M(eng - p)} : il faudra faire de la place.` : `Il te reste ${M(p - eng)} pour compléter ton équipe.`}`] });
+    } else if (S.ph === 'season' && S.r <= 2) {
+      const p = C.plafond(S.yr, S), bas = C.plancher(S.yr, S), masse = C.masse(S, S.me), e = C.espace(S, S.me);
+      poste(S, `plafd:${S.yr}`, { ...ligue, suj: `Saison ${saison(S.yr)} : plafond de ${M(p)}`, corps: [
+        `Pour cette saison, le plafond est de ${M(p)}${S.yr > 1 ? `, contre ${M(C.plafond(S.yr - 1, S))} l’an dernier` : ''}. Le plancher est de ${M(bas)}, et un joueur peut gagner au plus ${M(C.maximum(S.yr, S))}.`,
+        `Ta masse salariale : ${M(masse)}. ${e < 0 ? `Tu dépasses de ${M(-e)}.` : `Ton espace : ${M(e)}.`}`,
+        masse < bas ? 'Tu es sous le plancher : ajoute des joueurs.' : e < 0 ? 'Il faut libérer de l’argent.' : e < 2500 ? 'C’est serré : une blessure ou un rappel peut te coincer.' : e < 8000 ? 'C’est une marge confortable pour les blessures et la date limite.' : 'Tu as la place pour ajouter un très bon joueur.'] });
+    }
+  }
+
   // Regarde la partie et dépose les messages qui manquent. Sans effet s'il n'y a rien de neuf.
   function relever(S) {
     assurer(S);
     const avant = S.courrier.n, c = S.courrier, an = S.yr, moi = S.teams[S.me];
-    depistage(S); centrale(S);
+    depistage(S); centrale(S); plafonds(S);
     // Un message d'information de plus de deux semaines ne compte plus comme non lu
     for (const m of S.mail) if (!m.lu && !attend(S, m) && (m.yr !== S.yr || Eng.auj(S) - m.d > 14)) m.lu = true;
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup

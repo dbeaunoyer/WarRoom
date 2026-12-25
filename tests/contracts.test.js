@@ -120,3 +120,13 @@ test('un club de l’ordinateur garde le plafond quand son blessé à long terme
   assert.ok(C.espace(S, t) >= 0, `espace ${C.espace(S, t)}`);
   assert.strictEqual(star.t, t, 'la vedette reste');
 });
+
+test('le plafond varie de 2 à 8 % par an, est annoncé avant l’été et rappelé au premier match', () => {
+  const Cr = require('../src/courrier.js'), S = C.assurer(E.newLeague(0)); require('../src/draft.js').assurer(S);
+  Cr.relever(S); const m = S.mail.find(m => /^Saison .* : plafond/.test(m.suj)); assert.ok(m); assert.match(m.corps[0], /104 M\$/);
+  assert.strictEqual(C.plafond(5, {}), 131500); // sans annonce : l'estimation à 5 %
+  for (let an = 3; an < 13; an++) { assert.ok(!C.connu(an, S)); C.fixerPlafond(S, an); const h = C.plafond(an, S) / C.plafond(an - 1, S) - 1; assert.ok(h > .015 && h < .085, `${an} : ${h}`); }
+  assert.ok(new Set(Object.values(S.plafs).map((v, i, l) => i && Math.round((v / l[i - 1] - 1) * 200))).size > 3);
+  S.yr = 13; S.r = S.sched.length - 4; Cr.relever(S); Cr.relever(S);
+  const a = S.mail.filter(m => /^Plafond /.test(m.suj)); assert.strictEqual(a.length, 1); assert.ok(C.connu(14, S)); assert.match(a[0].corps[2], /sous contrat/);
+});

@@ -6,11 +6,27 @@ const Contrats = (() => {
   const borne = (x, a, b) => Math.max(a, Math.min(b, x)), arrondi = x => Math.round(x / 25) * 25;
 
   const PLAFONDS = [104000, 113500], MINIMUMS = [850, 900, 950, 1000];
-  const plafond = an => PLAFONDS[an - 1] ?? Math.round(PLAFONDS[1] * Math.pow(1.05, an - 2) / 500) * 500;
+  /* Les deux premiers plafonds sont ceux de la vraie ligue. Les suivants montent de 2 à 8 % : la ligue fixe celui de
+     l'an prochain en fin de saison (S.plafs) ; d'ici là, tout montant futur est une estimation à 5 % par an. */
+  const rond = x => Math.round(x / 500) * 500;
+  const connu = (an, S) => an <= PLAFONDS.length || S?.plafs?.[an] !== undefined;
+  function plafond(an, S) {
+    if (an <= PLAFONDS.length) return PLAFONDS[an - 1];
+    let n = an; while (!connu(n, S)) n--;
+    return n === an ? S.plafs[an] : rond((PLAFONDS[n - 1] ?? S.plafs[n]) * Math.pow(1.05, an - n));
+  }
+  // Le hasard vient de la partie elle-même : les deux DG d'une ligue en ligne voient le même montant
+  function fixerPlafond(S, an) {
+    if (connu(an, S)) return;
+    let h = 2166136261; for (const c of S.P.slice(0, 8).map(p => p.f + p.l).join('') + an) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    h = Math.imul(h ^ h >>> 15, 2246822519) >>> 0; h = (h ^ h >>> 13) >>> 0;
+    const u = ((h & 0xffff) + (h >>> 16)) / 131070, avant = plafond(an - 1, S);
+    (S.plafs ||= {})[an] = Math.max(rond(avant * (1.02 + .06 * u)), avant + 500);
+  }
   const minimum = an => MINIMUMS[Math.min(an, MINIMUMS.length) - 1];
-  const maximum = an => Math.round(plafond(an) * .2);
+  const maximum = (an, S) => Math.round(plafond(an, S) * .2);
   const MAX_ELC = 1000, MAX_EFFECTIF = 23, MAX_CONTRATS = 50;
-  const plancher = an => Math.round(plafond(an) * .7394 / 100) * 100;
+  const plancher = (an, S) => Math.round(plafond(an, S) * .7394 / 100) * 100;
   // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
   const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * .81)) ? MAX_CONTRATS : MAX_EFFECTIF;
   /* Liste des blessés : une absence de 7 jours et plus libère la place du joueur dans les 23, pas son salaire.
@@ -23,11 +39,11 @@ const Contrats = (() => {
   // Valeur marchande d'un joueur : ce qu'il peut espérer par saison
   function marche(S, p) {
     const age = p.age <= 24 ? .85 : p.age <= 31 ? 1 : p.age <= 34 ? .8 : .55;
-    let v = (minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 60), 2.05)) * age * (plafond(S.yr) / 104000);
+    let v = (minimum(S.yr) + 9.2 * Math.pow(Math.max(0, Eng.ovr(p) - 60), 2.05)) * age * (plafond(S.yr, S) / 104000);
     // Au-dessus de 11 % du plafond, chaque palier coûte plus cher à obtenir : le sommet reste près de 15 %
-    const haut = plafond(S.yr) * .11;
+    const haut = plafond(S.yr, S) * .11;
     if (v > haut) v = haut + (v - haut) * .55;
-    return arrondi(borne(v, minimum(S.yr), maximum(S.yr)));
+    return arrondi(borne(v, minimum(S.yr), maximum(S.yr, S)));
   }
   const dureeElc = age => age <= 21 ? 3 : age <= 23 ? 2 : 1;
   // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
@@ -57,15 +73,15 @@ const Contrats = (() => {
     for (const p of S.P) {
       p.sais ??= Math.max(0, p.age - 20);
       if (p.age <= 23 && Eng.ovr(p) < 80) p.k = { ...entree(S, p), an: ri(1, dureeElc(p.age)) };
-      else { const sal = borne(marche(S, p) * (.82 + R() * .3), minimum(S.yr), maximum(S.yr)); p.k = contrat(S, p, sal, ri(1, p.age < 30 ? 6 : 3), clause(p, sal)); }
+      else { const sal = borne(marche(S, p) * (.82 + R() * .3), minimum(S.yr), maximum(S.yr, S)); p.k = contrat(S, p, sal, ri(1, p.age < 30 ? 6 : 3), clause(p, sal)); }
     }
     // Chaque équipe commence sous le plafond, avec un peu de marge, et au-dessus du plancher
     for (const t of S.teams) {
-      const cible = plafond(S.yr) * (.9 + R() * .06), r = Eng.roster(S, t.id), total = masse(S, t.id);
+      const cible = plafond(S.yr, S) * (.9 + R() * .06), r = Eng.roster(S, t.id), total = masse(S, t.id);
       if (total > cible) { const base = r.length * minimum(S.yr), f = (cible - base) / (total - base); r.forEach(p => { if (p.k.type !== 'ELC') p.k.sal = arrondi(minimum(S.yr) + (p.k.sal - minimum(S.yr)) * f); }); }
       // Trop bas : on relève les salaires des contrats réguliers
-      const bas = plancher(S.yr) * 1.03, somme = masse(S, t.id);
-      if (somme < bas) { const reg = r.filter(p => p.k.type !== 'ELC'), dus = reg.reduce((s, p) => s + p.k.sal, 0); reg.forEach(p => { p.k.sal = borne(arrondi(p.k.sal * (1 + (bas - somme) / dus)), minimum(S.yr), maximum(S.yr)); }); }
+      const bas = plancher(S.yr, S) * 1.03, somme = masse(S, t.id);
+      if (somme < bas) { const reg = r.filter(p => p.k.type !== 'ELC'), dus = reg.reduce((s, p) => s + p.k.sal, 0); reg.forEach(p => { p.k.sal = borne(arrondi(p.k.sal * (1 + (bas - somme) / dus)), minimum(S.yr), maximum(S.yr, S)); }); }
     }
     return S;
   }
@@ -94,7 +110,7 @@ const Contrats = (() => {
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
   const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir || p.urg === 2 : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
-  const espace = (S, t) => plafond(S.yr) + allegement(S, t) - masse(S, t);
+  const espace = (S, t) => plafond(S.yr, S) + allegement(S, t) - masse(S, t);
 
   /* ---------- Négociation ---------- */
   const dureeMax = (S, p) => p.t === S.me ? 7 : 6;
@@ -111,7 +127,7 @@ const Contrats = (() => {
   const Rel = () => typeof Relations !== 'undefined' ? Relations : require('./relations.js');
   function demande(S, p, an, cl, t = p.t === -1 ? S.me : p.t) {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
-    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t), minimum(S.yr), maximum(S.yr)));
+    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t), minimum(S.yr), maximum(S.yr, S)));
   }
   const prolongeable = (S, p) => p.t === S.me && S.ph === 'season' && p.k.an === 1 && !p.k.prol;
   const libre = (S, p) => p.t === -1;
@@ -144,7 +160,7 @@ const Contrats = (() => {
     const mauvais = libre(S, p) && Rel().refus(S, p, S.me); if (mauvais) return non(mauvais);
     sal = arrondi(sal);
     if (sal < minimum(S.yr)) return non('Sous le salaire minimum.');
-    if (sal > maximum(S.yr)) return non('Au-dessus du maximum de 20 % du plafond.');
+    if (sal > maximum(S.yr, S)) return non('Au-dessus du maximum de 20 % du plafond.');
     if (an < 1 || an > (sien ? 7 : 6)) return non(`Durée maximale : ${sien ? 7 : 6} ans.`);
     if (cl && !autonome(p)) return non('Les clauses sont réservées aux joueurs admissibles à l’autonomie complète.');
     if (v2 && !accepte2v(S, p)) return non('Il refuse un contrat à deux volets : à son niveau, il en veut un à un volet.');
@@ -210,7 +226,7 @@ const Contrats = (() => {
   }
   function courtiser(S, i, t) {
     const p = S.P[i], an = Math.max(1, Math.min(6, dureeVoulue(p) + ri(-1, 1)));
-    const sal = borne(arrondi(demande(S, p, an, null, t) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr));
+    const sal = borne(arrondi(demande(S, p, an, null, t) * (.93 + R() * .18)), minimum(S.yr), maximum(S.yr, S));
     if (!peutPayer(S, t, sal) || Rel().refus(S, p, t)) return false;
     (S.jf.rivaux[i] ||= []).push({ t, sal, an });
     return true;
@@ -269,7 +285,7 @@ const Contrats = (() => {
       if (!l.length) { delete jf.rivaux[i]; continue; }
       if (jf.h >= 18 || R() < (jf.h - 12) * .09 + .06) signerRival(S, +i, meilleur(l));
       else if (R() < .22) {
-        const x = pick(l); x.sal = Math.min(maximum(S.yr), arrondi(x.sal * 1.05));
+        const x = pick(l); x.sal = Math.min(maximum(S.yr, S), arrondi(x.sal * 1.05));
         noter(S, jf.rumeurs, `${ville(S, x.t)} aurait monté son offre pour ${vedette(S, i)}.`);
       } else if (R() < .12 && l.length < 5) {
         const t = pick(clubsIA(S).filter(t => !l.some(x => x.t === t)));
@@ -436,7 +452,7 @@ const Contrats = (() => {
     const eff = places(S, S.me);
     if (eff > MAX_EFFECTIF) l.push(`Tu as ${eff} joueurs : la formation active est limitée à ${MAX_EFFECTIF}. Renvoie au club-école, échange ou rachète.`);
     if (contrats(S, S.me) > MAX_CONTRATS) l.push(`Tu dépasses la limite de ${MAX_CONTRATS} contrats.`);
-    if (masse(S, S.me) < plancher(S.yr)) l.push('Ta masse salariale est sous le plancher : mets sous contrat ou rappelle des joueurs.');
+    if (masse(S, S.me) < plancher(S.yr, S)) l.push('Ta masse salariale est sous le plancher : mets sous contrat ou rappelle des joueurs.');
     if (espace(S, S.me) < 0) l.push('Ta masse salariale dépasse le plafond.');
     return l;
   }
@@ -456,7 +472,7 @@ const Contrats = (() => {
   }
   // Sous le plancher, un club doit dépenser : il embauche le meilleur agent libre, quitte à le surpayer
   function atteindrePlancher(S, t) {
-    for (let n = 0; n < 8 && masse(S, t) < plancher(S.yr); n++) {
+    for (let n = 0; n < 8 && masse(S, t) < plancher(S.yr, S); n++) {
       const libre = S.P.filter(p => p.t === -1 && p.k).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
       if (!libre) return;
       if (Eng.roster(S, t).length >= MAX_EFFECTIF) {
@@ -465,7 +481,7 @@ const Contrats = (() => {
         if (!sort) return;
         sort.t = -4; sort.ferme = t;
       }
-      const sal = borne(arrondi(Math.max(marche(S, libre), plancher(S.yr) - masse(S, t) + 25)), minimum(S.yr), Math.min(maximum(S.yr), Math.max(minimum(S.yr), espace(S, t))));
+      const sal = borne(arrondi(Math.max(marche(S, libre), plancher(S.yr, S) - masse(S, t) + 25)), minimum(S.yr), Math.min(maximum(S.yr, S), Math.max(minimum(S.yr), espace(S, t))));
       libre.t = t; libre.k = contrat(S, libre, sal, 1, null);
     }
   }
@@ -523,6 +539,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;
