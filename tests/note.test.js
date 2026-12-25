@@ -39,3 +39,16 @@ test('l’adjoint conseille un échange sensé, ou rien', () => {
   assert.deepStrictEqual([c.monte, c.descend, c.de, c.vers], [haut, bas, 1, 0]);
   m.sd[0].hurt.add(haut); assert.strictEqual(E.conseilTrio(m, 0), null);
 });
+
+test('les statistiques avancées nuancent la note : contrôle du jeu, chances et tirs difficiles', () => {
+  const b = patineur({}), neutre = E.note(C, b, [10, 10, .5, .5, .25]);
+  assert.ok(Math.abs(neutre - E.note(C, b)) <= .1);
+  assert.ok(E.note(C, b, [16, 6, 1.1, .2, .5]) > neutre + .5); assert.ok(E.note(C, b, [6, 16, .2, 1.1, .05]) < neutre - .5);
+  const g = [0, 0, 0, 0, 30, 3, 0, 3600]; assert.ok(E.note(G, g, [3.6, 30]) > E.note(G, g, [2, 30]));
+});
+
+test('les tentatives des deux clubs se répondent et s’accumulent dans la saison', () => {
+  const S = E.newLeague(2), m = E.mk(S, E.today(S)[0]).run(), somme = (k, j) => Object.entries(m.sd[k].av).filter(([i]) => m.p(+i).p !== 'G').reduce((t, [, v]) => t + v[j], 0);
+  for (const k of [0, 1]) { assert.ok(Math.abs(somme(k, 0) - somme(1 - k, 1)) < 1e-9); assert.ok(Math.abs(somme(k, 2) - somme(1 - k, 3)) < 1e-9); assert.ok(somme(k, 0) > 50); }
+  E.finishDay(S); assert.ok(S.P.some(p => p.av?.s.length === 5 && p.av.s[0] > 5)); assert.ok(S.P.some(p => p.av?.s.length === 2 && p.av.s[1] > 10));
+});

@@ -260,14 +260,19 @@ const E = (() => {
   const ST = { gp: 0, g: 1, a: 2, pm: 3, pim: 4, s: 5, ppg: 6, ppa: 7, shg: 8, gw: 9, hit: 10, blk: 11, fw: 12, ft: 13, toi: 14 };
   const GS = { gp: 0, w: 1, l: 2, ot: 3, sa: 4, ga: 5, so: 6, toi: 7 };
   /* Note de performance d'un match, de 4 à 10. Elle décrit le match, elle n'influence rien.
+     Les statistiques avancées du match (`v`, voir `suivre`) la nuancent sans être affichées.
      Tirs, blocs et mises en échec se comparent à ce qu'on attend pour le temps de glace reçu. */
   const EFFORT = { F: .024, D: .022 };
-  function note(p, b) {
+  // Ses propres chances comptent face à ce qu'on attend pour son temps de glace : un bon match sans but reste un bon match
+  const CHANCES = { F: .0165, D: .0041 };
+  function note(p, b, v) {
     const g = p.p === 'G', min = b[g ? 7 : 14] / 60;
     if (min < (g ? 10 : 4)) return null;
     let n = g ? 6 : 6.1;
     if (g) n += (b[4] - b[5]) * .1 - b[5] * .7 + (b[6] ? 1 : 0);
-    else n += b[1] * 1.55 + b[2] * 1.15 + b[3] * .22 - b[4] * .075 + (2 * b[12] - b[13]) * .04 + (b[5] * .1 + b[11] * .15 + b[10] * .08 - min * EFFORT[p.p === 'D' ? 'D' : 'F']) * 15 / Math.max(8, min);
+    else n += b[1] * 1.55 + b[2] * 1.15 + b[3] * (v ? .12 : .22) - b[4] * .075 + (2 * b[12] - b[13]) * .04 + (b[5] * .1 + b[11] * .15 + b[10] * .08 - min * EFFORT[p.p === 'D' ? 'D' : 'F']) * 15 / Math.max(8, min);
+    // Avec les statistiques avancées, le contrôle du jeu compte plus que le +/- ; le gardien est jugé selon la difficulté des tirs
+    if (v) n += g ? (v[0] - v[1] * .093) * 1.2 : (v[2] - v[3]) * .7 + (v[0] - v[1]) * .015 + (v[4] - min * CHANCES[p.p === 'D' ? 'D' : 'F']) * .7;
     return Math.round(clamp(n, 4, 10) * 10) / 10;
   }
   /* Conseil de l'adjoint entre deux périodes : monter un joueur qui connaît un gros match à la place d'un joueur discret
@@ -277,7 +282,7 @@ const E = (() => {
     for (const [L, poste] of [[s.L.F, j => ['AG', 'C', 'AD'][j]], [s.L.D, () => 'D']])
       L.forEach((haute, a) => haute.forEach((bas, ja) => L.slice(a + 1).forEach((basse, n) => basse.forEach((haut, jb) => {
         if (!dispo(bas) || !dispo(haut)) return;
-        const P1 = m.p(haut), P2 = m.p(bas), n1 = note(P1, s.b[haut]), n2 = note(P2, s.b[bas]);
+        const P1 = m.p(haut), P2 = m.p(bas), n1 = note(P1, s.b[haut], s.av[haut]), n2 = note(P2, s.b[bas], s.av[bas]);
         if (n1 === null || n2 === null || n1 < 7.4 || n2 >= 5.9 || n1 - n2 < 2 || ovr(P2) - ovr(P1) > 8) return;
         if (fit(P1, poste(ja)) < .95 && P1.p !== P2.p || fit(P2, poste(jb)) < .95 && P1.p !== P2.p) return;
         const v = n1 - n2 - (ovr(P2) - ovr(P1)) * .08;
@@ -287,8 +292,9 @@ const E = (() => {
   }
   // Moyenne de la saison (s) ou des séries (q)
   const noteMoy = (p, k = 's') => p.nt?.[k]?.[1] ? p.nt[k][0] / p.nt[k][1] : null;
-  function noter(p, b, k) {
-    const n = note(p, b); if (n === null) return;
+  function noter(p, b, k, v) {
+    if (v) { const c = (p.av ||= {})[k] ||= v.map(() => 0); v.forEach((x, j) => c[j] = Math.round((c[j] + x) * 100) / 100); }
+    const n = note(p, b, v); if (n === null) return;
     const x = p.nt ||= {}, t = x[k] ||= [0, 0];
     t[0] = Math.round((t[0] + n) * 10) / 10; t[1]++; (x.d ||= []).push(n); if (x.d.length > 5) x.d.shift();
   }
@@ -490,7 +496,7 @@ const E = (() => {
         const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
         const aj = playoff ? ajustement(S, t) : null, suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
         const g = gardienPrevu(S, t, playoff, L);
-        const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, home: k === 0 ? 1.025 : .985 };
+        const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, av: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur;
@@ -697,7 +703,9 @@ const E = (() => {
       const umb = n[k] > n[1 - k] && T.pp === 'umb', z = wpick([0, 1, 2], x => D ? [.07, .28, .65][x] : (n[k] > n[1 - k] && T.pp === '131' ? [.36, .5, .14] : umb ? [.44, .32, .24] : [.37, .43, .2])[x]);
       const dir = k ? -1 : 1, x = dir * [ri(68, 84), ri(52, 76), ri(28, 50)][z], y = [ri(-9, 9), pick([-1, 1]) * ri(10, 27), ri(-32, 32)][z];
       const blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = (z === 2 ? .34 : .2) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && n[k] > n[1 - k] ? 1.15 : 1);
-      if (R() < pb) { o.b[blk][11]++; return false; }
+      const xg = this.suivre(k, sh, u, n, [.158, .077, .031][z] * q);
+      if (R() < pb) { xg(false); o.b[blk][11]++; return false; }
+      xg(true);
       const post = R() < .018;
       if (post || R() < .235 - .004 * (p.a[0] + dh(p, z === 2 ? 'fpu' : 'ppu'))) { if (post) { this.pushLog('post', k, `${this.nm(sh)} atteint le poteau!`); this.shots.push({ k, x, y, r: 'm', per: this.per, t: this.t }); } return false; }
       s.b[sh][5]++; s.sog[this.per - 1] = (s.sog[this.per - 1] || 0) + 1;
@@ -707,7 +715,7 @@ const E = (() => {
       else {
         const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) - (G.joue ? .8 : 0) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
         const pr = [.158, .077, .031][z] * q * Math.exp(.033 * (this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4 : 0) + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
-        goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++;
+        goal = R() < clamp(pr, .005, .6); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp([.158, .077, .031][z] * q, .005, .6); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal && z === 0 && R() < .4) this.pushLog('save', 1 - k, pick([`Gros arrêt de ${this.nm(o.g)} devant ${this.nm(sh)}.`, `${this.nm(sh)} seul dans l'enclave, ${this.nm(o.g)} ferme la porte.`, `${this.nm(o.g)} vole un but à ${this.nm(sh)}.`]));
         if (!goal && z === 0 && k === 1 && R() < .07) this.pushLog('info', 0, `La foule scande : « ${this.p(o.g).l}! ${this.p(o.g).l}! »`);
@@ -722,6 +730,14 @@ const E = (() => {
       }
       this.shots.push({ k, x, y, r: 's', per: this.per, t: this.t, i: sh });
       return false;
+    }
+    /* Statistiques avancées, en coulisse : tentatives et buts attendus quand le joueur est sur la glace, à forces égales.
+       Patineur : tentatives pour, contre, buts attendus pour, contre, et les siens — Gardien : buts attendus contre, tirs.
+       Rien ici ne tire au hasard : le match se déroule exactement pareil. */
+    suivre(k, sh, u, n, xg) {
+      const s = this.sd[k], o = this.sd[1 - k], v = (e, i) => e.av[i] ||= [0, 0, 0, 0, 0], egal = n[k] === n[1 - k] && !s.pulled && !o.pulled;
+      if (egal) { u[k].forEach(i => v(s, i)[0]++); u[1 - k].forEach(i => v(o, i)[1]++); }
+      return franchi => { if (!franchi || o.pulled) return; v(s, sh)[4] += xg; if (egal) { u[k].forEach(i => v(s, i)[2] += xg); u[1 - k].forEach(i => v(o, i)[3] += xg); } };
     }
     compter(b) {
       this.shots.push({ k: b.k, x: b.x, y: b.y, r: 'g', per: this.per, t: this.t, i: b.sh });
@@ -1223,10 +1239,10 @@ const E = (() => {
       S.lastG[s.t] = s.g; (S.lieu ||= {})[s.t] = m.sd[0].t;
       // Départs de suite de chaque gardien
       if (!m.po) { const d1 = S.P[s.used[0]]; d1.ds = (S.gap >= 5 ? 0 : d1.ds || 0) + 1; for (const i of s.L.G) if (i !== d1.i && S.P[i]) delete S.P[i].ds; }
-      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); noter(p, v, key); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
+      for (const i in s.b) { const p = S.P[i], v = s.b[i]; v.forEach((x, j) => p[key][j] += x); noter(p, v, key, s.av[i]); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
     // Le sommaire garde les notes des matchs d'un club dirigé par quelqu'un
-    if (m.sd.some(s => humain(S, s.t))) b.nt = m.sd.map(s => Object.keys(s.b).map(i => [+i, note(S.P[i], s.b[i])]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]));
+    if (m.sd.some(s => humain(S, s.t))) b.nt = m.sd.map(s => Object.keys(s.b).map(i => [+i, note(S.P[i], s.b[i], s.av[i])]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]));
     // Les gardiens ont des passes : quelques matchs en feu, ou à se chercher
     m.sd.forEach(s => s.used.forEach(i => {
       const p = S.P[i], v = s.b[i];
@@ -1349,7 +1365,7 @@ const E = (() => {
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
     if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   /* La sauvegarde n'écrit pas les valeurs de départ des joueurs : une ligue de 32 clubs en a des milliers.

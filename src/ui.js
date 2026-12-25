@@ -2520,7 +2520,7 @@
   }
   // Les trois meilleures notes de chaque club, visiteurs d'abord comme au tableau
   function notesDirect() {
-    const l = [1, 0].map(k => { const s = M.sd[k]; return Object.keys(s.b).map(i => [+i, E.note(P(+i), s.b[i]), s]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]).slice(0, 3); });
+    const l = [1, 0].map(k => { const s = M.sd[k]; return Object.keys(s.b).map(i => [+i, E.note(P(+i), s.b[i], s.av?.[i]), s]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]).slice(0, 3); });
     return l.flat().length ? `<h2>Meilleures notes</h2><ul class="ls">${l.flat().map(([i, n, s]) => `<li ${bande(s.t)}><span class="g"><b>${nm(P(i))}</b> <span class="mut">${P(i).p}</span></span>${note9(n)}</li>`).join('')}</ul>` : '';
   }
   function sommaireDirect() {
@@ -2536,7 +2536,7 @@
     const e = $('trios9'), s = M.sd[my], la = new Set(M.on?.[my] || []);
     if (!e.offsetParent) return;
     const etat = i => s.hurt.has(i) ? 'blessé' : s.bench.has(i) ? 'cloué' : s.pen.some(x => x.i === i) ? 'au cachot' : s.sit[i] ? 'absent' : '';
-    const j = i => `<button data-a="banc" class="${la.has(i) ? 'glace' : ''}"><b>${esc(P(i).l)}</b><small>${etat(i) ? `<em>${etat(i)}</em>` : mmss(s.b[i]?.[14] || 0)}</small>${note9(E.note(P(i), s.b[i]))}</button>`;
+    const j = i => `<button data-a="banc" class="${la.has(i) ? 'glace' : ''}"><b>${esc(P(i).l)}</b><small>${etat(i) ? `<em>${etat(i)}</em>` : mmss(s.b[i]?.[14] || 0)}</small>${note9(E.note(P(i), s.b[i], s.av?.[i]))}</button>`;
     const rang = (n, l) => `<div class="r9"><span>${n}</span>${l.map(j).join('')}</div>`;
     e.innerHTML = `<div>${s.L.F.map((l, n) => rang(n ? n + 1 + 'e' : '1er', l)).join('')}</div><div>${s.L.D.map((l, n) => rang(n ? n + 1 + 'e' : '1re', l)).join('')}</div>`;
   }
@@ -2547,7 +2547,7 @@
     if (clock) { clearTimeout(clock); clock = null; ctl(); }
     const s = M.sd[my], L = s.L;
     const etat = i => s.hurt.has(i) ? 'blessé' : s.bench.has(i) ? 'cloué au banc' : s.pen.some(x => x.i === i) ? 'au cachot' : s.sit[i] ? 'absent' : '';
-    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)}</small>${note9(E.note(p, b))}<small>${mmss(b[14])} de glace</small><span class="st9">${[['B', b[1]], ['A', b[2]], ['+/-', (b[3] > 0 ? '+' : '') + b[3]]].map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}</span>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
+    const tuile = i => { const p = P(i), b = s.b[i]; return `<button class="bj" data-a="bsel:${i}" aria-pressed="${choisi === i}" data-etat="${etat(i)}"><b>${esc(p.l)}</b><small>${p.p} · ${E.ovr(p)}</small>${note9(E.note(p, b, s.av?.[i]))}<small>${mmss(b[14])} de glace</small><span class="st9">${[['B', b[1]], ['A', b[2]], ['+/-', (b[3] > 0 ? '+' : '') + b[3]]].map(([n, v]) => `<span><i>${n}</i>${v}</span>`).join('')}</span>${etat(i) ? `<em>${etat(i)}</em>` : ''}</button>`; };
     const bloc3 = (titre, l) => `<h3>${titre}</h3><div class="bl" style="--n:${l.length}">${l.map(tuile).join('')}</div>`;
     const x = choisi !== null ? P(choisi) : null;
     fenetre('Derrière le banc', `<p class="mut">Touche deux joueurs pour inverser leurs places dans les trios. Les changements valent pour ce match. La note de performance, de 4 à 10, apparaît après 4 minutes de glace.</p>
