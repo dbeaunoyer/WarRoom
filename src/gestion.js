@@ -240,7 +240,7 @@ const Gestion = (() => {
     const n = S.sched.length, moment = S.r >= n - 8 ? 2 : S.r >= Math.round(n * .81) ? 1 : 0, l = moment ? D.finissants(S, S.me) : [];
     if (l.length) Cr.avis(S, `droits:${S.yr}:${moment}`, moment === 2 ? 'Dernier rappel : tes espoirs non signés' : 'Des droits achèvent', [`Tu perds les droits de ${l.length > 1 ? 'ces espoirs' : 'cet espoir'} cet été, après le repêchage, si tu ne signes rien :`, ...l.map(p => `${nom(p)}, ${p.p}, ${p.age} ans, potentiel ${D.lettre(p)}.`), 'Tu peux signer dans Équipe, Espoirs. Chaque contrat compte dans ta limite de 50.']);
   }
-  function adjoint(S) { const attente = F.suivre(S), r = relayer(S); F.finUrgences(S); F.suivre(S); prevenir(S, attente.filter(p => p.ir && p.t === S.me)); return r; }
+  function adjoint(S) { (typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js')).jour(S); const attente = F.suivre(S), r = relayer(S); F.finUrgences(S); F.suivre(S); prevenir(S, attente.filter(p => p.ir && p.t === S.me)); return r; }
   function relayer(S) {
     if (S.ph === 'done' && S.retour) {
       // La saison est finie : les rappelés retournent au club-école et ton alignement revient

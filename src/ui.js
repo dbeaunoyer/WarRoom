@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.6.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.7.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.7.0', ['Appel d’une suspension : conteste la décision devant le commissaire, puis devant l’arbitre indépendant à 6 matchs et plus. Une cause perdue nuit aux suivantes', 'Audience : la ligue t’écrit la décision et ses raisons', 'Récidivistes : un joueur déjà suspendu dans les 18 derniers mois reçoit une peine plus longue. Son dossier est dans sa fiche, onglet Stats', 'Suspensions automatiques : trop d’expulsions, ou une bagarre provoquée dans les cinq dernières minutes', 'Un bâton élevé qui blesse vaut quatre minutes ; un cinglage qui blesse, une majeure et l’expulsion']],
     ['3.6.0', ['Liste des blessés : un joueur absent 7 jours et plus libère sa place dans les 23, mais son salaire compte encore. À son retour, il attend si ta formation est pleine', 'Rappel d’urgence : s’il ne te reste plus assez de joueurs en santé à une position, un joueur du club-école monte même si ta formation est pleine', 'Club-école : un joueur que personne n’a réclamé monte et descend librement pendant 10 matchs ou 30 jours. Un joueur descendu doit jouer un match là-bas avant de remonter', 'Espoirs : la fin de tes droits est affichée, et ton adjoint t’avertit avant que tu les perdes', 'Junior : avant 20 ans, un espoir du junior canadien reste avec toi ou retourne dans son équipe. Sous 10 matchs, son contrat ne perd pas d’année', 'Gel des Fêtes : aucun échange ni renvoi du 20 au 27 décembre, et les DG se dépêchent juste avant', 'Après la date limite des échanges, tu as cinq rappels. Les urgences ne comptent pas', 'Quand un remplacement est impossible, le jeu dit la vraie raison']],
     ['3.5.0', ['L’écran d’échange sur téléphone est refait : tu choisis les joueurs en pleine page, un résumé reste en bas, et l’onglet « L’offre » montre tout', 'La condition sur un choix se coche clairement, et le pourcentage d’intérêt reste visible sur le bouton', 'Sur téléphone : le Vestiaire a trois onglets, le Courriel montre les plus récents d’abord, et l’Effectif n’a plus de bouton « Descendre » à toucher par erreur, c’est dans la fiche du joueur', 'Depuis un courriel ou un article sur une signature, la fiche du joueur s’ouvre directement sur son contrat', 'Choisis les mentors : jumelle un vétéran et un jeune dans Équipe, Vestiaire. S’ils s’entendent, le jeune progresse plus vite ; sinon, les deux y perdent', 'Les retrouvailles : un joueur affronte son ancien club avec quelque chose à prouver, ou avec trop d’émotion', 'Quand un ancien revient chez toi, tu décides de lui offrir une vidéo d’accueil ou non', 'Avant le match, tu vois les amis et les rivaux qui se retrouvent']],
     ['3.4.1', ['Les boutons côte à côte ont toujours la même hauteur, et les choix pour parler à un joueur sont tous de la même taille']],
@@ -1612,6 +1613,13 @@
     const l = [...notees, ...anciennes];
     return `<h2>Historique des blessures</h2>${p.inj ? `<p><b class="neg">En ce moment :</b> ${esc(p.iw)}, encore ${E.duree(p.inj)}.</p>` : ''}${l.length ? `<ul class="ls">${l.map(([s, t]) => `<li><span class="g">${esc(t)}</span><span class="mut">${s}</span></li>`).join('')}</ul>` : p.inj ? '' : '<p class="mut">Aucune blessure notée.</p>'}`;
   }
+  // Le dossier disciplinaire : ce que la ligue regarde avant de trancher
+  function discipline(p) {
+    const l = p.disc?.s || [], g = (p.disc?.g || []).filter(x => x.yr === S.yr).length;
+    if (!l.length && !g) return '';
+    const saison = yr => `${2025 + yr}-${String(26 + yr).slice(-2)}`, m = n => `${n} match${n > 1 ? 's' : ''}`;
+    return `<h2>Discipline</h2><p class="mut">${g ? `${g} expulsion${g > 1 ? 's' : ''} cette saison. ` : ''}${Discipline.recidiviste(S, p) ? 'Récidiviste aux yeux de la ligue : suspendu dans les 18 derniers mois.' : 'Aucune suspension dans les 18 derniers mois.'}</p>${l.length ? `<ul class="ls">${l.map(x => `<li><span class="g">${m(x.n)} pour ${esc(x.w)}</span><span class="mut">${saison(x.yr)}</span></li>`).join('')}</ul>` : ''}`;
+  }
   const M$ = n => (n / 1000).toFixed(n % 100 ? 3 : 1).replace('.', ',') + ' M$';
   const ans = n => `${n} an${n > 1 ? 's' : ''}`;
   function sommaireCap() {
@@ -2435,14 +2443,14 @@
     ficheDe = i;
     const [bande, ...infos] = identite(p).split('</section>');
     const volet = (k, html) => `<div data-volet="${k}" ${k === ongletF ? '' : 'hidden'}>${html}</div>`;
-    const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
+    const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : p.sus ? `<span class="D">Suspendu : encore ${p.sus} match${p.sus > 1 ? 's' : ''}${p.disc?.s[0] ? ` pour ${esc(p.disc.s[0].w)}` : ''}.${p.susp?.etat === 'appel' ? ' Appel en cours.' : ''}</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL', 'NOTE'] : ['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
     ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}${souvenir(p)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
-    ${volet('st', `${stats}${carriere(p)}${blessures(p)}${progression(p)}`)}`);
+    ${volet('st', `${stats}${carriere(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
     // Les gestes restent au bas de l'écran, sous le pouce
     const gestes = [
       p.t === S.me && [`jaser:${p.i}`, 'Lui parler'],

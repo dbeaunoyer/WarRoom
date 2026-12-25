@@ -259,6 +259,8 @@ const Courrier = (() => {
       if (!p) continue;
       const blessure = p.inj > 0 && /bless/i.test(`${m.genre} ${m.texte}`);
       const cle = `maj:${an}:${m.d}:${m.i}:${m.genre}`;
+      // La décision de la ligue a déjà son courriel, avec ses raisons
+      if (m.genre === 'Suspension' && [`susp:${S.yr}:${m.d}:${m.i}`, `susp:${S.yr}:${m.d}:${m.i}:1`].some(k => c.vu[k])) continue;
       if (!c.vu[cle]) poste(S, cle, blessure
         ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ']) + m.texte, avis, suite] }; })()
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Service des statistiques' : 'Bureau de la ligue', role: 'Ligue', joueur: p.i, suj: `${m.genre} : ${p.l}`, corps: [m.texte] });
@@ -327,6 +329,7 @@ const Courrier = (() => {
       m.fin ??= S.d + DELAIS[genre];
       if (!(S.d > m.fin || (genre !== 'nego' && m.yr !== S.yr))) continue;
       m.etat = 'expire';
+      if (m.appel) { m.suite = 'Sans appel, la décision tient.'; const p = S.P[m.joueur]; if (p.susp?.etat === 'choix') delete p.susp; continue; }
       if (m.yr !== S.yr) continue;
       const p = m.joueur != null ? S.P[m.joueur] : null;
       if (genre === 'entrevue') { m.suite = `${m.de} n’a jamais eu de réponse et le prend mal.`; noterPresse(S, m, -2); }
@@ -347,6 +350,7 @@ const Courrier = (() => {
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
     if (m?.options && m.etat === 'recu' && m.options[n]) {
+      if (m.appel) { m.etat = 'repondu'; m.reponse = m.options[n][0]; return m.suite = (typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js')).repondre(S, m, n); }
       // Un joueur : son moral à lui. L'entraîneur : celui du groupe
       const [ton, moral, suite] = m.options[n];
       for (const p of eff(S)) if (m.pour == null || p.i === m.pour) p.moral = borne((p.moral ?? 70) + moral);
@@ -416,7 +420,7 @@ const Courrier = (() => {
   }
 
   // Un avis de l'adjoint, une seule fois par clé
-  function avis(S, cle, suj, corps, joueur) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}) }); }
+  function avis(S, cle, suj, corps, joueur, plus) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}), ...plus }); }
 
   return { avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();

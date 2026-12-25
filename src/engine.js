@@ -93,7 +93,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['rapL', 'alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage'];
+  const BUREAU = ['causes', 'rapL', 'alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -451,6 +451,7 @@ const E = (() => {
     return { km, fuseaux, facteur: 1 - fatigue };
   }
   const STEP = 20;
+  const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   // Les arbitres ont leur style : le même pour un match donné
   const ARBITRES = [['Marc Joannette', 1.3, 'sévère, il siffle tout'], ['Kelly Sutherland', 1, 'dans la moyenne'], ['Wes McCauley', .8, 'il laisse jouer'], ['Jean Hébert', 1.15, 'pointilleux sur les bâtons'], ['Chris Rooney', .9, 'tolérant sur la robustesse'], ['Francis Charron', 1, 'dans la moyenne']];
@@ -900,6 +901,8 @@ const E = (() => {
         this.pens.push([j, this.per, this.t + STEP, i, 'instigateur', 2], [j, this.per, this.t + STEP, i, 'inconduite', 10]); s.b[i][4] += 12;
         if (this.strength(this.sd[1 - j]) > this.strength(s)) this.sd[1 - j].pp[1]++;
         this.pushLog('pen', j, `${this.nm(i)} est désigné instigateur : 2 minutes de plus et une inconduite de 10 minutes.`);
+        // En fin de match, l'instigateur est expulsé et suspendu un match d'office
+        if (this.per > 3 || (this.per === 3 && this.t >= 900)) { delete s.sit[i]; s.hurt.add(i); (this.exp ||= []).push([i, { w: 'avoir provoqué une bagarre en fin de match', n: 1, auto: true }]); this.pushLog('pen', j, `Dans les cinq dernières minutes, ${this.nm(i)} est aussi expulsé : un match de suspension automatique.`); }
       }
       this.elan(w, .4);
       return true;
@@ -926,8 +929,11 @@ const E = (() => {
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
         if (this.per > 3 && R() > .45) return;
         if (s.pen.length < 2 && R() < .0178 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
-          const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, double = !banc && R() < .06;
-          const w = banc ? wpick(BANCS, x => x[1])[0] : double ? pick(['bâton élevé', 'rudesse', 'cinglage', 'coup de tête', 'coup avec le bout du bâton', 'dardage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : wpick(MINEURES, x => x[1])[0], min = double ? 4 : 2;
+          const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, tirage = !banc && R() < .06;
+          const w = banc ? wpick(BANCS, x => x[1])[0] : tirage ? pick(['bâton élevé', 'bâton élevé', 'bâton élevé', 'rudesse', 'coup de tête', 'coup avec le bout du bâton', 'dardage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : wpick(MINEURES, x => x[1])[0];
+          // Un cinglage qui blesse vaut une majeure et l'expulsion ; un bâton élevé qui blesse, quatre minutes
+          if (!banc && !tirage && w === 'cinglage' && R() < .012) return this.expulser(k, i, u, 'un cinglage qui blesse son rival', 1, R() < .24 ? ri(1, 4) : 0, true);
+          const double = tirage || (!banc && w === 'bâton élevé' && R() < .12), min = double ? 4 : 2;
           // Règle 27.1 : le gardien ne va jamais au cachot, un coéquipier purge sa mineure
           if (!banc && !double && R() < .02) {
             const w2 = pick(DU_GARDIEN), qui = pick(u[k].filter(x => !s.hurt.has(x)));
@@ -960,24 +966,19 @@ const E = (() => {
           }
           s.pen.push({ i, left: min * 60 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, i, w, min]); if (!banc) s.b[i][4] += min; if (this.strength(o) > this.strength(s)) o.pp[1]++;
           this.pushLog('pen', k, banc ? `Mineure au banc des ${this.S.teams[s.t].nick} : ${w}. ${this.nm(i)} la purge.` : `${this.nm(i)}, ${double ? 'double mineure (4 minutes)' : '2 minutes'} pour ${w}.`);
+          if (double && w === 'bâton élevé') { const v = pick(u[1 - k].filter(x => !o.hurt.has(x) && !o.sit[x])); if (v !== undefined) { o.sit[v] = { left: ri(3, 8) * 60, mot: `${this.nm(v)} revient au jeu avec quelques points de suture.` }; this.pushLog('info', 1 - k, `${this.nm(v)} est coupé au visage et va se faire recoudre.`); } }
           if (!banc && R() < .03) { s.sit[i] = { left: 600 + min * 60, mot: `${this.nm(i)} a purgé son inconduite et revient au banc.` }; this.pens.push([k, this.per, this.t + STEP, i, 'inconduite', 10]); s.b[i][4] += 10; this.pushLog('pen', k, `${this.nm(i)} écope aussi d’une inconduite de 10 minutes.`); }
         }
         if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * 1.05 * (this.riv(u) ? 1.5 : 1) * (1 + chaleur)) this.jeter(u, '');
         // Geste dangereux : 5 minutes et expulsion, parfois suivie d'une suspension
         if (s.pen.length < 2 && R() < .00013 * (1 + (s.T.phys - 3) * .3)) {
-          const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), [w, min, max] = wpick(GESTES, x => x[3]), matchs = R() < .27 ? ri(min, max) : 0;
+          const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), [w, min, max] = wpick(GESTES, x => x[3]), matchs = R() < .4 ? ri(min, max) : 0;
           if (R() < .2) {
             this.reprise({ motif: 'majeure', k, auto: true, annule: true });
             s.pen.push({ i, left: 120 + STEP, minor: true }); this.pens.push([k, this.per, this.t + STEP, i, w, 2]); s.b[i][4] += 2; if (this.strength(o) > this.strength(s)) o.pp[1]++;
             return this.pushLog('pen', k, `Après révision, la majeure à ${this.nm(i)} pour ${w} est ramenée à 2 minutes.`);
           }
-          s.pen.push({ i, left: 300 + STEP }); this.pens.push([k, this.per, this.t + STEP, i, w, 5]); s.b[i][4] += 5; if (this.strength(o) > this.strength(s)) o.pp[1]++; s.hurt.add(i); (this.exp ||= []).push([i, w, matchs]); this.pushLog('pen', k, `${this.nm(i)} est expulsé : 5 minutes pour ${w}.`);
-          // La victime, parfois blessée ; son club ne laisse pas passer ça
-          const vise = pick(u[1 - k]), qui = this.nm(vise), fait = R() < .4 && !o.hurt.has(vise); rivaux(this.S, i, vise, 15);
-          if (fait) this.blesser(1 - k, vise);
-          this.chauffer(fait ? 2 : 1.4); this.riposte = { k: 1 - k, qui, reste: 12 };
-          this.sale = { n: fait || matchs ? 2 : 1, mot: `le geste de ${this.nm(i)} contre ${qui}` };
-          (this.coupables ||= []).push([i, vise, o.t]);
+          this.expulser(k, i, u, w, min, matchs, R() < .4);
         }
         if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15)) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         // Petit coup ou malaise : le joueur retraite puis revient
@@ -986,6 +987,16 @@ const E = (() => {
         // Penalty shot : une échappée arrêtée illégalement
         if (this.per <= 3 && R() < .00035) this.penaltyShot(k, pick(u[k].filter(i => this.p(i).p !== 'D').concat(u[k].slice(0, 1))));
       });
+    }
+    // Majeure et expulsion : la ligue jugera après le match. La victime est parfois blessée, et son club ne laisse pas passer ça
+    expulser(k, i, u, w, min, matchs, blesse) {
+      const s = this.sd[k], o = this.sd[1 - k], vise = pick(u[1 - k]), qui = this.nm(vise), fait = blesse && !o.hurt.has(vise);
+      s.pen.push({ i, left: 300 + STEP }); this.pens.push([k, this.per, this.t + STEP, i, w, 5]); s.b[i][4] += 5; if (this.strength(o) > this.strength(s)) o.pp[1]++; s.hurt.add(i);
+      (this.exp ||= []).push([i, { w, n: matchs, min, blesse: fait }]); this.pushLog('pen', k, `${this.nm(i)} est expulsé : 5 minutes pour ${w}.`);
+      rivaux(this.S, i, vise, 15); if (fait) this.blesser(1 - k, vise);
+      this.chauffer(fait ? 2 : 1.4); this.riposte = { k: 1 - k, qui, reste: 12 };
+      this.sale = { n: fait || matchs ? 2 : 1, mot: `le geste de ${this.nm(i)} contre ${qui}` };
+      (this.coupables ||= []).push([i, vise, o.t]);
     }
     blesser(k, i) {
       const s = this.sd[k], [w, min, max] = wpick(BLESSURES, x => x[3]), d = ri(min, max);
@@ -1320,7 +1331,7 @@ const E = (() => {
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
     (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; delete p.soin; delete p.risque; delete p.joue; (p.hb ||= []).unshift({ yr: S.yr, d: S.d, iw: w, j: d }); p.hb.length = Math.min(p.hb.length, 8); if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
     if (m.po) eprouver(S, m);
-    (m.exp || []).forEach(([i, w, matchs]) => { const p = S.P[i]; if (matchs) p.sus = matchs; chez(S, p.t, () => {
+    (m.exp || []).forEach(([i, x]) => { const p = S.P[i], j = Discipline_().juger(S, p, x), w = x.w, matchs = j.n; if (matchs) { p.sus = matchs; if (humain(S, p.t)) chez(S, p.t, () => Discipline_().annoncer(S, p, x, j)); } chez(S, p.t, () => {
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
       news(S, `${p.f} ${p.l} expulsé (${w}). ${suite}`); majeur(S, matchs ? 'Suspension' : 'Expulsion', i, `Expulsé pour ${w}. ${suite}`); }); });
     m.sd.forEach((s, k) => { for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (p.p !== 'G' && v[1] >= 3) news(S, `${p.f} ${p.l} marque ${v[1]} buts contre ${S.teams[m.sd[1 - k].t].city}.`, p.t); if (p.p === 'G' && v[6]) news(S, `Blanchissage de ${p.f} ${p.l}, ${v[4]} arrêts.`, p.t); } });
@@ -1415,7 +1426,7 @@ const E = (() => {
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
     if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; delete p.susp; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   /* La sauvegarde n'écrit pas les valeurs de départ des joueurs : une ligue de 32 clubs en a des milliers.
