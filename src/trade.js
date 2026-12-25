@@ -37,7 +37,7 @@ const Trade = (() => {
   // Chaque équipe doit garder de quoi aligner 12 attaquants, 6 défenseurs et 2 gardiens, avec une marge.
   const viable = (S, t, sort, entre) => {
     const r = Eng.roster(S, t).filter(p => p !== sort).concat(entre || []), n = c => r.filter(p => Eng.cat(p) === c).length;
-    return (!sort || (S.ph === 'intersaison' && t === S.me) || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || C.compter(S, t, r.filter(p => !p.urg)) <= C.limiteEffectif(S));
+    return (!sort || (S.ph === 'intersaison' && t === S.me) || (n('F') >= 12 && n('D') >= 6 && n('G') >= 2)) && (!entre || C.compter(S, t, r.filter(p => !p.urg || p === entre)) <= C.limiteEffectif(S));
   };
   const echangeable = (S, p) => p.ech === undefined || S.d - p.ech >= REPOS;
   const J = (S, i) => i === null || i === undefined ? null : S.P[i];
