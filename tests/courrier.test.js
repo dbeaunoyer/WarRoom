@@ -13,7 +13,7 @@ test('la boîte reçoit les messages une seule fois', () => {
   S.offres = [{ id: 1, de: 4, veut: E.roster(S, S.me)[0].i, donne: E.roster(S, 4)[0].i, fin: S.d + 5 }];
   assert.strictEqual(M.relever(S), true);
   const n = S.mail.length;
-  assert.ok(S.mail.some(m => m.de === M.DGS[4] && m.offre === 1));
+  assert.ok(S.mail.some(m => m.de === M.nomDG(4) && m.offre === 1));
   assert.ok(S.mail.some(m => m.dos === 'proprio'));
   M.relever(S);
   assert.strictEqual(S.mail.length, n);

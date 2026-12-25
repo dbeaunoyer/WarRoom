@@ -6,7 +6,7 @@ const Trois = (() => {
   const T = typeof Trade !== 'undefined' ? Trade : require('./trade.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const PATIENCE = 6, PAUSE = 10, REPOS = 30;
-  const dg = t => (typeof E !== 'undefined' ? E : require('./engine.js')).TEAMS[t].dg;
+  const dg = t => (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).nomDG(t);
 
   const vide = t => ({ t, actifs: [], msgs: [], patience: PATIENCE, demande: null, rompu: null });
   function dossier(S) {

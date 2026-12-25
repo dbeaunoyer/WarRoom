@@ -5,7 +5,8 @@ const Courrier = (() => {
   const borne = x => Math.max(0, Math.min(100, x));
   const MAX = 80, DUREE_ENTREVUE = 5;
   // Un directeur général par club, dans l'ordre des équipes
-  const DGS = (typeof E !== 'undefined' ? E : require('./engine.js')).TEAMS.map(t => t.dg);
+  // Les mêmes noms qu’au téléphone
+  const nomDG = t => (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).nomDG(t);
   const MEDECIN = 'Dre Karine Phaneuf';
   const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   const nomCoach = S => Entr.assurer(S) && Entr.coach(S).nom;
@@ -194,7 +195,7 @@ const Courrier = (() => {
       const t = S.teams[o.de], p = o.veut != null ? S.P[o.veut] : null, cle = `offre:${an}:${o.id}`;
       if (c.vu[cle]) continue;
       const [suj, mot] = o.contre ? ['Re : ton offre', 'J’ai regardé ce que tu proposes. Voici ce qu’il me faut pour signer.'] : p ? tour(S, 'offre', OFFRE)(p) : tour(S, 'libre', OFFRE_LIBRE);
-      poste(S, cle, { dos: 'echange', de: DGS[o.de], role: `${t.city} ${t.nick}`, eq: o.de, offre: o.id, termes: termes(S, o), suj, corps: [mot, tour(S, 'fin', FIN_OFFRE)] });
+      poste(S, cle, { dos: 'echange', de: nomDG(o.de), role: `${t.city} ${t.nick}`, eq: o.de, offre: o.id, termes: termes(S, o), suj, corps: [mot, tour(S, 'fin', FIN_OFFRE)] });
     }
 
     for (const m of S.majeurs || []) {
@@ -358,6 +359,6 @@ const Courrier = (() => {
     return poste(S, `bal:${S.yr}:${S.d}:${p.i}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `Ballottage : ${p.f} ${p.l}`, corps, joueur: p.i, bal: true });
   }
 
-  return { ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, DGS, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

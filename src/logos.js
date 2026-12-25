@@ -36,7 +36,8 @@ const Logos = (() => {
     'Scorpions': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 104 104"><path d="M50 40c-3-10-13-13-18-9-4-9-13-13-23-10 7 1 10 4 10 8-6-3-12-1-15 4 6-1 9 1 12 5 5 6 13 7 19 4l3 5z" fill="#d4b26a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 40c3-10 13-13 18-9 4-9 13-13 23-10-7 1-10 4-10 8 6-3 12-1 15 4-6-1-9 1-12 5-5 6-13 7-19 4l-3 5z" fill="#d4b26a" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M38 56L18 48 8 56M37 65l-22-2-9 9M39 74l-19 5-6 11M62 56l20-8 10 8M63 65l22-2 9 9M61 74l19 5 6 11" stroke="#d4b26a" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M50 40c11 0 17 9 16 20-1 14-7 24-16 34-9-10-15-20-16-34-1-11 5-20 16-20z" fill="#3a2a14" stroke="#fff" stroke-width="3.5"/><path d="M37 58c8 4 18 4 26 0M39 69c7 3 15 3 22 0M43 80c5 2 9 2 14 0" stroke="#d4b26a" stroke-width="3.5" fill="none"/><path d="M50 33c-9-7-8-19 1-22 7-2 12 2 12 7" stroke="#fff" stroke-width="11" fill="none" stroke-linecap="round"/><path d="M50 33c-9-7-8-19 1-22 7-2 12 2 12 7" stroke="#d4b26a" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M56 17h13l-3 14z" fill="#d7362f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>'
   };
   const de = t => DESSINS[t?.nick] || null;
-  const url = t => `url("data:image/svg+xml,${encodeURIComponent(de(t))}")`;
+  const lien = t => `data:image/svg+xml,${encodeURIComponent(de(t))}`;
+  const url = t => `url("${lien(t)}")`;
   // Les filigranes : là où la page écrit les initiales en grand, le logo les remplace
   const FILIGRANES = {
     ab: ['.pickt button:before', '.ls:not(.faits)>li.bande:after', '.classement td:after', '.scout header:after', '.espoir .tete:after', '.humeur .tete:after', '.cote header:after', '.tc:after', '.tete-mois:after', 'table.meneurs td:after', '.pc8-class>div:after', 'body.tel8 .pc8-class>div:after'],
@@ -62,6 +63,6 @@ const Logos = (() => {
     if (!s) { s = document.createElement('style'); s.id = 'css-logos'; document.head.append(s); }
     s.textContent = css(equipes);
   }
-  return { de, css, poser };
+  return { de, lien, css, poser };
 })();
 if (typeof module !== 'undefined') module.exports = Logos;
