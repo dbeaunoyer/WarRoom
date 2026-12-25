@@ -32,7 +32,7 @@
   // La dernière version échangée avec le nuage, pour reconnaître le travail d'un autre appareil
   /* Compteur de visites (GoatCounter) : une simple image, sans script ni témoin. Vide : rien n'est envoyé.
      Le nom de site va aussi dans la règle img-src de index.html. */
-  const COMPTEUR = '';
+  const COMPTEUR = 'warroom';
   const compter = (page, evenement) => {
     if (!COMPTEUR || location.hostname !== 'dbeaunoyer.github.io' || navigator.doNotTrack === '1' || navigator.globalPrivacyControl) return;
     new Image().src = `https://${COMPTEUR}.goatcounter.com/count?${new URLSearchParams({ p: page, t: 'War Room', ...(evenement ? { e: 'true' } : { r: document.referrer, s: `${screen.width},${screen.height},${devicePixelRatio}` }), rnd: Math.random().toString(36).slice(2) })}`;
