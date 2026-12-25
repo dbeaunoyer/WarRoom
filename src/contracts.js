@@ -28,7 +28,8 @@ const Contrats = (() => {
   const MAX_ELC = 1000, MAX_EFFECTIF = 23, MAX_CONTRATS = 50;
   const plancher = (an, S) => Math.round(plafond(an, S) * .7394 / 100) * 100;
   // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
-  const limiteEffectif = S => S.ph === 'playoffs' || S.ph === 'intersaison' || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * .81)) ? MAX_CONTRATS : MAX_EFFECTIF;
+  // Aucune limite de 23 de la date limite jusqu'au camp suivant, repêchage compris
+  const limiteEffectif = S => ['playoffs', 'done', 'repechage', 'intersaison'].includes(S.ph) || (S.ph === 'season' && S.sched && S.r >= Math.round(S.sched.length * .81)) ? MAX_CONTRATS : MAX_EFFECTIF;
   /* Liste des blessés : une absence de 7 jours et plus libère la place du joueur dans les 23, pas son salaire.
      Il la garde jusqu'à son retour (p.ir), et n'est réactivé que s'il y a de la place. Les clubs de l'ordinateur s'en passent. */
   const IR_JOURS = 7, surListe = p => !!p.ir || !!p.ltir || p.inj >= IR_JOURS;

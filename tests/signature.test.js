@@ -227,6 +227,9 @@ test('la priorité du joueur change le prix qu’il demande', () => {
 test('camp : des vétérans à l’essai, et l’avis de l’entraîneur donne une formation valide', () => {
   const Cp = require('../src/camp.js'), S = partie();
   Cp.ouvrir(S);
+  // Le DG choisit ses invités ; personne ne se présente sans invitation
+  assert.strictEqual(S.camp.essais.length, 0);
+  S.camp.cand.filter(x => x.etat !== 'non').slice(0, 3).forEach(x => assert.ok(Cp.inviter(S, x.i, 1).ok));
   assert.ok(S.camp.essais.length > 0 && S.camp.essais.every(i => S.P[i].t === -1 && !S.camp.garde.includes(i)));
   for (let j = 0; j < Cp.JOURS; j++) Cp.avancer(S);
   Cp.conseil(S);

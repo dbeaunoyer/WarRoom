@@ -130,3 +130,9 @@ test('le plafond varie de 2 à 8 % par an, est annoncé avant l’été et rappe
   S.yr = 13; S.r = S.sched.length - 4; Cr.relever(S); Cr.relever(S);
   const a = S.mail.filter(m => /^Plafond /.test(m.suj)); assert.strictEqual(a.length, 1); assert.ok(C.connu(14, S)); assert.match(a[0].corps[2], /sous contrat/);
 });
+
+test('la limite de 23 joueurs ne revient pas entre la finale et le camp suivant', () => {
+  const C = require('../src/contracts.js'), sched = Array(80).fill([]);
+  for (const ph of ['playoffs', 'done', 'repechage', 'intersaison']) assert.strictEqual(C.limiteEffectif({ ph, sched, r: 80 }), C.MAX_CONTRATS, ph);
+  assert.strictEqual(C.limiteEffectif({ ph: 'season', sched, r: 0 }), C.MAX_EFFECTIF);
+});
