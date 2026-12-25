@@ -322,10 +322,11 @@ const Contrats = (() => {
   }
 
   // Bassin d'agents libres moyens, regarni au début de chaque saison
-  const BASSIN = 70;
+  const BASSIN = 140;
   function garnirBassin(S) {
-    if (S.bassin === S.yr) return false;
-    S.bassin = S.yr;
+    // La taille est gardée aussi : une partie en cours reçoit le bassin agrandi sans attendre la saison suivante
+    if (S.bassin === S.yr && S.bassinN === BASSIN) return false;
+    S.bassin = S.yr; S.bassinN = BASSIN;
     const used = Eng.pris(S.P), moyens = S.P.filter(p => p.t === -1 && Eng.ovr(p) >= 62).length;
     const postes = ['C', 'AG', 'D', 'AD', 'D', 'C', 'G', 'AG', 'D', 'AD'];
     for (let n = 0; n < BASSIN - moyens; n++) {

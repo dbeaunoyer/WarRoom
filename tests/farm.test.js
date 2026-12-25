@@ -53,7 +53,11 @@ test('le bassin d’agents libres est garni et les autres DG y pigent', () => {
   const S = partie(0);
   assert.ok(C.garnirBassin(S));
   const libres = () => S.P.filter(p => p.t === -1).length, avant = libres();
-  assert.ok(avant >= 26);
+  assert.ok(avant >= 140);
+  // Une partie commencée avec l'ancien bassin est complétée une seule fois
+  S.P.filter(p => p.t === -1).slice(70).forEach(p => p.t = -2); delete S.bassinN;
+  assert.ok(C.garnirBassin(S));
+  assert.strictEqual(libres(), avant);
   assert.strictEqual(C.garnirBassin(S), false);
   let signes = 0;
   for (let n = 0; n < 200; n++) signes += C.magasiner(S).length;
