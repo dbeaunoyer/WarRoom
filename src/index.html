@@ -840,6 +840,10 @@ body.tel8 #app .groupes+.sub button{font-size:11px!important;line-height:1.15;mi
 .pc8-eq{container-type:inline-size}.pc8-eq b{white-space:nowrap;overflow-wrap:normal!important;font-size:min(clamp(28px,3.2vw,66px),calc(146cqw / var(--l,8)))}body.tel8 .pc8-eq b{font-size:min(clamp(20px,6.4vw,34px),calc(146cqw / var(--l,8)))}
 /* Fiche à onglets : même hauteur partout, les onglets ne bougent pas quand un volet est presque vide */
 dialog:has([data-volet]){height:88dvh}dialog[open]:has([data-volet]){display:flex;flex-direction:column}dialog:has([data-volet])>*{flex:none}dialog:has([data-volet])>.barre-f{margin-top:auto}
+/* Pointage en direct : le nom a sa propre ligne sur téléphone, le pointage dessous avec les tirs */
+#live .sb{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}#live .sb>div{min-width:0}#live .sb em{white-space:nowrap;overflow-wrap:normal}
+@media(max-width:700px){#live .sb>div:not(.ck){container-type:inline-size;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}#live .sb>div:last-child{grid-template-columns:auto 1fr!important}#live .sb p{display:contents}#live .sb em{grid-column:1/-1;grid-row:1;font-size:min(18px,calc(155cqw / var(--l,8)))!important}#live .sb>div:last-child em,#live .sb>div:last-child small{text-align:right}#live .sb .big[id^=s]{grid-row:2/span 2;grid-column:2}#live .sb>div:last-child .big[id^=s]{grid-column:1}#live .sb>div:not(.ck) small{grid-row:2/span 2;grid-column:1}#live .sb>div:last-child small{grid-column:2!important}#live .sb .pips9{grid-row:2;grid-column:1}#live .sb>div:last-child .pips9{grid-column:2}#live .sb .pips9~small{grid-row:3!important}}
+@media(min-width:701px) and (max-width:1200px){#live .sb em{font-size:min(3.4vw,34px,calc(30vw / var(--l,8)))}}@media(max-width:430px){#live .ct .btn{font-size:13px!important;padding-inline:2px}}@media(max-width:340px){#live .ct .btn{font-size:12px!important}}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
