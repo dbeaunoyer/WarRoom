@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://dbeaunoyer.github.io/WarRoom/src/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="War Room, simulation de directeur général de hockey"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="3.16.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="3.17.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de 32 clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -142,7 +142,21 @@ table.meneurs{font-size:13px;width:100%;min-width:0}.meneurs th,.meneurs td{padd
 #app .bloc9{max-width:980px}.bloc9 .int9 .mut{display:block;font-size:12px}.bloc9 .actes9{display:flex;gap:6px}
 @media(min-width:900px){#app .bloc9 .int9{flex:0 0 230px}#app .bloc9 .actes9{flex:none;justify-content:flex-end}#app .bloc9 .actes9 .btn{min-width:124px}#app details:has(.bloc9) .grp9{max-width:980px}}
 @media(max-width:899px){#app .bloc9 li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:10px;row-gap:6px}#app .bloc9 .corps{grid-column:2/-1;min-height:0}#app .bloc9 .cote9{align-self:start}#app .bloc9 .int9{grid-column:2/-1;margin-top:-4px}#app .bloc9 .int9 .mut{display:inline}#app .bloc9 .int9 .mut::before{content:' · '}#app .bloc9 .actes9{grid-column:2/-1}#app .bloc9 .actes9 .btn{flex:1;min-width:0;min-height:40px;padding:0 6px;font-size:13px;white-space:nowrap}}
-#app .clubs9{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:640px}
+#app .clubs9{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:640px}#app .clubs9 button{padding-left:4px;padding-right:4px}
+.jr17{border-left:4px solid var(--ok);background:var(--soft);padding:11px 14px;margin:10px 0 0;border-radius:3px}.jr17 b{display:block;font:700 17px/1.25 "IBM Plex Sans Condensed"}.jr17 span{color:#a9b1ba;font-size:14px}
+.tj9{width:100%;border-collapse:collapse;margin-top:4px;table-layout:fixed}.tj9 th{font-size:11px;letter-spacing:.04em;color:var(--mut);font-weight:500;padding:6px 0;text-align:center;text-transform:uppercase}.tj9 td{padding:11px 0;text-align:center;border-top:1px solid var(--ln);font:600 15px/1.2 "IBM Plex Sans Condensed";white-space:nowrap}.tj9 :is(th,td):nth-child(1){width:72px;text-align:left;padding-left:8px}.tj9 :is(th,td):nth-child(2){width:94px;text-align:left}.tj9 :is(th,td):nth-child(3){width:44px}.tj9 td:nth-child(3){color:#a9b1ba}.tj9 td:last-child{font-weight:700;color:#fff;font-size:17px}.tj9 .cours9 td{background:color-mix(in srgb,var(--c1) 38%,transparent)}.tj9 u,.lg9 u{color:var(--or);text-decoration:none}.lg9{font-size:12.5px;color:#97a0aa;margin:7px 0 0}
+.cp9{background:linear-gradient(100deg,color-mix(in srgb,var(--c1) 45%,var(--soft)),var(--soft) 80%);border-radius:4px;border-bottom:3px solid var(--or);padding:12px 14px;margin-top:10px}.cp9 p{margin:0;color:#b7bec6;font-size:14px}.cp9 .q9,.cp9 .q9 .lk{font:700 19px/1.3 "IBM Plex Sans Condensed";color:var(--ink)}.cp9 table{width:100%;border-collapse:collapse;margin-top:10px;table-layout:fixed}.cp9 th{font-size:11px;color:var(--mut);font-weight:500;letter-spacing:.04em;padding:0 0 5px;text-align:center;background:none;text-transform:uppercase}.cp9 td{border-top:1px solid #2c353f;padding:8px 0;text-align:center;font:600 15px "IBM Plex Sans Condensed"}.cp9 :is(th,td):first-child{text-align:left;width:41%}.cp9 td:last-child{font-size:17px;font-weight:700}
+.filj9{list-style:none;margin:4px 0 0;padding:0}.filj9 li{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--ln);font-size:14px;line-height:1.4}.filj9 li:first-child{border:0}.filj9 time{color:var(--mut);font:600 14px/1.4 "IBM Plex Sans Condensed"}.filj9 b{display:block;font:700 16px/1.25 "IBM Plex Sans Condensed"}.filj9 span{color:#b7bec6}
+.rr9{list-style:none;padding:0;margin:8px 0 0}.rr9 li{display:grid;grid-template-columns:30px 1fr auto;gap:8px;align-items:center;padding:9px 10px;background:var(--soft);border-left:4px solid var(--ln);border-radius:3px;margin-top:5px}.rr9 i{font:700 19px "IBM Plex Sans Condensed";text-align:center}.rr9 b{display:block;font-weight:600;font-size:15px;line-height:1.2}.rr9 small{color:#97a0aa;font-size:12.5px}.rr9 em{font:700 14px "IBM Plex Sans Condensed";text-align:right}.rr9 .h{border-color:var(--ok)}.rr9 .h em{color:var(--ok)}.rr9 .m{background:linear-gradient(100deg,color-mix(in srgb,var(--c1) 60%,var(--soft)),var(--soft) 85%)}.note17 b{font-size:19px;color:var(--or)}
+.leg9{display:flex;align-items:center;gap:8px;margin:14px 0 8px;font-size:14px;color:#b7bec6}.leg9 u{width:14px;height:14px;border-radius:3px;margin-left:10px}.leg9 u:first-child{margin-left:0}.leg9 .pro{background:#2f8f9b}.leg9 .eco{background:var(--or)}.leg9 .jun{border:2px solid #6f7882}
+.suivis9{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;margin-top:14px}.suivis9 article{background:var(--soft);border-radius:4px;border-bottom:3px solid var(--or);overflow:hidden;padding-bottom:12px}.suivis9 header{display:flex;align-items:center;background:linear-gradient(115deg,var(--c1),#141a22 80%);padding:0 4px 0 14px}.suivis9 header button{background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;padding:0;min-height:62px}.suivis9 header button:first-child{flex:1;min-width:0}.suivis9 header b{display:block;font:700 20px/1.15 "IBM Plex Sans Condensed"}.suivis9 header small{color:#c3cad1;font-size:13px}.suivis9 header .etoile{width:48px;text-align:center;color:var(--or);font-size:22px}
+.trois17{display:grid;grid-template-columns:74px 1fr 1fr;margin:0;border-bottom:1px solid var(--ln)}.trois17 div{padding:10px 6px;text-align:center;border-left:1px solid var(--ln)}.trois17 div:first-child{border:0}.trois17 dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.trois17 dd{margin:3px 0 0;font:700 16px/1.15 "IBM Plex Sans Condensed"}
+.sais9{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;padding:10px 14px;border-bottom:1px solid var(--ln);font-size:14px;white-space:nowrap}.sais9 small{color:var(--mut)}.sais9 b{font:700 15px "IBM Plex Sans Condensed"}.fam9{padding:8px 14px 2px}.fort9{margin:6px 14px 0;font-size:14px;line-height:1.35}.fort9 small{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}.suivis9 .connu{margin:10px 14px 0}
+.cols9{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}.poste17 ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}.tete17{display:flex;align-items:baseline;margin:12px 0 5px;padding-right:58px;font-size:11px;color:var(--mut)}.tete17 h3{flex:1;margin:0;font:600 12px/1.2 "IBM Plex Sans";letter-spacing:.06em;text-transform:uppercase;color:#a9b1ba}.tete17 span{width:36px;text-align:center}.tete17 em{font-style:normal;width:46px;text-align:center}
+.poste17 li button{display:flex;align-items:center;width:100%;min-height:46px;padding:0 6px;border:0;border-left:4px solid #6f7882;border-radius:3px;background:var(--soft);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.poste17 li i{width:18px;margin-right:6px;text-align:center;font:700 14px "IBM Plex Sans Condensed";color:var(--mut)}.poste17 .n9{flex:1;min-width:0}.poste17 .n9 b{display:block;font:600 15px/1.15 "IBM Plex Sans Condensed"}.poste17 .n9 small{font-size:12px;color:#a4acb5}.poste17 li em{width:46px;text-align:center;font:700 16px "IBM Plex Sans Condensed"}.poste17 li strong{width:36px;text-align:center;font:700 19px "IBM Plex Sans Condensed"}.poste17 .ou17{width:46px;height:24px;margin-left:6px;display:grid;place-items:center;border-radius:3px;font-size:12px;font-weight:600;line-height:1;border:1px solid #6f7882;color:#c3cad1}
+.poste17 .pro button{border-color:#2f8f9b;background:linear-gradient(100deg,#0f444b,var(--soft) 80%)}.poste17 .pro .ou17{background:#23737d;border-color:#23737d;color:#fff}.poste17 .eco button{border-color:var(--or);background:linear-gradient(100deg,#3a2f1a,var(--soft) 80%)}.poste17 .eco .ou17{background:var(--or);border-color:var(--or);color:#14100a}
+.tete17 s{text-decoration:none}@media(min-width:900px){.tete17{padding-right:50px;letter-spacing:0}.tete17 h3{font:600 12px/1.2 "IBM Plex Sans Condensed";letter-spacing:.02em;white-space:nowrap}.tete17 s{display:none}.tete17 em,.poste17 li em{width:26px}.tete17 span,.poste17 li strong{width:30px}.poste17 .ou17{width:42px;margin-left:2px;font-size:11.5px}.poste17 li i{width:15px;margin-right:4px}.poste17 .n9 b{white-space:nowrap}.poste17 .n9 small{font-family:"IBM Plex Sans Condensed"}}
+#app .postes9{display:none}@media(max-width:899px){#app .postes9{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.cols9{display:block}.poste17:not(.ici9){display:none}.poste17 .n9 b{font:600 15px/1.15 "IBM Plex Sans"}.poste17 .ou17{width:54px}.tete17{padding-right:66px}.tete17 em,.poste17 li em{width:58px}}
 .retour9{flex:none;font-size:28px;line-height:1}.dh:has(.retour9) h3{flex:1;min-width:0}
 /* Les trois étoiles à la fin d'un match en direct : en rangées, la colonne est étroite */
 #som .etoiles{grid-template-columns:1fr;gap:6px;margin-bottom:14px}#som .etoiles button{display:grid;grid-template-columns:3.6em 1fr auto;align-items:center;gap:8px}
@@ -995,48 +1009,49 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=3.16.0"></script>
-<script src="trophees.js?v=3.16.0"></script>
-<script src="coachs.js?v=3.16.0"></script>
-<script src="contracts.js?v=3.16.0"></script>
-<script src="depistage.js?v=3.16.0"></script>
-<script src="draft.js?v=3.16.0"></script>
-<script src="entrevues.js?v=3.16.0"></script>
-<script src="semaine.js?v=3.16.0"></script>
-<script src="farm.js?v=3.16.0"></script>
-<script src="gestion.js?v=3.16.0"></script>
-<script src="news.js?v=3.16.0"></script>
-<script src="repliques.js?v=3.16.0"></script>
-<script src="room.js?v=3.16.0"></script>
-<script src="chambre.js?v=3.16.0"></script>
-<script src="relations.js?v=3.16.0"></script>
-<script src="backstage.js?v=3.16.0"></script>
-<script src="ambiance.js?v=3.16.0"></script>
-<script src="recits.js?v=3.16.0"></script>
-<script src="pause.js?v=3.16.0"></script>
-<script src="reprise.js?v=3.16.0"></script>
-<script src="incertains.js?v=3.16.0"></script>
-<script src="camp.js?v=3.16.0"></script>
-<script src="reaction.js?v=3.16.0"></script>
-<script src="trade.js?v=3.16.0"></script>
-<script src="conseiller.js?v=3.16.0"></script>
-<script src="diagnostic.js?v=3.16.0"></script>
-<script src="negotiation.js?v=3.16.0"></script>
-<script src="draftroom.js?v=3.16.0"></script>
-<script src="threeway.js?v=3.16.0"></script>
-<script src="courrier.js?v=3.16.0"></script>
-<script src="discipline.js?v=3.16.0"></script>
-<script src="bilan.js?v=3.16.0"></script>
-<script src="bruit.js?v=3.16.0"></script>
-<script src="suites.js?v=3.16.0"></script>
-<script src="travail.js?v=3.16.0"></script>
-<script src="appels.js?v=3.16.0"></script>
-<script src="carriere.js?v=3.16.0"></script>
-<script src="chronique.js?v=3.16.0"></script>
-<script src="ligue.js?v=3.16.0"></script>
-<script src="nuage.js?v=3.16.0"></script>
-<script src="secours.js?v=3.16.0"></script>
-<script src="logos.js?v=3.16.0"></script>
-<script src="ui.js?v=3.16.0"></script>
+<script src="engine.js?v=3.17.0"></script>
+<script src="trophees.js?v=3.17.0"></script>
+<script src="coachs.js?v=3.17.0"></script>
+<script src="contracts.js?v=3.17.0"></script>
+<script src="depistage.js?v=3.17.0"></script>
+<script src="draft.js?v=3.17.0"></script>
+<script src="entrevues.js?v=3.17.0"></script>
+<script src="semaine.js?v=3.17.0"></script>
+<script src="parcours.js?v=3.17.0"></script>
+<script src="farm.js?v=3.17.0"></script>
+<script src="gestion.js?v=3.17.0"></script>
+<script src="news.js?v=3.17.0"></script>
+<script src="repliques.js?v=3.17.0"></script>
+<script src="room.js?v=3.17.0"></script>
+<script src="chambre.js?v=3.17.0"></script>
+<script src="relations.js?v=3.17.0"></script>
+<script src="backstage.js?v=3.17.0"></script>
+<script src="ambiance.js?v=3.17.0"></script>
+<script src="recits.js?v=3.17.0"></script>
+<script src="pause.js?v=3.17.0"></script>
+<script src="reprise.js?v=3.17.0"></script>
+<script src="incertains.js?v=3.17.0"></script>
+<script src="camp.js?v=3.17.0"></script>
+<script src="reaction.js?v=3.17.0"></script>
+<script src="trade.js?v=3.17.0"></script>
+<script src="conseiller.js?v=3.17.0"></script>
+<script src="diagnostic.js?v=3.17.0"></script>
+<script src="negotiation.js?v=3.17.0"></script>
+<script src="draftroom.js?v=3.17.0"></script>
+<script src="threeway.js?v=3.17.0"></script>
+<script src="courrier.js?v=3.17.0"></script>
+<script src="discipline.js?v=3.17.0"></script>
+<script src="bilan.js?v=3.17.0"></script>
+<script src="bruit.js?v=3.17.0"></script>
+<script src="suites.js?v=3.17.0"></script>
+<script src="travail.js?v=3.17.0"></script>
+<script src="appels.js?v=3.17.0"></script>
+<script src="carriere.js?v=3.17.0"></script>
+<script src="chronique.js?v=3.17.0"></script>
+<script src="ligue.js?v=3.17.0"></script>
+<script src="nuage.js?v=3.17.0"></script>
+<script src="secours.js?v=3.17.0"></script>
+<script src="logos.js?v=3.17.0"></script>
+<script src="ui.js?v=3.17.0"></script>
 </body>
 </html>

@@ -684,7 +684,7 @@ const Trade = (() => {
     if (!live) (typeof Incertains !== 'undefined' ? Incertains : require('./incertains.js')).auto(S);
     const d0 = S.d, avant = new Map(chacun(() => S.nArt || 0)), presents = new Map(chacun(() => A.gradins(S))), ph = S.ph, matchs = Presse.jouer(S, live);
     entreClubs(S);
-    G.jour(S);
+    G.jour(S); chacun(() => (typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js')).article(S));
     if (S.d !== d0) chacun(() => V.apresMatch(S, d0));
     Pz.jour(S);
     const offres = new Map(chacun(() => dg(S, matchs, ph, avant.get(S.me), presents.get(S.me))));

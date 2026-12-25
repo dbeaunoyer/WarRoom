@@ -327,10 +327,10 @@ const Repechage = (() => {
   }
   /* À l'entre-saison : les espoirs grandissent, les droits trop vieux tombent, les autres équipes signent les leurs. */
   function entreSaison(S) {
-    const perdus = {};
+    const perdus = {}, Pa = typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js'); Pa.assurer(S);
     for (const p of S.P) {
       if (p.t !== -3) continue;
-      if (p.rep === undefined) { p.rep = S.anRep; continue; } // repêché cet été
+      Pa.archiver(S, p);
       p.age++; C.progresser(p);
       // Déjà signé et retourné au junior : 10 matchs avec le grand club ont brûlé une année de contrat
       if (p.k?.an > 0) {
@@ -340,7 +340,7 @@ const Repechage = (() => {
       }
       // Une grosse saison junior accélère le développement
       const j = p.lah;
-      if (j && j[0] >= 20 && p.pot > Eng.ovr(p) && (p.p === 'G' ? 1 - j[3] / j[2] > .895 : (j[1] + j[2]) / j[0] >= .8)) p.a = p.a.map(x => R() < .5 ? Math.min(20, x + 1) : x);
+      if (j && j[0] >= 20 && p.pot > Eng.ovr(p) && (p.p === 'G' ? 1 - j[3] / j[2] > .895 : Pa.facilite(p, 2025 + S.yr - 1, (j[1] + j[2]) / j[0]) >= .82)) p.a = p.a.map(x => R() < .5 ? Math.min(20, x + 1) : x);
       delete p.lah;
       if (p.age >= FIN_DROITS) { if (Eng.humain(S, p.droits)) (perdus[p.droits] ||= []).push(p); p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
     }

@@ -261,7 +261,7 @@ const Gestion = (() => {
       // La saison est finie : les rappelés retournent au club-école et ton alignement revient
       const L = S.teams[S.me].L, ref = S.retour.pose ? reference(S, L, S.retour) : null;
       for (const i of S.retour.rappels) { const p = S.P[i]; if (p.t === S.me && !(ref && habilles(ref).includes(i))) { p.t = -4; p.ferme = S.me; } }
-      S.teams[S.me].L = ref && habilles(ref).every(i => S.P[i].t === S.me) ? ref : Eng.autoLines(S, S.me);
+      S.teams[S.me].L = ref && ['F', 'D', 'G', 'PP', 'PK'].every(g => (ref[g] || []).flat().every(i => S.P[i].t === S.me)) ? ref : Eng.autoLines(S, S.me);
       delete S.retour; return null;
     }
     if (!adjointActif(S) || !['season', 'playoffs'].includes(S.ph)) return null;

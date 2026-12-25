@@ -113,9 +113,11 @@ test('sur une saison, l’alignement ne contient que mes joueurs, et les rappel�
     const L = S.teams[S.me].L, h = [...L.F.flat(), ...L.D.flat(), ...L.G];
     assert.ok([...h, ...L.PP.flat(), ...L.PK.flat()].every(i => S.P[i].t === S.me), `jour ${S.d}`);
     assert.equal(new Set(h).size, 20);
+    // 23 joueurs jusqu'à la date limite, sans compter la liste des blessés ; seul un rappel d'urgence peut dépasser
+    const trop = C.places(S, S.me) - C.limiteEffectif(S);
+    assert.ok(trop <= (S.retour?.rappels.length || 0), `jour ${S.d} : ${trop} de trop`);
   }
   assert.ok(!S.retour);
-  assert.ok(E.roster(S, S.me).length <= 23, `effectif ${E.roster(S, S.me).length}`);
 });
 
 test('gardien blessé et formation pleine : rappel d’urgence, puis retour sans ballottage', () => {

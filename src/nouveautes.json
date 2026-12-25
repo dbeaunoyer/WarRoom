@@ -1,17 +1,9 @@
 {
-  "version": "3.16.0",
+  "version": "3.17.0",
   "points": [
-    [
-      "Il joue ou pas ?",
-      "Un joueur incertain fait l’échauffement, puis tu tranches avec l’avis de la médecin."
-    ],
-    [
-      "Tes invités au camp",
-      "Choisis jusqu’à trois vétérans sans contrat. Au mérite, tu leur offres un an."
-    ],
-    [
-      "Rien à manquer",
-      "Après une absence, l’écran résume aussi les versions sautées."
-    ]
+    ["Avant les pros", "Chaque joueur a ses statistiques junior : équipe, ligue, matchs et points."],
+    ["Le dossier de tes espoirs", "Sa progression, un joueur qui lui ressemble et le fil de sa saison."],
+    ["Par position", "Dans Effectif, tes meilleurs à chaque poste, pros et club-école ensemble."],
+    ["Le repêchage revu", "Trois ans plus tard, un article refait la première ronde et note tes choix."]
   ]
 }

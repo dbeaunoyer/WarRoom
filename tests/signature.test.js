@@ -239,7 +239,7 @@ test('camp : des vétérans à l’essai, et l’avis de l’entraîneur donne u
 });
 
 test('l’agent bâtit un dossier : une grosse saison fait monter le prix, une mauvaise le fait baisser', () => {
-  const S = partie(), eff = E.roster(S, S.me).filter(p => p.p !== 'G' && E.cat(p) === 'F'), p = eff[3];
+  const S = partie(), eff = E.roster(S, S.me).filter(p => p.p !== 'G' && E.cat(p) === 'F' && p.age < 32), p = eff[3]; // un vétéran a un prix fixe
   S.P.filter(x => x.p !== 'G').forEach(x => { x.s = [30, 6, 9, 0, 0, 0, 0, 0]; });
   S.r = 30;
   const v = N.voulu(S, p, N.dossier(S, p.i)), prix = pts => { p.s = [30, pts, 0, 0, 0, 0, 0, 0]; return N.exige(S, p, v); };
