@@ -297,12 +297,13 @@ const Contrats = (() => {
   function progresser(p) {
     // Avant 23 ans, rien n'est écrit : certains plafonnent tôt, d'autres éclosent
     if (p.pot && p.age <= 22) {
-      const r = R(), d = r < .06 ? -ri(4, 9) : r < .11 ? ri(5, 10) : 0;
+      // Un gros travaillant plafonne moins souvent et éclot plus souvent
+      const tr = Eng.traits(p).t, bas = .06 - tr * .03, r = R(), d = r < bas ? -ri(4, 9) : r < bas + .05 + tr * .025 ? ri(5, 10) : 0;
       if (d) { const avant = p.pot; p.pot = Math.round(borne(p.pot + d, Eng.ovr(p), 96)); if (p.pot !== avant) p.reval = { d: p.pot - avant, age: p.age }; }
     }
     // Un jeune avec du potentiel monte vite
-    const marge = p.pot && Eng.ovr(p) < p.pot;
-    let d = marge && p.age <= 24 ? (R() < .75 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
+    const marge = p.pot && Eng.ovr(p) < p.pot, trav = marge ? Eng.traits(p).t : 0;
+    let d = marge && p.age <= 24 ? (R() < .75 + trav * .1 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 + trav * .1 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
     // Près du sommet, chaque pas de plus est rare : sinon la ligue se remplit de supervedettes
     const cote = Eng.ovr(p);
     if (d > 0 && cote >= 85) d = R() < (cote >= 92 ? .05 : cote >= 89 ? .15 : .35) ? 1 : 0;

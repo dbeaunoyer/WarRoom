@@ -3,6 +3,7 @@
 const Ligue = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const Dr = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+  const Sm = typeof Semaine !== 'undefined' ? Semaine : require('./semaine.js');
   const Cont = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const Arch = typeof Recits !== 'undefined' ? Recits : require('./recits.js');
   const Banc = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -125,7 +126,9 @@ const Ligue = (() => {
     else if (e === 'semaine') {
       const d0 = S.d, ph = S.ph;
       for (let n = 0; n < 7 && S.ph === ph && S.d < d0 + 7 && S.ph !== 'done' && !Trad.jourLimite(S); n++) Trad.jouer(S);
-    } else if (e === 'loterie') { Dr.ouvrir(S, true); tourner(S); }
+      // Les séries sont finies : le combine est le même pour tous
+      if (S.ph === 'done') for (const t of humains(S)) Eng.chez(S, t, () => Sm.ouvrir(S));
+    } else if (e === 'loterie') { for (const t of humains(S)) Eng.chez(S, t, () => Sm.deleguer(S)); Dr.ouvrir(S, true); tourner(S); }
     else if (e === 'marche') fermer(S);
     else if (e === 'depart' && humains(S).every(t => !obstacles(S, t).length) && Cont.commencer(S)) {
       S.pred = Eng.table(S).map(x => x.t);
@@ -147,6 +150,7 @@ const Ligue = (() => {
 
   /* ---------- Du repêchage au marché des agents libres ---------- */
   function fermer(S) {
+    if (S.ph === 'repechage' && Dr.termine(S)) for (const t of humains(S)) Eng.chez(S, t, () => { Sm.noter(S); delete S.semaine; });
     if (!Dr.fermer(S)) return false;
     const chacun = f => humains(S).forEach(t => Eng.chez(S, t, f));
     // Les duels de la saison qui finit restent au dossier

@@ -7,11 +7,16 @@ const Salle = (() => {
   const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const entre = (p, sel, a, b) => Math.floor(a + alea(p, sel) * (b - a + 1));
   const CLUBS = [['Rouyn', 'Sherbrooke', 'Chicoutimi', 'Blainville', 'Victoriaville', 'Baie-Comeau'], ['London', 'Kitchener', 'Saskatoon', 'Kelowna', 'Oshawa'], ['Boston (univ.)', 'Michigan (univ.)', 'Fargo', 'Dubuque'], ['Tampere', 'Luleå', 'Plzeň', 'Zoug', 'Mannheim']];
-  const BONS = ['Sérieux, parle peu.', 'Leader naturel, capitaine de son club.', 'Très mature en entrevue.', 'Il connaît tous les joueurs de ton club.', 'Travailleur, premier arrivé au gymnase.'];
-  const MOINS = ['Confiant, un peu trop au goût de certains.', 'Nerveux, réponses courtes.', 'Ses entraîneurs parlent d’un caractère à encadrer.', 'Il n’avait pas l’air de vouloir être là.'];
-  const PEPINS = ['Commotion en février : 5 semaines.', 'Opéré à l’épaule l’été dernier.', 'Une entorse au genou en novembre.', 'Aucune blessure notable.', 'Aucune blessure notable.', 'Aucune blessure notable.'];
+  const Q = () => typeof Entrevues !== 'undefined' ? Entrevues : require('./entrevues.js');
+  const Sm = () => typeof Semaine !== 'undefined' ? Semaine : require('./semaine.js');
+  // Ce qu'on raconte de lui, d'après son trait le plus marqué ; la rumeur se trompe une fois sur quatre
+  function reputation(p) {
+    const t = Eng.traits(p), k = Object.keys(t).sort((a, b) => Math.abs(t[b]) - Math.abs(t[a]))[0], bon = (t[k] >= 0) === (alea(p, 'car') < .75);
+    return { texte: Q().REPUTATION[k][bon ? 0 : 1][entre(p, 'mot', 0, 1)], doute: !bon };
+  }
 
-  function profil(p) {
+  // `S` : pour savoir ce que la semaine du repêchage a révélé
+  function profil(p, S = null) {
     const pouces = p.p === 'D' ? entre(p, 'taille', 71, 77) : p.p === 'G' ? entre(p, 'taille', 72, 78) : entre(p, 'taille', 69, 76);
     const clubs = p.lieu === undefined ? CLUBS[p.region ?? 0] : [(typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js')).LIEUX[p.lieu].ville], pj = entre(p, 'pj', 40, 66);
     const note = i => p.a[i] / 20;
@@ -21,7 +26,12 @@ const Salle = (() => {
       const rythme = Math.max(.15, (note(0) + note(1) + note(2) + note(3)) / 4 * 2.4 - .35) * (p.p === 'D' ? .7 : 1) * (.8 + alea(p, 'r') * .45), pts = Math.round(pj * rythme), b = Math.round(pts * (p.p === 'D' ? .25 : .3 + note(0) * .25));
       saison = `${pj}-${b}-${pts - b}-${pts}`;
     }
-    return { taille: `${Math.floor(pouces / 12)}-${pouces % 12}`, poids: Math.round(pouces * 2.55 + entre(p, 'poids', -4, 22) - 5), club: clubs[entre(p, 'club', 0, clubs.length - 1)], saison, entrevue: (alea(p, 'car') < .68 ? BONS : MOINS)[entre(p, 'mot', 0, 3)], sante: PEPINS[entre(p, 'pepin', 0, PEPINS.length - 1)] };
+    return { taille: `${Math.floor(pouces / 12)}-${pouces % 12}`, poids: Math.round(pouces * 2.55 + entre(p, 'poids', -4, 22) - 5), club: clubs[entre(p, 'club', 0, clubs.length - 1)], saison, ...caractere(S, p), sante: S && Sm().teste(S, p.i) ? Sm().medic(p).texte.replace(/^.*guérie\. /, '') : 'Aucune donnée médicale.' };
+  }
+  // Rencontré : ce que l'entrevue a donné. Sinon : la rumeur
+  function caractere(S, p) {
+    const e = S?.semaine?.an === S?.yr && S?.semaine ? Sm().resume(S, p.i) : null, r = reputation(p);
+    return e ? { entrevue: `En entrevue : ${e.texte.charAt(0).toLowerCase() + e.texte.slice(1)}.`, doute: e.ton === 'd' } : { entrevue: r.texte, doute: r.doute };
   }
   // Évaluation en fourchettes (sur 99) : plus le joueur a été vu, plus elles sont étroites
   function fourchettes(S, p) {
@@ -183,6 +193,6 @@ const Salle = (() => {
     return l;
   }
 
-  return { proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
+  return { reputation, proposer, interet, choixOfferts, joueursOfferts, profil, fourchettes, visionnements, offres, accepter, relancer, refuser, monter, confirmerMontee, table, rumeurs, nom, position, somme };
 })();
 if (typeof module !== 'undefined') module.exports = Salle;

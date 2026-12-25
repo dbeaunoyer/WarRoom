@@ -80,7 +80,8 @@ const Repechage = (() => {
   /* L'évaluation de tes dépisteurs : des impressions, qui se précisent mais peuvent se tromper jusqu'au bout. */
   function rapport(S, p) {
     const k = connu(S, p), flou = 1 - k, err = (p.err || 0) * Math.max(.35, flou);
-    const pot = p.pot + err, niveau = Eng.ovr(p) + err * .4;
+    // La semaine du repêchage (combine, entrevues, réunion) corrige ta propre évaluation
+    const pot = p.pot + err + (S.semaine?.an === S.yr ? S.semaine.aj[p.i] || 0 : 0), niveau = Eng.ovr(p) + err * .4;
     const table = p.p === 'G' ? PROJ_G : p.p === 'D' ? PROJ_D : PROJ;
     const haut = mot(table, pot + 7 * flou), bas = mot(table, pot - 7 * flou);
     const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
@@ -99,7 +100,7 @@ const Repechage = (() => {
   function motChef(S, p, x) {
     const r = rapport(S, p), nom = p.l, pige = (l, sel) => l[Math.floor(fige(p.i + sel, 3) * l.length)];
     const liste = l => l.join(', ').toLowerCase(), note = t => t.charAt(0).toLowerCase() + t.slice(1);
-    const blesse = !/^Aucune/.test(x.sante), doute = /trop au goût|Nerveux|encadrer|pas l’air/.test(x.entrevue);
+    const blesse = !/^Aucune/.test(x.sante), doute = !!x.doute;
     const risques = (r.connu < .35 ? 2 : r.connu < .6 ? 1 : 0) + (blesse ? 1 : 0) + (doute ? 1 : 0), risque = risques >= 3 ? 'élevé' : risques ? 'moyen' : 'faible';
     const arrivee = { 'prêt à jouer maintenant': 'dès cet automne', 'à une ou deux saisons': '1 à 2 ans', 'projet à long terme': '3 ans et plus' }[r.niveau] || 'trop tôt pour le dire';
     const rang = (S.rep ? disponibles(S) : S.classe.map(i => S.P[i])).map(q => rapport(S, q).estime).filter(e => e > r.estime).length;
@@ -112,7 +113,7 @@ const Repechage = (() => {
       if (r.forces.length) phrases.push(`Ses points forts : ${liste(r.forces)}.`);
       phrases.push(r.faiblesses.length ? `À travailler avant de monter : ${liste(r.faiblesses)}.` : 'Je ne l’ai pas assez vu pour cerner ses lacunes.');
     }
-    phrases.push(`Notes d’entrevue : ${note(x.entrevue)}`);
+    phrases.push(x.entrevue);
     if (blesse) phrases.push(`Au dossier médical : ${note(x.sante)}`);
     if (r.connu >= .15) phrases.push(r.niveau === 'prêt à jouer maintenant' ? 'Il pourrait se battre pour un poste au prochain camp.' : r.niveau === 'projet à long terme' ? 'Il faudra être patient : si tu veux de l’aide tout de suite, ce n’est pas lui.' : 'Laisse-lui le temps de mûrir avant de compter dessus.');
     return { texte: phrases.join(' '), avis, risque, arrivee };
@@ -294,6 +295,7 @@ const Repechage = (() => {
     S.anRep = S.rep.an;
     S.choix = S.choix.filter(c => c.an > S.rep.an);
     for (const i of S.rep.classe) if (S.P[i].droits === undefined) S.P[i].t = -2;
+    delete S.combine; delete S.semaine;
     S.rep = null; S.classe = null; S.suivis = []; S.ph = 'done';
     return true;
   }

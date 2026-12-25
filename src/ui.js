@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.99.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.0.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.0.0', ['La semaine du repêchage : combine, entrevues, souper et réunion des dépisteurs, du 14 au 22 juin. À vivre au complet ou à confier à ton recruteur-chef', 'Combine : les cent meilleurs espoirs sont testés et examinés. Leurs résultats font bouger la centrale, parfois à tort', 'Entrevues : tu choisis tes invités et tes questions. Plus de 60 questions et 180 réponses, sans répétition d’une année à l’autre', 'Chaque joueur a maintenant un vrai caractère caché, qui influence sa progression, le vestiaire et ses fins de match', 'Salle du repêchage : combine, entrevue et médical se voient à côté de chaque nom, et ta liste est séparée en étages', 'Calendrier : le mois de juin avec toutes les dates', 'Notes de match plus généreuses : un but ou une passe rapporte davantage', 'Fiche de joueur : le graphique de progression est maintenant dans Stats']],
     ['2.99.0', ['Centrale de repêchage : un bulletin en octobre, novembre, janvier et mars décrit la cuvée, le top 5 et ce que ça change pour ton club. Chaque année, la cuvée est vraiment différente, et le prix des choix suit', 'Courriel : une offre expirée montre ce qu’elle contenait et pourquoi elle est tombée', 'Chaque club a son logo : dans les listes, au classement, pendant les matchs et en filigrane', 'Blessés : ton adjoint les remplace chaque jour, fait monter le meilleur joueur d’un trio plus bas et remet chacun à sa place au retour. Tes changements sont gardés, et tu peux reprendre la main dans Réglages', 'Corrigé : si ton gardien numéro 1 se blesse, le numéro 2 prend le filet, pas le rappelé du club-école', 'Corrigé : l’été et au camp, l’en-tête affiche le bon moment de l’année', 'Ballottage : les noms sont affichés dans À faire. Si un joueur améliore nettement ton équipe, ton adjoint t’écrit et la simulation s’arrête', 'Séries sur ordinateur : tes quatre trios sont visibles pendant le match']],
     ['2.98.0', ['Match sur ordinateur : sommaire, glace, banc et fil visibles en même temps, avec tes trios, leurs notes et leur temps de glace', 'Équipe sur téléphone : le menu tient sur deux rangées', 'Partout, un bouton choisi prend la couleur de ton club avec un trait doré ; le doré plein est réservé aux actions', 'Corrigé : l’heure des punitions au sommaire du match suit celle du fil']],
     ['2.97.0', ['La date affichée est celle d’aujourd’hui, et chaque nouvelle ou courriel porte la date de l’événement', 'Une offre d’échange pour toi passe avant les nouvelles des autres clubs, avec un titre clair', 'Partisans : plus de 130 nouveaux commentaires, et ils ne se répètent plus d’un échange à l’autre', 'Fiches : Précédent ou la flèche ‹ ramène à la fenêtre d’avant', 'Première partie : on choisit d’abord son club, puis quand commencer', 'Effectif : un onglet Club pro et un onglet Club-école, avec « Descendre » d’un côté et « Monter » de l’autre', 'Agents libres : deux fois plus de joueurs, et un filtre « Acceptent 2 volets » dans « Libres maintenant »', 'Bloc : une rangée par joueur, avec l’intérêt des autres clubs et les boutons sur la même ligne', 'À faire : le nom de chaque blessé à long terme ; courriel : les vieux messages d’information ne comptent plus comme non lus']],
@@ -655,7 +656,7 @@
   /* Statistiques complètes de mes joueurs : un toucher sur un titre de colonne trie. */
   const ratio = (a, b) => b ? Math.round(a / b * 1000) / 10 : null, un = n => n === null ? '-' : n.toFixed(1).replace('.', ',');
   // Note de performance : rouge, orange ou vert. Une moyenne de saison bouge moins qu'un match, ses seuils sont plus serrés
-  const note9 = (n, moy) => n === null || n === undefined ? '<span class="nt9">-</span>' : `<span class="nt9 ${n >= (moy ? 7 : 7.5) ? 'v' : n < (moy ? 6 : 5.5) ? 'r' : 'o'}">${n.toFixed(1).replace('.', ',')}</span>`;
+  const note9 = (n, moy) => n === null || n === undefined ? '<span class="nt9">-</span>' : `<span class="nt9 ${n >= (moy ? 6.8 : 7) ? 'v' : n < (moy ? 6 : 5.5) ? 'r' : 'o'}">${n.toFixed(1).replace('.', ',')}</span>`;
   const colNote = ['NOTE', (s, p, k) => E.noteMoy(p, k), n => note9(n, true)];
   const COLS_P = [['PJ', s => s[0]], colNote, ['B', s => s[1]], ['A', s => s[2]], ['PTS', s => E.pts(s)], ['+/-', s => s[3], sg], ['PUN', s => s[4]], ['TIR', s => s[5]], ['%TIR', s => ratio(s[1], s[5]), un], ['BAN', s => s[6]], ['PAN', s => s[7]], ['BIN', s => s[8]], ['BG', s => s[9]], ['MÉ', s => s[10]], ['TB', s => s[11]], ['%MJ', s => ratio(s[12], s[13]), un], ['TG/PJ', s => s[0] ? s[14] / s[0] : 0, mmss]];
   const COLS_G = [['PJ', s => s[0]], colNote, ['V', s => s[1]], ['D', s => s[2]], ['DP', s => s[3]], ['TC', s => s[4]], ['BC', s => s[5]], ['ARR', s => s[4] - s[5]], ['MOY', s => s[7] ? E.gaa(s) : null, n => n === null ? '-' : dec(n)], ['%ARR', s => s[4] ? E.sv(s) : null, n => n === null ? '-' : pct(n)], ['BL', s => s[6]], ['MIN', s => Math.round(s[7] / 60)]];
@@ -675,6 +676,7 @@
   }
   function bureau(TB) {
     if (S.ph === 'repechage') return repechage();
+    const sem = S.ph === 'done' && semaineVue(); if (sem) return sem;
     if (S.congedie) return congedie();
     if (S.ph === 'intersaison') return Contrats.enJuillet(S) ? journeeJuillet() : intersaison();
     const ici = sub.bureau === 'stats' ? 'poste' : sub.bureau;
@@ -744,7 +746,7 @@
       ${titre('3 étoiles')}<div>${b.st.map((i, x) => `${x + 1}. ${lk(P(i))}`).join(' · ')}</div></div>`;
   }
   // L'été, le calendrier de la prochaine saison est déjà prêt mais n'a pas commencé : on affiche le vrai moment de l'année
-  const enTeteDate = () => S.ph === 'intersaison' ? `${Contrats.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Camp.actif(S) ? `Septembre ${2025 + S.yr}` : day(E.auj(S), { day: 'numeric', month: 'long', year: 'numeric' });
+  const enTeteDate = () => Semaine.jour(S) ? `${Semaine.jour(S)} juin ${2026 + S.yr}` : S.ph === 'intersaison' ? `${Contrats.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Camp.actif(S) ? `Septembre ${2025 + S.yr}` : day(E.auj(S), { day: 'numeric', month: 'long', year: 'numeric' });
   const boutonArbre = () => '<button class="btn alt arbre-btn" data-a="arbre:">Arbre des séries</button>';
   function carteAjust(sr) {
     const l = E.ajustements(S);
@@ -992,7 +994,7 @@
     const c = T(S.champ), mineW = S.champ === S.me;
     return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe War Room est à toi!' : `${esc(c.city)} gagne la Coupe War Room`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
     ${trophees()}
-    ${lg ? '' : `<div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>`}`;
+    ${Semaine.actif(S) && S.semaine?.etape !== 'fini' ? '<div class="acts"><button class="btn" data-a="sem:ouvrir">Semaine du repêchage</button></div>' : lg ? '' : '<div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>'}`;
   }
   // Fond aux couleurs d'un club, avec son abréviation en filigrane
   const bande = (t, plus = '') => `class="bande ${plus}" style="--eqc:${T(t).c1}" data-ab="${esc(T(t).ab)}"`;
@@ -1164,13 +1166,24 @@
   }
 
   // Le calendrier en mois : un coup d'œil sur le rythme, une touche pour changer une journée
-  const moisMatchs = () => { const base = S.d - E.jourDe(S.r); return S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d: base + E.jourDe(i), h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; return o; }); };
+  const moisMatchs = () => { const base = S.ph === 'season' ? S.d - E.jourDe(S.r) : 0; return S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d: base + E.jourDe(i), h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; return o; }); };
   const COURT = { repos: 'congé', leger: 'léger', trios: 'chimie', speciales: 'unités', systeme: 'système', intense: 'intense' };
+  // Juin : le combine, les entrevues, la réunion et les deux jours du repêchage
+  function calJuin() {
+    const an = 2026 + S.yr, vide = new Date(Date.UTC(an, 5, 1)).getUTCDay(), auj = Semaine.jour(S), court = { combine: 'Combine', entrevues: 'Entre­vues', souper: 'Souper', reunion: 'Réunion' };
+    let cases = '<span class="vide"></span>'.repeat(vide);
+    for (let q = 1; q <= 30; q++) { const e = Semaine.CALENDRIER.find(([a, b]) => q >= a && q <= b); cases += `<span class="${e ? (e[3] === 'rep' ? 'jr9' : 'js9') : ''} ${q === auj ? 'auj' : ''}"><i>${q}</i>${e ? `<small>${e[3] === 'rep' ? (q === 25 ? '1re ronde' : 'Suite') : court[e[3]]}</small>` : ''}</span>`; }
+    return `<div class="mois9">${['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].map(x => `<em>${x}</em>`).join('')}${cases}</div>${S.ph === 'done' && Semaine.actif(S) && S.semaine?.etape !== 'fini' ? '<div class="acts"><button class="btn" data-a="sem:ouvrir">Semaine du repêchage</button></div>' : ''}<h2>La semaine du repêchage</h2>${aVenir()}`;
+  }
   function cal() {
     const P9 = Vestiaire.plan(S), G = moisMatchs(), cle = d => day(d, { month: 'long', year: 'numeric' });
-    const M = [...new Set(G.map(x => cle(x.d)))], cur = M.includes(month) ? month : cle(G[Math.min(S.r, G.length - 1)].d), n = M.indexOf(cur);
+    const base = Date.UTC(2025 + S.yr, 9, 2), juin = cle(Math.round((Date.UTC(2026 + S.yr, 5, 14) - base) / 864e5));
+    const M = [...new Set([...G.map(x => cle(x.d)), juin])], cur = M.includes(month) ? month : ['done', 'repechage'].includes(S.ph) ? juin : cle(G[Math.min(S.r, G.length - 1)].d), n = M.indexOf(cur);
+    const fleche = (k, signe, nom) => `<button data-a="month:${M[k] || cur}" ${M[k] ? '' : 'disabled'} aria-label="${nom}">${signe}</button>`;
+    const tete = `<div class="tete-mois" style="--a:${me().c1}" data-ab="${esc(me().ab)}">${fleche(n - 1, '‹', 'Mois précédent')}<b>${cur[0].toUpperCase() + cur.slice(1)}</b>${fleche(n + 1, '›', 'Mois suivant')}</div>`;
+    if (cur === juin && !G.some(x => cle(x.d) === juin)) return tete + calJuin();
     const du = G.filter(x => cle(x.d) === cur), date = new Date(Date.UTC(2025 + S.yr, 9, 2 + du[0].d)), an = date.getUTCFullYear(), m = date.getUTCMonth();
-    const jours = new Date(Date.UTC(an, m + 1, 0)).getUTCDate(), vide = new Date(Date.UTC(an, m, 1)).getUTCDay(), base = Date.UTC(2025 + S.yr, 9, 2);
+    const jours = new Date(Date.UTC(an, m + 1, 0)).getUTCDate(), vide = new Date(Date.UTC(an, m, 1)).getUTCDay();
     const match = new Map(G.map(x => [x.d, x])), fin = G[G.length - 1].d, limite = Trade.limite(S) - 1;
     let cases = '<span class="vide"></span>'.repeat(vide);
     const marque = d => d >= Pause.MONDIAL[0] && d <= Pause.MONDIAL.at(-1) ? ' cmj' : d === Pause.ETOILES ? ' etl' : '';
@@ -1185,8 +1198,7 @@
         cases += `<button class="l${marque(d)} ${t === 'repos' ? '' : 'pr'} ${passe ? 'passe' : ''} ${d === P9.auj ? 'auj' : ''}" data-a="jour:${d}" ${passe ? 'disabled' : ''}><i>${q}</i><small>${COURT[t]}</small></button>`;
       } else cases += `<span><i>${q}</i></span>`;
     }
-    const fleche = (k, signe, nom) => `<button data-a="month:${M[k] || cur}" ${M[k] ? '' : 'disabled'} aria-label="${nom}">${signe}</button>`;
-    return `<div class="tete-mois" style="--a:${me().c1}" data-ab="${esc(me().ab)}">${fleche(n - 1, '‹', 'Mois précédent')}<b>${cur[0].toUpperCase() + cur.slice(1)}</b>${fleche(n + 1, '›', 'Mois suivant')}</div>
+    return `${tete}
       <label class="plan9">Journées libres<select data-prat="def">${Object.entries(Vestiaire.PLANS).map(([v, x]) => `<option value="${v}" ${P9.def === v ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>
       <div class="mois9">${['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].map(x => `<em>${x}</em>`).join('')}${cases}</div>
       <p class="mut">Touche une journée libre pour choisir son entraînement, ou un match pour le voir.${du.some(x => x.i === limite) ? ` <span class="neg">Cadre rouge : date limite des échanges, de 8 h à 15 h.</span>` : ''}</p>${rendezVous()}${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
@@ -1823,6 +1835,7 @@
     fenetre('Dossier d’espoir', `${identite(p)}<p>${dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>
     <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
+    ${p.sem ? souvenir(p) : S.semaine?.an === S.yr && S.semaine.etape !== 'accueil' && S.classe?.includes(p.i) ? `<h2>Semaine du repêchage</h2>${boites4(Semaine.boites(S, p.i))}<p class="mut">${esc(Semaine.contradiction(S, p.i))}</p>${barresCombine(p.i)}` : ''}
     <h2>Habiletés estimées</h2>${rapportHab(p)}
     ${p.droits === S.me ? `<button class="btn" data-a="espoir:${p.i}">Signer un contrat d’entrée</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
   }
@@ -1836,6 +1849,110 @@
   let salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: 0 };
   const nieme = n => n === 1 ? '1er' : n + 'e';
   const mmssBas = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  /* ---------- La semaine du repêchage : combine, entrevues, souper, réunion, ta liste ---------- */
+  let semOuvre = false, semTab = 'retenir', semTest = 0, semQui = null, semPlus = false;
+  const pu = ([t, k]) => `<span class="pu9 ${k}">${esc(t)}</span>`;
+  const pastilles3 = i => { const x = Semaine.pastilles(S, i); return [x.combine, x.entrevue, x.medical]; };
+  const boites4 = l => `<div class="q49">${l.map(([t, b, d, k]) => `<div class="${k}"><small>${t}</small><b>${esc(b)}</b>${esc(d)}</div>`).join('')}</div>`;
+  const teteSem = (petit, titre) => `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + S.yr}"><div><small>${petit}</small><b>${titre}</b></div></section>`;
+  // Une rangée : rang à la centrale, joueur, détail, pastille ou bouton
+  const rangSem = (i, detail, bout = '', cls = '') => { const p = P(i); return `<li class="${cls}"><i>${Repechage.rangs(S).get(i)}</i><span>${lk(p, full(p))}<small>${p.p} · ${detail}</small></span>${bout}</li>`; };
+  const mvt9 = i => { const n = S.combine.mvt[i]; return n ? `<span class="pu9 ${n > 0 ? 'v' : 'd'}" title="Mouvement à la centrale">${n > 0 ? '▲' : '▼'} ${Math.abs(n)}</span>` : ''; };
+  const projete = i => Repechage.rapport(S, P(i)).potentiel;
+  const bas9 = (principal, plus = '') => `<div class="actions sem-bas">${principal}${plus}<button class="btn alt" data-a="sem:auto">Laisser mon recruteur-chef finir</button></div>`;
+  function semaineVue() {
+    const s = S.semaine;
+    if (!s || !Semaine.enCours(S) || (s.etape === 'accueil' && !semOuvre)) return null;
+    return `<div class="sem9">${{ accueil: semAccueil, combine: semCombine, invites: semInvites, entrevues: semEntrevues, souper: semSouper, reunion: semReunion, liste: semListe }[s.etape]()}</div>`;
+  }
+  const aVenir = () => `<ul class="sl9">${Semaine.CALENDRIER.map(([a, b, n]) => `<li><i>${a}</i><span><b>${n}</b><small>${{ Combine: 'Les 100 meilleurs espoirs, testés et examinés', Entrevues: 'Tu reçois cinq joueurs, trois questions chacun', Souper: 'Un seul invité, sans table entre vous', 'Réunion des dépisteurs': 'Ils se contredisent, tu tranches', 'Repêchage, 1re ronde': 'Tes notes te suivent dans la salle', 'Repêchage, suite': 'Rondes 2 à 7' }[n]}${b > a ? ` · jusqu’au ${b}` : ''}</small></span></li>`).join('')}</ul>`;
+  function semAccueil() {
+    const choix = [['complete', 'La semaine complète', 'Combine, cinq entrevues, un souper et six débats.'], ...(Semaine.premiere(S) ? [] : [['essentiel', 'L’essentiel', 'Le combine en bref, deux entrevues et trois débats. Environ deux minutes.']]), ['deleguer', 'Laisser mon recruteur-chef s’en occuper', 'Il fait tout et te remet sa liste.']];
+    return `${teteSem('Du 14 au 26 juin', 'Semaine du repêchage')}<div class="cols"><section><h2>Comment tu veux la vivre ?</h2><div class="sem-modes">${choix.map(([k, n, d], j) => `<button class="${j ? '' : 'or'}" data-a="sem:mode:${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div><p class="mut">Tout ce que tu apprends te suit dans la salle du repêchage, à côté de chaque nom.</p></section><section><h2>À venir</h2>${aVenir()}</section></div>`;
+  }
+  function semCombine() {
+    const c = S.combine, onglets = `<div class="tabs9">${[['retenir', 'À retenir'], ['test', 'Par test'], ['suivis', 'Mes suivis']].map(([k, n]) => `<button data-a="sem:tab:${k}" aria-pressed="${semTab === k}">${n}</button>`).join('')}</div>`;
+    const bas = bas9(`<button class="btn" data-a="sem:suite">${S.semaine.mode === 'essentiel' ? 'Rencontrer deux joueurs' : 'Choisir mes invités'}</button>`);
+    let corps;
+    if (semTab === 'test') {
+      const [nom, , trait] = Semaine.TESTS[semTest], tri = [...c.ids].sort((a, b) => c.r[a][semTest] - c.r[b][semTest]), l = (a, k) => `<ul class="sl9">${a.map(i => `<li><i>${c.r[i][semTest]}</i><span>${lk(P(i), full(P(i)))}<small>${P(i).p} · ${Semaine.nieme(Repechage.rangs(S).get(i))} à la centrale</small></span>${k(i)}</li>`).join('')}</ul>`;
+      corps = `<div class="tabs9 cinq">${Semaine.TESTS.map(([n], k) => `<button data-a="sem:test:${k}" aria-pressed="${k === semTest}">${n}</button>`).join('')}</div><p class="mut">${nom} mesure : ${trait.toLowerCase()}. Un rang sur 100, avec une part de hasard.</p><div class="cols"><section><h2>Les meilleurs</h2>${l(tri.slice(0, 10), mvt9)}</section><section><h2>Les derniers</h2>${l(tri.slice(-5).reverse(), mvt9)}</section></div>`;
+    } else if (semTab === 'suivis') {
+      const l = (S.suivis || []).filter(i => Semaine.teste(S, i));
+      corps = l.length ? `<ul class="sl9">${l.map(i => rangSem(i, esc(Semaine.mot(S, i)), mvt9(i), 'on')).join('')}</ul>` : '<p>Aucun des joueurs que tu suis n’était au combine. Tu peux en suivre cinq pendant la saison, dans Dépistage.</p>';
+    } else {
+      const r = Semaine.aRetenir(S), l = (a, k = '') => `<ul class="sl9">${a.map(i => rangSem(i, esc(Semaine.mot(S, i)), k === 'med' ? pu([Semaine.medic(P(i)).zone, 'd']) : mvt9(i), k)).join('')}</ul>`;
+      corps = `<div class="cols"><section><h2>Ils ont impressionné</h2>${l(r.bons, 'on')}<h2>Ils ont déçu</h2>${l(r.mauvais)}</section><section><div class="avis9"><b>Ton préparateur physique</b><p>${esc(Semaine.prepa(S))}</p></div>${r.medical.length ? `<h2>Alertes médicales</h2>${l(r.medical, 'med')}` : ''}</section></div>`;
+    }
+    return `${teteSem('14 et 15 juin', 'Le combine')}${onglets}${corps}${bas}`;
+  }
+  function semInvites() {
+    const s = S.semaine, max = Semaine.nInvites(S), sug = Semaine.suggestions(S).filter(i => !s.invites.includes(i)), plein = s.invites.length >= max;
+    const b = (i, on) => `<button class="btn ${on ? '' : 'alt'} mini9" data-a="sem:inviter:${i}" ${!on && plein ? 'disabled' : ''}>${on ? 'Retirer' : 'Inviter'}</button>`;
+    const detail = i => esc(Semaine.contradiction(S, i) || `${projete(i)} · ${Semaine.mot(S, i)}`);
+    const reste = Semaine.liste(S).filter(i => Semaine.teste(S, i) && !s.invites.includes(i) && !sug.includes(i));
+    return `${teteSem('Entrevues du 17 juin', 'Tes invités')}<p class="mut">Tu reçois ${max} espoirs. Un seul aura droit au souper. Vise ceux que tu pourrais vraiment repêcher : tu devrais parler vers le ${nieme(Semaine.rangPrevu(S))} rang.</p>
+      <div class="cols"><section><h2>Invités ${s.invites.length} / ${max}</h2>${s.invites.length ? `<ul class="sl9">${s.invites.map(i => rangSem(i, detail(i), b(i, 1), 'on')).join('')}</ul>` : '<p class="mut">Personne pour le moment.</p>'}</section>
+      <section><h2>Suggérés par ton recruteur-chef</h2>${plein ? '<p class="mut">Tes places sont prises. Retire quelqu’un pour en inviter un autre.</p>' : `<ul class="sl9">${sug.map(i => rangSem(i, detail(i), b(i))).join('')}</ul>`}</section></div>
+      <details class="plus" ${semPlus ? 'open' : ''}><summary>Tous les joueurs du combine</summary><ul class="sl9 sem-deux">${reste.map(i => rangSem(i, detail(i), b(i))).join('')}</ul></details>
+      ${bas9(`<button class="btn" data-a="sem:suite">${s.invites.length ? 'Commencer les entrevues' : 'Ne rencontrer personne'}</button>`)}`;
+  }
+  const TRAITS_DITS = { c: 'compétitivité', t: 'habitudes de travail', f: 'sang-froid', e: 'esprit d’équipe' };
+  function semEntrevues() {
+    const s = S.semaine, fini = i => (s.ent[i]?.q.length || 0) >= Semaine.N_QUESTIONS;
+    if (!s.invites.includes(semQui)) semQui = s.invites.find(i => !fini(i)) ?? s.invites[0];
+    const i = semQui, p = P(i), n = s.invites.indexOf(i), qs = Semaine.questions(S, i), e = s.ent[i], suivant = s.invites.find(j => !fini(j) && j !== i), x = Semaine.resume(S, i);
+    const bulle = (qui, texte, moi) => `<div class="bul9 ${moi ? 'moi' : ''}"><small>${qui}</small>${texte}</div>`, psy = t => `<div class="avis9"><b>Ton psychologue</b><p>${esc(t)}</p></div>`;
+    const fil = e.q.map(y => `${bulle(Entrevues.FAMILLES[Entrevues.QUESTIONS[y.n][0]], esc(Entrevues.QUESTIONS[y.n][2]), 1)}${bulle(esc(full(p)), `${y.geste ? `<em>${esc(y.geste)}</em> ` : ''}${esc(y.rep)}${y.plus ? ` ${esc(y.plus.replace(/^« | »$/g, ''))}` : ''}`)}${psy(y.note)}${y.rel ? `${bulle('Tu insistes', esc(e.rel.q), 1)}${bulle(esc(full(p)), esc(e.rel.rep.replace(/^« ([^«»]*) »$/, '$1')))}${psy(e.rel.note)}` : ''}`).join('');
+    const choix = qs.length ? `<h2>Ta ${['première question', 'deuxième question', 'dernière question'][e.q.length]}</h2><div class="sem-modes">${qs.map((q, k) => `<button data-a="sem:poser:${k}"><b>« ${esc(q.texte)} »</b><span>${q.famille} · révèle : ${TRAITS_DITS[Entrevues.QUESTIONS[q.n][1]]}</span></button>`).join('')}</div>` : '';
+    const relance = Semaine.relancable(S, i) ? `<button class="btn alt" data-a="sem:relancer">Insister sur sa réponse${e.q.length < Semaine.N_QUESTIONS ? ' (une seule fois)' : ''}</button>` : '';
+    const bilan = !qs.length && x ? `<div class="avis9 fin9"><b>Ce que tu en retiens : ${esc(x.texte.toLowerCase())}</b><p>${x.traits.length > 1 ? `${esc(x.traits.slice(1).join(', '))}. ` : ''}Une impression, pas une certitude.</p></div>` : '';
+    return `${teteSem(`Entrevue ${n + 1} de ${s.invites.length} · 17 juin`, esc(full(p)))}<div class="tabs9 cinq">${s.invites.map(j => `<button data-a="sem:qui:${j}" aria-pressed="${j === i}">${esc(P(j).l)}${fini(j) ? ' ✓' : ''}</button>`).join('')}</div>
+      <div class="cols sem-ent"><section>${fil || `<p class="mut">${esc(full(p))} s’assoit. ${esc(Semaine.contradiction(S, i))}</p>`}${bilan}${relance ? `<div class="row">${relance}</div>` : ''}${choix}</section><section><h2>Son dossier</h2>${boites4(Semaine.boites(S, i).filter(b => ['Combine', 'Médical'].includes(b[0])))}<p>${p.p} · ${Salle.profil(p).taille}, ${Salle.profil(p).poids} lb · ${esc(Salle.profil(p).club)} · ${Salle.profil(p).saison}</p><p class="mut">Projection : ${projete(i)}. ${esc(Salle.reputation(p).texte)}</p>${barresCombine(i)}</section></div>
+      ${bas9(suivant !== undefined && !qs.length ? `<button class="btn" data-a="sem:qui:${suivant}">Suivant : ${esc(P(suivant).l)}</button>` : `<button class="btn ${qs.length || suivant !== undefined ? 'alt' : ''}" data-a="sem:suite">Terminer les entrevues</button>`)}`;
+  }
+  function semSouper() {
+    const s = S.semaine, x = s.scene;
+    if (!x) return `${teteSem('18 juin', 'Le souper')}<p class="mut">Un seul invité. Loin de la table d’entrevue, les masques tombent.</p><ul class="sl9">${s.invites.map(i => rangSem(i, esc(Semaine.resume(S, i)?.traits.join(', ') || Semaine.resume(S, i)?.texte || 'Pas questionné'), `<button class="btn mini9" data-a="sem:souper:${i}">Inviter</button>`)).join('')}</ul>${bas9('')}`;
+    const p = P(s.souper);
+    return `${teteSem('18 juin', `Souper avec ${esc(p.l)}`)}<div class="sem-scene">${x.textes.map(t => `<p>${esc(t)}</p>`).join('')}<div class="avis9"><b>Ton psychologue</b><p>${esc(x.fin)}</p></div></div>${bas9('<button class="btn" data-a="sem:suite">Passer à la réunion des dépisteurs</button>')}`;
+  }
+  function semReunion() {
+    const s = S.semaine, n = s.debats.findIndex(d => d.choix == null), d = s.debats[n], rg = new Map(Semaine.liste(S).map((i, k) => [i, k + 1]));
+    const carte = i => { const p = P(i); return `<div class="duel9">${lk(p, full(p))}<small>${p.p} · ${nieme(rg.get(i))} sur ta liste, ${nieme(Repechage.rangs(S).get(i))} à la centrale</small><div class="pl9">${pastilles3(i).map(pu).join('')}</div>${Semaine.contradiction(S, i) ? `<small>${esc(Semaine.contradiction(S, i))}</small>` : ''}</div>`; };
+    const qui = i => [d.a, d.b].find(c => c.i === i);
+    return `${teteSem(`21 juin · débat ${n + 1} de ${s.debats.length}`, 'Qui passe devant ?')}<div class="duels9">${carte(d.x)}${carte(d.y)}</div>
+      <div class="sem-fil">${d.dits.map(([i, t]) => `<div class="bul9 ${i === d.y ? 'droite' : ''}"><small>${esc(qui(i).nom)} · ${esc(qui(i).de)} · l’a vu ${qui(i).n} fois · pour ${esc(P(i).l)}</small>${esc(t)}</div>`).join('')}</div>
+      <h2>À toi de trancher</h2><div class="duels9">${[d.x, d.y].map(i => `<button class="btn" data-a="sem:trancher:${n}:${i}">${esc(P(i).l)} devant</button>`).join('')}</div><p class="mut">On garde les deux noms au dossier : dans quelques années, on saura qui avait raison.</p>${bas9('')}`;
+  }
+  function semListe() {
+    const l = Semaine.liste(S).slice(0, 40), rangee = (i, k) => `<li><i>${k}</i><span>${lk(P(i), full(P(i)))}<small>${P(i).p} · ${nieme(Repechage.rangs(S).get(i))} à la centrale · ${projete(i)}</small><span class="pl9">${pastilles3(i).map(pu).join('')}</span></span></li>`;
+    return `${teteSem('22 juin · terminé', 'Ta liste')}<p class="mut">Cette liste te suit dans la salle du repêchage.</p>${[1, 2, 3].map(e => { const g = l.map((i, k) => [i, k + 1]).filter(([i]) => Semaine.etage(S, i) === e); return g.length ? `<h2>${Semaine.ETAGES[e]}</h2><ul class="sl9 sem-deux">${g.map(([i, k]) => rangee(i, k)).join('')}</ul>` : ''; }).join('')}<div class="actions sem-bas"><button class="btn" data-a="sem:fin">${lg ? 'Garder cette liste' : 'Aller au repêchage'}</button></div>`;
+  }
+  // Les cinq tests d'un joueur, en rang sur 100
+  function barresCombine(i) {
+    if (!Semaine.teste(S, i) || !S.semaine || S.semaine.etape === 'accueil') return '';
+    return `<h2>Tests du combine, rang sur 100</h2><div class="bar9">${Semaine.TESTS.map(([n], k) => { const r = S.combine.r[i][k]; return `<div><span>${n}</span><u><i class="${r <= 33 ? '' : r <= 70 ? 'o' : 'd'}" style="width:${101 - r}%"></i></u><b>${nieme(r)}</b></div>`; }).join('')}</div>`;
+  }
+  const souvenir = p => p.sem?.t === S.me ? `<h2>Ce que tu savais au repêchage ${p.sem.an}</h2>${boites4(p.sem.b)}` : '';
+  function gesteSemaine(q, a, b) {
+    const s = S.semaine; semPlus = !!document.querySelector('.sem9 details.plus[open]');
+    if (q === 'ouvrir') { Semaine.ouvrir(S); semOuvre = true; tab = 'bureau'; save(); return draw(true); }
+    if (q === 'tab') { semTab = a; return draw(); }
+    if (q === 'test') { semTest = +a; return draw(); }
+    if (q === 'qui') { semQui = +a; return draw(true); }
+    if (!s) return;
+    if (q === 'mode') { Semaine.choisir(S, a); semTab = 'retenir'; if (a === 'deleguer') toast('Ton recruteur-chef a préparé ta liste.'); }
+    else if (q === 'suite') Semaine.suivant(S);
+    else if (q === 'auto') { Semaine.auto(S); toast('Ton recruteur-chef a terminé la semaine.'); }
+    else if (q === 'inviter') { const r = Semaine.inviter(S, +a); if (!r.ok) return toast(r.raison); save(); return draw(); }
+    else if (q === 'poser') { Semaine.poser(S, semQui, +a); save(); return draw(); }
+    else if (q === 'relancer') { Semaine.relancer(S, semQui); save(); return draw(); }
+    else if (q === 'souper') Semaine.souper(S, +a);
+    else if (q === 'trancher') { Semaine.trancher(S, +a, +b); if (s.debats.every(d => d.choix != null)) Semaine.suivant(S); }
+    else if (q === 'fin') { Semaine.suivant(S); if (!lg) return act.replay(); toast('Ta liste est prête.'); }
+    save(); draw(true);
+  }
   // La loterie, première soirée de la saison morte : les rangs sont dévoilés du dernier au premier
   const cleLot = () => `warroom.lot.${lg.code}.${S.rep.an}`;
   const lotVue = () => { try { return !!localStorage.getItem(cleLot()); } catch { return true; } };
@@ -1864,19 +1981,21 @@
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
     const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
-    const maListe = `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th><th>Centrale</th></tr>${liste.slice(0, 8).map(p => { const x = Salle.profil(p); return `<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${x.saison}</td><td>${nieme(rangs.get(p.i))}</td></tr>`; }).join('')}</table></div>`;
+    // Ce que la semaine t'a appris, à côté de chaque nom, étage par étage
+    const sem = S.semaine?.an === S.yr, vus = new Set(), titre = (p, f) => { const e = sem && Semaine.etage(S, p.i); if (!e || vus.has(e)) return ''; vus.add(e); return f(Semaine.ETAGES[e]); };
+    const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th>Joueur</th><th>Pos</th><th>Projection</th>${sem ? '<th>Combine</th><th>Entrevue</th><th>Médical</th>' : '<th>Club</th><th>Saison</th><th>Centrale</th>'}</tr>${liste.slice(0, 10).map(p => { const x = Salle.profil(p); return `${titre(p, t => `<tr class="etg9"><td colspan="6">${t}</td></tr>`)}<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td>${sem ? pastilles3(p.i).map(y => `<td>${pu(y)}</td>`).join('') : `<td>${esc(x.club)}</td><td>${x.saison}</td><td>${nieme(rangs.get(p.i))}</td>`}</tr>`; }).join('')}</table></div>`;
     let dossier = '';
     const etroit = telephone();
     if (vise) {
-      const x = Salle.profil(vise), rap = Repechage.rapport(S, vise);
-      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${motDuChef(vise, x)}${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p><p><b>Entrevue.</b> ${x.entrevue} ${x.sante}</p>${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
+      const x = Salle.profil(vise, S), rap = Repechage.rapport(S, vise);
+      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${sem ? `${boites4(Semaine.boites(S, vise.i))}<p class="mut">${x.saison} · ${nieme(rangs.get(vise.i))} à la centrale. ${esc(Semaine.contradiction(S, vise.i))}</p>` : ''}${motDuChef(vise, x)}${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p>${sem ? '' : `<p><b>Réputation.</b> ${x.entrevue}</p>`}${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}</div>`);
     }
     const faits = tableChoix(r.faits.slice(-(etroit ? 4 : 8)).reverse());
     // Sur téléphone : une carte par espoir, le dossier s'ouvre sous celui qu'on touche
     const cartes = () => {
       const l = liste.slice(0, 10);
       if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
-      return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${x.saison} · ${nieme(rangs.get(p.i))} à la centrale</small></button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
+      return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `${titre(p, t => `<li class="etl9">${t}</li>`)}<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${x.saison} · ${nieme(rangs.get(p.i))} à la centrale</small>${sem ? `<span class="pl9">${pastilles3(p.i).map(pu).join('')}</span>` : ''}</button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
     };
     if (etroit) return `${tete}<div class="salle-tel">${bloc(moi ? 'C’est ton tour' : 'Choix précédents', '', moi ? '<p class="pad mut">Touche un espoir pour voir son dossier.</p>' : faits)}
       ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
@@ -2217,11 +2336,11 @@
     const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL', 'NOTE'] : ['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
-    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}`)}
+    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}${souvenir(p)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
-    ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}${progression(p)}`)}
+    ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
-    ${volet('st', `${stats}${carriere(p)}${blessures(p)}`)}`);
+    ${volet('st', `${stats}${carriere(p)}${blessures(p)}${progression(p)}`)}`);
     // Les gestes restent au bas de l'écran, sous le pouce
     const gestes = [
       p.t === S.me && [`jaser:${p.i}`, 'Lui parler'],
@@ -2729,7 +2848,8 @@
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); Camp.ouvrir(S); tab = 'bureau'; sub.bureau = 'auj'; undo = []; save(); draw(true); },
     libv: k => { vueLib = k; draw(); }, som: n => { vueSom = vueSom === +n ? -1 : +n; draw(); }, lib2v: () => { lib2v = !lib2v; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; sub.equipe = 'ech'; draw(true); },
     art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
-    replay: () => { Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
+    sem: (q, a, b) => gesteSemaine(q, a, b),
+    replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     connecter: () => {
@@ -2800,7 +2920,7 @@
     descendre: i => { i = +i; if (Ferme.ballottage(P(i)) && armeMvt !== i) { armeMvt = i; draw(); return toast('Il doit passer au ballottage : touche encore pour confirmer.'); } armeMvt = null; renvoyer(i); },
     renvoyer: i => renvoyer(+i), rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
     espoir: i => geste(Repechage.signer(S, +i), 'Contrat d’entrée signé.'),
-    fermer: () => { if (!Repechage.fermer(S)) return; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; Contrats.ouvrirJuillet(S); prop = tableVide(null); S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
+    fermer: () => { if (Repechage.termine(S)) Semaine.noter(S); if (!Repechage.fermer(S)) return; Semaine.ranger(S); semOuvre = false; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; Contrats.ouvrirJuillet(S); prop = tableVide(null); S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { const autre = hold; if (v === '1') { S = hold; keep(); marquer(S); } else marquer({ gid: S.gid, ts: autre.ts }); hold = false; if (v === '0') save(); draw(true); }
   };
   /* Une fiche ouverte depuis une autre : le bouton Précédent et la flèche ramènent à la première.

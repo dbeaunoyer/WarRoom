@@ -93,7 +93,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv'];
+  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -197,7 +197,10 @@ const E = (() => {
     .filter(([, e]) => e >= 4).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k]) => STYLES[k]);
   // Écart au parent, en points d'attribut : ce que le match ajoute ou retire
   const dh = (p, k) => ecarts(p)[k] / 3.1;
-  const fragile = p => 1 - ecarts(p).dur * .012 - (p.p === 'G' ? 0 : dh(p, 'equ') * .04);
+  /* Le caractère caché d'un joueur, de -1 à 1, stable toute sa carrière : c compétitif, t travaillant,
+     f sang-froid, e esprit d'équipe. On n'en voit jamais le chiffre : l'entrevue du repêchage donne des indices. */
+  const traits = p => { const k = p.p === 'G' ? 5 : 12, m = p.a.reduce((s, x) => s + x, 0) / p.a.length; return { c: clamp(graine(p, 41) * .7 + (p.a[k] - m + (k === 5 ? .3 : 2.3)) * .12, -1, 1), t: graine(p, 42), f: ecarts(p).sfr / 15, e: graine(p, 43) }; };
+  const fragile = p => 1 - ecarts(p).dur * .025 - (p.p === 'G' ? 0 : dh(p, 'equ') * .04);
   const ovr = p => Math.round(clamp(36 + raw(p) * 3.75, 30, 99));
   const cat = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   // Pénalité hors position : ailier au centre pire que centre à l'aile
@@ -262,9 +265,9 @@ const E = (() => {
   function note(p, b) {
     const g = p.p === 'G', min = b[g ? 7 : 14] / 60;
     if (min < (g ? 10 : 4)) return null;
-    let n = 6;
+    let n = g ? 6 : 6.1;
     if (g) n += (b[4] - b[5]) * .1 - b[5] * .7 + (b[6] ? 1 : 0);
-    else n += b[1] * 1.2 + b[2] * .8 + b[3] * .3 - b[4] * .075 + (2 * b[12] - b[13]) * .04 + (b[5] * .1 + b[11] * .15 + b[10] * .08 - min * EFFORT[p.p === 'D' ? 'D' : 'F']) * 15 / Math.max(8, min);
+    else n += b[1] * 1.55 + b[2] * 1.15 + b[3] * .22 - b[4] * .075 + (2 * b[12] - b[13]) * .04 + (b[5] * .1 + b[11] * .15 + b[10] * .08 - min * EFFORT[p.p === 'D' ? 'D' : 'F']) * 15 / Math.max(8, min);
     return Math.round(clamp(n, 4, 10) * 10) / 10;
   }
   /* Conseil de l'adjoint entre deux périodes : monter un joueur qui connaît un gros match à la place d'un joueur discret
@@ -275,7 +278,7 @@ const E = (() => {
       L.forEach((haute, a) => haute.forEach((bas, ja) => L.slice(a + 1).forEach((basse, n) => basse.forEach((haut, jb) => {
         if (!dispo(bas) || !dispo(haut)) return;
         const P1 = m.p(haut), P2 = m.p(bas), n1 = note(P1, s.b[haut]), n2 = note(P2, s.b[bas]);
-        if (n1 === null || n2 === null || n1 < 7 || n2 >= 5.8 || n1 - n2 < 2 || ovr(P2) - ovr(P1) > 8) return;
+        if (n1 === null || n2 === null || n1 < 7.4 || n2 >= 5.9 || n1 - n2 < 2 || ovr(P2) - ovr(P1) > 8) return;
         if (fit(P1, poste(ja)) < .95 && P1.p !== P2.p || fit(P2, poste(jb)) < .95 && P1.p !== P2.p) return;
         const v = n1 - n2 - (ovr(P2) - ovr(P1)) * .08;
         if (!mieux || v > mieux.v) mieux = { v, monte: haut, descend: bas, n1, n2, de: a + 1 + n, vers: a, d: P1.p === 'D' };
@@ -455,7 +458,7 @@ const E = (() => {
   const groupe = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   const mentor = (S, p) => { if (!p || p.t < 0 || p.age > 23 || !((p.pot || 0) > ovr(p))) return null; const m = S.P.filter(q => q.t === p.t && q.i !== p.i && q.age >= 29 && groupe(q) === groupe(p) && ovr(q) >= ovr(p) + 5).sort((a, b) => ovr(b) - ovr(a))[0]; return m || null; };
   // Ambiance d'équipe : les duos et les mentors la soutiennent, les rivalités la minent (bornées à +/-3)
-  const ambiance = (S, t) => { const T = S.P.filter(p => p.t === t).map(p => p.i), dans = new Set(T); let bon = 0, mal = 0; for (const [k, r] of Object.entries(S.liens || {})) { const [a, b] = k.split('-').map(Number); if (!dans.has(a) || !dans.has(b)) continue; if (r.f >= LIEN.duo) bon++; if (r.h >= LIEN.riv) mal++; } for (const i of T) if (mentor(S, S.P[i])) bon++; return Math.max(-3, Math.min(3, bon - mal)); };
+  const ambiance = (S, t) => { const T = S.P.filter(p => p.t === t).map(p => p.i), dans = new Set(T); let bon = 0, mal = 0; for (const [k, r] of Object.entries(S.liens || {})) { const [a, b] = k.split('-').map(Number); if (!dans.has(a) || !dans.has(b)) continue; if (r.f >= LIEN.duo) bon++; if (r.h >= LIEN.riv) mal++; } for (const i of T) if (mentor(S, S.P[i])) bon++; const gr = T.reduce((s, i) => s + traits(S.P[i]).e, 0) / (T.length || 1); return Math.max(-3, Math.min(3, bon - mal + Math.trunc(gr * 7))); };
   const liens = (S, i) => Object.entries(S.liens || {}).map(([k, r]) => { const [a, b] = k.split('-').map(Number); return { j: a === i ? b : a, f: r.f, h: r.h, duo: r.f >= LIEN.duo, riv: r.h >= LIEN.riv, yr: r.yr }; }).filter(x => (x.j !== i) && (x.duo || x.riv) && (S.liens[paire(i, x.j)])).sort((x, y) => y.f + y.h - (x.f + x.h));
   // Qui sera devant le filet : la consigne du match d'abord, sinon le plan de l'équipe
   function gardienPrevu(S, t, playoff, L = gameLines(S, t)) {
@@ -559,8 +562,8 @@ const E = (() => {
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
     ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
-    // Le sang-froid compte quand le match est serré en fin de rencontre
-    clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 : 0; }
+    // Le sang-froid compte quand le match est serré en fin de rencontre ; en séries, les compétitifs montent d'un cran
+    clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 + (this.po ? traits(p).c * .5 : 0) : 0; }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     // L'unité la plus fiable défensivement
     defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
@@ -1378,6 +1381,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { auj, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { auj, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
