@@ -826,6 +826,10 @@ const E = (() => {
       const nick = k => this.S.teams[this.sd[k].t].nick;
       const MOTIFS = { obstruction: 'obstruction sur le gardien', horsjeu: 'un hors-jeu', arret: 'un arrêt de jeu manqué', ligne: 'la ligne de but', patin: 'un coup de patin', baton: 'un bâton élevé', majeure: 'la punition majeure' };
       r.texte = MOTIFS[r.motif]; r.grave = this.enjeu(); r.per = this.per; r.reste = Math.max(0, this.len() - this.t);
+      /* Difficulté : 1 claire, 2 normale, 3 serrée. Quand l'avis de l'entraîneur vidéo se confirme, c'est vite vu ;
+         quand il se trompe ou hésite, on repasse la séquence. Sans tirage : la partie simulée ne change pas. */
+      const h = (this.t * 7 + this.per * 131 + (r.sh || 0) * 13) % 10, sur = r.force === 3 ? r.renverse : r.force === 1 ? !r.renverse : null;
+      r.dur = r.force === 2 ? (h < 6 ? 3 : 2) : sur === false ? 3 : sur ? (h < 6 ? 1 : 2) : h < 3 ? 1 : h < 7 ? 2 : 3;
       (this.revues ||= []).push(r);
       if (r.motif !== 'majeure') this.pushLog('info', r.auto ? null : r.defi, `${r.auto ? `Toronto vérifie ${r.texte}` : `Les ${nick(r.defi)} contestent pour ${r.texte}`}. Révision vidéo : ${r.annule ? 'but refusé.' : 'but accordé.'}`);
     }
