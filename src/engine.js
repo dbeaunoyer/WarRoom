@@ -311,24 +311,31 @@ const E = (() => {
     return nommer({ i: id, t, n, p: pos, r: role, age: clamp(Math.round(N(26.5, 4)), 18, 38), h: R() < .62 ? 'G' : 'D', a, c: 100, fo: +N(0, 1).toFixed(2), inj: 0, s: k === 'G' ? gStat() : sStat(), q: k === 'G' ? gStat() : sStat() }, used);
   }
 
+  // me à null : une ligue sans DG, pour choisir son club en voyant les vraies forces (voir diriger)
   function newLeague(me, city, nick) {
     const used = new Set(), P = [], str = TEAMS.map((t, i) => -.55 + i * 1.1 / (TEAMS.length - 1)).sort(() => R() - .5);
-    // L'équipe du joueur part dans le milieu du peloton : ni cadeau, ni punition
-    const mid = str.findIndex(x => Math.abs(x) < .05); [str[me], str[mid]] = [str[mid], str[me]];
+    // Un club imposé d'avance (ligue à deux) part dans le milieu du peloton : ni cadeau, ni punition
+    if (me !== null) { const mid = str.findIndex(x => Math.abs(x) < .05); [str[me], str[mid]] = [str[mid], str[me]]; }
     const teams = TEAMS.map((t, i) => {
-      const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o * .8 + N(0, .45), used, nums));
+      const o = str[i], nums = new Set(), add = (pos, tal) => P.push(newPlayer(P.length, i, pos, tal + o * 1.55 + N(0, .45), used, nums));
       [12.9, 11.7, 10.6, 9.6].forEach(x => add('C', x));
       [12.7, 11.5, 10.5, 9.5, 8.7].forEach(x => add('AG', x)); [12.6, 11.5, 10.4, 9.4].forEach(x => add('AD', x));
       [12.7, 12, 11.3, 10.6, 10, 9.4, 8.8].forEach(x => add('D', x));
       add('G', 12.9); add('G', 10.5);
       return { ...t, id: i };
     });
-    if (city) teams[me].city = city; if (nick) teams[me].nick = nick;
     const S = { v: 1, me, teams, P, yr: 1, r: 0, d: 0, ph: 'season', sched: schedule(), res: [], po: null, pres: [], news: [], hist: [], ts: 0 };
     lierFreres(S);
     teams.forEach(t => { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); });
+    S.pred = power(S);
+    return me === null ? S : diriger(S, me, city, nick);
+  }
+  // Le DG prend les commandes d'un club de la ligue tirée
+  function diriger(S, me, city, nick) {
+    const teams = S.teams; S.me = me;
+    if (city) teams[me].city = city; if (nick) teams[me].nick = nick;
     teams[me].T = { fore: 'eq', style: 'ctrl', ment: 3, phys: 3, use: 'eq', pp: '131', pk: 'box', g: 'b2b', pull: 2 };
-    S.pred = power(S); news(S, `Les experts prédisent une ${S.pred.indexOf(me) + 1}e place aux ${teams[me].nick}.`);
+    news(S, `Les experts prédisent une ${S.pred.indexOf(me) + 1}e place aux ${teams[me].nick}.`);
     return S;
   }
   const roster = (S, t) => S.P.filter(p => p.t === t);
@@ -1475,6 +1482,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

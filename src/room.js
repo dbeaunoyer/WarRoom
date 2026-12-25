@@ -10,15 +10,16 @@ const Vestiaire = (() => {
   const humeur = m => m >= 85 ? 'Emballé' : m >= 70 ? 'Satisfait' : m >= 55 ? 'Correct' : m >= 40 ? 'Contrarié' : 'Mécontent';
   const nom = p => `${p.f} ${p.l}`;
 
-  function objectif(S) {
-    const rang = (S.pred || []).indexOf(S.me) + 1 || 18;
-    if (rang <= 8) return { rang: 8, texte: 'Finir parmi les huit premiers' };
-    if (rang <= 21) return { rang: 16, texte: 'Faire les séries' };
-    return { rang: 27, texte: 'Ne pas finir dans les cinq derniers' };
+  // k : le défi, tel qu'on le choisit au départ (a, viser la coupe ; s, faire les séries ; r, reconstruire)
+  function viser(rang) {
+    if (rang <= 8) return { k: 'a', rang: 8, texte: 'Finir parmi les huit premiers' };
+    if (rang <= 21) return { k: 's', rang: 16, texte: 'Faire les séries' };
+    return { k: 'r', rang: 27, texte: 'Ne pas finir dans les cinq derniers' };
   }
+  const objectif = S => { const { rang, texte } = viser((S.pred || []).indexOf(S.me) + 1 || 18); return { rang, texte }; };
   /* La patience du propriétaire dépend de l'équipe reçue : un club faible au départ se reconstruit.
      Retourne le nombre de saisons pendant lesquelles il ne te congédiera pas. */
-  const patience = S => { const r = S.depart?.rang || 0; return r > 24 ? 3 : r > 16 ? 2 : 0; };
+  const delai = r => r > 24 ? 3 : r > 16 ? 2 : 0, patience = S => delai(S.depart?.rang || 0);
   const enReconstruction = S => !!S.depart && S.yr - S.depart.yr < patience(S);
   function assurer(S) {
     if (!S.depart || S.depart.t !== S.me) S.depart = { t: S.me, yr: S.yr, rang: (S.pred || []).indexOf(S.me) + 1 || 18 };
@@ -456,6 +457,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { indice, roles, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

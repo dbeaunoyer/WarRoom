@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.10.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.11.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.11.0', ['Choix du club : la cote globale et l’objectif du propriétaire sont affichés pour les 32 clubs. Choisis ton défi : viser la coupe, faire les séries ou reconstruire', 'Une fois le club choisi, tu vois son rang, son attaque, sa défense, ses gardiens et la patience du propriétaire', '« Tirer une autre ligue » refait les 32 clubs avec de nouveaux joueurs', 'Nouvelles parties : les écarts entre les clubs sont plus grands, avec de vrais favoris et de vrais clubs à reconstruire. Ton club ne part plus toujours au milieu. Ta partie actuelle ne change pas']],
     ['3.10.0', ['Réglages refaits : cinq groupes clairs, une page plus courte et un seul style de boutons. Les crédits ont leur place', 'Semaine, événement et fin de saison : tu vois la date, ta fiche et tes résultats avancer, et tu peux arrêter en chemin', 'Sauvegarde plus légère : l’historique des joueurs prend beaucoup moins de place', 'Plafond salarial : il monte maintenant de 2 à 8 % selon l’année. La ligue annonce le prochain plafond à la fin de la saison, puis le rappelle au premier match avec ton espace', 'Révision vidéo redessinée : une caméra par question, de vrais joueurs avec leur numéro, et l’image qui explique la décision', 'Une révision claire se règle vite ; une décision serrée repasse sous plusieurs angles', 'Réputation de négociateur : les DG se parlent. Sois correct, ils t’appellent plus et demandent moins. Fais des offres insultantes ou ne réponds pas, et le téléphone sonne moins (Bureau, Mon club)', 'Travail individuel : ton entraîneur recommande quoi développer chez chaque jeune. Tu acceptes, tu choisis autre chose ou tu laisses faire', 'Ligue à deux : fermée pour le moment, disponible bientôt', 'Corrigé : au retour d’un blessé, un joueur pouvait se retrouver deux fois dans la même unité d’avantage numérique', 'Jouer sans compte : le choix est offert dès le premier écran, et le jeu s’en souvient', 'Signaler un problème : dans les Réglages, un message prêt à envoyer avec les détails utiles', 'Le lien du jeu montre une image et une description quand tu le partages']],
     ['3.9.0', ['Choix médical refait : la date de retour, le risque en clair et la recommandation de la médecin pour chaque option. Tu touches une option, puis tu confirmes', 'Une grosse blessure soignée au repos seulement peut revenir, environ une fois sur sept. L’opération est plus longue, mais plus sûre', 'Jouer blessé : tu vois maintenant le vrai risque que ça s’aggrave', 'Entrevues et points de presse : sous chaque réponse, tu vois à qui elle plaît et à qui elle déplaît', 'Appel d’une suspension : tes chances en chiffres, ce qui t’aide, ce qui te nuit, et ce que tu risques', 'La suite de tes décisions : un message te dit ce que tes soins, tes échanges, tes déclarations et tes promesses ont donné', 'Corrigé : fermer le dernier article ne ramène plus à l’article d’avant']],
     ['3.8.0', ['Bilan de DG : tes échanges, tes signatures et tes choix au repêchage sont notés 1, 3 et 5 ans plus tard (Bureau, Mon club). On voit aussi quels dépisteurs voient juste', 'Repêchage : le téléphone sonne pendant ton choix, et le chrono roule. Demande qui il vise, exige plus ou raccroche', 'Guerre d’information au repêchage : ton souper se remarque, et tu peux couler un nom à un journaliste, vrai ou faux', 'En saison, les rumeurs font bouger les prix. Appelle un journaliste pour en lancer une, ou démens celles des autres. Ta crédibilité monte et descend', 'Appel d’une suspension : conteste la décision devant le commissaire, puis devant l’arbitre indépendant à 6 matchs et plus. Une cause perdue nuit aux suivantes', 'Audience : la ligue t’écrit la décision et ses raisons', 'Récidivistes : un joueur déjà suspendu dans les 18 derniers mois reçoit une peine plus longue. Son dossier est dans sa fiche, onglet Stats', 'Suspensions automatiques : trop d’expulsions, ou une bagarre provoquée dans les cinq dernières minutes', 'Un bâton élevé qui blesse vaut quatre minutes ; un cinglage qui blesse, une majeure et l’expulsion']],
@@ -671,21 +672,34 @@
   }
   const subs = (key, a) => `<div class="sub">${a.map(([i, n]) => `<button data-a="sub:${key}:${i}" aria-pressed="${sub[key] === i}">${n}</button>`).join('')}</div>`;
 
+  // La ligue est tirée avant le choix du club : les cotes et les objectifs affichés sont les vrais
+  let tirage = null, defi = '';
+  const DEFIS = [['', 'Tous'], ['a', 'Viser la coupe'], ['s', 'Faire les séries'], ['r', 'Reconstruire']], nomDefi = k => DEFIS.find(x => x[0] === k)[1];
   function start() {
+    tirage ||= E.newLeague(null);
     $('top').hidden = $('nav').hidden = true; const choisi = pickMe !== null, t = E.TEAMS[pickMe ?? 0]; colors(t);
+    const rang = i => tirage.pred.indexOf(i) + 1, vise = i => Vestiaire.viser(rang(i)), nb = k => E.TEAMS.filter((_, i) => !k || vise(i).k === k).length;
+    const force = o => Object.entries({ 'Attaque': o.f, 'Défense': o.d, 'Gardiens': o.g }).map(([n, v]) => `<div class="fo11"><span>${n}</span><u aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, (v - 60) * 3.4))}%"></i></u><b>${Math.round(v)}</b></div>`).join('');
+    const fiche = i => { const o = E.teamOvr(tirage, i), v = vise(i), d = Vestiaire.delai(rang(i)); return `<div class="fi11"><div class="nb11">${Math.round(o.all)}<small>${ords(rang(i))} sur 32</small></div><div>${force(o)}</div></div>
+      <div class="ob11"><b>${nomDefi(v.k)}</b><span>Objectif : ${v.texte.toLowerCase()}.</span><span>${d ? `Le propriétaire te laisse ${d === 3 ? 'trois' : 'deux'} saisons pour bâtir.` : 'Les résultats comptent dès la première saison.'}</span></div>`; };
+    const tuile = (c, i) => { const v = vise(i); return `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span class="h11"><strong>${Math.round(E.teamOvr(tirage, i).all)}</strong><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></span><span class="o11"><i class="${v.k}"></i>${nomDefi(v.k)}</span></button>`; };
+    const groupes = defi ? `<div class="pickt">${tirage.pred.filter(i => vise(i).k === defi).map(i => tuile(E.TEAMS[i], i)).join('')}</div>`
+      : E.DIVISIONS.map((d, k) => `<h3 class="div-titre">Association de l’${E.ASSOCIATIONS[k >> 1]} · ${d}</h3><div class="pickt">${E.TEAMS.map((c, i) => c.div !== k ? '' : tuile(c, i)).join('')}</div>`).join('');
     app.innerHTML = `<section class="affiche entree" style="--a:${t.c1};--b:${t.c1}" data-b1="${choisi ? esc(t.ab) : ''}">
-      <small>War Room · Simulation de gérant de hockey</small>
-      <h1>Prends les commandes</h1>
-      <p>Trente-deux clubs, 84 matchs, seize places en séries. Les joueurs sont inventés et tirés au hasard, et ton équipe part toujours dans le milieu du peloton.</p>
-      ${choisi ? `<div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>
-      <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l'équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
-      <p><b>Par où veux-tu commencer?</b> Tu peux encore changer de club plus bas.</p>
+      <small>${choisi ? 'Ton club' : 'Simulation de gérant de hockey'}</small>
+      ${choisi ? `<div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>${fiche(pickMe)}
+      <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l’équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
+      <p><b>Par où veux-tu commencer ?</b> Tu peux encore changer de club plus bas.</p>
       <div class="row"><button class="btn" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
-      <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres.</p>` : '<p><b>Choisis d’abord ton club ci-dessous.</b> Tu décideras ensuite quand commencer.</p>'}
+      <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres. Les forces auront bougé.</p>` : `<h1>Prends les commandes</h1>
+      <p>Trente-deux clubs, 84 matchs, seize places en séries. Le chiffre est la cote globale du club. Dessous, ce que le propriétaire attend de toi.</p>
+      <p><b>Choisis ton club ci-dessous.</b> Les joueurs sont inventés, et les forces changent à chaque nouvelle ligue.</p>`}
     </section>
     ${choisi ? blocLigue() + blocCompte() : ''}
-    <h2>${choisi ? 'Changer de club' : 'Choisis ton club'}</h2>
-    ${E.DIVISIONS.map((d, k) => `<h3 class="div-titre">Association de l’${E.ASSOCIATIONS[k >> 1]} · ${d}</h3><div class="pickt">${E.TEAMS.map((c, i) => c.div !== k ? '' : `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></button>`).join('')}</div>`).join('')}
+    <h2 id="clubs11">${choisi ? 'Changer de club' : 'Choisis ton club'}</h2>
+    <div class="de11">${DEFIS.map(([k, n]) => `<button data-a="defi:${k}" aria-pressed="${k === defi}"><b>${n}</b><small>${nb(k)} clubs</small></button>`).join('')}</div>
+    <p class="ti11"><button class="btn alt" data-a="tirer">Tirer une autre ligue</button></p>
+    ${groupes}
     ${choisi ? '' : blocLigue() + blocCompte()}<p><button class="btn alt" data-a="importer">Restaurer une copie de ma partie</button></p>
     ${pied()}`;
   }
@@ -3069,8 +3083,8 @@
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion(); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), lien: i => { lienFocus = lienFocus === +i ? null : +i; draw(); }, tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
-    gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); },
-    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.newLeague(pickMe, c, n); undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
+    gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, aller: id => $(id)?.scrollIntoView(), ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
+    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
