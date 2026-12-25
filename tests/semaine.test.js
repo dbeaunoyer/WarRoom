@@ -39,6 +39,8 @@ test('une semaine complète : aucune question répétée, une liste en étages, 
   const S = fin(), dits = vivre(S);
   assert.strictEqual(dits.length, 15); assert.strictEqual(new Set(dits.map(x => x[0])).size, 15);
   assert.strictEqual(S.semaine.etape, 'liste'); assert.strictEqual(S.semaine.debats.length, 6);
+  // Chaque dépisteur classe son joueur devant l'autre : c'est ce qui fait le débat
+  for (const d of S.semaine.debats) [d.a, d.b].forEach((c, n) => { const [x, y] = d.rangs[n]; assert.ok(x >= 1 && y >= 1 && (c.i === d.x ? x < y : y < x)); });
   for (const d of S.semaine.debats) { const l = Se.liste(S); assert.strictEqual(new Set(d.dits.map(x => x[1])).size, d.dits.length); assert.ok(d.dits.every(x => !/[{}]|undefined|NaN/.test(x[1])), JSON.stringify(d.dits)); assert.ok(l.indexOf(d.x) < 80); }
   const l = Se.liste(S); assert.deepStrictEqual([...new Set(l.slice(0, 60).map(i => Se.etage(S, i)))], [1, 2, 3]);
   for (const i of l.slice(0, 60)) for (const b of Se.boites(S, i)) assert.ok(b[1] && b[2] && !/undefined|NaN|[{}]/.test(b.join()), b.join());

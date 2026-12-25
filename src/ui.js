@@ -1918,10 +1918,12 @@
     return `${teteSem('18 juin', `Souper avec ${esc(p.l)}`)}<div class="sem-scene">${x.textes.map(t => `<p>${esc(t)}</p>`).join('')}<div class="avis9"><b>Ton psychologue</b><p>${esc(x.fin)}</p></div></div>${bas9('<button class="btn" data-a="sem:suite">Passer à la réunion des dépisteurs</button>')}`;
   }
   function semReunion() {
-    const s = S.semaine, n = s.debats.findIndex(d => d.choix == null), d = s.debats[n], rg = new Map(Semaine.liste(S).map((i, k) => [i, k + 1]));
-    const carte = i => { const p = P(i); return `<div class="duel9">${lk(p, full(p))}<small>${p.p} · ${nieme(rg.get(i))} sur ta liste, ${nieme(Repechage.rangs(S).get(i))} à la centrale</small><div class="pl9">${pastilles3(i).map(pu).join('')}</div>${Semaine.contradiction(S, i) ? `<small>${esc(Semaine.contradiction(S, i))}</small>` : ''}</div>`; };
+    const s = S.semaine, n = s.debats.findIndex(d => d.choix == null), d = s.debats[n];
+    // Une semaine commencée avant l'ajout des listes personnelles n'a pas de rangs
+    const rangs = d.rangs ? `<div class="rangs9"><table><thead><tr><th>Chacun sa liste</th>${[d.a.nom.split(' ').pop(), d.b.nom.split(' ').pop(), 'Recruteur-chef'].map(t => `<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${[d.x, d.y].map((i, k) => `<tr><th>${esc(P(i).l)}</th>${d.rangs.map(r => `<td class="${r[k] < r[1 - k] ? 'h' : ''}">${nieme(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
+    const carte = i => { const p = P(i); return `<div class="duel9">${lk(p, full(p))}<small>${p.p} · ${nieme(Repechage.rangs(S).get(i))} à la centrale</small><div class="pl9">${pastilles3(i).map(pu).join('')}</div>${Semaine.contradiction(S, i) ? `<small>${esc(Semaine.contradiction(S, i))}</small>` : ''}</div>`; };
     const qui = i => [d.a, d.b].find(c => c.i === i);
-    return `${teteSem(`21 juin · débat ${n + 1} de ${s.debats.length}`, 'Qui passe devant ?')}<div class="duels9">${carte(d.x)}${carte(d.y)}</div>
+    return `${teteSem(`21 juin · débat ${n + 1} de ${s.debats.length}`, 'Qui passe devant ?')}<div class="duels9">${carte(d.x)}${carte(d.y)}</div>${rangs}
       <div class="sem-fil">${d.dits.map(([i, t]) => `<div class="bul9 ${i === d.y ? 'droite' : ''}"><small>${esc(qui(i).nom)} · ${esc(qui(i).de)} · l’a vu ${qui(i).n} fois · pour ${esc(P(i).l)}</small>${esc(t)}</div>`).join('')}</div>
       <h2>À toi de trancher</h2><div class="duels9">${[d.x, d.y].map(i => `<button class="btn" data-a="sem:trancher:${n}:${i}">${esc(P(i).l)} devant</button>`).join('')}</div><p class="mut">On garde les deux noms au dossier : dans quelques années, on saura qui avait raison.</p>${bas9('')}`;
   }

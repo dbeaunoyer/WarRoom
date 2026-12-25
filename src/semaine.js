@@ -280,7 +280,10 @@ const Semaine = (() => {
     const cote = (s, p, n) => ({ s: s.id, nom: s.nom, de: regionDe(s), n, i: p.i }), a = cote(s1, vise, n1), b = cote(s2, contre, n2), [un, deux] = R() < .5 ? [a, b] : [b, a];
     const dits = [], mots = [];
     for (const [c, eux] of [[un, deux], [deux, un], [un, deux], [deux, un]]) { const t = plaide(S, c, eux, mots); if (t) dits.push([c.i, t]); }
-    return { x, y, k, a: un, b: deux, dits, choix: null };
+    // Chaque dépisteur arrive avec sa propre liste ; plus il a vu son joueur, plus il ose le monter
+    const l = liste(S), kx = l.indexOf(x) + 1, ky = l.indexOf(y) + 1, haut = Math.min(kx, ky), bas = Math.max(kx, ky), h = () => Math.floor(R() * 4);
+    const rangs = [un, deux].map(c => { const m = Math.max(1, haut - h() - (c.n >= 10 ? 2 : 0)), o = Math.max(m + 1, bas + 1 + h() + h()); return c.i === x ? [m, o] : [o, m]; });
+    return { x, y, k, a: un, b: deux, rangs: [...rangs, [kx, ky]], dits, choix: null };
   }
   function plaide(S, c, eux, mots) {
     const x = S.P[c.i], y = S.P[eux.i], pr = Sl().profil(x), ex = resume(S, c.i), r = teste(S, c.i) ? meilleur(S, c.i) : null, sc = (S.scouts || []).find(s => s.id === c.s) || {}, cat = Eng.cat(x);
