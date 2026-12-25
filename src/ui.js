@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '2.95.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '2.96.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['2.96.0', ['Note de performance de 4 à 10 pour chaque joueur : pendant le match, au sommaire, dans les stats et sur sa fiche', 'Entre les périodes, ton adjoint peut proposer de monter un joueur qui connaît un gros match', 'Derrière le banc : chaque statistique garde sa place', 'Téléphone : les DG appellent plus souvent, et une pastille montre les appels en attente', 'Agents libres : filtre par position dans « Libres maintenant »']],
     ['2.95.0', ['Sur téléphone : un bouton Téléphone dans la barre du bas', 'Courriel : les messages non lus ressortent des messages lus', 'Grosses signatures et bons échanges : les partisans réagissent davantage', 'Lignes auto : les relations départagent les joueurs de cote proche', 'Boutons de même largeur, pointage stable en avantage numérique, fin d’appel polie']],
     ['2.94.0', ['Relations entre joueurs : duos, rivalités, compatriotes et mentors, visibles dans la fiche', 'Page Lignes : des traits relient les duos et les rivaux ; touche le compteur d’un joueur pour voir ses liens', 'Noms de joueurs plus variés dans les nouvelles parties', 'Temps morts plus rares, élan stable pendant les matchs', 'Appels et textos : les noms de joueurs sont cliquables', 'Appel d’un DG : comparatif de ton joueur et du sien, avec cap et contrat', 'Remplacement : le choix explique quoi faire']],
     ['2.93.0', ['Sur téléphone : le nouveau style sur les autres écrans', 'La page Lignes est plus courte : un groupe à la fois']],
