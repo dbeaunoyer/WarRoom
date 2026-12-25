@@ -213,7 +213,7 @@ const Vestiaire = (() => {
     echange: { competiteur: ['Correct. Envoie-moi dans une équipe qui gagne.', -8], sensible: ['Ah… Je m’attendais pas à ça. Je me sentais chez nous ici.', -15], veteran: ['Merci de me le dire en face. C’est rare.', -5], jeune: ['J’ai-tu fait quelque chose de pas correct ?', -14], egal: ['C’est la business. Tiens-moi au courant.', -7] },
     reste: { competiteur: ['Bon. Asteure, bâtis-moi une équipe.', 4], sensible: ['Ça me fait du bien d’entendre ça. Vraiment.', 8], veteran: ['Apprécié. Ma famille va être soulagée.', 6], jeune: ['Vraiment ? Merci ! Je vais te le remettre.', 8], egal: ['Parfait. On continue.', 4] },
   };
-  const peutDiscuter = (S, p) => p.t === S.me && !(p.disc?.yr === S.yr && S.d - p.disc.d < 7);
+  const peutDiscuter = (S, p) => p.t === S.me && !(p.parle?.yr === S.yr && S.d - p.parle.d < 7);
   function discuter(S, i, sujet) {
     const p = S.P[i];
     if (p.t !== S.me || !DIT[sujet]) return { ok: false, raison: 'Ce joueur n’est pas à toi.' };
@@ -232,8 +232,68 @@ const Vestiaire = (() => {
         if (moral(p) + d < 40) { p.demande = true; note = 'Il demande à partir.'; }
       } else { if (p.assure === S.yr) d = 0; p.assure = S.yr; note = 'Il va s’en souvenir si tu l’annonces disponible.'; }
     }
-    p.moral = borne(moral(p) + d); p.disc = { yr: S.yr, d: S.d };
+    p.moral = borne(moral(p) + d); p.parle = { yr: S.yr, d: S.d };
     return { ok: true, dit: DIT[sujet], reponse, effet: d, note };
+  }
+  /* ---------- La conversation : son vrai problème, ta réponse, l'effet et le suivi ---------- */
+  const GAGES = { role: 8, gagner: 20, contrat: 15 }, DELAI = 10;
+  const attenteDG = (S, p) => peutRencontrer(S, p) ? 0 : DELAI - (S.d - p.vuDG);
+  const promesse = (S, p) => { const x = S.promesses.find(x => x.i === p.i); if (!x) return null; const type = x.type || 'role', total = GAGES[type]; return { type, total, reste: x.reste, joues: Math.max(0, total - x.reste), tenus: x.tenus, but: { role: 6, gagner: 10, contrat: 1 }[type] }; };
+  function sujet(S, p) {
+    const m = moral(p), pj = p.s?.[0] || 0, t = trio(S, p), minutes = p.p !== 'G' && pj ? `${Math.round(p.s[14] / pj / 60)} min par match` : '', f = fiche(S), infos = (...l) => l.filter(Boolean).join(' · '), saison = S.ph === 'season';
+    if (p.demande) return { cle: 'depart', titre: 'Il veut partir', detail: infos(t, minutes), dit: 'Tu le sais : je veux partir.' };
+    if (promesse(S, p)) return { cle: 'promesse', ton: 1, titre: 'Il attend que tu tiennes parole', detail: 'Ta promesse court toujours', dit: { competiteur: 'Tu m’as fait une promesse. Je compte les matchs.', sensible: 'Je te fais confiance pour ce que tu m’as promis.', veteran: 'On s’est entendus. Je te laisse faire.', jeune: 'Ce que tu m’as promis, ça tient toujours, hein ?', egal: 'On verra bien si tu tiens parole.' }[caractere(p)] };
+    if (p.p !== 'G' && saison && !p.inj && attentes(S).has(p.i) && !grandRole(S).has(p.i)) return { cle: 'role', titre: 'Il veut plus de temps de glace', detail: infos(t || 'Pas en uniforme', minutes), dit: aveu(S, p, 'role') };
+    if (saison && m < 62 && f.rang > S.teams.length / 2 && pj >= 5) return { cle: 'gagner', titre: 'Il est tanné de perdre', detail: `${f.texte} · ${f.rang}e au classement`, dit: aveu(S, p, 'gagner') };
+    if (saison && p.k?.an === 1 && !p.k.prol && S.r >= 20) return { cle: 'contrat', titre: 'Son contrat le préoccupe', detail: `${argent(p.k.sal)} · il finit cette année`, dit: aveu(S, p, 'contrat') };
+    if (pj >= 8 && p.fo < -.9) return { cle: 'panne', titre: 'Il se cherche sur la glace', detail: infos(p.p !== 'G' ? `${Eng.pts(p.s)} point${Eng.pts(p.s) > 1 ? 's' : ''} en ${pj} matchs` : '', minutes), dit: { competiteur: 'Je joue mal. Pas besoin de me le dire.', sensible: 'Rien ne rentre. J’en dors mal.', veteran: 'Ça va revenir. J’en ai vu d’autres, mais là c’est long.', jeune: 'Je sais plus trop quoi faire avec la rondelle.', egal: 'C’est un creux. Ça arrive.' }[caractere(p)] };
+    if (m < 60) return { cle: 'confiance', titre: 'Il se sent oublié', detail: infos(t, minutes), dit: aveu(S, p, 'confiance') };
+    return { cle: 'bien', ton: 1, titre: 'Rien à signaler', detail: infos(t, minutes), dit: { competiteur: 'Ça va. Mets-moi sur la glace, pis je m’occupe du reste.', sensible: 'Je suis bien ici. Merci de demander.', veteran: 'Tout est beau. Le groupe est bon.', jeune: 'Ça va super bien ! J’apprends chaque jour.', egal: 'Rien à dire. On continue.' }[caractere(p)] };
+  }
+  // Une réponse franche ne promet rien : on respecte ou on boude, selon le caractère
+  const FRANC = { competiteur: -3, sensible: -8, veteran: 3, jeune: -4, egal: 1 };
+  const REPLIQUES = {
+    promesse: ['Je te donne un grand rôle', 'Tu vas jouer sur mes deux premiers trios. À toi de garder ta place.'], defi: ['Mérite-la, ta place', 'Montre-moi que j’ai tort. La glace, ça se gagne.'], franc: ['Rien ne change pour l’instant', 'Je te le dis en pleine face : pour le moment, ça reste comme ça.'],
+    renfort: ['On va gagner, je m’y engage', 'Donne-moi 20 matchs. On va en gagner au moins 10.'], prolonger: ['Je veux te prolonger', 'Je te propose un contrat d’ici 15 matchs. Tu as ma parole.'],
+    ecoute: ['Je t’écoute', 'Vide ton sac. Je veux comprendre.'], confiance: ['J’ai confiance en toi', 'Je crois en toi, dans les bonnes comme dans les mauvaises passes.'], felicite: ['Beau travail', 'Je voulais te dire que j’apprécie ce que tu fais.'], meneur: ['Aide-moi avec les autres', 'Les gars te regardent. J’ai besoin que tu les tires vers le haut.'],
+    reste: ['Tu ne bouges pas d’ici', DIT.reste], echange: ['Je pense à t’échanger', DIT.echange],
+  };
+  const OFFRES = { depart: ['echange'], promesse: ['confiance', 'defi', 'felicite'], role: ['promesse', 'defi', 'franc', 'echange'], gagner: ['renfort', 'ecoute', 'meneur', 'echange'], contrat: ['prolonger', 'felicite', 'franc', 'echange'], panne: ['confiance', 'ecoute', 'defi', 'echange'], confiance: ['ecoute', 'confiance', 'reste', 'echange'], bien: ['felicite', 'meneur', 'reste', 'echange'] };
+  const GAGE = { promesse: 'role', renfort: 'gagner', prolonger: 'contrat' };
+  function effetDe(S, p, k) {
+    const c = caractere(p);
+    if (GAGE[k]) return { role: 12, gagner: 9, contrat: 10 }[GAGE[k]] - (p.trahi === S.yr ? 8 : 0);
+    if (k === 'franc') return FRANC[c];
+    if (k === 'reste') return p.assure === S.yr ? 0 : REACTION.reste[c][1];
+    if (k === 'echange') return p.demande ? 3 : REACTION.echange[c][1] - (p.assure === S.yr ? 10 : 0);
+    return EFFETS[k][c] - (k === 'felicite' && !(p.fo > 0) ? 4 : 0);
+  }
+  // Tes réponses possibles, avec ce qu'on peut deviner de leur effet
+  const reponses = (S, p) => OFFRES[sujet(S, p).cle].map(k => { const d = effetDe(S, p, k); return { k, b: REPLIQUES[k][0], note: k === 'promesse' ? 'Une promesse : 8 matchs pour la tenir' : k === 'renfort' ? 'Une promesse : 10 victoires en 20 matchs' : k === 'prolonger' ? 'Une promesse : 15 matchs pour signer' : k === 'echange' ? p.demande ? 'C’est ce qu’il demande' : 'Il va s’en souvenir' : k === 'reste' && d > 0 ? 'Il va s’en souvenir si tu l’échanges' : d >= 7 ? 'Avec lui, ça devrait porter' : d > 0 ? 'Un petit effet, sans danger' : d === 0 ? 'Ça ne changera pas grand-chose' : 'Il risque de mal le prendre' }; });
+  const ECHOS = {
+    competiteur: ['Parfait. Je vais te le prouver sur la glace.', 'Correct. On continue.', 'J’en fais déjà assez. C’est tout ?'],
+    sensible: ['Merci. J’avais besoin de l’entendre.', 'OK… merci d’avoir pris le temps.', 'Ah. Je pensais que tu me verrais autrement.'],
+    veteran: ['Ça, je respecte ça. Tu peux compter sur moi.', 'C’est noté. On se comprend.', 'J’ai passé l’âge pour ça, tu penses pas ?'],
+    jeune: ['Vraiment ? Tu le regretteras pas !', 'OK, je vais faire de mon mieux.', 'Ah… OK. Je comprends.'],
+    egal: ['Bien reçu. J’apprécie.', 'C’est bon.', 'Comme tu veux.'],
+  };
+  function causer(S, i, k) {
+    const p = S.P[i];
+    if (!p || p.t !== S.me || !OFFRES[sujet(S, p).cle].includes(k)) return { ok: false, raison: 'Ce n’est plus possible.' };
+    if (!peutRencontrer(S, p)) return { ok: false, raison: 'Vous venez de vous parler. Laisse-lui quelques jours.' };
+    const s = sujet(S, p), avant = Math.round(moral(p)); let reponse, note = '';
+    if (k === 'reste' || k === 'echange') { delete p.parle; const x = discuter(S, i, k); reponse = x.reponse; note = x.note; }
+    else {
+      const d = effetDe(S, p, k);
+      if (GAGE[k]) S.promesses.push({ i, ...(k === 'promesse' ? {} : { type: GAGE[k] }), reste: GAGES[GAGE[k]], tenus: 0 });
+      if (k === 'meneur' && d > 0) Eng.roster(S, S.me).forEach(x => { if (x !== p) x.moral = borne(moral(x) + 1); });
+      reponse = GAGE[k] && p.trahi === S.yr ? 'Tu m’as déjà promis quelque chose. On verra.' : ECHOS[caractere(p)][d >= 7 ? 0 : d >= 0 ? 1 : 2];
+      p.moral = borne(moral(p) + d);
+    }
+    p.vuDG = S.d;
+    const apres = Math.round(moral(p));
+    (p.echos ||= []).unshift({ yr: S.yr, d: S.d, k: REPLIQUES[k][0], s: s.titre, e: apres - avant }); p.echos.length = Math.min(3, p.echos.length);
+    return { ok: true, sujet: s, dit: REPLIQUES[k][1], reponse, avant, apres, note, gage: GAGE[k] || null };
   }
   const texto = (S, p) => p.texto && p.texto.yr === S.yr ? p.texto : null;
   function ecrire(S, i) {
@@ -457,6 +517,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;
