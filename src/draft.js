@@ -344,7 +344,7 @@ const Repechage = (() => {
       delete p.lah;
       if (p.age >= FIN_DROITS) { if (Eng.humain(S, p.droits)) (perdus[p.droits] ||= []).push(p); p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
     }
-    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, 'Ceux qui sont prêts pour la LNH sont maintenant joueurs autonomes, ouverts à tous.']));
+    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
   return { central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };

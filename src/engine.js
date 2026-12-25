@@ -47,6 +47,8 @@ const E = (() => {
     by: ['BLR', .4, 'Egor,Aliaksei,Ilya,Yahor,Vladislav,Dzmitry,Pavel,Siarhei,Andrei,Mikita', 'Hrytsuk,Zhuk,Shostak,Baranau,Lisouski,Kovalenka,Sakalouski,Mikhalevich,Yurevich,Kasperovich,Hrynevich,Kazlou,Pilipenka,Savitski,Lukashevich,Ivanou,Sokalau,Boika,Kuzmich,Dzyanisau'],
   };
   const PAYS = { CAN: 'Canada', USA: 'États-Unis', SWE: 'Suède', FIN: 'Finlande', RUS: 'Russie', CZE: 'Tchéquie', SUI: 'Suisse', GER: 'Allemagne', SVK: 'Slovaquie', LAT: 'Lettonie', DEN: 'Danemark', AUT: 'Autriche', NOR: 'Norvège', FRA: 'France', BLR: 'Biélorussie' };
+  // Des combinaisons à ne jamais tirer : ce sont de vrais joueurs, ou presque, et des gens connus
+  const VRAIS = new Set('Alexis Lafrenière,Samuel Girard,Cédric Paquette,Louis Leblanc,Xavier Ouellet,Raphaël Lavoie,Jérémie Poirier,Émile Poirier,Guillaume Brisebois,Samuel Morin,Olivier Roy,Maxime Ouellet,Félix Girard,Samuel Harvey,Brett Murray,Brett Ritchie,Shane Gillis,Jack Hughes,Luke Hughes,Ryan Hughes,Tyler Bozak,Casey Fitzgerald,Ryan Fitzgerald,Jack Quinn,Ryan Callahan,Tyler Madden,Matt Gilroy,Owen Nolan,Matt Donovan,Ryan Walsh,Erik Gustafsson,Filip Gustafsson,Jonas Gustafsson,Erik Carlsson,Nils Lundqvist,Rasmus Dahlin,Anton Lundell,Jonas Brodin,Isak Rosén,Anton Johansson,Filip Johansson,Viktor Persson,Ville Peltonen,Antti Laaksonen,Teemu Pulkkinen,Ville Sirén,Topi Niemelä,Dmitri Orlov,Nikita Gusev,Daniil Tarasov,Nikita Nesterov,Nikita Zaitsev,Yegor Zaitsev,Yegor Sokolov,Ivan Morozov,Kirill Petrov,Daniil Medvedev,Dmitri Medvedev,Nikita Medvedev,Andrei Shevchenko,Martin Hanzal,Radek Dvořák,Filip Král,Ondřej Němec,Martin Ryšavý,Timo Meier,Frederik Andersen'.split(','));
   // Donne un nom et un pays au joueur ; `parmi` restreint les réservoirs (dépistage par région)
   const LETTRES = 'JMPADLRCSTEBGNHFVKW';
   const initiale = (f, l, used) => { for (const x of LETTRES) if (!used.has(`=${f} ${x}. ${l}`)) return `${f} ${x}.`; return f; };
@@ -64,9 +66,9 @@ const E = (() => {
     // Un nom de famille reste dans un seul pays : deux homonymes peuvent ainsi être parents
     const ailleurs = () => used.has('@' + l) && !used.has(`@${l}|${code}`);
     // D'abord un nom de famille encore absent de la ligue ; sinon, on accepte un homonyme de famille
-    do { f = pick(P1); l = pick(P2); } while ((used.has(l + f[0]) || ailleurs() || (essais < 60 && used.has('@' + l))) && ++essais < 200);
+    do { f = pick(P1); l = pick(P2); } while ((VRAIS.has(`${f} ${l}`) || used.has(l + f[0]) || ailleurs() || (essais < 60 && used.has('@' + l))) && ++essais < 200);
     // Réservoir épuisé : au moins le nom complet reste unique, quitte à ajouter une initiale
-    for (let n = 0; used.has(`=${f} ${l}`) && n < 200; n++) { f = pick(P1); l = pick(P2); }
+    for (let n = 0; (used.has(`=${f} ${l}`) || VRAIS.has(`${f} ${l}`)) && n < 200; n++) { f = pick(P1); l = pick(P2); }
     if (used.has(`=${f} ${l}`)) f = initiale(f, l, used);
     used.add(l + f[0]); used.add('@' + l); used.add(`@${l}|${code}`); used.add(`=${f} ${l}`);
     p.f = f; p.l = l; p.pays = code;
@@ -127,7 +129,7 @@ const E = (() => {
     ['Détroit', 'Ironclads', 'DET', '#8c1c24', '#e8e8e8', 42.33, -83.05, 0, 1.3, 'Motor City Arena', 19500, 'Grand Rapids Rivets', 'Rick Vander'],
     ['Miami', 'Flamingos', 'MIA', '#0b5c7a', '#ffb59e', 25.76, -80.19, 0, 0.8, 'Biscayne Center', 19200, 'Charlotte Herons', 'Elena Cruz'],
     ['Ottawa', 'Rapids', 'OTT', '#7a1f2b', '#d9b26a', 45.42, -75.7, 0, 1.1, 'Centre des Rapides', 18600, 'Belleville Loggers', 'Luc Charette'],
-    ['Tampa Bay', 'Barracudas', 'TBB', '#1d2f6f', '#7fd4e8', 27.95, -82.46, 0, 0.9, 'Gulf Arena', 19100, 'Syracuse Reefs', 'Dana Ortiz'],
+    ['Tampa Bay', 'Makos', 'TBB', '#1d2f6f', '#7fd4e8', 27.95, -82.46, 0, 0.9, 'Gulf Arena', 19100, 'Syracuse Reefs', 'Dana Ortiz'],
     ['Pittsburgh', 'Forge', 'PIT', '#2b2b30', '#ff7a33', 40.44, -80.0, 0, 1.0, 'Three Rivers Center', 18400, 'Wheeling Anvils', 'Dan Kowalski'],
     ['Caroline', 'Cyclones', 'CAR', '#b01e2e', '#c9ced6', 35.78, -78.64, 0, 0.9, 'Triangle Arena', 18700, 'Greensboro Gusts', 'Beth Harlan'],
     ['Columbus', 'Pioneers', 'COL', '#12355b', '#e0a458', 39.96, -83.0, 0, 0.9, 'Pioneer Hall', 18100, 'Cleveland Wagons', 'Tom Reinhart'],
@@ -146,11 +148,11 @@ const E = (() => {
     ['Winnipeg', 'Bisons', 'WPG', '#0a2240', '#8ec9e8', 49.9, -97.14, -1, 1.2, 'Prairie Centre', 15300, 'Manitoba Calves', 'Harv Friesen'],
     ['Anaheim', 'Condors', 'ANA', '#3b3b3b', '#f4772e', 33.84, -117.91, -3, 0.8, 'Orange Center', 17100, 'San Diego Fledglings', 'Rosa Delgado'],
     ['Calgary', 'Chinooks', 'CGY', '#c8102e', '#f1be48', 51.04, -114.07, -2, 1.2, 'Chinook Saddle', 19200, 'Red Deer Warmwinds', 'Cal Redford'],
-    ['Edmonton', 'Beavers', 'EDM', '#1f5b34', '#f3d9ae', 53.55, -113.49, -2, 1.1, 'Northlands Arena', 18300, 'Bakersfield Lodge', 'Erin Tanaka'],
+    ['Edmonton', 'Beavers', 'EDM', '#1f5b34', '#f3d9ae', 53.55, -113.49, -2, 1.1, 'River Valley Arena', 18300, 'Bakersfield Lodge', 'Erin Tanaka'],
     ['Los Angeles', 'Comets', 'LAC', '#1a1a2e', '#b497e7', 34.05, -118.24, -3, 1.0, 'Skylight Center', 18200, 'Ontario Sparks', 'Marc Sullivan'],
     ['San José', 'Orcas', 'SJO', '#006d75', '#ffffff', 37.34, -121.89, -3, 0.9, 'South Bay Tank', 17500, 'Stockton Fins', 'Priya Nair'],
     ['Seattle', 'Evergreens', 'SEA', '#0b3d2e', '#9fd8cb', 47.61, -122.33, -3, 1.1, 'Emerald Arena', 17900, 'Coachella Cedars', 'Owen Takeda'],
-    ['Vancouver', 'Tides', 'VAN', '#4a2a73', '#ffe08a', 49.28, -123.12, -3, 1.1, 'Pacific Coliseum', 18900, 'Abbotsford Herons', 'Hal Nakamura'],
+    ['Vancouver', 'Tides', 'VAN', '#4a2a73', '#ffe08a', 49.28, -123.12, -3, 1.1, 'Tidewater Centre', 18900, 'Abbotsford Herons', 'Hal Nakamura'],
     ['Vegas', 'Scorpions', 'VGS', '#3a2a14', '#d4b26a', 36.17, -115.14, -3, 1.0, 'Mirage Fortress', 17600, 'Henderson Stingers', 'Vince Romano']
   ].map(([city, nick, ab, c1, c2, lat, lon, tz, mf, arena, places, ecole, dg], i) => ({ city, nick, ab, c1, c2, lat, lon, tz, mf, arena, places, ecole, dg, div: i >> 3, conf: i >> 4, em: EMBLEMES[i % 8] }));
 
@@ -1486,7 +1488,7 @@ const E = (() => {
   const ouvrir = texte => { const x = JSON.parse(texte); return etendre(/[<>`]|\\["u]|__proto__/.test(texte) ? nettoyer(x) : x); };
   function etendre(S) {
     // Surnom changé : les parties commencées suivent
-    for (const t of S?.teams || []) if (t.city === 'Miami' && t.nick === 'Manatees') t.nick = 'Flamingos';
+    for (const t of S?.teams || []) if (t.city === 'Miami' && t.nick === 'Manatees') t.nick = 'Flamingos'; else if (t.city === 'Tampa Bay' && t.nick === 'Barracudas') t.nick = 'Makos';
     if (S?.P) S.P = S.P.map(p => p.g ? revenant(p) : p);
     for (const p of S?.P || []) if (p.cz) { p.car = p.cz.map(detasser).concat(p.car || []); delete p.cz; }
     for (const p of S?.P || []) if (p.z) { OMIS.forEach(([k, , defaut], i) => { if (p.z & 1 << i) p[k] = defaut(); }); if (p.z & 1 << OMIS.length) p.k.ret = []; delete p.z; }
@@ -1494,6 +1496,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
