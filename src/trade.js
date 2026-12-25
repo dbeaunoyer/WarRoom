@@ -660,7 +660,7 @@ const Trade = (() => {
   function jouer(S, live) {
     const moi = S.me, chacun = f => Eng.humains(S).map(t => [t, Eng.chez(S, t, f)]);
     chacun(() => { V.assurer(S); V.pauses(S); });
-    chacun(() => D.depister(S)); F.jouer(S);
+    D.centrale(S); chacun(() => D.depister(S)); F.jouer(S);
     chacun(() => { V.assurer(S); G.assurer(S); });
     const d0 = S.d, avant = new Map(chacun(() => S.nArt || 0)), presents = new Map(chacun(() => A.gradins(S))), ph = S.ph, matchs = Presse.jouer(S, live);
     entreClubs(S);

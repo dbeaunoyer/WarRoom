@@ -176,11 +176,67 @@ const Courrier = (() => {
     poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', suj: 'Rapport de dépistage par région', corps });
   }
 
+  // La centrale de repêchage : à quoi ressemble la cuvée, et les cinq espoirs à surveiller
+  const CUVEE = {
+    garnie: ['Une cuvée bien garnie', 'C’est une grosse année : du talent en tête et de la profondeur jusqu’à la fin de la 2e ronde.', 'Les autres DG le savent : les choix de cette année coûtent plus cher, surtout en 2e ronde.'],
+    mince: ['Une cuvée mince', 'Il n’y a pas beaucoup de bons joueurs cette année. Passé les premiers noms, ça tombe vite.', 'Les choix de cette année se négocient à rabais. Un joueur établi vaut peut-être mieux.'],
+    deuxRondes: ['Deux bonnes rondes, puis plus rien', 'Les deux premières rondes sont très bonnes. Ensuite, le bassin se vide.', 'Les choix de 2e ronde valent cher cette année. À partir de la 3e, ils ne valent presque rien.'],
+    vedette: ['Une vedette, puis les autres', 'Un joueur est loin devant tout le monde. Derrière lui, c’est une année ordinaire.', 'Le premier choix change une équipe. Les suivants, pas mal moins.'],
+    profonde: ['Pas de vedette, mais de la profondeur', 'Personne ne se détache en tête, mais il reste de bons joueurs très tard.', 'Les choix tardifs prennent de la valeur. Mieux vaut en avoir plusieurs qu’un seul très haut.'],
+    normale: ['Une cuvée dans la moyenne', 'Quelques beaux noms au sommet, une 1re ronde correcte, puis des paris à long terme.', 'Les choix se négocient au prix habituel.'],
+  };
+  const BULLETIN = [
+    ['premier coup d’œil', 'Voici notre première lecture du prochain repêchage. Il reste une saison à jouer : ça va bouger.'],
+    ['le point de novembre', 'Six semaines de hockey junior de plus, et on commence à y voir clair.'],
+    ['bilan de mi-saison', 'Le Mondial junior est passé et nos recruteurs ont fait le tour des ligues.'],
+    ['dernière liste avant le repêchage', 'C’est notre dernière mise à jour avant le repêchage.'],
+  ];
+  const ACCENT = { gardiens: 'Fait rare : plusieurs gardiens sont dans les 32 premiers.', defenseurs: 'C’est une année de défenseurs : la moitié des 32 premiers jouent à la ligne bleue.', attaquants: 'Peu de défenseurs dans les 32 premiers. Si tu en cherches un, sois patient ou monte.', centres: 'Beaucoup de centres dans les 32 premiers.' };
+  // Le mot du recruteur-chef : ce que la cuvée change pour ce club-ci
+  function pourToi(S, D, x) {
+    const rangs = D.rangs(S), l = [...rangs].sort((a, b) => a[1] - b[1]).map(([i]) => S.P[i]), rg = n => n === 1 ? '1er' : `${n}e`, dit = p => `${nom(p)} (${p.p}, ${rg(rangs.get(p.i))})`, out = [];
+    // La relève : la position la moins garnie chez les 23 ans et moins
+    const GROUPES = [['centres', ['C'], 2], ['ailiers', ['AG', 'AD'], 3], ['défenseurs', ['D'], 3], ['gardiens', ['G'], 1]];
+    const releve = S.P.filter(p => p.age <= 23 && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me)));
+    const [quoi, postes] = GROUPES.map(g => [...g, releve.filter(p => g[1].includes(p.p)).reduce((n, p) => n + Math.max(0, (p.pot || 0) - 70), 0) / g[2]]).sort((a, b) => a[3] - b[3])[0];
+    // Où on choisirait si la saison finissait aujourd'hui
+    const T = Eng.table(S), n = T.length, miens = (S.choix || []).filter(c => c.an === S.yr && c.ronde === 1 && c.t === S.me).map(c => n - T.findIndex(q => q.t === c.orig)).sort((a, b) => a - b);
+    const deux = (S.choix || []).filter(c => c.an === S.yr && c.ronde === 2 && c.t === S.me).length;
+    if (!miens.length) out.push(`Tu n’as pas de choix de 1re ronde${deux ? `, mais tu en as ${deux} en 2e` : ', ni de 2e'}.`);
+    let vise = miens[0] ?? (deux ? 40 : null);
+    if (S.r >= 12 && miens.length) out.push(`Si la saison finissait aujourd’hui, tu choisirais ${miens.map(k => k === 1 ? '1er' : `vers le ${rg(k)} rang`).join(' et ')}.`);
+    else if (S.r < 12) vise = miens.length ? 16 : vise;
+    const portee = vise === null ? [] : l.slice(Math.max(0, vise - 4), vise + 9), bon = portee.filter(p => postes.includes(p.p)).slice(0, 2);
+    out.push(`Ta relève manque surtout de ${quoi}. ${bon.length ? `${S.r < 12 ? 'En milieu de 1re ronde' : 'À ta portée'} : ${bon.map(dit).join(' et ')}.` : vise === null ? 'Il te faudrait un choix plus haut pour y remédier.' : `Rien d’évident à cette position à ton rang${portee.length ? `. Le meilleur nom dans le coin : ${dit(portee[Math.min(3, portee.length - 1)])}` : ''}.`}`);
+    // Là où nos dépisteurs ne sont pas d'accord avec la centrale
+    const vus = l.slice(0, 96).filter(p => D.connu(S, p) >= .35);
+    if (vus.length >= 6) {
+      const notre = [...vus].sort((a, b) => D.rapport(S, b).estime - D.rapport(S, a).estime), ecart = notre.map((p, k) => [p, vus.indexOf(p) - k]).sort((a, b) => b[1] - a[1])[0];
+      if (ecart[1] >= 3) out.push(`On n’est pas d’accord avec la centrale sur ${dit(ecart[0])} : nos dépisteurs le voient plus haut que ça.`);
+    }
+    const flou = l.slice(0, Math.max(5, vise ?? 5)).filter(p => D.connu(S, p) < .15), lieux = (typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js')).LIEUX, parLieu = {};
+    for (const p of flou) (parLieu[p.lieu] ||= []).push(p);
+    const [lieu, qui] = Object.entries(parLieu).sort((a, b) => b[1].length - a[1].length)[0] || [];
+    if (qui) out.push(`${qui.length > 1 ? `On connaît mal ${qui.length} des meilleurs espoirs, tous à ${lieux[lieu].ville}` : `On connaît mal ${nom(qui[0])}, à ${lieux[lieu].ville}`}. Envoie un dépisteur là-bas.`);
+    return out;
+  }
+  function centrale(S) {
+    const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), x = S.centrale;
+    if (S.ph !== 'season' || x?.yr !== S.yr || !S.classe || S.courrier.vu[`cen:${S.yr}:${x.n}`]) return;
+    const [quand, intro] = BULLETIN[x.n - 1], [titre, lecture, marche] = CUVEE[x.type], rg = n => n === 1 ? '1er' : `${n}e`;
+    const lu = x.avant && x.avant !== x.type ? `On révise notre lecture. ${lecture}` : x.avant ? `Notre lecture tient toujours. ${lecture}` : lecture;
+    const debut = [intro, lu, ...(x.pos ? [ACCENT[x.pos]] : [])], top = x.top.map(([i, avant], n) => ({ i, nom: nom(S.P[i]), pos: S.P[i].p, proj: D.projection(S.P[i]), avant, rang: n + 1 }));
+    const chute = x.chute.length ? [`${x.chute.length > 1 ? 'Sortis' : 'Sorti'} du top 5 : ${x.chute.map(([i, r]) => `${nom(S.P[i])} (${rg(r)})`).join(', ')}.`] : [], toi = [marche, ...pourToi(S, D, x)];
+    const revise = x.n === 1 || (x.avant && x.avant !== x.type);
+    poste(S, `cen:${S.yr}:${x.n}`, { dos: 'direction', de: 'Centrale de repêchage', role: 'Classement des espoirs', cuvee: { debut, top, chute, toi }, suj: `Cuvée ${2026 + S.yr} : ${revise ? titre.charAt(0).toLowerCase() + titre.slice(1) : quand}`,
+      corps: [...debut, ...top.map(t => `${t.rang}. ${t.nom}, ${t.pos} : ${t.proj}.`), ...chute, ...toi] });
+  }
+
   // Regarde la partie et dépose les messages qui manquent. Sans effet s'il n'y a rien de neuf.
   function relever(S) {
     assurer(S);
     const avant = S.courrier.n, c = S.courrier, an = S.yr, moi = S.teams[S.me];
-    depistage(S);
+    depistage(S); centrale(S);
     // Un message d'information de plus de deux semaines ne compte plus comme non lu
     for (const m of S.mail) if (!m.lu && !attend(S, m) && (m.yr !== S.yr || Eng.auj(S) - m.d > 14)) m.lu = true;
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup

@@ -28,7 +28,25 @@ const Repechage = (() => {
     separer(S);
     if (S.classe || !(S.ph === 'season' || S.ph === 'done') || (S.anRep ?? 0) >= S.yr) return;
     S.classe = [];
-    for (let i = 0; i < TAILLE; i++) S.classe.push(espoir(S, i < 3 ? 8.8 + R() * 1.8 : i < 10 ? 7.5 + R() * 1.8 : 4.5 + R() * 3).i);
+    const c = CUVEES[tirerCuvee(S)];
+    for (let i = 0; i < TAILLE; i++) { const [, base, large] = c.find(x => i < x[0]); S.classe.push(espoir(S, base + R() * large).i); }
+    // L'année d'une vedette, tout le monde la voit
+    if (S.cuvee === 'vedette') { const p = S.P[S.classe[0]]; p.pot = Math.max(p.pot, ri(91, 95)); p.cen = 4; }
+    centrale(S);
+  }
+  /* Une cuvée ne ressemble pas à l'autre. Par tranche : jusqu'à quel rang, le talent de base et l'écart. */
+  const CUVEES = {
+    normale: [[3, 8.8, 1.8], [10, 7.5, 1.8], [999, 4.5, 3]],
+    garnie: [[4, 9.2, 1.8], [16, 7.9, 1.8], [64, 5.8, 3], [999, 4.7, 3]],
+    mince: [[3, 8, 1.6], [8, 6.9, 1.6], [999, 4.1, 2.8]],
+    deuxRondes: [[3, 8.8, 1.8], [14, 7.6, 1.8], [64, 6.2, 2.6], [999, 3.6, 2.4]],
+    vedette: [[1, 10.8, .6], [10, 7.2, 1.8], [999, 4.4, 3]],
+    profonde: [[10, 7.4, 1.6], [999, 5.1, 3]],
+  };
+  // Jamais deux fois de suite le même profil, sauf une année ordinaire
+  function tirerCuvee(S) {
+    const l = ['normale', 'normale', 'normale', 'garnie', 'mince', 'deuxRondes', 'vedette', 'profonde'].filter(x => x === 'normale' || x !== S.cuvee);
+    return S.cuvee = pick(l);
   }
   /* Une journée de dépistage : on apprend sur les espoirs des villes où sont les dépisteurs,
      un peu sur ceux du même pays, et les joueurs suivis avancent plus vite. */
@@ -103,6 +121,39 @@ const Repechage = (() => {
   const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
   const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
 
+  /* Les bulletins de la centrale : octobre, novembre, janvier et mars. Entre deux, les espoirs montent et descendent. */
+  const BULLETINS = [0, 45, 100, 165];
+  function centrale(S) {
+    if (S.ph !== 'season' || !S.classe) return null;
+    const n = BULLETINS.filter(d => S.d >= d).length, vieux = S.centrale?.yr === S.yr ? S.centrale : null;
+    if (vieux && vieux.n >= n) return vieux;
+    const avant = rangs(S);
+    if (vieux) for (const i of S.classe) S.P[i].cen = (S.P[i].cen || 0) + (R() - R()) * 6;
+    const apres = rangs(S), l = [...S.classe].sort((a, b) => apres.get(a) - apres.get(b));
+    // Le top 5, avec le rang d'avant pour dire qui monte et qui descend
+    const chute = vieux ? vieux.top.map(x => x[0]).filter(i => apres.get(i) > 5).map(i => [i, apres.get(i)]) : [];
+    // La centrale révise sa lecture au plus une fois par saison
+    const lu = lireCuvee(S, l), type = vieux?.revu ? vieux.type : lu;
+    return S.centrale = { yr: S.yr, n, type, avant: vieux?.type, revu: !!vieux && (vieux.revu || lu !== vieux.type), top: l.slice(0, 5).map(i => [i, vieux ? avant.get(i) : null]), chute, pos: accent(l.slice(0, 32).map(i => S.P[i].p)) };
+  }
+  // Ce que vaut vraiment la cuvée, tranche par tranche, dans l'ordre de la centrale
+  function lireCuvee(S, l) {
+    const moy = (a, b) => { const x = l.slice(a, b); return x.reduce((s, i) => s + S.P[i].pot, 0) / x.length; };
+    const tete = moy(0, 5), ronde1 = moy(5, 32), ronde2 = moy(32, 64), reste = moy(64, l.length), pot = n => S.P[l[n]].pot;
+    if (pot(0) >= 90 && pot(0) - Math.max(pot(1), pot(2), pot(3), pot(4)) >= 6) return 'vedette';
+    if (reste < 58.8 && ronde1 >= 70.5) return 'deuxRondes';
+    if (reste < 59.8 && ronde1 < 70.5) return 'mince';
+    if (tete >= 82 && ronde1 >= 72 && ronde2 >= 68) return 'garnie';
+    if (reste >= 62 && ronde1 >= 72) return 'profonde';
+    return 'normale';
+  }
+  function accent(pos) {
+    const n = x => pos.filter(p => x.includes(p)).length;
+    return n(['G']) >= 6 ? 'gardiens' : n(['D']) >= 16 ? 'defenseurs' : n(['D']) <= 7 ? 'attaquants' : n(['C']) >= 10 ? 'centres' : null;
+  }
+  // La projection publique d'un espoir : ce que la centrale en pense, erreurs comprises
+  const projection = p => mot(p.p === 'G' ? PROJ_G : p.p === 'D' ? PROJ_D : PROJ, Math.min(95, p.pot + (p.cen || 0) * .25));
+
   /* Potentiel des joueurs actifs : la cote qu'ils peuvent encore atteindre. Il reste de la marge surtout aux jeunes. */
   function potentiels(S) {
     separer(S);
@@ -130,10 +181,13 @@ const Repechage = (() => {
   const choixDe = (S, t) => assurer(S).choix.filter(c => c.t === t).sort((a, b) => a.an - b.an || a.ronde - b.ronde || a.orig - b.orig);
   const parId = (S, id) => S.choix.find(c => c.id === id);
   const nomChoix = (S, c) => `Choix de ${c.ronde === 1 ? '1re' : c.ronde + 'e'} ronde ${2026 + c.an}${c.orig !== c.t ? ` (${S.teams[c.orig].ab})` : ''}${c.cond && c.cond.yr === S.yr ? ' conditionnel' : ''}`;
+  // Les DG lisent aussi la centrale : 1re ronde, 2e ronde, puis le reste, selon la cuvée
+  const MARCHE = { garnie: [1.12, 1.25, 1.05], mince: [.85, .8, .8], deuxRondes: [1.05, 1.3, .65], profonde: [.95, 1.15, 1.25], vedette: [1, .95, .95] };
+  const marcheDe = (S, c) => c.an === S.yr && S.centrale?.yr === S.yr ? S.centrale.type : null;
   // Un choix d'une équipe faible vaut plus ; un choix lointain, moins
   function valeur(S, c) {
     const rang = Eng.table(S).findIndex(x => x.t === c.orig), force = S.r >= 10 ? (rang / (S.teams.length - 1) - .5) * .4 : 0;
-    return VALEURS[c.ronde - 1] * (1 + force) * Math.pow(.85, Math.max(0, c.an - S.yr));
+    return VALEURS[c.ronde - 1] * (MARCHE[marcheDe(S, c)]?.[Math.min(2, c.ronde - 1)] ?? 1) * (1 + force) * Math.pow(.85, Math.max(0, c.an - S.yr));
   }
   /* Choix conditionnel : il monte d'une ronde si le club qui le cède fait les séries */
   const meilleurDe = (S, c) => S.choix.find(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === c.t && !x.cond);
@@ -274,6 +328,6 @@ const Repechage = (() => {
     }
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { conditionnable, prime, meilleurDe,  juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;
