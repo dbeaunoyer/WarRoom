@@ -363,6 +363,7 @@ table.car{font-size:12px}table.car th,table.car td{padding:6px 3px;letter-spacin
 .compte{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--ln);border-top:2px solid var(--or);background:var(--soft);padding:12px 14px;margin:16px 0}.compte b{word-break:break-all}
 .porte{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px;padding:24px 16px}.porte small{color:var(--or);letter-spacing:.14em;text-transform:uppercase}.porte h1{font-size:3.4rem;line-height:1;margin:0;text-transform:uppercase}.porte p{max-width:30ch;margin:0}
 .porte .ou9{max-width:34ch;font-size:14px}.porte .btn,.porte .google{width:100%;max-width:300px;min-height:52px}
+#filet>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}#filet>div button{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px;min-width:0;margin:0}#filet-copie{grid-column:1/-1}
 .sig9 textarea{display:block;width:100%;min-height:120px;margin:8px 0 12px;padding:12px;font:inherit;font-size:16px;color:var(--ink);background:var(--soft);border:1px solid var(--ln);border-radius:4px;resize:vertical}.sig9 pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font-size:13px;color:var(--mut)}.sig9 .btn{display:block;width:100%;min-height:50px;margin-top:10px}.sig9 summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .google{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:0 20px;background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:4px;font:600 1rem/1 inherit;font-family:inherit;cursor:pointer}.google svg{width:20px;height:20px;flex:none}
 details.avant{margin-top:14px}details.avant summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -920,7 +921,7 @@ body.tel8 #app .groupes+.sub button{font-size:12.5px!important;min-height:46px}b
 <dialog id="simu9" aria-label="Simulation en cours"></dialog>
 <div id="toast" role="status"></div>
 <button id="maj" type="button" data-a="majeure" hidden>Nouvelle version · toucher pour recharger</button>
-<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><code></code><div><button type="button" id="filet-copie">Signaler</button><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button></div></div>
+<div id="filet" role="alert" hidden><b>Quelque chose a planté.</b><span>Ta partie est sauvegardée.</span><small></small><code></code><div><button type="button" id="filet-copie">Envoyer par courriel</button><button type="button" id="filet-go">Recharger</button><button type="button" id="filet-non">Continuer</button></div></div>
 <script>
 // Chargé avant le jeu, pour attraper aussi ses erreurs de démarrage. Les pannes de réseau sont ignorées.
 (() => {
