@@ -187,6 +187,7 @@ const Reaction = (() => {
 
   // Juge et publie d'un coup, pour le club dont le bureau est ouvert
   function echange(S, t) {
+    (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).echange(S, t.donnes || [], t.recus || []);
     const j = juger(S, t);
     suivre(S, t);
     const court = (l, c) => [...l.map(x => x.l), ...c.map(x => `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';

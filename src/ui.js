@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.2.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.3.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.3.0', ['La chambre a de la mémoire : tiens tes promesses et ta voix prend du poids, sinon les gars ne t’écoutent plus', 'Un geste avec la parole : souper d’équipe, congé, entraînement punitif, nouveau capitaine ou promesse d’échange, chacun avec son prix', 'Les clans : vétérans, jeunes, noyau et amis d’un joueur échangé ne réagissent pas pareil', 'Ton capitaine peut te demander de descendre, ou de lui laisser la chambre', 'Des moments spéciaux : match numéro 7, date limite, retour d’un blessé, grosse transaction', 'Ta visite se voit au match suivant : mises en échec, punitions, chances']],
     ['3.2.0', ['La chambre : descends parler à tout le groupe, une fois aux trois semaines. Cinq messages, et le même peut porter ou se retourner contre toi', 'Ton entraîneur te dit ce qu’il sent avant que tu entres, selon son caractère ; il peut se tromper', 'Mauvaise passe : deux coéquipiers peuvent se brouiller, et la chambre permet de régler la chicane']],
     ['3.1.0', ['Offres d’échange : ton DG adjoint analyse chaque offre en deux phrases, selon les besoins du club, les contrats et l’avenir. Il a ses penchants et il se trompe parfois', 'Fermer une fiche ouverte pendant un appel te ramène à l’appel, tel que tu l’as laissé', 'Derrière le banc : la fenêtre reste en place quand tu touches un joueur', 'Fin de match : les trois étoiles en haut du sommaire', 'Fiche de joueur : la fenêtre garde sa hauteur d’un onglet à l’autre', 'Noms des clubs : jamais coupés ni cachés par le pointage, même les plus longs', 'Notes de match : le contrôle du jeu et la qualité des chances comptent, plus seulement les buts et le +/-']],
     ['3.0.0', ['La semaine du repêchage : combine, entrevues, souper et réunion des dépisteurs, du 14 au 22 juin. À vivre au complet ou à confier à ton recruteur-chef', 'Combine : les cent meilleurs espoirs sont testés et examinés. Leurs résultats font bouger la centrale, parfois à tort', 'Entrevues : tu choisis tes invités et tes questions. Plus de 60 questions et 180 réponses, sans répétition d’une année à l’autre', 'Chaque joueur a maintenant un vrai caractère caché, qui influence sa progression, le vestiaire et ses fins de match', 'Salle du repêchage : combine, entrevue et médical se voient à côté de chaque nom, et ta liste est séparée en étages', 'Calendrier : le mois de juin avec toutes les dates', 'Notes de match plus généreuses : un but ou une passe rapporte davantage', 'Fiche de joueur : le graphique de progression est maintenant dans Stats']],
@@ -857,7 +858,7 @@
       }
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
     }
-    { const a = Chambre.alerte(S); if (a) add(a.titre, a.texte, 'chambre', 'Descendre', a.urgent); }
+    { const a = Chambre.alerte(S); if (a) add(esc(a.titre), esc(a.texte), 'chambre', a.bouton || 'Descendre', a.urgent); }
     if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
     if (S.ph === 'season') {
@@ -1712,23 +1713,30 @@
       <footer>${Vestiaire.peutRencontrer(S, p) ? Vestiaire.approches(p).map(([g, n]) => `<button class="btn alt" data-a="parler:${p.i}:${g}">${n}</button>`).join('') : '<span class="mut">Tu l’as rencontré récemment.</span>'}</footer></article>`;
   }
   /* ---------- Descendre dans la chambre ---------- */
-  let motChambre = null;
+  let motChambre = null, gesteChambre = 'rien';
+  const clans9 = (l, avecD) => `<div class="clans9">${l.map(g => `<div class="${g.ton > 0 ? 'oui' : g.ton < 0 ? 'non' : ''}"><b>${esc(g.nom)}</b><span>${g.mot}${avecD ? (g.d ? ` · ${g.d > 0 ? '+' : '−'}${Math.abs(g.d)}` : ' · 0') : ` · ${g.ids.length}`}</span></div>`).join('')}</div>`;
   const porteChambre = () => {
-    const n = Chambre.attente(S), ok = Chambre.possible(S);
-    return `<div class="porte9"><div><b>Descendre dans la chambre</b><span>${ok ? 'Parler à tout le groupe. Une fois aux trois semaines, pas plus.' : n ? `Tu y es allé récemment. De nouveau possible dans ${n} jour${n > 1 ? 's' : ''}.` : 'Possible pendant la saison, après trois matchs.'}</span></div>${ok ? '<button class="btn" data-a="chambre">Descendre</button>' : ''}</div>`;
+    const n = Chambre.attente(S), ok = Chambre.possible(S), mo = Chambre.moment(S), hier = Chambre.lendemain(S), v = Chambre.voix(S);
+    return `<div class="porte9"><div><b>Descendre dans la chambre</b><span>${mo ? esc(mo.texte) : ok ? 'Parler à tout le groupe. Une fois aux trois semaines, pas plus.' : n ? `Tu y es allé récemment. De nouveau possible dans ${n} jour${n > 1 ? 's' : ''}.` : 'Possible pendant la saison, après trois matchs.'}${v ? ` ${v}` : ''}${hier ? `<br>${hier}` : ''}</span></div>${ok ? '<button class="btn" data-a="chambre">Descendre</button>' : ''}</div>${S.ph === 'season' || S.ph === 'playoffs' ? clans9(Chambre.clans(S)) : ''}`;
   };
   function chambre() {
     if (!Chambre.possible(S)) return toast(Chambre.attente(S) ? 'Tu y es allé récemment. Laisse-les respirer.' : 'Ce n’est pas le moment.');
-    const c = Chambre.climat(S), k = Chambre.conseil(S);
-    fenetre('La chambre', `<div class="ch9"><div class="climat9"><b>${c.moral}</b><strong>${c.titre}</strong><small>${c.texte}</small></div>
+    const c = Chambre.climat(S), k = Chambre.conseil(S), mo = Chambre.moment(S), reg = Chambre.regulier(S), dem = Chambre.demande(S), v = Chambre.voix(S);
+    const l = [...(mo ? [[mo.genre, mo.n, mo.d, 1]] : []), ...(reg ? Chambre.MESSAGES : [])], special = mo && motChambre === mo.genre, choisi = l.some(x => x[0] === motChambre), G = reg && choisi && !special ? Chambre.gestes(S) : null;
+    if (!G || !G.some(g => g[0] === gesteChambre)) gesteChambre = 'rien';
+    fenetre('La chambre', `<div class="ch9"><div class="climat9"><b>${c.moral}</b><strong>${c.titre}</strong><small>${c.texte}${v ? ` ${v}` : ''}</small></div>
+      ${clans9(Chambre.clans(S))}
       <div class="avis9"><b>${esc(k.nom)}, ${k.titre}</b><p>${esc(k.texte)}</p></div>
-      <h2>Qu’est-ce que tu leur dis ?</h2><div class="mots9">${Chambre.MESSAGES.map(([v, n, t]) => `<button data-a="chambremot:${v}" aria-pressed="${motChambre === v}"><b>${n}</b><span>${t}</span></button>`).join('')}</div>
-      <div class="pied9"><button class="btn" data-a="chambreparler" ${motChambre ? '' : 'disabled'}>${motChambre ? 'Entrer dans la chambre' : 'Choisis ton message'}</button><p class="mut">Tu ne pourras pas y redescendre avant trois semaines.</p></div></div>`);
+      ${dem ? `<div class="avis9"><b>${esc(P(S.capitaine).f)} ${esc(P(S.capitaine).l)}, ton capitaine</b><p>${dem.veut === 'viens' ? 'Les gars auraient besoin de t’entendre. Descends donc.' : 'Laisse-moi la chambre quelques jours. Je m’en occupe.'}</p></div>` : ''}
+      <h2>Qu’est-ce que tu leur dis ?</h2><div class="mots9">${l.map(([x, n, t, s]) => `<button class="${s ? 'moment9' : ''}" data-a="chambremot:${x}" aria-pressed="${motChambre === x}">${s ? '<i>Pour l’occasion</i>' : ''}<b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>
+      ${G ? `<h2>Avec un geste ?</h2><div class="mots9 gestes9">${G.map(([x, n, t]) => `<button data-a="chambregeste:${x}" aria-pressed="${gesteChambre === x}"><b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>` : ''}
+      <div class="pied9"><button class="btn" data-a="chambreparler" ${choisi ? '' : 'disabled'}>${choisi ? 'Entrer dans la chambre' : 'Choisis ton message'}</button><p class="mut">${special ? 'Cette visite ne compte pas dans tes trois semaines.' : reg ? 'Tu ne pourras pas y redescendre avant trois semaines.' : 'Une visite pour l’occasion seulement.'}</p></div></div>`);
   }
   function apresChambre(r) {
     const signe = d => d > 0 ? `+${d}` : `−${-d}`, coul = d => d > 0 ? '#5fb98a' : '#e0606a';
     fenetre('La chambre', `<div class="ch9"><p class="scene9">${esc(r.scene)}</p>
       <div class="bilan9"><b>${r.avant}</b><i>→</i><b ${r.apres === r.avant ? '' : `style="color:${coul(r.apres - r.avant)}"`}>${r.apres}</b><span>Moral du groupe.<br>L’effet s’estompe en une dizaine de jours.</span></div>
+      ${clans9(r.camps, true)}
       ${r.reactions.length ? `<h2>Les réactions</h2><ul class="rx9">${r.reactions.map(x => `<li style="--k:${coul(x.d)}">${lk(P(x.i))}<em>${signe(x.d)}</em><small>${esc(x.dit)}</small></li>`).join('')}</ul>` : ''}
       ${r.change.length ? `<h2>Ce qui change</h2><ul class="rx9">${r.change.map(([n, t]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><small>${esc(t)}</small></li>`).join('')}</ul>` : ''}
       <div class="pied9"><button class="btn" data-a="close">Sortir de la chambre</button></div></div>`);
@@ -2951,8 +2959,8 @@
     soins: i => montrerSoins(+i), soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
     releveok: () => { reglerReleve(); toast('Changements faits.'); },
     retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },
-    chambre: () => { motChambre = null; chambre(); }, chambremot: v => { const y = dlg.scrollTop; motChambre = v; chambre(); dlg.scrollTop = y; },
-    chambreparler: () => { const r = Chambre.parler(S, motChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
+    chambre: () => { motChambre = null; gesteChambre = 'rien'; chambre(); }, chambremot: v => { const y = dlg.scrollTop; motChambre = v; chambre(); dlg.scrollTop = y; }, chambregeste: v => { const y = dlg.scrollTop; gesteChambre = v; chambre(); dlg.scrollTop = y; },
+    chambreparler: () => { const r = Chambre.parler(S, motChambre, gesteChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },
     rencontre: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
     mvt: v => { mvt = v; armeMvt = null; draw(); },

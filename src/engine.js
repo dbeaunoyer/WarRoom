@@ -496,7 +496,7 @@ const E = (() => {
         const L = gameLines(S, t), T = S.teams[t].T, prev = S.lastG?.[t];
         const aj = playoff ? ajustement(S, t) : null, suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
         const g = gardienPrevu(S, t, playoff, L);
-        const s = { k, t, L, T, g, aj: AJUSTEMENTS[aj] || null, sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, av: {}, home: k === 0 ? 1.025 : .985 };
+        const s = { k, t, L, T, g, aj: chambre(S, t, AJUSTEMENTS[aj]), sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, av: {}, home: k === 0 ? 1.025 : .985 };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur;
@@ -899,7 +899,7 @@ const E = (() => {
       const chaleur = this.chaud;
       this.chaud = chaleur < .05 ? 0 : chaleur * .985; // la tension retombe avec le temps
       this.sd.forEach((s, k) => {
-        const o = this.sd[1 - k], ph = (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
+        const o = this.sd[1 - k], ph = (s.aj?.hit || 1) * (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
         if (this.per > 3 && R() > .45) return;
         if (s.pen.length < 2 && R() < .0178 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
@@ -1135,6 +1135,13 @@ const E = (() => {
     gardien: { n: 'Changer de gardien', effet: 'Ton auxiliaire obtient le départ.' },
     discours: { n: 'Parler au vestiaire', effet: 'Dos au mur : les joueurs lèvent leur jeu d’un cran.', pr: 1.05, pq: 1.03 },
   };
+  // Le DG est descendu dans la chambre : ça se voit au match suivant, et seulement celui-là
+  function chambre(S, t, aj) {
+    const c = t === S.me ? S.chambre : S.bureaux?.[t]?.chambre, g = c?.yr === S.yr && c.glace;
+    if (!g) return aj || null;
+    const out = { ...aj }; for (const k of ['pr', 'pq', 'cr', 'cq', 'pen', 'hit']) if (g[k]) out[k] = (out[k] || 1) * g[k];
+    return out;
+  }
   const serieDe = (S, t) => S.ph === 'playoffs' ? S.po[S.po.length - 1].find(x => (x.a === t || x.b === t) && !serOver(x)) : null;
   const ajustement = (S, t) => { const x = serieDe(S, t), a = S.teams[t].aj; return x && a && a.yr === S.yr && a.tour === S.po.length && a.match === x.g.length ? a.k : null; };
   // Ce que ton adjoint propose, d'après le dernier match de la série

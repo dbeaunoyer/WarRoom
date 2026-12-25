@@ -431,7 +431,7 @@ const Vestiaire = (() => {
         }
       }
     }
-    if (b) (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).apres(S, b.s[b.h === S.me ? 0 : 1] > b.s[b.h === S.me ? 1 : 0]);
+    if (b) (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).apres(S, b.s[b.h === S.me ? 0 : 1] > b.s[b.h === S.me ? 1 : 0], b);
     // Bilan du propriétaire à la fin de la saison régulière
     if (ph === 'season' && S.ph !== 'season' && !S.bilanFait) {
       S.bilanFait = true;

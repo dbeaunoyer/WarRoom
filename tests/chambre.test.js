@@ -60,3 +60,36 @@ test('l’effet s’use après quelques matchs', () => {
   for (let k = 0; k < 5; k++) { S.d += 2; X.apres(S, true); }
   const bas = X.portrait(S).moral; assert.ok(haut > avant && bas < haut && bas >= avant, `${avant} ${haut} ${bas}`); assert.ok(!S.chambre.eff);
 });
+
+const T = require('../src/trade.js');
+test('la chambre se souvient : promesse d’échange tenue ou oubliée', () => {
+  const S = ligue('VDVDDD', 24, 33); S.sched = Array(84).fill([]); assert.ok(X.parler(S, 'fouet', 'promesse').ok); const v = S.chambre.voix || 0;
+  const lui = E.roster(S, 11)[0], moi = E.roster(S, S.me).at(-1); X.echange(S, [], [lui]); assert.ok(S.chambre.voix > v); assert.ok(!S.chambre.promis);
+  const Z = ligue('VDVDDD', 24, 33); Z.sched = Array(84).fill([]); X.parler(Z, 'fouet', 'promesse'); const w = Z.chambre.voix || 0; Z.d += 22; X.apres(Z, true); assert.ok(Z.chambre.voix < w); assert.ok(!Z.chambre.promis); assert.ok(moi);
+});
+
+test('jurer que personne ne part, puis échanger quelqu’un, coûte cher', () => {
+  const S = ligue('VDVDVD'); S.sched = Array(84).fill([]); S.r = T.limite(S) - 3; const mo = X.moment(S); assert.strictEqual(mo.genre, 'limite');
+  assert.ok(X.parler(S, 'limite').ok); assert.strictEqual(X.moment(S), null, 'une seule fois'); assert.strictEqual(S.chambre.n, 0, 'la visite régulière reste disponible');
+  const m = X.portrait(S).moral; X.echange(S, [E.roster(S, S.me)[3]], []); assert.ok(X.portrait(S).moral < m - 4); assert.ok(S.chambre.voix < -1); assert.match(X.voix(S), /croient plus/);
+});
+
+test('un départ laisse des amis et une explication à donner', () => {
+  const S = ligue('VDVDVD'); S.sched = Array(84).fill([]); const [a, b, c] = E.roster(S, S.me).filter(p => p.p !== 'G').sort((x, y) => E.ovr(y) - E.ovr(x));
+  const cle = (x, y) => x.i < y.i ? `${x.i}-${y.i}` : `${y.i}-${x.i}`; S.liens = { [cle(a, b)]: { f: 60, h: 0, yr: S.yr }, [cle(a, c)]: { f: 60, h: 0, yr: S.yr } };
+  X.echange(S, [a], []); a.t = 11; const amis = X.clans(S)[0]; assert.strictEqual(amis.k, 'amis'); assert.deepStrictEqual([...amis.ids].sort(), [b.i, c.i].sort());
+  assert.strictEqual(X.moment(S).genre, 'depart'); const r = X.parler(S, 'depart'); assert.ok(r.camps.find(x => x.k === 'amis').d > 3);
+  assert.strictEqual(X.clans(S).reduce((n, g) => n + g.ids.length, 0), E.roster(S, S.me).length, 'chacun dans un seul clan');
+});
+
+test('les gestes ont un prix', () => {
+  const S = ligue('VDVDDD', 24, 33); E.roster(S, S.me).forEach(p => { p.c = 80; p.inj = 0; }); X.parler(S, 'fouet', 'punitif'); assert.ok(E.roster(S, S.me).every(p => p.c === 72)); assert.ok(S.chambre.glace.hit > 1);
+  const Z = ligue('VVVVV', 32, 28); Z.confiance = 60; X.parler(Z, 'fleurs', 'souper'); assert.strictEqual(Z.confiance, 58); assert.ok(!X.gestes(Z).some(g => g[0] === 'souper'));
+  const Y = ligue('VDVDDD', 24, 33), avant = Y.capitaine; X.parler(Y, 'fouet', 'capitaine'); assert.notStrictEqual(Y.capitaine, avant); assert.ok(E.roster(Y, Y.me).some(p => p.i === Y.capitaine));
+  assert.strictEqual(X.parler(ligue('VDVDDD'), 'calme', 'inconnu').ok, false);
+});
+
+test('la visite se voit au match suivant : plus de mises en échec et de punitions', () => {
+  const total = g => { let coups = 0, pun = 0; for (let n = 0; n < 26; n++) { const S = ligue('VDVDDD'); if (g) S.chambre = { yr: S.yr, n: 1, glace: { hit: 1.4, pen: 1.35 } }; const M = E.mk(S, { h: S.me, a: 9 }).run(); coups += Object.values(M.sd[0].b).filter(b => b.length === 15).reduce((s, b) => s + b[10], 0); pun += M.pens.filter(p => p[0] === 0).length; } return [coups, pun]; };
+  const [c0, p0] = total(false), [c1, p1] = total(true); assert.ok(c1 > c0 * 1.15, `${c0} ${c1}`); assert.ok(p1 > p0, `${p0} ${p1}`);
+});
