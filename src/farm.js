@@ -195,7 +195,7 @@ const Ferme = (() => {
     const risquesHaut = p => {
       const l = [], q = rappels(S);
       if (q && !urgence(S, p, t)) l.push({ quoi: 'rappel', texte: `${p.f} ${p.l} utilise un de tes ${q.max} rappels d’après la date limite (${q.faits} déjà fait${q.faits > 1 ? 's' : ''}).` });
-      if (p.k.type === 'AHL') l.push({ quoi: 'contrat', texte: `${p.f} ${p.l} a un contrat de la Ligue américaine : il faut lui donner un contrat de la LNH d’un an.` });
+      if (p.k.type === 'AHL') l.push({ quoi: 'contrat', texte: `${p.f} ${p.l} a un contrat de la Ligue américaine : il faut lui donner un contrat du grand club d’un an.` });
       return l;
     };
     // Essaie un mouvement sur la copie ; bas et haut peuvent manquer
@@ -303,6 +303,6 @@ const Ferme = (() => {
       }
     }
   }
-  return { junior, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, planifier, appliquer, jouer };
+  return { junior, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, remplacer, planifier, appliquer, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

@@ -50,3 +50,12 @@ test('un DG protège sa relève et compte ses deux prochaines années', () => {
   r.forEach(p => { p.k.an = 4; }); assert.ok(C.serre(S, t) > 0);
   if (C.espace(S, t) >= 800) assert.ok(T.vuPar(S, t, mien, true).m < avant);
 });
+
+test('un rappelé renvoyé au retour d’un blessé ne reste pas dans les lignes', () => {
+  const E = require('../src/engine.js'), T = require('../src/trade.js'), C = require('../src/contracts.js'), D = require('../src/draft.js');
+  const S = D.assurer(C.assurer(E.newLeague(0)));
+  for (let n = 0; n < 60; n++) {
+    T.jouer(S); for (const o of [...(S.offres || [])]) T.accepter(S, o.id);
+    const L = S.teams[S.me].L; for (const i of [...L.F.flat(), ...L.D.flat(), ...L.G, ...L.PP.flat(), ...L.PK.flat()]) assert.strictEqual(S.P[i].t, S.me, `match ${n}`);
+  }
+});
