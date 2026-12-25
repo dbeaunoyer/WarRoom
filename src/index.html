@@ -838,6 +838,8 @@ body.tel8 #app .groupes+.sub button{font-size:11px!important;line-height:1.15;mi
 @media(max-width:600px){.duels9{grid-template-columns:1fr 1fr}.duel9 .pl9{flex-direction:column;align-items:flex-start}}
 /* Noms des clubs du match : jamais coupés en deux */
 .pc8-eq{container-type:inline-size}.pc8-eq b{white-space:nowrap;overflow-wrap:normal!important;font-size:min(clamp(28px,3.2vw,66px),calc(146cqw / var(--l,8)))}body.tel8 .pc8-eq b{font-size:min(clamp(20px,6.4vw,34px),calc(146cqw / var(--l,8)))}
+/* Fiche à onglets : même hauteur partout, les onglets ne bougent pas quand un volet est presque vide */
+dialog:has([data-volet]){height:88dvh}dialog[open]:has([data-volet]){display:flex;flex-direction:column}dialog:has([data-volet])>*{flex:none}dialog:has([data-volet])>.barre-f{margin-top:auto}
 </style>
 <dialog id="dlg"></dialog>
 <dialog id="live" aria-label="Match en direct"></dialog>
