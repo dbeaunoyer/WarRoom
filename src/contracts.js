@@ -88,7 +88,7 @@ const Contrats = (() => {
   // Liste des blessés à long terme : un blessé pour 24 jours ou plus libère son salaire
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
-  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
+  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir || p.urg === 2 : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
   const espace = (S, t) => plafond(S.yr) + allegement(S, t) - masse(S, t);
 
   /* ---------- Négociation ---------- */
@@ -370,7 +370,7 @@ const Contrats = (() => {
     const Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js'), role = new Map(S.teams.flatMap(t => [...Fe.roles(S, t.id)]));
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
-      delete p.ltir; delete p.arb; delete p.reclame;
+      delete p.ltir; delete p.urg; delete p.arb; delete p.reclame;
       const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
       p.mj = mj(p) + joues; delete p.dern;
       p.age++; p.sais++;

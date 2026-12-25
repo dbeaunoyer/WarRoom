@@ -63,7 +63,16 @@ const Ferme = (() => {
     return true;
   }
 
-  const ballottage = p => p.k.type !== 'AHL' && C.ballottage(p);
+  /* Rappel d'urgence : quand les blessures ne laissent plus assez de joueurs en santé à une position, un joueur monte
+     même si la formation est pleine. Il redescend sans ballottage dès que l'urgence est passée. */
+  const sains = (S, t, c, sauf) => Eng.roster(S, t).filter(x => x.i !== sauf && Eng.cat(x) === c && !Eng.absent(S, x)).length;
+  const urgence = (S, p, t = S.me) => Eng.humain(S, t) && sains(S, t, Eng.cat(p), p.i) < HABILLES[Eng.cat(p)];
+  function finUrgences(S, t = S.me) {
+    for (const p of Eng.roster(S, t).filter(p => p.urg && !urgence(S, p, t))) {
+      if ((p.urg !== 2 && Eng.roster(S, t).length <= C.limiteEffectif(S)) || !renvoyer(S, p.i, t).ok) delete p.urg;
+    }
+  }
+  const ballottage = p => !p.urg && p.k.type !== 'AHL' && C.ballottage(p);
   // Retire un joueur des trios et des unités, et met le meilleur disponible à sa place
   function remplacer(S, t, i) {
     const L = S.teams[t].L, sort = S.P[i];
@@ -108,22 +117,25 @@ const Ferme = (() => {
         }
       }
     }
-    p.t = -4; p.ferme = t; remplacer(S, t, i);
+    p.t = -4; p.ferme = t; delete p.urg; remplacer(S, t, i);
     return { ok: true };
   }
   function rappeler(S, i, t = S.me) {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
     if (p.t !== -4 || p.ferme !== t) return non('Ce joueur n’est pas dans ton club-école.');
-    if (Eng.roster(S, t).length >= C.limiteEffectif(S)) return non(`Formation pleine : ${Eng.roster(S, t).length} sur ${C.MAX_EFFECTIF}, blessés compris. Renvoie d’abord un joueur au club-école.`);
+    const pleine = Eng.roster(S, t).length >= C.limiteEffectif(S), presse = urgence(S, p, t);
+    if (pleine && !presse) return non(`Formation pleine : ${Eng.roster(S, t).length} sur ${C.MAX_EFFECTIF}, blessés compris. Renvoie d’abord un joueur au club-école.`);
     // Ce qu'il compte déjà au plafond comme joueur renvoyé est libéré
-    if (C.coup(p) - C.enfoui(S, p) > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
+    // En urgence, un petit salaire (le minimum et 375 000 $) entre sans compter au plafond
+    const cher = C.coup(p) - C.enfoui(S, p) > C.espace(S, t), exempte = cher && presse && C.coup(p) <= C.minimum(S.yr) + 375;
+    if (cher && !exempte) return non('Pas assez d’espace sous le plafond.');
     // Un contrat de la Ligue américaine ne permet pas de jouer dans la LNH : il faut en signer un nouveau
     if (p.k.type === 'AHL') {
       if (C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Tu as déjà ${C.MAX_CONTRATS} contrats : libères-en un d’abord.`);
       p.k = { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
     }
-    p.t = t;
+    p.t = t; if (exempte) p.urg = 2; else if (pleine) p.urg = 1;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
     return { ok: true };
@@ -179,6 +191,6 @@ const Ferme = (() => {
       }
     }
   }
-  return { roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
+  return { finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

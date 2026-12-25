@@ -395,7 +395,7 @@ const Courrier = (() => {
   function adjoint(S, fait) {
     assurer(S);
     const nom = i => `${S.P[i].f} ${S.P[i].l}`;
-    const corps = fait.lignes.map(x => x.par == null ? `${nom(x.i)} : ta formation est pleine, un joueur du club-école dépanne le temps d’un match.` : `${nom(x.i)} → ${nom(x.par)}${fait.rappels.includes(x.par) ? ' (rappelé)' : ''}.`);
+    const corps = fait.lignes.map(x => x.par == null ? `${nom(x.i)} : un joueur du club-école dépanne le temps d’un match.${fait.raison ? ` ${fait.raison}` : ''}` : `${nom(x.i)} → ${nom(x.par)}${fait.rappels.includes(x.par) ? ' (rappelé)' : ''}.`);
     if (fait.ltir.length) corps.push(`Sur la liste à long terme : ${fait.ltir.map(nom).join(', ')}.`);
     return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Blessures : c’est réglé', corps });
   }

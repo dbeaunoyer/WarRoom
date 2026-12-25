@@ -185,19 +185,19 @@ const Gestion = (() => {
   const absents = S => habilles(S.teams[S.me].L).filter(i => Eng.absent(S, S.P[i]));
   // Liste à long terme, rappels au besoin, puis le remplaçant direct de chaque absent
   function preparer(S) {
-    const ltir = admissibles(S).map(p => p.i), rappels = [];
+    const ltir = admissibles(S).map(p => p.i), rappels = []; let raison = '';
     for (const i of ltir) placer(S, i);
     // Pas assez de joueurs en santé : on rappelle le meilleur du club-école
     for (const [cat, n] of [['F', 12], ['D', 6], ['G', 2]]) {
       let manque = n - Eng.roster(S, S.me).filter(p => Eng.cat(p) === cat && !Eng.absent(S, p)).length;
       for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && Eng.cat(p) === cat && !Eng.absent(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
         if (manque <= 0) break;
-        if (F.rappeler(S, p.i).ok) { rappels.push(p.i); manque--; }
+        const x = F.rappeler(S, p.i); if (x.ok) { rappels.push(p.i); manque--; } else raison ||= x.raison;
       }
     }
     const soir = Eng.gameLines(S, S.me, false), L = S.teams[S.me].L;
     L.F = soir.F; L.D = soir.D; L.G = soir.G; L.PP = soir.PP; L.PK = soir.PK;
-    return { ltir, rappels };
+    return { ltir, rappels, raison };
   }
   // Ce qui changerait, sans toucher à rien : une ligne par absent
   function releve(S) {
@@ -231,7 +231,8 @@ const Gestion = (() => {
     const h = habilles(ref);
     return new Set(h).size === h.length && h.every(mien) ? ref : copier(L);
   }
-  function adjoint(S) {
+  function adjoint(S) { const r = relayer(S); F.finUrgences(S); return r; }
+  function relayer(S) {
     if (S.ph === 'done' && S.retour) {
       // La saison est finie : les rappelés retournent au club-école et ton alignement revient
       const L = S.teams[S.me].L, ref = S.retour.pose ? reference(S, L, S.retour) : null;
@@ -247,7 +248,7 @@ const Gestion = (() => {
     // Un rétabli quitte la liste à long terme dès que son salaire entre ; au besoin, un rappelé redescend
     for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
     club.L = ref;
-    const sortis = absents(S), lignes = [], monte = [];
+    const sortis = absents(S), lignes = [], monte = []; let raison = '';
     if (!sortis.length) {
       renvoyer(habilles(ref)); club.L = ref;
       // Un rappelé qui devrait passer au ballottage reste, jusqu'à la fin de la saison
@@ -258,7 +259,7 @@ const Gestion = (() => {
       let manque = n - Eng.roster(S, S.me).filter(p => Eng.cat(p) === cat && !Eng.absent(S, p)).length;
       if (manque > 0) for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && Eng.cat(p) === cat && !Eng.absent(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
         if (manque <= 0) break;
-        if (F.rappeler(S, p.i).ok) { rappels.push(p.i); monte.push(p.i); manque--; }
+        const x = F.rappeler(S, p.i); if (x.ok) { rappels.push(p.i); monte.push(p.i); manque--; } else raison ||= x.raison;
       }
     }
     // Rappeler ou renvoyer peut toucher l'alignement : on repart toujours de la référence
@@ -269,7 +270,7 @@ const Gestion = (() => {
     const places = L => [...L.F.flatMap(l => l.map((i, k) => [['AG', 'C', 'AD'][k], i])), ...L.D.flat().map(i => ['D', i]), ...L.G.map(i => ['G', i])], neufs = places(club.L);
     places(garde).forEach(([poste, i], n) => { if (sortis.includes(i) && !avant.includes(i)) lignes.push({ poste, i, par: neufs[n][1] === i ? null : neufs[n][1] }); });
     S.retour = { yr: S.yr, L: garde, sortis, rappels, pose: copier(club.L) };
-    return { ltir: [], rappels: monte, sortis, lignes, rien: !lignes.length };
+    return { ltir: [], rappels: monte, raison, sortis, lignes, rien: !lignes.length };
   }
   const revenus = S => S.retour?.yr === S.yr && S.retour.sortis.length > 0 && S.retour.sortis.every(i => !S.P[i].inj && !S.P[i].sus && !S.P[i].conge);
   function retablir(S) {

@@ -117,3 +117,31 @@ test('sur une saison, l’alignement ne contient que mes joueurs, et les rappel�
   assert.ok(!S.retour);
   assert.ok(E.roster(S, S.me).length <= 23, `effectif ${E.roster(S, S.me).length}`);
 });
+
+test('gardien blessé et formation pleine : rappel d’urgence, puis retour sans ballottage', () => {
+  for (const actif of [true, false]) {
+    const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season'; S.r = 5; S.adjointBlesses = actif;
+    // Une formation de 23 avec deux gardiens
+    let r = E.roster(S, S.me); for (const g of r.filter(p => p.p === 'G').slice(2)) { g.t = -4; g.ferme = S.me; }
+    for (const p of S.P.filter(p => p.t === -4 && p.ferme === S.me && p.p !== 'G')) { if (E.roster(S, S.me).length >= 23) break; p.t = S.me; }
+    S.teams[S.me].L = E.autoLines(S, S.me); for (const p of E.roster(S, S.me)) if (p.p !== 'G') p.k.sal = Math.min(p.k.sal, 2500);
+    assert.equal(E.roster(S, S.me).length, 23);
+    const b = S.teams[S.me].L.G[0]; S.P[b].inj = 7;
+    if (actif) G.adjoint(S); else { const x = G.releve(S); assert.ok(x.lignes.every(l => l.par != null), x.raison); G.appliquerReleve(S); }
+    const u = E.roster(S, S.me).find(p => p.urg); assert.ok(u && u.p === 'G'); assert.equal(E.roster(S, S.me).length, 24); assert.ok(!S.teams[S.me].L.G.includes(b)); assert.equal(F.ballottage(u), false);
+    G.adjoint(S); assert.equal(u.t, S.me, 'il reste tant que le gardien est blessé');
+    S.P[b].inj = 0; G.adjoint(S); if (G.revenus(S)) G.retablir(S);
+    assert.equal(u.t, -4); assert.ok(!u.urg); assert.equal(E.roster(S, S.me).length, 23); assert.ok(S.teams[S.me].L.G.includes(b));
+  }
+});
+
+test('rappel d’urgence sans espace sous le plafond : un petit salaire entre sans compter, un gros non', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season'; S.r = 5;
+  for (const g of E.roster(S, S.me).filter(p => p.p === 'G').slice(2)) { g.t = -4; g.ferme = S.me; }
+  const j = S.P.find(p => p.t === -4 && p.ferme === S.me && p.p === 'G'), v = E.roster(S, S.me).find(p => p.p !== 'G'); j.k = { sal: 900, an: 1, type: 'STD', cl: null, ret: [] };
+  v.k.sal += C.espace(S, S.me) - 100; assert.ok(C.espace(S, S.me) < 900);
+  assert.equal(F.rappeler(S, j.i).ok, false, 'pas d’urgence, pas d’exception');
+  const b = S.teams[S.me].L.G[0]; S.P[b].inj = 7; const e = C.espace(S, S.me);
+  j.k.sal = 3000; assert.equal(F.rappeler(S, j.i).ok, false); j.k.sal = 900; assert.ok(F.rappeler(S, j.i).ok); assert.equal(C.espace(S, S.me), e);
+  S.P[b].inj = 0; F.finUrgences(S); assert.equal(j.t, -4);
+});
