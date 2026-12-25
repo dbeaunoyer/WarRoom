@@ -347,6 +347,12 @@ const Courrier = (() => {
   }
 
   const choix = m => ENTREVUES[m.entrevue][2].map(x => x[0]);
+  // Ce que chaque réponse change, dans l'ordre des boutons ; null quand le message n'en dit rien
+  function effets(S, m) {
+    const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+    if (m.entrevue != null) return ENTREVUES[m.entrevue][2].map(([, fans, conf, moral]) => V.indice({ fans, conf, moral }));
+    return (m.options || []).map(([, moral]) => typeof moral === 'number' ? V.indice(m.pour == null ? { moral } : { joueur: S.P[m.pour], lui: moral }) : null);
+  }
   // Répond à une demande d'entrevue ; n = -1 la décline
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
@@ -365,6 +371,7 @@ const Courrier = (() => {
     S.fans = borne((S.fans ?? 55) + fans); S.confiance = borne((S.confiance ?? 60) + conf);
     for (const p of eff(S)) p.moral = borne((p.moral ?? 70) + moral);
     m.etat = 'repondu'; m.reponse = ton; m.suite = suite; noterPresse(S, m, 1);
+    if (m.entrevue === 0 && n === 0) (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).declaration(S, ton, m.de, m.role);
     return suite;
   }
 
@@ -424,6 +431,6 @@ const Courrier = (() => {
   // Un avis de l'adjoint, une seule fois par clé
   function avis(S, cle, suj, corps, joueur, plus) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}), ...plus }); }
 
-  return { avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { MEDECIN, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

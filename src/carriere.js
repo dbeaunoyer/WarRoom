@@ -113,6 +113,7 @@ const Carriere = (() => {
       (g.envoyes ||= []).push(...(envoyes || [o.veut]).filter(i => i != null && !S.P[i].inj).map(i => ({ i, d: S.d, yr: S.yr })));
     }
     const q = id => id == null ? null : D.parId(S, id), lib = id => q(id) ? D.nomChoix(S, q(id)).toLowerCase() : null;
+    (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).echange(S, o.de, o.veut, o.donne);
     S.journal.push({ yr: S.yr, de: o.de, donne: o.veut ?? null, recu: o.donne ?? null, cm: lib(o.cm), cl: lib(o.cl), cmId: o.cm ?? null, clId: o.cl ?? null });
     const an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, fil = (i, texte) => { if (i != null) (S.P[i].fil ||= []).push([an, texte]); };
     fil(o.veut, `Échangé à ${ville(S, o.de)}`); fil(o.donne, `Acquis par ${ville(S, S.me)} dans un échange avec ${ville(S, o.de)}`);

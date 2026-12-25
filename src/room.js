@@ -338,11 +338,20 @@ const Vestiaire = (() => {
     if (!S.conf) return null;
     const [texte, m, c, suite] = QUESTIONS[S.conf.n].choix[n];
     Eng.roster(S, S.me).forEach(p => p.moral = borne(moral(p) + m));
-    S.confiance = borne(S.confiance + c); S.conf = null;
+    S.confiance = borne(S.confiance + c);
+    const si = QUESTIONS[S.conf.n].si;
+    if ((si === 'defaite' && (m || c)) || (si === 'victoire' && m >= 3)) { const Co = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js'); (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).declaration(S, texte, ...pick(Co.journalistes(S))); }
+    S.conf = null;
     Presse.publier(S, { genre: 'Conférence de presse', titre: `« ${texte.replace(/\.$/, '')} »`, corps: [`Rencontré par les journalistes, le directeur général n’a pas esquivé la question.`, suite] });
     return suite;
   }
-  const question = S => S.conf ? { texte: QUESTIONS[S.conf.n].q.replace('{joueur}', S.conf.i != null ? `${S.P[S.conf.i].f} ${S.P[S.conf.i].l}` : 'Votre joueur'), choix: QUESTIONS[S.conf.n].choix.map(c => c[0]) } : null;
+  const question = S => S.conf ? { texte: QUESTIONS[S.conf.n].q.replace('{joueur}', S.conf.i != null ? `${S.P[S.conf.i].f} ${S.P[S.conf.i].l}` : 'Votre joueur'), choix: QUESTIONS[S.conf.n].choix.map(c => c[0]), effets: QUESTIONS[S.conf.n].choix.map(([, moral, conf]) => indice({ moral, conf })) } : null;
+  /* L'indice sous une réponse : à qui elle plaît, à qui elle déplaît. « beaucoup » à partir de 4 points. */
+  function indice({ fans = 0, conf = 0, moral = 0, joueur, lui = 0, gage }) {
+    const l = [['au vestiaire', moral], ['aux partisans', fans], ['au proprio', conf], [joueur ? `à ${joueur.l}` : '', lui]].filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    const dire = (verbe, x) => { if (!x.length) return ''; const fort = x.filter(y => Math.abs(y[1]) >= 4).map(y => y[0]), peu = x.filter(y => Math.abs(y[1]) < 4).map(y => y[0]), et = y => y.join(' et '); return fort.length ? `${verbe} beaucoup ${et(fort)}${peu.length ? `, un peu ${et(peu)}` : ''}` : `${verbe} ${et(peu)}`; };
+    return { plus: dire('Plaît', l.filter(x => x[1] > 0)), moins: dire('Déplaît', l.filter(x => x[1] < 0)), gage: gage ? 'Tu t’engages : il s’attend à ce que tu tiennes parole' : '' };
+  }
 
   /* ---------- Le C et les A ---------- */
   // Ce qu'un joueur a pour mener une chambre, de 0 à 100 : le métier d'abord, puis le talent et l'humeur
@@ -419,6 +428,7 @@ const Vestiaire = (() => {
         if (!tenue && x.type !== undefined) p.demande = true;
         p.moral = borne(moral(p) + (tenue ? 8 : -25));
         Eng.noterDg(S, tenue ? 3 : -8, tenue ? 'Promesse tenue' : 'Promesse brisée');
+        (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).promesse(S, p, x.type, tenue);
         Presse.note(S, tenue ? `Promesse tenue envers ${nom(p)}.` : `${nom(p)} : la promesse ${x.type === 'gagner' ? 'd’une équipe gagnante' : x.type === 'contrat' ? 'de prolongation' : 'de temps de glace'} n’a pas été tenue.`);
         return false;
       });
@@ -446,6 +456,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { roles, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { indice, roles, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

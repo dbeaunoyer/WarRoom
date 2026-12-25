@@ -231,6 +231,11 @@ const Chronique = (() => {
     S.mail.unshift({ id: ++S.courrier.n, d: Eng.auj(S), yr: S.yr, lu: false, drap: false, etat: 'recu', dos: 'media', de, role, suj: s.suj, joueur: s.p?.i, corps: [s.fait, ...(s.q ? [s.q] : [])], rep: s.type, cible: s.p?.i ?? null, choix: rep ? rep.map(x => x[0]) : null });
     if (S.mail.length > 80) S.mail.length = 80;
   }
+  const pourLui = (p, moral) => moral < 0 && p.a[p.p === 'G' ? 5 : 12] >= 14 ? 3 : moral;
+  function effets(S, m) {
+    const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js'), p = m.cible != null ? S.P[m.cible] : null;
+    return (REPONSES[m.rep] || []).map(([, moral, fans, , gage]) => V.indice(p ? { fans, joueur: p, lui: p.t === S.me ? pourLui(p, moral) : 0, gage } : { fans, moral, gage }));
+  }
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
     if (!m?.choix || m.etat !== 'recu' || !REPONSES[m.rep]?.[n]) return null;
@@ -240,13 +245,13 @@ const Chronique = (() => {
     const vises = m.cible != null ? [S.P[m.cible]].filter(p => p.t === S.me) : Eng.roster(S, S.me);
     for (const p of vises) {
       // Un compétiteur orgueilleux répond bien à la critique
-      const d = moral < 0 && p.a[p.p === 'G' ? 5 : 12] >= 14 && m.cible != null ? 3 : moral;
+      const d = m.cible != null ? pourLui(p, moral) : moral;
       p.moral = borne((p.moral ?? 70) + d);
     }
     S.fans = borne((S.fans ?? 55) + fans);
     m.etat = 'repondu'; m.reponse = texte; m.suite = suite;
     return suite;
   }
-  return { DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre };
+  return { DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre, effets };
 })();
 if (typeof module !== 'undefined') module.exports = Chronique;

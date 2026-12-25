@@ -38,7 +38,18 @@ const Discipline = (() => {
   // Les chances en appel : le dossier, la blessure, la sévérité, et les causes perdues du DG cette saison
   const perdus = S => S.causes?.yr === S.yr ? S.causes.n : 0;
   const chance = (S, su) => borne(.4 + (su.deja ? -.14 * su.deja : .08) + (su.blesse ? -.12 : .08) + Math.min(.2, (su.n0 - su.min) * .05) - perdus(S) * .08, .06, .75) * (su.palier === 2 ? .7 : 1);
-  const avis = c => c >= .45 ? 'Tes chances sont bonnes.' : c >= .25 ? 'C’est du 50-50, au mieux.' : 'Tes chances sont minces.';
+  const avis = c => c >= .55 ? 'Tes chances sont bonnes.' : c >= .4 ? 'C’est à peu près du 50-50.' : c >= .25 ? 'Ça se tente, mais la ligue part favorite.' : 'Tes chances sont minces.';
+  // Le dossier d'appel : les chances, ce qui aide, ce qui nuit, et ce qu'on peut gagner
+  function cause(S, p) {
+    const su = p?.susp; if (!su || su.etat !== 'choix') return null;
+    const pour = [], contre = [], n = su.n, x = perdus(S), bas = Math.max(1, Math.round(n * .45)), haut = Math.max(bas, Math.min(n - 1, Math.round(n * .75)));
+    if (su.deja) contre.push(su.deja > 1 ? `Déjà suspendu ${su.deja} fois` : 'Déjà suspendu une fois'); else pour.push('Aucune suspension récente');
+    if (su.blesse) contre.push('La victime est blessée'); else pour.push('Personne n’est blessé');
+    if (su.n0 > su.min) pour.push('Peine plus sévère que d’habitude');
+    if (x) contre.push(x > 1 ? `Tu as perdu ${x} appels cette saison` : 'Tu as perdu un appel cette saison');
+    if (su.palier === 2) contre.push('L’arbitre renverse rarement le commissaire');
+    return { pct: Math.round(chance(S, su) * 100), pour, contre, gain: `De ${n} matchs, la peine tombe ${bas === haut ? `à ${matchs(bas)}` : `entre ${bas} et ${matchs(haut)}`}. Une fois sur sept, elle est annulée`, perte: su.palier === 1 ? 'La peine reste, et ta prochaine cause cette saison sera plus dure à gagner' : 'La peine reste, sans autre recours' };
+  }
 
   // Le joueur d'un DG humain est suspendu : la décision arrive par courriel, avec le choix de la contester
   function annoncer(S, p, x, j) {
@@ -98,6 +109,6 @@ const Discipline = (() => {
       }
     }
   }
-  return { dossier, recentes, recidiviste, categorie, juger, annoncer, repondre, jour, chance, avis, SEUIL_ARBITRE };
+  return { dossier, recentes, recidiviste, categorie, juger, annoncer, repondre, jour, chance, cause, avis, SEUIL_ARBITRE };
 })();
 if (typeof module !== 'undefined') module.exports = Discipline;
