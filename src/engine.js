@@ -93,7 +93,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport'];
+  const BUREAU = ['alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -462,7 +462,10 @@ const E = (() => {
   const rivaux = (S, a, b, n, cause = 'coup') => { const r = (S.liens ||= {})[paire(a, b)] ||= { f: 0, h: 0, yr: S.yr }; if (!r.c && r.h + n >= LIEN.riv) r.c = [S.yr, auj(S), cause, a]; r.n = (r.n || 0) + 1; r.h = Math.min(100, r.h + n); r.yr = S.yr; };
   // Mentor : un vétéran du même poste et du même club, nettement meilleur, aide un jeune qui a encore du potentiel
   const groupe = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
-  const mentor = (S, p) => { if (!p || p.t < 0 || p.age > 23 || !((p.pot || 0) > ovr(p))) return null; const m = S.P.filter(q => q.t === p.t && q.i !== p.i && q.age >= 29 && groupe(q) === groupe(p) && ovr(q) >= ovr(p) + 5).sort((a, b) => ovr(b) - ovr(a))[0]; return m || null; };
+  const mentor = (S, p) => { if (!p || p.t < 0 || p.age > 23 || !((p.pot || 0) > ovr(p))) return null;
+    // Dans le club d'un DG, c'est lui qui jumelle : l'entente décide si ça aide
+    const M = humain(S, p.t) && (p.t === S.me ? S.mentorat : S.bureaux?.[p.t]?.mentorat); if (M) { const x = M.l.find(z => z.j === p.i), q = x && S.P[x.m]; return q && q.t === p.t && x.u >= 45 ? q : null; }
+    const m = S.P.filter(q => q.t === p.t && q.i !== p.i && q.age >= 29 && groupe(q) === groupe(p) && ovr(q) >= ovr(p) + 5).sort((a, b) => ovr(b) - ovr(a))[0]; return m || null; };
   // Ambiance d'équipe : les duos et les mentors la soutiennent, les rivalités la minent (bornées à +/-3)
   const ambiance = (S, t) => { const T = S.P.filter(p => p.t === t).map(p => p.i), dans = new Set(T); let bon = 0, mal = 0; for (const [k, r] of Object.entries(S.liens || {})) { const [a, b] = k.split('-').map(Number); if (!dans.has(a) || !dans.has(b)) continue; if (r.f >= LIEN.duo) bon++; if (r.h >= LIEN.riv) mal++; } for (const i of T) if (mentor(S, S.P[i])) bon++; const gr = T.reduce((s, i) => s + traits(S.P[i]).e, 0) / (T.length || 1); return Math.max(-3, Math.min(3, bon - mal + Math.trunc(gr * 7))); };
   const liens = (S, i) => Object.entries(S.liens || {}).map(([k, r]) => { const [a, b] = k.split('-').map(Number); return a !== i && b !== i ? null : { j: a === i ? b : a, f: r.f, h: r.h, duo: r.f >= LIEN.duo, riv: r.h >= LIEN.riv, yr: r.yr }; }).filter(x => x && (x.duo || x.riv)).sort((x, y) => y.f + y.h - (x.f + x.h));
@@ -520,7 +523,8 @@ const E = (() => {
     avantMatch() {
       const S = this.S, [A, B] = this.sd, nick = S.teams[A.t].nick;
       if (!this.po && R() < .04) this.pushLog('info', A.k, pick([`Avant le match, les ${nick} retirent le chandail d’un des leurs : l’aréna est debout.`, 'Minute de silence à la mémoire d’un bâtisseur du hockey.', `Cérémonie d’avant-match : les ${nick} rendent hommage à un ancien de l’organisation.`]));
-      const ancien = [...B.L.F.flat(), ...B.L.D.flat(), B.g].map(i => this.p(i)).find(p => p.car?.some(c => c.t === A.t && c.s?.[0] >= 20));
+      this.retrouvailles();
+      const ancien = [...B.L.F.flat(), ...B.L.D.flat(), B.g].map(i => this.p(i)).find(p => p.ex?.t !== A.t && p.car?.some(c => c.t === A.t && c.s?.[0] >= 20));
       if (ancien) { const aime = R() < .7; this.pushLog('info', aime ? B.k : A.k, `${this.nm(ancien.i)} revient dans son ancien aréna : ${aime ? 'ovation chaleureuse de la foule.' : 'il est hué dès sa première présence.'}`); }
       for (const s of this.sd) {
         if (R() >= .012) continue;
@@ -532,6 +536,17 @@ const E = (() => {
         delete s.b[i]; s.b[c.i] = sStat();
         (this.inj ||= []).push([i, ri(1, 6), 'blessure subie à l’échauffement', 1, 0]);
         this.pushLog('inj', s.k, `${this.nm(i)} se blesse à l’échauffement : ${this.nm(c.i)} le remplace à la dernière minute.`);
+      }
+    }
+    // Les deux premiers matchs contre l'ancien club ne sont pas des matchs comme les autres
+    retrouvailles() {
+      const S = this.S; suivreClubs(S);
+      for (const s of this.sd) for (const id in s.b) {
+        const p = this.p(+id), o = this.sd[1 - s.k]; if (!retourne(S, p, o.t) || (p.p === 'G' && +id !== s.g)) continue;
+        const H = o.k === 0 && (o.t === S.me ? S.hommage : S.bureaux?.[o.t]?.hommage), salue = H && H.i === p.i && H.d === S.d && H.yr === S.yr, x = p.ex, club = S.teams[o.t];
+        (this.retro ||= {})[id] = 1 + (elanRetour(p, salue) - 1) * (x.n ? .5 : 1);
+        if (salue) { o.home = 1.012; this.pushLog('info', s.k, `Une vidéo souhaite la bienvenue à ${this.nm(+id)}. Il salue la foule, la main sur le cœur.`); }
+        else if (!x.n) this.pushLog('info', s.k, o.k === 0 ? (x.h === 'fache' ? `${this.nm(+id)} revient dans son ancien aréna. Il est hué dès sa première présence.` : `${this.nm(+id)} revient dans son ancien aréna. La foule se lève pour l’applaudir.`) : `${this.nm(+id)} affronte les ${club.nick}, son ancien club, pour la première fois.`);
       }
     }
     // Un joueur qui a fait mal se le fait rappeler : le club de sa victime l'a dans sa mire
@@ -567,7 +582,7 @@ const E = (() => {
     pushLog(ty, k, x, big) { this.log.push({ ty, k, x, big, per: this.per, t: this.t }); }
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
-    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? .9 : 1) * (p.joue ? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (this.retro?.[i] || 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     // Le sang-froid compte quand le match est serré en fin de rencontre ; en séries, les compétitifs montent d'un cran
     clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 + (this.po ? traits(p).c * .5 : 0) : 0; }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
@@ -601,6 +616,11 @@ const E = (() => {
     riv(u) { const [a = [], b = []] = u; return a.some(i => b.some(j => (this.S.liens?.[paire(i, j)]?.h || 0) >= LIEN.riv)); }
     // Fin de match : deux joueurs sur une même ligne se rapprochent ; ceux qui se séparent, un peu ; les rancunes s'estompent
     liensMaj() {
+      // Le retour contre l'ancien club compte une fois joué ; les matchs d'un DG gardent ce qu'il a fait
+      if (this.retro) {
+        const l = Object.keys(this.retro).map(Number).map(i => { const k = this.sd[0].b[i] ? 0 : 1, b = this.sd[k].b[i], G = this.p(i).p === 'G'; this.p(i).ex.n++; return { i, k, b: G ? 0 : b?.[1] || 0, a: G ? 0 : b?.[2] || 0, gagne: this.sd[k].sc > this.sd[1 - k].sc }; });
+        if (this.sd.some(s => humain(this.S, s.t))) this.S.retours = [...(this.S.retours || []).slice(-3), { yr: this.S.yr, h: this.sd[0].t, a: this.sd[1].t, l }];
+      }
       const S = this.S, R = S.liens ||= {}, vus = new Set(), equipes = new Set(this.sd.map(s => s.t));
       for (const s of this.sd) for (const ligne of [s.L.F[0], s.L.F[1], s.L.D[0]]) for (let x = 0; x < ligne.length; x++) for (let y = x + 1; y < ligne.length; y++) {
         const k = paire(ligne[x], ligne[y]); vus.add(k); const r = R[k] ||= { f: 0, h: 0, yr: S.yr }; if (r.f < LIEN.duo && r.f + 2 >= LIEN.duo) r.o = [S.yr, auj(S)]; r.f = Math.min(100, r.f + 2); r.m = (r.m || 0) + 1; r.yr = S.yr; }
@@ -1145,6 +1165,24 @@ const E = (() => {
     const out = { ...aj }; for (const k of ['pr', 'pq', 'cr', 'cq', 'pen', 'hit']) if (g[k]) out[k] = (out[k] || 1) * g[k];
     return out;
   }
+  /* ---------- L'ancien club ----------
+     Une fois par jour, on note qui a changé de club et dans quel état d'esprit. */
+  function suivreClubs(S) {
+    const j = S.yr * 1000 + S.d; if (S.clubsVus === j) return; S.clubsVus = j;
+    for (const p of S.P) {
+      const c = p.t === -4 ? p.ferme : p.t; if (!(c >= 0)) continue;
+      if (p.dc !== undefined && p.dc !== c) p.ex = { t: p.dc, yr: S.yr, d: S.d, n: 0, c: p.troc ? 'echange' : 'parti', h: p.demande || p.trahi !== undefined ? 'fache' : p.troc && (p.moral ?? 70) >= 60 ? 'blesse' : 'neutre' };
+      p.dc = c; delete p.troc;
+    }
+  }
+  const retourne = (S, p, t) => !!p.ex && p.ex.t === t && p.ex.n < 2 && p.ex.yr >= S.yr - 1 && p.t >= 0 && p.t !== t;
+  // Ce que ça change à son jeu : le compétiteur veut le montrer, le sensible est pris par l'émotion
+  function elanRetour(p, salue) {
+    const c = p.a[p.p === 'G' ? 5 : 12], fort = c >= 13, doux = c <= 9;
+    if (salue) return doux ? .96 : 1;
+    if (p.ex.h === 'neutre') return 1.01;
+    return fort ? 1.06 : doux ? (p.ex.h === 'fache' ? .95 : .97) : 1.03;
+  }
   const serieDe = (S, t) => S.ph === 'playoffs' ? S.po[S.po.length - 1].find(x => (x.a === t || x.b === t) && !serOver(x)) : null;
   const ajustement = (S, t) => { const x = serieDe(S, t), a = S.teams[t].aj; return x && a && a.yr === S.yr && a.tour === S.po.length && a.match === x.g.length ? a.k : null; };
   // Ce que ton adjoint propose, d'après le dernier match de la série
@@ -1407,6 +1445,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { brouiller: rivaux, auj, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

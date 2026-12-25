@@ -179,7 +179,7 @@ const Trade = (() => {
   }
   function changer(S, p, t) {
     const pris = new Set(Eng.roster(S, t).map(x => x.n));
-    p.t = t; p.ech = S.d;
+    p.t = t; p.ech = S.d; p.troc = 1;
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
 

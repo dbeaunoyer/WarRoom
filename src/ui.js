@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.4.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.5.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.5.0', ['Choisis les mentors : jumelle un vétéran et un jeune dans Équipe, Vestiaire. S’ils s’entendent, le jeune progresse plus vite ; sinon, les deux y perdent', 'Les retrouvailles : un joueur affronte son ancien club avec quelque chose à prouver, ou avec trop d’émotion', 'Quand un ancien revient chez toi, tu décides de lui offrir une vidéo d’accueil ou non', 'Avant le match, tu vois les amis et les rivaux qui se retrouvent']],
     ['3.4.1', ['Les boutons côte à côte ont toujours la même hauteur, et les choix pour parler à un joueur sont tous de la même taille']],
     ['3.4.0', ['Un joueur demande moins pour rester avec son grand ami, plus s’il y a un rival dans ton club, et un agent libre peut refuser de venir', 'Chaque duo et chaque rivalité raconte son histoire dans la fiche : depuis quand, et combien de buts ensemble', 'L’entraîneur et tes joueurs ont maintenant une relation : des favoris, des brouillés, et des conflits que tu tranches', 'Congédier l’entraîneur soulage les uns et déçoit les autres', 'Correction : un ami n’apparaît plus deux fois dans la fiche', 'Correction : les rivalités durent maintenant des semaines au lieu de s’effacer en quelques jours']],
     ['3.3.0', ['La chambre a de la mémoire : tiens tes promesses et ta voix prend du poids, sinon les gars ne t’écoutent plus', 'Un geste avec la parole : souper d’équipe, congé, entraînement punitif, nouveau capitaine ou promesse d’échange, chacun avec son prix', 'Les clans : vétérans, jeunes, noyau et amis d’un joueur échangé ne réagissent pas pareil', 'Ton capitaine peut te demander de descendre, ou de lui laisser la chambre', 'Des moments spéciaux : match numéro 7, date limite, retour d’un blessé, grosse transaction', 'Ta visite se voit au match suivant : mises en échec, punitions, chances']],
@@ -827,7 +828,7 @@
     const g = a ? E.today(S).find(x => x.h === S.me || x.a === S.me) : null, conditions = a ? [[S.me, 'Chez toi'], [a.adv, 'En face']].map(([t, n]) => { const l = E.roster(S, t).map(etat).filter(Boolean); const v = E.voyage(S, t, g.h); if (v.facteur < .995) l.unshift([S.gap === 1 ? '2e match en deux soirs' : '', v.km > 500 ? `${v.km.toLocaleString('fr-CA')} km de route` : '', v.fuseaux ? `${v.fuseaux} fuseau${v.fuseaux > 1 ? 'x' : ''} de décalage` : ''].filter(Boolean).join(', ')); return l.length ? ligne(n, l.join(', ')) : ''; }).join('') : '';
     const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${g ? ligne('Arbitre', `${E.arbitre(S, g.h)[0]} <span class="mut">${E.arbitre(S, g.h)[2]}</span>`) : ''}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
     const gradins = vus.length ? `<h2>Dans les gradins</h2><ul class="ls">${vus.map(x => `<li><span class="g">${tm(T(x.t))} <b>Recruteur de ${esc(T(x.t).city)}</b><br><span class="mut">${esc(x.raison)}</span></span>${lk(P(x.joueur))}</li>`).join('')}</ul><p class="mut">Une bonne soirée de ton joueur peut mener à une offre.</p>` : '';
-    return { avant: `<details class="avant"><summary>Avant-match${vus.length ? ` · ${vus.length} recruteur${vus.length > 1 ? 's' : ''} dans les gradins` : ''}</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
+    return { avant: `${a ? retrouvailles9() : ''}<details class="avant"><summary>Avant-match${vus.length ? ` · ${vus.length} recruteur${vus.length > 1 ? 's' : ''} dans les gradins` : ''}</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}${gradins}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
   }
   // Les remplacements sur un seul écran : une ligne par absent, rien ne bouge avant « Régler »
   const petit = i => `${P(i).f[0]}. ${esc(P(i).l)}`;
@@ -860,6 +861,7 @@
       }
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
     }
+    { const p = Relations.aSaluer(S); if (p) add(`${esc(p.l)} revient chez toi`, 'Son premier match ici depuis son départ.', 'accueil', 'Choisir'); }
     { const a = Chambre.alerte(S); if (a) add(esc(a.titre), esc(a.texte), 'chambre', a.bouton || 'Descendre', a.urgent); }
     if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
@@ -1745,6 +1747,34 @@
       ${r.change.length ? `<h2>Ce qui change</h2><ul class="rx9">${r.change.map(([n, t]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><small>${esc(t)}</small></li>`).join('')}</ul>` : ''}
       <div class="pied9"><button class="btn" data-a="close">Sortir de la chambre</button></div></div>`);
   }
+  /* ---------- Les mentors : tu jumelles un vétéran et un jeune ---------- */
+  const coul9 = t => t > 0 ? '#5fb98a' : t < 0 ? '#e0606a' : 'var(--or)';
+  const attribut = (p, k) => (p.p === 'G' ? E.GK : E.SK)[k].toLowerCase();
+  function mentors9() {
+    const l = Relations.paires(S), libres = Relations.aspirants(S), place = l.length < Relations.MAX_DUOS && libres.some(p => Relations.guides(S, p.i).length);
+    return `<h2>Mentors <span class="mut">${l.length} sur ${Relations.MAX_DUOS}</span></h2><p class="mut">Jumelle un vétéran et un jeune. S’ils s’entendent, le jeune progresse plus vite. Sinon, les deux y perdent.</p>
+    ${l.length ? `<ul class="rx9 paires9">${l.map(x => `<li style="--k:${coul9(x.ton)}"><div>${lk(x.mentor)} <span class="mut">avec</span> ${lk(x.jeune)}</div><em>${Math.round(x.u)}</em><small><b>${x.nom}.</b> ${x.absent ? 'Le jeune est au club-école, le jumelage attend son retour.' : x.g ? `${x.g} progrès, le dernier : ${attribut(x.jeune, x.k)}.` : 'Pas encore de progrès.'}</small><button class="btn alt" data-a="mseparer:${x.j}">Séparer</button></li>`).join('')}</ul>` : ''}
+    ${place ? '<button class="btn large-plein" data-a="mentorat">Jumeler un jeune</button>' : l.length >= Relations.MAX_DUOS ? '' : '<p class="mut">Aucun autre jeune à jumeler dans ta formation.</p>'}`;
+  }
+  function choisirJeune() {
+    const l = Relations.aspirants(S).filter(p => Relations.guides(S, p.i).length);
+    if (!l.length) return toast('Aucun jeune à jumeler en ce moment.');
+    fenetre('Quel jeune ?', `<div class="mots9 liste9">${l.map(p => `<button data-a="mjeune:${p.i}"><b>${full(p)}</b><span>${p.p} · ${p.age} ans · cote ${E.ovr(p)} · potentiel ${Repechage.lettre(p)}</span></button>`).join('')}</div>`);
+  }
+  function choisirMentor(j) {
+    const p = P(j), l = Relations.guides(S, j).slice(0, 8);
+    fenetre(`Un mentor pour ${esc(p.l)}`, `<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p><div class="mots9 liste9">${l.map(x => `<button data-a="mjumeler:${x.p.i}:${j}" style="border-left-color:${coul9(x.ton)}"><b>${full(x.p)}</b><span>${x.p.p} · ${x.p.age} ans · cote ${E.ovr(x.p)}</span><span><strong style="color:${coul9(x.ton)}">${x.avis}</strong>${x.pourquoi.length ? ` · ${x.pourquoi.join(' · ')}` : ''}</span></button>`).join('')}</div><p class="mut">C’est l’impression de l’extérieur. La vraie entente se voit après quelques matchs.</p><div class="pied9"><button class="btn alt" data-a="mentorat">Choisir un autre jeune</button></div>`);
+  }
+  // Un ancien revient chez toi pour la première fois
+  function accueil9() {
+    const p = Relations.aSaluer(S); if (!p) return;
+    const x = Relations.face(S).l.find(z => z.p === p), emu = E.elanRetour(p, false) < 1;
+    fenetre(`Le retour ${/^[aeiouyhéèêàâîôûáíóúøå]/i.test(p.l) ? 'd’' : 'de '}${esc(p.l)}`, `<p class="portrait">${lk(p)} joue chez toi ce soir pour la première fois depuis son départ. ${esc(x.texte)}</p><div class="mots9 liste9"><button data-a="saluer:${p.i}:1"><b>Une vidéo d’accueil</b><span>Tes partisans vont aimer le geste${emu ? ', et l’émotion pourrait le sortir de son match' : ', et lui, il n’aura plus rien à prouver'}. Mais la foule sera moins hostile, et ton avantage de la glace baisse.</span></button><button data-a="saluer:${p.i}:0"><b>Rien de spécial</b><span>Un match comme un autre. Ton aréna garde toute son énergie${emu ? ', et lui, ses papillons' : ', et lui, ses raisons de se surpasser'}.</span></button></div>`);
+  }
+  function retrouvailles9() {
+    const f = Relations.face(S); if (!f?.l.length) return '';
+    return `<h2>Retrouvailles</h2><ul class="rx9 retro9">${f.l.map(x => `<li style="--k:${x.genre === 'rival' || x.genre === 'eux' ? '#e0606a' : x.genre === 'nous' ? '#5fb98a' : 'var(--or)'}"><div>${lk(x.p)}${x.q ? ` <span class="mut">contre</span> ${lk(x.q)}` : ''}</div><small>${esc(x.texte)}</small></li>`).join('')}</ul>`;
+  }
   function vest() {
     const L = me().L, r = E.roster(S, S.me).sort((a, b) => Vestiaire.moral(a) - Vestiaire.moral(b));
     const moy = Math.round(r.reduce((t, p) => t + Vestiaire.moral(p), 0) / r.length), bas = r.filter(p => Vestiaire.moral(p) < 55 || p.demande), haut = r.filter(p => Vestiaire.moral(p) >= 70), cap = P(S.capitaine);
@@ -1753,6 +1783,7 @@
     return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Climat du vestiaire</small><strong>${Vestiaire.humeur(moy)}</strong><span>${moy} % de moral en moyenne</span></div><div class="chiffres"><div><b>${haut.length}</b><small>Satisfaits</small></div><div><b>${bas.length}</b><small>À régler</small></div><div><b>${r.filter(p => p.demande).length}</b><small>Veulent partir</small></div></div></section>
     ${porteChambre()}
     <h2>Capitaine et assistants</h2><div class="offre capitaine">${[S.capitaine, ...(S.adjoints || [])].map((choisi, rang) => { const c = P(choisi); return `<label>${rang ? 'Assistant (A)' : 'Capitaine (C)'}<select data-cap="${rang}">${E.roster(S, S.me).sort((a, b) => Vestiaire.leadership(b) - Vestiaire.leadership(a)).map(p => `<option value="${p.i}" ${p.i === choisi ? 'selected' : ''}>${full(p)} · ${p.age} ans · ${Vestiaire.leadership(p)}</option>`).join('')}</select></label>${c ? `<p class="mut">${esc(Vestiaire.avisMeneur(Vestiaire.leadership(c)))}${Vestiaire.moral(c) < 55 ? ', mais malheureux' : ''}.</p>` : ''}`; }).join('')}<p class="mut">Le chiffre est le leadership. De bons meneurs soutiennent le moral après chaque match ; retirer une lettre blesse.</p></div>
+    ${mentors9()}
     <h2>Chimie des unités</h2><p class="mut">Le moral et la chimie changent le rendement sur la glace. La chimie monte quand un trio reste ensemble.</p><div class="unites">${L.F.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 'er'} trio`)).join('')}${L.D.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 're'} paire`)).join('')}</div>
     <h2>Les joueurs</h2><div class="puces filtres-v">${[['tous', 'Tous'], ['regler', `À régler (${bas.length})`], ['content', 'Satisfaits'], ['attaque', 'Attaquants'], ['defense', 'Défenseurs et gardiens']].map(([v, n]) => `<button data-a="vf:${v}" aria-pressed="${vfiltre === v}">${n}</button>`).join('')}</div>
     <div class="humeurs">${liste.map(carteHumeur).join('') || '<p class="mut">Personne dans cette catégorie.</p>'}</div>`;
@@ -2429,15 +2460,15 @@
   document.addEventListener('pointerdown', viserProgression);
   // Relations : duos (joueurs qui jouent ensemble) et rivalités (gestes salauds), où qu'ils soient
   function blocLiens(p) {
-    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays && !l.some(x => x.j === q.i)) : [], m = E.mentor(S, p), k = Relations.avecCoach(S, p);
+    const l = E.liens(S, p.i), comp = p.t >= 0 ? S.P.filter(q => q.i !== p.i && q.t === p.t && q.pays === p.pays && !l.some(x => x.j === q.i)) : [], m = E.mentor(S, p), k = Relations.avecCoach(S, p), jum = p.t === S.me ? Relations.paires(S).find(x => x.j === p.i || x.m === p.i) : null;
     const effets = p.t === -1 || Contrats.prolongeable(S, p) || Contrats.enSuspens(S, p) ? Relations.raisons(S, p) : [];
-    if (!l.length && !comp.length && !m && !k && !effets.length) return '';
+    if (!l.length && !comp.length && !m && !k && !jum && !effets.length) return '';
     // Une ligne par type : les relations de même nature sont regroupées ; duos et rivaux racontent leur histoire
     const groupe = (badge, cls, liste, detail) => liste.length ? `<p class="${cls}"><b>${badge}${liste.length > 1 ? ` (${liste.length})` : ''}</b><span class="noms9">${liste.map(q => `<span class="it9">${lk(q)}${detail(q)}</span>`).join('')}</span></p>` : '';
     const club = q => q.t >= 0 ? ` <span class="mut">${esc(T(q.t).ab)}</span>` : ' <span class="mut">(ancien club)</span>';
     const recit = (badge, cls, liste) => liste.map(q => `<p class="${cls} recit9"><b>${badge}</b><span>${lk(q)}${club(q)}<small>${esc(Relations.histoire(S, p.i, q.i))}</small></span></p>`).join('');
     const duos = l.filter(x => x.duo && !x.riv).slice(0, 5).map(x => P(x.j)), rivaux = l.filter(x => x.riv).slice(0, 5).map(x => P(x.j));
-    return `<section class="liens9"><h2>Relations</h2>${k ? `<p class="recit9 coach9 ${k.ton > 0 ? 'oui' : k.ton < 0 ? 'non' : ''}"><b>Coach</b><span><strong>${k.nom}</strong><small>${esc(k.mot)}</small></span></p>` : ''}${recit('Duo', 'duo9', duos)}${recit('Rival', 'riv9', rivaux)}${m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${effets.length ? `<p class="recit9 contrat9"><b>Contrat</b><span>${effets.map(x => `<small>${esc(x[1])}</small>`).join('')}</span></p>` : ''}</section>`;
+    return `<section class="liens9"><h2>Relations</h2>${k ? `<p class="recit9 coach9 ${k.ton > 0 ? 'oui' : k.ton < 0 ? 'non' : ''}"><b>Coach</b><span><strong>${k.nom}</strong><small>${esc(k.mot)}</small></span></p>` : ''}${recit('Duo', 'duo9', duos)}${recit('Rival', 'riv9', rivaux)}${jum ? `<p class="mentor9 recit9"><b>${jum.m === p.i ? 'Protégé' : 'Mentor'}</b><span>${lk(jum.m === p.i ? jum.jeune : jum.mentor)}<small>${jum.nom}. ${jum.g ? `${jum.g} progrès jusqu’ici.` : 'Pas encore de progrès.'}</small></span></p>` : m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${effets.length ? `<p class="recit9 contrat9"><b>Contrat</b><span>${effets.map(x => `<small>${esc(x[1])}</small>`).join('')}</span></p>` : ''}</section>`;
   }
   function dossier(p) {
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
@@ -2965,6 +2996,8 @@
     soins: i => montrerSoins(+i), soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
     releveok: () => { reglerReleve(); toast('Changements faits.'); },
     retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },
+    mentorat: () => choisirJeune(), mjeune: j => choisirMentor(+j), mjumeler: (m, j) => { const r = Relations.jumeler(S, +m, +j); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+m).l} prend ${P(+j).l} sous son aile.`); }, mseparer: j => { if (!Relations.separer(S, +j)) return; save(); draw(); toast('Jumelage terminé.'); },
+    accueil: () => accueil9(), saluer: (i, oui) => { const ok = Relations.saluer(S, +i, oui === '1'); dlg.close(); if (!ok) return; save(); draw(); toast(oui === '1' ? 'La vidéo sera prête pour ce soir.' : 'Un match comme un autre.'); },
     chambre: () => { motChambre = null; gesteChambre = 'rien'; chambre(); }, chambremot: v => { const y = dlg.scrollTop; motChambre = v; chambre(); dlg.scrollTop = y; }, chambregeste: v => { const y = dlg.scrollTop; gesteChambre = v; chambre(); dlg.scrollTop = y; },
     chambreparler: () => { const r = Chambre.parler(S, motChambre, gesteChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
     parler: (i, g) => { const r = Vestiaire.rencontrer(S, +i, g); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.mot); },

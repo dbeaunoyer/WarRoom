@@ -41,3 +41,23 @@ test('un joueur ne voit que ses propres liens', () => {
   const S = ligue(), [a, b, c] = duo(S); S.liens[cle(a.i, b.i)] = { f: 60, h: 0, yr: S.yr }; S.liens[cle(b.i, c.i)] = { f: 0, h: 60, yr: S.yr };
   assert.deepStrictEqual(E.liens(S, a.i).map(x => [x.j, x.duo, x.riv]), [[b.i, true, false]]);
 });
+
+const X = require('../src/chambre.js');
+test('tu choisis les mentors : une bonne entente fait progresser le jeune, une mauvaise coûte', () => {
+  const S = ligue(); S.mentorat = { l: [] }; const j = duo(S).find(p => p.p !== 'D'), q = duo(S).filter(p => p !== j && p.p !== 'D')[0];
+  j.age = 20; j.pot = 95; j.a = j.a.map(() => 9); q.age = 32; q.a = q.a.map(() => 15); assert.strictEqual(E.mentor(S, j), null, 'rien d’automatique dans ton club');
+  assert.ok(L.guides(S, j.i).some(x => x.p === q && x.avis)); assert.ok(L.jumeler(S, q.i, j.i).ok); assert.strictEqual(L.jumeler(S, q.i, j.i).ok, false);
+  const s0 = j.a.reduce((s, x) => s + x, 0); for (let n = 0; n < 82; n++) { S.mentorat.l[0].u = 80; S.evt = null; L.apres(S); }
+  assert.strictEqual(E.mentor(S, j), q); const g = j.a.reduce((s, x) => s + x, 0) - s0; assert.ok(g >= 1 && g <= 12, `${g}`); assert.strictEqual(S.mentorat.l[0].g, g); assert.match(L.histoire(S, q.i, j.i), /a été le mentor de/);
+  S.mentorat.l[0].u = 5; j.moral = 70; L.apres(S); assert.strictEqual(E.mentor(S, j), null); assert.ok(S.mentorat.l[0].mal);
+  S.mentorat.l[0].u = 80; q.t = 11; const m = j.moral; L.apres(S); assert.strictEqual(S.mentorat.l.length, 0); assert.ok(j.moral < m);
+});
+
+test('un ancien échangé revient : deux matchs spéciaux, une vidéo au choix, puis plus rien', () => {
+  const S = ligue(); E.suivreClubs(S); const p = duo(S)[0]; p.moral = 80; p.a[12] = 16; X.echange(S, [p], []); p.t = 9; S.teams[9].L.F[0][0] = p.i; S.teams[S.me].L = E.autoLines ? E.autoLines(S, S.me) : S.teams[S.me].L; S.d++;
+  E.suivreClubs(S); assert.deepStrictEqual([p.ex.t, p.ex.c, p.ex.h, p.ex.n], [S.me, 'echange', 'blesse', 0]); assert.ok(E.elanRetour(p) > 1.04); assert.strictEqual(E.elanRetour(p, true), 1);
+  S.hommage = { i: p.i, d: S.d, yr: S.yr }; let vu = 0;
+  for (let n = 0; n < 4; n++) { S.teams[9].L.F[0][0] = p.i; const M = E.mk(S, { h: S.me, a: 9 }); if (M.retro?.[p.i]) { vu++; M.run(); } }
+  assert.strictEqual(vu, 2); assert.strictEqual(p.ex.n, 2); assert.ok(S.retours.some(x => x.l.some(z => z.i === p.i)));
+  S.retours = [{ yr: S.yr, h: S.me, a: 9, l: [{ i: p.i, k: 1, b: 2, a: 0, gagne: true }] }]; S.fans = 60; S.evt = null; L.apres(S); assert.strictEqual(S.fans, 58); L.apres(S); assert.strictEqual(S.fans, 58, 'une seule fois');
+});

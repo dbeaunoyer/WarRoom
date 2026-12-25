@@ -55,6 +55,7 @@ const Relations = (() => {
   const du = (S, o) => o[0] === S.yr ? `du ${date(o[0], o[1])}` : `de ${saison(o[0])}`;
   function histoire(S, a, b) {
     const r = lien(S, a, b); if (!r) return '';
+    if (r.h < RIVAL && r.me) return `${S.P[r.me[2]].l} a été le mentor de ${S.P[r.me[2] === a ? b : a].l} à partir ${du(S, r.me)}.`;
     if (r.h >= RIVAL) {
       const n = r.n || 0, c = r.c; if (!c) return 'Ils ne peuvent plus se sentir.';
       const tete = c[2] === 'bagarre' ? `Rivaux depuis leur bagarre ${du(S, c)}` : c[2] === 'chambre' ? `Brouillés depuis un accrochage à l’entraînement, ${quand(S, c)}` : `Rivaux depuis un mauvais coup ${/^[aeiouyhéèêàâîôû]/i.test(S.P[c[3]].l) ? 'd’' : 'de '}${S.P[c[3]].l}, ${quand(S, c)}`;
@@ -108,6 +109,8 @@ const Relations = (() => {
     pr.sort((a, b) => b[0] - a[0]).slice(0, 3).forEach(([, p]) => { p.chouchou = true; p.moral = borne(V().moral(p) + .3); });
     for (const i of Object.keys(e.v)) if (S.P[i].t !== S.me && !(S.P[i].t === -4 && S.P[i].ferme === S.me)) { delete e.v[i]; delete e.m[i]; }
     conflit(S, e, ici);
+    encadrer(S);
+    retours(S);
   }
   const favoris = S => Eng.roster(S, S.me).filter(p => rapport(S, p) >= HAUT).sort((a, b) => rapport(S, b) - rapport(S, a));
   const brouilles = S => Eng.roster(S, S.me).filter(p => rapport(S, p) <= BAS).sort((a, b) => rapport(S, a) - rapport(S, b));
@@ -129,6 +132,108 @@ const Relations = (() => {
     if (R() < borne(.45 + (K().notes(k).mot - 12) * .04 + (c === 'veteran' || c === 'egal' ? .12 : c === 'competiteur' ? -.08 : 0), .25, .8)) { bouge(56, 6); return 'Ils ont parlé longtemps. Ça s’est terminé par une poignée de main.'; }
     bouge(14, -6); return 'Ils n’ont pas dit trois mots. C’est encore pire qu’avant.';
   }
+  /* ---------- Les mentors ----------
+     Tu jumelles un vétéran et un jeune. Leur entente se découvre à l'usage : bonne, le jeune apprend du vétéran ;
+     mauvaise, les deux perdent leur temps. Au premier passage, les jumelages faits d'eux-mêmes sont repris. */
+  const MAX_DUOS = 3, N = s => (R() + R() + R() - 1.5) * s;
+  const genre = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
+  const apprend = p => p.age <= 23 && (p.pot || 0) > Eng.ovr(p);
+  const peutGuider = (q, p) => q.i !== p.i && q.age >= 29 && Eng.ovr(q) >= Eng.ovr(p) + 2 && (genre(q) === 'G') === (genre(p) === 'G');
+  // Ce qu'on peut prévoir de l'extérieur, et pourquoi
+  function prevoir(S, q, p) {
+    const cq = V().caractere(q), cp = V().caractere(p), r = lien(S, q.i, p.i), l = []; let n = 53;
+    const plus = (x, t) => { n += x; if (t) l.push([Math.abs(x), t]); };
+    if (genre(q) === genre(p)) plus(12, 'Même position'); else plus(-10, 'Pas la même position');
+    const lead = V().leadership(q); plus((lead - 62) * .45, lead >= 74 ? 'Un vrai meneur' : lead < 52 ? 'Pas un meneur' : '');
+    if (q.pays === p.pays) plus(8, 'Même pays');
+    if (cq === 'competiteur' && cp === 'sensible') plus(-14, 'Trop dur pour un jeune sensible'); else if (cq === 'competiteur' && cp === 'competiteur') plus(8, 'Deux compétiteurs'); else if ((cq === 'veteran' || cq === 'egal') && cp === 'sensible') plus(8, 'Calme, avec un jeune sensible');
+    if (cq === 'sensible') plus(-5, '');
+    if (r?.h >= RIVAL) plus(-30, 'Ils ne s’entendent pas'); else if (r?.f >= 40) plus(10, 'Déjà amis');
+    return { n, avis: n >= 64 ? 'Bon pari' : n >= 48 ? 'À essayer' : 'Risqué', ton: n >= 64 ? 1 : n >= 48 ? 0 : -1, pourquoi: l.sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]) };
+  }
+  const cible = (S, x) => borne(prevoir(S, S.P[x.m], S.P[x.j]).n + ((atomes(x.m * 7 + x.j, 3)) * 1.25), 5, 95);
+  function mentorat(S) {
+    if (S.mentorat) return S.mentorat;
+    const pris = new Set(), l = [];
+    for (const p of Eng.roster(S, S.me).filter(apprend).sort((a, b) => b.pot - a.pot)) { const q = Eng.mentor(S, p); if (q && !pris.has(q.i) && l.length < 2) { pris.add(q.i); l.push({ m: q.i, j: p.i, yr: S.yr, d: S.d, u: 55, g: 0 }); } }
+    return S.mentorat = { l };
+  }
+  const entente = u => u >= 70 ? 'Ça clique' : u >= 55 ? 'Bonne entente' : u >= 42 ? 'Ils s’apprivoisent' : u > 28 ? 'Ça accroche' : 'Ça ne marche pas';
+  const paires = S => mentorat(S).l.filter(x => S.P[x.m].t === S.me).map(x => ({ ...x, mentor: S.P[x.m], jeune: S.P[x.j], nom: entente(x.u), ton: x.u >= 55 ? 1 : x.u <= 41 ? -1 : 0, absent: S.P[x.j].t !== S.me }));
+  const aspirants = S => { const l = mentorat(S).l; return Eng.roster(S, S.me).filter(p => apprend(p) && !l.some(x => x.j === p.i)).sort((a, b) => b.pot - a.pot); };
+  const guides = (S, j) => { const l = mentorat(S).l, p = S.P[j]; return Eng.roster(S, S.me).filter(q => peutGuider(q, p) && !l.some(x => x.m === q.i)).map(q => ({ p: q, ...prevoir(S, q, p) })).sort((a, b) => b.n - a.n); };
+  function jumeler(S, m, j) {
+    const M = mentorat(S), q = S.P[m], p = S.P[j];
+    if (M.l.length >= MAX_DUOS) return { ok: false, raison: `Trois jumelages à la fois, pas plus. Sépares-en un d’abord.` };
+    if (!p || !q || p.t !== S.me || q.t !== S.me || !apprend(p) || !peutGuider(q, p) || M.l.some(x => x.m === m || x.j === j)) return { ok: false, raison: 'Ce jumelage n’est pas possible.' };
+    M.l.push({ m, j, yr: S.yr, d: S.d, u: 50, g: 0 });
+    return { ok: true };
+  }
+  function separer(S, j) {
+    const M = mentorat(S), x = M.l.find(z => z.j === j); if (!x) return false;
+    M.l = M.l.filter(z => z !== x);
+    if (x.u >= 55 && S.P[j].t === S.me) S.P[j].moral = borne(V().moral(S.P[j]) - 4);
+    return true;
+  }
+  function encadrer(S) {
+    const M = mentorat(S), org = p => p.t === S.me || (p.t === -4 && p.ferme === S.me);
+    for (const x of [...M.l]) {
+      const q = S.P[x.m], p = S.P[x.j], fin = t => { M.l = M.l.filter(z => z !== x); if (t) Presse().note(S, t); };
+      if (!org(p)) { fin(''); continue; }
+      if (!org(q)) { if (x.u >= 55) { p.moral = borne(V().moral(p) - 6); fin(`${p.f} ${p.l} perd son mentor. Le départ de ${q.l} le touche.`); } else fin(''); continue; }
+      if (!apprend(p)) { fin(x.u >= 55 ? `${p.f} ${p.l} n’a plus besoin de mentor. Il remercie ${q.f} ${q.l}.` : ''); continue; }
+      if (p.t !== S.me || q.t !== S.me || p.inj || q.inj) continue;
+      x.u = +borne(x.u + (cible(S, x) - x.u) * .07 + N(2), 3, 97).toFixed(1);
+      if (x.u >= 55) {
+        q.moral = borne(V().moral(q) + .1);
+        const r = (S.liens ||= {})[cle(x.m, x.j)] ||= { f: 0, h: 0, yr: S.yr }; if (r.f < 80) r.f += 1.6; r.me ||= [x.yr, x.d, x.m]; r.yr = S.yr;
+        if (R() < .03 + (x.u - 55) * .0012) {
+          const l = p.a.map((v, k) => k).filter(k => p.a[k] < 20 && q.a[k] > p.a[k]);
+          if (l.length) { const k = l[Math.floor(R() * l.length)]; p.a[k]++; x.g++; x.k = k; }
+        }
+        if (x.u >= 70 && !x.dit) { x.dit = 1; Presse().note(S, `${q.f} ${q.l} a pris ${p.f} ${p.l} sous son aile. On les voit toujours ensemble.`); }
+      } else if (x.u <= 28) {
+        p.moral = borne(V().moral(p) - .3); q.moral = borne(V().moral(q) - .2);
+        if (!x.mal) { x.mal = 1; Presse().note(S, `Entre ${q.f} ${q.l} et ${p.f} ${p.l}, le jumelage ne prend pas. Tu devrais les séparer.`); }
+      }
+    }
+  }
+
+  /* ---------- Les retrouvailles ---------- */
+  const prochain = S => S.ph === 'season' || S.ph === 'playoffs' ? Eng.today(S).find(g => g.h === S.me || g.a === S.me) : null;
+  const HUMEURS = {
+    blesse: ['Il ne voulait pas partir.', 'Tu l’as échangé et il ne l’a pas oublié.'], fache: ['Il est parti fâché.', 'Il voulait partir, et ça s’était mal fini.'], neutre: ['Il connaît bien la place.', 'Il est parti sans rancune.'],
+  };
+  function effetRetour(p) { const f = Eng.elanRetour(p, false); return f >= 1.05 ? 'Il va jouer pour te le montrer.' : f >= 1.02 ? 'Il aura un petit extra.' : f < 1 ? 'L’émotion pourrait le déranger.' : ''; }
+  // Ce qui se joue en plus des deux points au prochain match
+  function face(S) {
+    const g = prochain(S); if (!g) return null;
+    Eng.suivreClubs(S);
+    const adv = g.h === S.me ? g.a : g.h, L = t => { const x = S.teams[t].L; return new Set([...x.F.flat(), ...x.D.flat(), x.G[0]]); }, eux = Eng.roster(S, adv).filter(p => L(adv).has(p.i) && !p.inj), nous = Eng.roster(S, S.me).filter(p => L(S.me).has(p.i) && !p.inj), l = [];
+    for (const p of eux) if (Eng.retourne(S, p, S.me)) l.push({ p, genre: 'eux', texte: `${HUMEURS[p.ex.h][1]} ${effetRetour(p)}`.trim() });
+    for (const p of nous) if (Eng.retourne(S, p, adv)) l.push({ p, genre: 'nous', texte: `Il affronte ${S.teams[adv].city}, son ancien club. ${HUMEURS[p.ex.h][0]} ${effetRetour(p).replace('te le montrer', 'le leur montrer')}`.trim() });
+    const duels = []; if (S.liens) for (const p of nous) for (const q of eux) { const r = lien(S, p.i, q.i); if (r && (r.h >= RIVAL || r.f >= AMI)) duels.push([Math.max(r.h * 1.5, r.f), p, q, r.h >= RIVAL]); }
+    for (const [, p, q, riv] of duels.sort((a, b) => b[0] - a[0]).slice(0, 2)) l.push({ p, q, genre: riv ? 'rival' : 'ami', texte: riv ? histoire(S, p.i, q.i) : `Deux grands amis, l’un contre l’autre. ${histoire(S, p.i, q.i)}` });
+    return { adv, chezToi: g.h === S.me, l };
+  }
+  // Une vidéo d'accueil, au premier retour chez toi d'un ancien parti sans chicane
+  function aSaluer(S) {
+    const f = face(S); if (!f?.chezToi || S.ph !== 'season') return null;
+    if (S.hommage?.d === S.d && S.hommage.yr === S.yr) return null;
+    return f.l.filter(x => x.genre === 'eux' && !x.p.ex.n && x.p.ex.h !== 'fache' && (Eng.ovr(x.p) >= 72 || x.p.car?.filter(c => c.t === S.me).length >= 2)).map(x => x.p).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0] || null;
+  }
+  function saluer(S, i, oui) { const p = aSaluer(S); if (!p || p.i !== i) return false; S.hommage = { i: oui ? i : -1, d: S.d, yr: S.yr }; if (oui) S.fans = borne((S.fans ?? 55) + 2); return true; }
+  function retours(S) {
+    const x = (S.retours || []).filter(z => z.h === S.me || z.a === S.me).at(-1); if (!x || x.vu?.includes(S.me)) return;
+    (x.vu ||= []).push(S.me);
+    for (const z of x.l) {
+      const p = S.P[z.i], nous = (x.h === S.me ? 0 : 1) === z.k, n = z.b + z.a; if (!z.b && n < 2) continue;
+      const fait = z.b >= 3 ? 'réussit un tour du chapeau' : z.b === 2 ? 'marque deux fois' : z.b ? 'marque' : `récolte ${n} passes`;
+      if (nous) { p.moral = borne(V().moral(p) + 4); Presse().note(S, `${p.f} ${p.l} ${fait} contre ${S.teams[p.ex.t].city}, son ancien club. Il avait ce match-là encerclé.`); }
+      else { if (z.gagne) S.fans = borne((S.fans ?? 55) - (n >= 2 ? 2 : 1)); Presse().note(S, `${p.f} ${p.l} ${fait} contre toi, son ancien club.${z.gagne ? ' Tes partisans ne l’ont pas digéré.' : ''}`); }
+    }
+  }
+
   // Congédier l'entraîneur soulage les uns et déçoit les autres
   function depart_coach(S) {
     const f = favoris(S), b = brouilles(S);
@@ -137,6 +242,6 @@ const Relations = (() => {
     if (f.length || b.length) Presse().note(S, `Le changement d’entraîneur divise la chambre : ${[l(b, 'est soulagé', 'sont soulagés'), l(f, 'est déçu', 'sont déçus')].filter(Boolean).join(', ')}.`);
     delete S.rapport;
   }
-  return { AMI, HAUT, BAS, autour, prix, refus, attrait, raisons, histoire, rapport, avecCoach, favoris, brouilles, apres, regler, departCoach: depart_coach };
+  return { MAX_DUOS, paires, aspirants, guides, jumeler, separer, prevoir, face, aSaluer, saluer, AMI, HAUT, BAS, autour, prix, refus, attrait, raisons, histoire, rapport, avecCoach, favoris, brouilles, apres, regler, departCoach: depart_coach };
 })();
 if (typeof module !== 'undefined') module.exports = Relations;

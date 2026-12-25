@@ -261,6 +261,7 @@ const Chambre = (() => {
 
   /* ---------- Un échange : la chambre se souvient de ce que tu as dit ---------- */
   function echange(S, donnes, recus) {
+    for (const p of [...donnes, ...recus]) if (p?.a) p.troc = 1;
     if (S.ph !== 'season') return;
     const e = ouvrir(S), partis = donnes.filter(p => p && p.t !== undefined && p.a), tous = d => club(S).forEach(p => { if (!partis.includes(p)) p.moral = borne(V().moral(p) + d); });
     for (const p of partis) {
