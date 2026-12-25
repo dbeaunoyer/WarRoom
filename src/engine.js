@@ -246,6 +246,8 @@ const E = (() => {
   const marquer = p => { const s = SEQUELLES.find(x => p.iw.includes(x[0])); if (!s || p.p === 'G' || p.seq) return; const n = Math.min(s[1], p.a[4] - 1); p.a[4] -= n; p.seq = { n, j: s[2] }; };
   // Durée lisible : jours, semaines ou mois selon la longueur
   const duree = j => j < 14 ? `${j} jour${j > 1 ? 's' : ''}` : j < 75 ? `${Math.round(j / 7)} semaines` : `${Math.round(j / 30)} mois`;
+  // Une grosse blessure guérie au repos seulement peut revenir : environ une fois sur sept
+  const risqueRepos = p => { const h = p.hb?.[0]; return !p.soin && p.iw && !p.iw.startsWith('commotion') && (p.inj >= 21 || (h?.iw === p.iw && h.j >= 21)) ? .15 : 0; };
   // Le bilan du médecin : aux dix jours, le retour peut être devancé ou retardé, aussi souvent l'un que l'autre
   function bilanMedical(p, jours, jour) {
     if (!p.inj || p.iq !== p.iw) { delete p.ifait; delete p.depuis; delete p.bil; delete p.iq; if (!p.inj) return; p.iq = p.iw; }
@@ -1329,7 +1331,7 @@ const E = (() => {
     if (S.rancunes) delete S.rancunes[cle];
     if (m.sale) { (S.rancunes ||= {})[cle] = { yr: S.yr, ...m.sale }; for (const [k, x] of m.sd.entries()) if (humain(S, x.t)) chez(S, x.t, () => news(S, `Le prochain match contre ${S.teams[m.sd[1 - k].t].city} s’annonce robuste : personne n’a oublié ${m.sale.mot}.`)); }
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
-    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; delete p.soin; delete p.risque; delete p.joue; (p.hb ||= []).unshift({ yr: S.yr, d: S.d, iw: w, j: d }); p.hb.length = Math.min(p.hb.length, 8); if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
+    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; p.inj = d; p.iw = w; delete p.soin; delete p.risque; delete p.joue; delete p.rechute; (p.hb ||= []).unshift({ yr: S.yr, d: S.d, iw: w, j: d }); p.hb.length = Math.min(p.hb.length, 8); if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
     if (m.po) eprouver(S, m);
     (m.exp || []).forEach(([i, x]) => { const p = S.P[i], j = Discipline_().juger(S, p, x), w = x.w, matchs = j.n; if (matchs) { p.sus = matchs; if (humain(S, p.t)) chez(S, p.t, () => Discipline_().annoncer(S, p, x, j)); } chez(S, p.t, () => {
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
@@ -1363,7 +1365,8 @@ const E = (() => {
     S.P.forEach(p => { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c + gap * (2.7 + en * .13), 0, 100); soigner(p, gap); if (p.joue) { if (!p.inj && R() < p.joue.risque * gap) { p.inj = ri(14, 35); p.iw = p.joue.iw; delete p.joue; chez(S, p.t, () => news(S, `${p.f} ${p.l} a aggravé sa blessure en jouant : absent environ ${duree(p.inj)}.`)); return; } p.joue.j -= gap; if (p.joue.j <= 0) delete p.joue; } if (p.inj) { p.inj = Math.max(0, p.inj - gap); bilanMedical(p, gap, S.d); if (!p.inj) {
         // Retour au jeu : une blessure sérieuse laisse des traces, et une commotion peut revenir
         if (p.iw.startsWith('commotion') && !p.rechute && R() < .15) { p.inj = ri(5, 15); p.rechute = true; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : commotion, encore environ ${p.inj} jours.`)); return; }
-        if (p.risque && R() < p.risque) { p.inj = ri(10, 30); delete p.risque; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : ${p.iw}, encore environ ${duree(p.inj)}.`)); return; }
+        const risque = p.risque ?? risqueRepos(p);
+        if (risque && !p.rechute && R() < risque) { p.rechute = true; p.inj = ri(10, 30); delete p.risque; chez(S, p.t, () => news(S, `Rechute pour ${p.f} ${p.l} : ${p.iw}, encore environ ${duree(p.inj)}.`)); return; }
         delete p.soin; delete p.risque; p.rechute = false; p.c = Math.min(p.c, 78); marquer(p); chez(S, p.t, () => news(S, `${p.f} ${p.l} est de retour au jeu.`));
       } } });
     S.teams.forEach(t => { if (!humain(S, t.id) && S.r % 4 === 0) t.L = autoLines(S, t.id); });
@@ -1458,6 +1461,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

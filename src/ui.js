@@ -63,9 +63,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.8.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.9.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.9.0', ['Choix médical refait : la date de retour, le risque en clair et la recommandation de la médecin pour chaque option. Tu touches une option, puis tu confirmes', 'Une grosse blessure soignée au repos seulement peut revenir, environ une fois sur sept. L’opération est plus longue, mais plus sûre', 'Jouer blessé : tu vois maintenant le vrai risque que ça s’aggrave']],
     ['3.8.0', ['Bilan de DG : tes échanges, tes signatures et tes choix au repêchage sont notés 1, 3 et 5 ans plus tard (Bureau, Mon club). On voit aussi quels dépisteurs voient juste', 'Repêchage : le téléphone sonne pendant ton choix, et le chrono roule. Demande qui il vise, exige plus ou raccroche', 'Guerre d’information au repêchage : ton souper se remarque, et tu peux couler un nom à un journaliste, vrai ou faux', 'En saison, les rumeurs font bouger les prix. Appelle un journaliste pour en lancer une, ou démens celles des autres. Ta crédibilité monte et descend', 'Appel d’une suspension : conteste la décision devant le commissaire, puis devant l’arbitre indépendant à 6 matchs et plus. Une cause perdue nuit aux suivantes', 'Audience : la ligue t’écrit la décision et ses raisons', 'Récidivistes : un joueur déjà suspendu dans les 18 derniers mois reçoit une peine plus longue. Son dossier est dans sa fiche, onglet Stats', 'Suspensions automatiques : trop d’expulsions, ou une bagarre provoquée dans les cinq dernières minutes', 'Un bâton élevé qui blesse vaut quatre minutes ; un cinglage qui blesse, une majeure et l’expulsion']],
     ['3.6.0', ['Liste des blessés : un joueur absent 7 jours et plus libère sa place dans les 23, mais son salaire compte encore. À son retour, il attend si ta formation est pleine', 'Rappel d’urgence : s’il ne te reste plus assez de joueurs en santé à une position, un joueur du club-école monte même si ta formation est pleine', 'Club-école : un joueur que personne n’a réclamé monte et descend librement pendant 10 matchs ou 30 jours. Un joueur descendu doit jouer un match là-bas avant de remonter', 'Espoirs : la fin de tes droits est affichée, et ton adjoint t’avertit avant que tu les perdes', 'Junior : avant 20 ans, un espoir du junior canadien reste avec toi ou retourne dans son équipe. Sous 10 matchs, son contrat ne perd pas d’année', 'Gel des Fêtes : aucun échange ni renvoi du 20 au 27 décembre, et les DG se dépêchent juste avant', 'Après la date limite des échanges, tu as cinq rappels. Les urgences ne comptent pas', 'Quand un remplacement est impossible, le jeu dit la vraie raison']],
     ['3.5.0', ['L’écran d’échange sur téléphone est refait : tu choisis les joueurs en pleine page, un résumé reste en bas, et l’onglet « L’offre » montre tout', 'La condition sur un choix se coche clairement, et le pourcentage d’intérêt reste visible sur le bouton', 'Sur téléphone : le Vestiaire a trois onglets, le Courriel montre les plus récents d’abord, et l’Effectif n’a plus de bouton « Descendre » à toucher par erreur, c’est dans la fiche du joueur', 'Depuis un courriel ou un article sur une signature, la fiche du joueur s’ouvre directement sur son contrat', 'Choisis les mentors : jumelle un vétéran et un jeune dans Équipe, Vestiaire. S’ils s’entendent, le jeune progresse plus vite ; sinon, les deux y perdent', 'Les retrouvailles : un joueur affronte son ancien club avec quelque chose à prouver, ou avec trop d’émotion', 'Quand un ancien revient chez toi, tu décides de lui offrir une vidéo d’accueil ou non', 'Avant le match, tu vois les amis et les rivaux qui se retrouvent']],
@@ -1048,9 +1049,23 @@
     const carte = (p, bouton) => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)}</span></span><span class="${p.inj || p.joue ? 'neg' : 'mut'}">${p.inj ? `${esc(p.iw)} · encore ${E.duree(p.inj)}` : p.joue ? `Joue diminué : ${esc(p.joue.iw)}, encore ${E.duree(Math.max(1, p.joue.j))}` : 'Rétabli'}</span>${p.inj ? bilan(p) : ''}</div>${bouton}</li>`;
     return `${Gestion.absents(S).length ? '<div class="row" style="margin:10px 0 16px"><button class="btn" data-a="releve">Remplacer les absents</button></div>' : ''}${l.length ? `<ul class="blesses">${l.map(p => carte(p, choix(p) + geste(p))).join('')}</ul>` : '<p>Aucun blessé dans ta formation.</p>'}${ecole.length ? `<h2>Au club-école</h2><ul class="blesses">${ecole.map(p => carte(p, '')).join('')}</ul>` : ''}`;
   }
-  function montrerSoins(i) {
-    const p = P(i);
-    fenetre(`Choix médical · ${full(p)}`, `<p><b class="neg">${esc(p.iw)}</b> · prévu : ${E.duree(p.inj)}</p><ul class="blesses">${Gestion.soins(S, p).map(x => `<li class="blesse"><div><b>${x.nom}</b><span class="mut">${x.detail}</span></div><button class="btn" data-a="soin:${i}:${x.cle}">Choisir</button></li>`).join('')}</ul><div class="row" style="margin-top:12px"><button class="btn alt" data-a="close">Laisser le cours normal</button></div>`);
+  // Le choix de soins : la date de retour, le risque et l'avis de la médecin, puis une confirmation
+  function montrerSoins(i, cle) {
+    const p = P(i), l = Gestion.soins(S, p), avis = Gestion.conseilMedical(S, p);
+    if (!l.length) return;
+    cle = l.some(x => x.cle === cle) ? cle : avis.cle;
+    const long = { day: 'numeric', month: 'long' }, quand = j => day(E.auj(S) + j, long).replace(/^1 /, '1er '), maxi = Math.max(...l.map(x => x.max), 1);
+    const LE = { repos: 'le repos', operation: 'l’opération', readaptation: 'la réadaptation', specialiste: 'le spécialiste', jouer: 'son retour au jeu', precipiter: 'son retour au jeu' };
+    const sur = r => r >= .4 && r < .5 ? 'presque 1 chance sur 2' : r >= .5 && r < .56 ? '1 chance sur 2' : r >= .56 ? `${Math.round(r * 10)} chances sur 10` : `1 chance sur ${Math.round(1 / r)}`;
+    const risque = x => !x.risque ? ['bas', 'Aucun risque de rechute'] : x.aggrave ? ['haut', `S’aggrave : ${sur(x.risque)}. Il raterait 2 à 5 semaines.`] : x.risque <= .03 ? ['bas', 'Rechute : presque aucune'] : [x.risque < .1 ? 'bas' : x.risque < .25 ? 'moy' : 'haut', `Rechute : ${sur(x.risque)}`];
+    const carte = x => {
+      const [c, r] = risque(x), pct = v => Math.round(v / maxi * 100), dispo = !x.max;
+      const date = dispo ? 'Tout de suite' : x.min === x.max ? quand(x.max) : `${day(E.auj(S) + x.min)} au ${day(E.auj(S) + x.max).replace(/^1 /, '1er ')}`;
+      const g = dispo ? `Diminué pendant ${E.duree(x.duree)}` : x.cle === 'specialiste' ? 'Il refait le diagnostic' : E.duree(x.max);
+      return `<button class="op9" data-a="soinvu:${i}:${x.cle}" aria-pressed="${x.cle === cle}"><span class="opl9"><b>${x.nom}</b><strong>${date}</strong></span><span class="opl9 mut"><span>${g}</span><span>${dispo ? 'Disponible' : x.min === x.max ? 'Retour prévu' : 'Retour possible'}</span></span>${dispo ? '' : `<span class="opb9"><i style="width:${pct(x.min)}%"></i>${x.max > x.min ? `<u style="left:${pct(x.min)}%;width:${pct(x.max) - pct(x.min)}%"></u>` : ''}</span>`}<span class="opr9 ${c}">${r}</span></button>`;
+    };
+    fenetre(l.some(x => x.aggrave) ? `${esc(p.l)} joue ou se repose ?` : `Comment soigner ${esc(p.l)} ?`, `<p class="opi9"><b class="neg">${esc(p.iw.charAt(0).toUpperCase() + p.iw.slice(1))}</b><br>Avec du repos, il revient vers le ${quand(p.inj)}.</p>
+      <div class="avis9"><b>Dre Phaneuf recommande ${LE[avis.cle]}</b><p>« ${esc(avis.texte)} »</p></div>${l.map(carte).join('')}<button class="btn large-plein" data-a="soin:${i}:${cle}">Confirmer ${LE[cle]}</button>`);
   }
   // Pastilles de relation sur chaque nom, et résumé sous chaque trio (duos actifs, rivaux sur la glace)
   const cle9 = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
@@ -3083,7 +3098,7 @@
     releve: () => montrerReleve(),
     releveajuster: () => { reglerReleve(); act.voir('trios'); },
     adj: v => { S.adjointBlesses = !!+v; const r = Gestion.adjoint(S); if (r && !r.rien) Courrier.adjoint(S, r); save(); draw(); },
-    soins: i => montrerSoins(+i), soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
+    soins: i => montrerSoins(+i), soinvu: (i, cle) => { const d = dlg.querySelector('.db'), h = dlg.scrollTop, k = d?.scrollTop; montrerSoins(+i, cle); dlg.scrollTop = h; const e = dlg.querySelector('.db'); if (e) e.scrollTop = k || 0; }, soin: (i, cle) => { const r = Gestion.soigner(S, +i, cle); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+i).l} : ${r.suite}.`); },
     releveok: () => { reglerReleve(); toast('Changements faits.'); },
     retablir: () => { const r = Gestion.retablir(S); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.complet ? 'Alignement d’avant remis.' : 'Des joueurs sont partis : meilleur alignement mis en place.'); },
     mentorat: () => choisirJeune(), mjeune: j => choisirMentor(+j), mjumeler: (m, j) => { const r = Relations.jumeler(S, +m, +j); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+m).l} prend ${P(+j).l} sous son aile.`); }, mseparer: j => { if (!Relations.separer(S, +j)) return; save(); draw(); toast('Jumelage terminé.'); },

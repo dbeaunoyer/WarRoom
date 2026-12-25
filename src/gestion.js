@@ -19,24 +19,35 @@ const Gestion = (() => {
   /* ---------- Liste des blessés à long terme ---------- */
   /* ---------- Soins : des choix pour les blessures, chacun avec son risque ---------- */
   const articulaire = w => /ligament|entorse|épaule|labrum|ménisque|poignet|cheville/.test(w) && !/opéré|réparation|ablation/.test(w);
+  /* Les choix de soins. min et max : jours d'absence ; risque : 0 à 1 ; aggrave : le risque est une aggravation, pas une rechute */
   function soins(S, p) {
-    if (p.t !== S.me || !p.inj || p.soin) return [];
-    const commotion = p.iw.startsWith('commotion'), j = Math.round, d = Eng.duree, l = [];
-    if (commotion) return l;
+    if (p.t !== S.me || !p.inj || p.soin || p.iw.startsWith('commotion')) return [];
+    const j = Math.round, l = [{ cle: 'repos', nom: 'Repos', min: p.inj, max: p.inj, risque: Eng.risqueRepos(p) }], joue = r => 1 - Math.pow(1 - r, p.inj + 7);
     if (p.inj >= 21) {
-      if (articulaire(p.iw)) l.push({ cle: 'operation', nom: 'Opération', detail: `Absent ${d(j(p.inj * 1.35))}. Très peu de rechutes.` },
-        { cle: 'readaptation', nom: 'Réadaptation', detail: `Absent ${d(j(p.inj * .8))}. Risque de rechute d’environ 1 sur 3.` });
-      l.push({ cle: 'specialiste', nom: 'Voir un spécialiste', detail: 'Une semaine de plus, puis un vrai diagnostic : souvent mieux, parfois pire que prévu.' });
-    } else if (p.inj <= (S.ph === 'playoffs' ? 20 : 10)) l.push({ cle: 'jouer', nom: 'Jouer blessé', detail: 'Disponible tout de suite, diminué. La blessure peut s’aggraver.' });
-    if (S.ph === 'playoffs' && p.inj > 10 && p.inj <= 21) l.push({ cle: 'precipiter', nom: 'Précipiter le retour', detail: 'En uniforme tout de suite, pour les séries. Gros risque d’aggraver.' });
-    return l;
+      if (articulaire(p.iw)) l.push({ cle: 'operation', nom: 'Opération', min: j(p.inj * 1.35), max: j(p.inj * 1.35), risque: .03 }, { cle: 'readaptation', nom: 'Réadaptation', min: j(p.inj * .8), max: j(p.inj * .8), risque: .33 });
+      l.push({ cle: 'specialiste', nom: 'Spécialiste', min: j(p.inj * .7) + 7, max: j(p.inj * 1.3) + 7, risque: .05 });
+    } else if (p.inj <= (S.ph === 'playoffs' ? 20 : 10)) l.push({ cle: 'jouer', nom: 'Jouer blessé', min: 0, max: 0, risque: joue(.04), aggrave: true, duree: p.inj + 7 });
+    if (S.ph === 'playoffs' && p.inj > 10 && p.inj < 21) l.push({ cle: 'precipiter', nom: 'Précipiter le retour', min: 0, max: 0, risque: joue(.09), aggrave: true, duree: p.inj + 7 });
+    return l.length > 1 ? l : [];
+  }
+  // Ce que la médecin recommande, et pourquoi
+  function conseilMedical(S, p) {
+    const l = soins(S, p), a = cle => l.find(x => x.cle === cle), series = S.ph === 'season' ? Eng.jourDe(S.sched.length) + 5 - Eng.auj(S) : 0, avant = x => x && S.ph === 'season' && x.max <= series;
+    if (!l.length) return null;
+    if (a('jouer') || a('precipiter')) return { cle: 'repos', texte: S.ph === 'playoffs' ? 'Je sais que ce sont les séries. Mais s’il joue, il peut perdre bien plus que quelques matchs.' : 'Quelques jours de patience. S’il joue, il risque d’en manquer beaucoup plus.' };
+    if (!a('operation')) return p.inj >= 60 ? { cle: 'specialiste', texte: 'Pour une absence aussi longue, je veux un deuxième avis.' } : { cle: 'repos', texte: 'Rien à opérer ici. Il faut laisser le temps faire.' };
+    if (avant(a('operation'))) return { cle: 'operation', texte: 'C’est plus long, mais il revient avant les séries, et ça va tenir.' };
+    if (avant(a('repos'))) return { cle: 'repos', texte: 'Une opération lui ferait rater le début des séries. Le repos est le bon compromis.' };
+    if (avant(a('readaptation'))) return { cle: 'readaptation', texte: 'C’est la seule façon de l’avoir au début des séries. Le risque est réel.' };
+    return { cle: 'operation', texte: S.ph === 'season' ? 'Il ne reviendra pas à temps pour les séries. Aussi bien régler le problème pour de bon.' : 'On a le temps. Aussi bien régler le problème pour de bon.' };
   }
   function soigner(S, i, cle, tirage = R) {
     const p = S.P[i];
     if (!soins(S, p).some(x => x.cle === cle)) return non('Ce choix n’est plus possible.');
     const avant = p.inj, moral = n => { p.moral = Math.max(0, Math.min(100, (p.moral ?? 70) + n)); };
     let suite = '';
-    if (cle === 'operation') { p.inj = Math.round(p.inj * 1.35); p.risque = .03; moral(p.age < 32 ? 3 : -4); suite = `opération, absent ${Eng.duree(p.inj)}`; }
+    if (cle === 'repos') { p.risque = Eng.risqueRepos(p); suite = `repos, absent ${Eng.duree(p.inj)}`; }
+    else if (cle === 'operation') { p.inj = Math.round(p.inj * 1.35); p.risque = .03; moral(p.age < 32 ? 3 : -4); suite = `opération, absent ${Eng.duree(p.inj)}`; }
     else if (cle === 'readaptation') { p.inj = Math.round(p.inj * .8); p.risque = .33; moral(p.age < 32 ? -3 : 4); suite = `réadaptation, absent ${Eng.duree(p.inj)}`; }
     else if (cle === 'specialiste') {
       const t = tirage(), f = t < .4 ? .7 : t < .8 ? 1 : 1.3;
@@ -295,6 +306,6 @@ const Gestion = (() => {
     return { ok: true, complet };
   }
 
-  return { utile, soins, soigner, releve, appliquerReleve, adjoint, adjointActif, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
+  return { utile, conseilMedical, soins, soigner, releve, appliquerReleve, adjoint, adjointActif, revenus, retablir, absents, assurer, admissibles, liste, placer, activer, manque, DUREE, placerAutre, reclamer, jour, SEUIL_DESISTEMENT, arbitrable, audience, accepter, desister };
 })();
 if (typeof module !== 'undefined') module.exports = Gestion;

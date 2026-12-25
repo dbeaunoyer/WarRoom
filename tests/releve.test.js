@@ -61,7 +61,7 @@ test('choix médicaux : opération plus longue, jouer blessé rend disponible, c
   Object.assign(a, { inj: 40, iw: 'entorse du ligament collatéral interne (grade II)' });
   Object.assign(b, { inj: 6, iw: 'contusion après un tir bloqué' });
   Object.assign(c, { inj: 30, iw: 'commotion cérébrale' });
-  assert.deepEqual(G.soins(S, a).map(x => x.cle), ['operation', 'readaptation', 'specialiste']);
+  assert.deepEqual(G.soins(S, a).map(x => x.cle), ['repos', 'operation', 'readaptation', 'specialiste']);
   assert.ok(G.soigner(S, a.i, 'operation').ok && a.inj === 54);
   assert.equal(G.soins(S, a).length, 0);
   assert.ok(G.soigner(S, b.i, 'jouer').ok && b.inj === 0 && b.joue);
@@ -144,4 +144,20 @@ test('rappel d’urgence sans espace sous le plafond : un petit salaire entre sa
   const b = S.teams[S.me].L.G[0]; S.P[b].inj = 7; const e = C.espace(S, S.me);
   j.k.sal = 3000; assert.equal(F.rappeler(S, j.i).ok, false); j.k.sal = 900; assert.ok(F.rappeler(S, j.i).ok); assert.equal(C.espace(S, S.me), e);
   S.P[b].inj = 0; F.finUrgences(S); assert.equal(j.t, -4);
+});
+
+test('soins : le repos a un risque pour une grosse blessure seulement, et la médecin recommande une option offerte', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S);
+  const [a, b, c] = E.roster(S, S.me), iw = 'entorse du ligament collatéral interne (grade II)';
+  Object.assign(a, { inj: 40, iw }); Object.assign(b, { inj: 6, iw: 'contusion après un tir bloqué' }); Object.assign(c, { inj: 40, iw });
+  const r = (p, cle) => G.soins(S, p).find(x => x.cle === cle).risque;
+  assert.equal(r(a, 'repos'), .15); assert.ok(r(a, 'operation') < r(a, 'repos') && r(a, 'repos') < r(a, 'readaptation'));
+  assert.equal(r(b, 'repos'), 0); assert.ok(r(b, 'jouer') > .35 && r(b, 'jouer') < .5);
+  S.ph = 'season'; S.d = 20; assert.equal(G.conseilMedical(S, a).cle, 'operation');
+  S.d = E.jourDe(S.sched.length) + 5 - 45; assert.equal(G.conseilMedical(S, a).cle, 'repos');
+  S.d += 10; assert.equal(G.conseilMedical(S, a).cle, 'readaptation'); assert.equal(G.conseilMedical(S, b).cle, 'repos');
+  S.d = 20; assert.ok(G.soigner(S, a.i, 'repos').ok); assert.equal(a.risque, .15); assert.equal(G.soins(S, a).length, 0);
+  // Ne rien décider revient au repos ; une rechute n'arrive qu'une fois
+  c.hb = [{ yr: S.yr, d: 1, iw, j: 40 }]; c.inj = 1; assert.equal(E.risqueRepos(c), .15);
+  const vrai = Math.random; let revenu = 0; for (let k = 0; k < 60 && !revenu; k++) { E.finishDay(S); if (!c.inj) revenu = 1; } Math.random = vrai; assert.ok(revenu);
 });
