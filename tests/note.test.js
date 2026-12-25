@@ -29,3 +29,13 @@ test('la moyenne suit les matchs joués et les notes de mes matchs sont gardées
   assert.ok(Object.keys(notes).length >= 18);
   for (const i in notes) assert.ok(Math.abs(E.noteMoy(S.P[i]) - notes[i].reduce((a, b) => a + b, 0) / notes[i].length) < .02);
 });
+
+test('l’adjoint conseille un échange sensé, ou rien', () => {
+  const S = E.newLeague(0), m = E.mk(S, E.myGame(S)), L = m.sd[0].L, b = m.sd[0].b, [bas, haut] = [L.F[0][1], L.F[1][1]];
+  assert.strictEqual(E.conseilTrio(m, 0), null);
+  [bas, haut].forEach(i => { b[i] = patineur({ toi: 8 * 60 }); m.p(i).p = 'C'; m.p(i).a = [...m.p(bas).a]; });
+  b[haut] = patineur({ toi: 8 * 60, g: 2 }); b[bas] = patineur({ toi: 8 * 60, pm: -2, s: 0, hit: 0 });
+  const c = E.conseilTrio(m, 0);
+  assert.deepStrictEqual([c.monte, c.descend, c.de, c.vers], [haut, bas, 1, 0]);
+  m.sd[0].hurt.add(haut); assert.strictEqual(E.conseilTrio(m, 0), null);
+});

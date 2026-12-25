@@ -267,6 +267,21 @@ const E = (() => {
     else n += b[1] * 1.2 + b[2] * .8 + b[3] * .3 - b[4] * .075 + (2 * b[12] - b[13]) * .04 + (b[5] * .1 + b[11] * .15 + b[10] * .08 - min * EFFORT[p.p === 'D' ? 'D' : 'F']) * 15 / Math.max(8, min);
     return Math.round(clamp(n, 4, 10) * 10) / 10;
   }
+  /* Conseil de l'adjoint entre deux périodes : monter un joueur qui connaît un gros match à la place d'un joueur discret
+     d'une ligne au-dessus. Même genre de poste, et pas trop d'écart de cote : une bonne soirée ne fait pas une vedette. */
+  function conseilTrio(m, k) {
+    const s = m.sd[k], dispo = i => !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i] && !s.pen.some(x => x.i === i); let mieux = null;
+    for (const [L, poste] of [[s.L.F, j => ['AG', 'C', 'AD'][j]], [s.L.D, () => 'D']])
+      L.forEach((haute, a) => haute.forEach((bas, ja) => L.slice(a + 1).forEach((basse, n) => basse.forEach((haut, jb) => {
+        if (!dispo(bas) || !dispo(haut)) return;
+        const P1 = m.p(haut), P2 = m.p(bas), n1 = note(P1, s.b[haut]), n2 = note(P2, s.b[bas]);
+        if (n1 === null || n2 === null || n1 < 7 || n2 >= 5.8 || n1 - n2 < 2 || ovr(P2) - ovr(P1) > 8) return;
+        if (fit(P1, poste(ja)) < .95 && P1.p !== P2.p || fit(P2, poste(jb)) < .95 && P1.p !== P2.p) return;
+        const v = n1 - n2 - (ovr(P2) - ovr(P1)) * .08;
+        if (!mieux || v > mieux.v) mieux = { v, monte: haut, descend: bas, n1, n2, de: a + 1 + n, vers: a, d: P1.p === 'D' };
+      }))));
+    return mieux;
+  }
   // Moyenne de la saison (s) ou des séries (q)
   const noteMoy = (p, k = 's') => p.nt?.[k]?.[1] ? p.nt[k][0] / p.nt[k][1] : null;
   function noter(p, b, k) {
@@ -1347,6 +1362,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { note, noteMoy, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, absent, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
