@@ -40,7 +40,7 @@ const Logos = (() => {
   const url = t => `url("${lien(t)}")`;
   // Les filigranes : là où la page écrit les initiales en grand, le logo les remplace
   const FILIGRANES = {
-    ab: ['.pickt button:before', '.ls:not(.faits)>li.bande:after', '.classement td:after', '.lot-rangs li.vu:after', '.scout header:after', '.espoir .tete:after', '.humeur .tete:after', '.cote header:after', '.tc:after', '.tete-mois:after', 'table.meneurs td:after', '.pc8-class>div:after', 'body.tel8 .pc8-class>div:after'],
+    ab: ['.pickt button:before', '.ls:not(.faits)>li.bande:after', '.classement td:after', '.lot-rangs li.vu:after', '.lst33 li.cl38:after', '.scout header:after', '.espoir .tete:after', '.humeur .tete:after', '.cote header:after', '.tc:after', '.tete-mois:after', 'table.meneurs td:after', '.pc8-class>div:after', 'body.tel8 .pc8-class>div:after'],
     a1: ['.affiche:before', '.pc8-affiche:before', 'body.tel8 .pc8-affiche:before'],
     b1: ['.affiche:after', '.eqc9:after', '.dll li.eq9:after', '.po8:after', '.pc8-affiche:after', 'body.tel8 .pc8-affiche:after']
   };

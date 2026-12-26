@@ -238,6 +238,10 @@ const Repechage = (() => {
       const p = espoir(S, 4.5 + R() * R() * 4.5);
       p.age = ri(18, 20); p.droits = t;
     }
+    // À la création de la ligue, environ la moitié des clubs ont au moins un espoir de potentiel C ou mieux
+    if (S.yr > 1 || S.res.length) return;
+    const l = espoirs(S, t), meilleur = l[0];
+    if (meilleur && meilleur.pot < 74 && R() < .42) meilleur.pot = 74 + Math.floor(R() * R() * 14);
   }
   // Ce que les dépisteurs en pensent : une lettre, pas le chiffre exact
   const cote = p => p.pot >= 86 ? 'A' : p.pot >= 80 ? 'B' : p.pot >= 74 ? 'C' : p.pot >= 68 ? 'D' : 'E';

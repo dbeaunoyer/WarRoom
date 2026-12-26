@@ -23,10 +23,10 @@ test('un espoir qui hésite ne signe pas ; bien lui parler le ramène, deux éch
   const S = partie(); S.ph = 'season'; S.r = 10;
   const a = un(S, S.me, { pot: 82, age: 21, hes: { yr: S.yr, m: 'oubli', n: 0 } });
   assert.deepStrictEqual(D.options(S, a), ['parler', 'droits']); assert.ok(!D.signer(S, a.i, S.me, true).ok); assert.strictEqual(D.conseil(S, a)[0], 'parler');
-  const h = Math.random; try {
-    Math.random = () => .01; assert.ok(Es.convaincre(S, a.i, 'argent').ok); assert.strictEqual(D.entree(S, { ...a }).sal, C.maxEntree(S.yr)); assert.ok(!D.options(S, a).includes('parler'));
-    a.hes = { yr: S.yr, m: 'oubli', n: 0 }; Math.random = () => .99; assert.ok(Es.convaincre(S, a.i, 'plan').encore); assert.ok(!Es.convaincre(S, a.i, 'plan').encore);
-  } finally { Math.random = h; }
+  // Le hasard est réel : on recommence la même conversation jusqu'à voir chaque issue
+  const hesite = () => { delete a.refus; delete a.max; a.hes = { yr: S.yr, m: 'oubli', n: 0 }; }, jusqua = f => { for (let k = 0; k < 300; k++) { hesite(); if (f()) return true; } return false; };
+  assert.ok(jusqua(() => Es.convaincre(S, a.i, 'argent').ok)); assert.strictEqual(D.entree(S, { ...a }).sal, C.maxEntree(S.yr)); assert.ok(!D.options(S, a).includes('parler'));
+  assert.ok(jusqua(() => { if (!Es.convaincre(S, a.i, 'plan').encore) return false; const x = Es.convaincre(S, a.i, 'plan'); assert.ok(!x.encore); return !x.ok; }));
   assert.ok(a.refus); assert.deepStrictEqual(D.options(S, a), ['droits']); assert.ok(!D.signer(S, a.i, S.me, true).ok);
 });
 test('les universitaires libres arrivent, reçoivent mon offre et choisissent un club', () => {
@@ -44,4 +44,14 @@ test('les bonis d’une recrue suivent ses chiffres, sans dépasser son maximum'
   const p = { p: 'C', s: Array(16).fill(0), k: { type: 'ELC', bonis: 1000 } }; p.s[0] = 60; p.s[1] = 25; p.s[2] = 10; p.s[14] = 60 * 60 * 10;
   assert.strictEqual(B.montantBonis(p), 250); p.s[2] = 32; assert.strictEqual(B.montantBonis(p), 750); p.k.bonis = 500; assert.strictEqual(B.montantBonis(p), 500);
   assert.strictEqual(B.montantBonis({ p: 'C', s: p.s, k: { type: 'std', bonis: 2000 } }), 2000);
+});
+
+test('à la création de la ligue, environ la moitié des clubs ont un espoir de potentiel C ou mieux', () => {
+  const E = require('../src/engine.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), D = require('../src/draft.js'), A = require('node:assert');
+  let bons = 0, clubs = 0;
+  for (let k = 0; k < 4; k++) {
+    const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S);
+    for (const t of S.teams) { clubs++; bons += 'ABC'.includes(D.lettre(D.espoirs(S, t.id)[0])); }
+  }
+  A.ok(bons / clubs > .33 && bons / clubs < .75, `${bons} sur ${clubs}`);
 });
