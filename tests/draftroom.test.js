@@ -6,6 +6,7 @@ const D = require('../src/draft.js');
 const Trade = require('../src/trade.js');
 const S_ = require('../src/draftroom.js');
 
+let partagee; // la ligue du test d'échange, reprise par le suivant
 const ouverte = i => { const S = D.assurer(C.assurer(E.newLeague(i % 8))); for (let k = 0; k < 200 && S.ph !== 'done'; k++) Trade.jouer(S); D.ouvrir(S, true); return S; };
 
 test('en direct, les choix se font un à un jusqu’au dernier', () => {
@@ -43,7 +44,7 @@ test('dossier stable, offres payées en choix et montée au classement', () => {
 });
 
 test('je peux proposer un échange au repêchage : refusé s’il est trop faible, conclu s’il est généreux', () => {
-  const S = ouverte(1), vers = S.teams.find(t => t.id !== S.me).id;
+  const S = ouverte(1), vers = S.teams.find(t => t.id !== S.me).id; partagee = JSON.parse(JSON.stringify(S));
   const miens = S_.choixOfferts(S, S.me), leur = { choix: [S_.choixOfferts(S, vers).sort((a, b) => D.valeur(S, b) - D.valeur(S, a)).pop().id], joueurs: [] };
   const faible = { choix: [miens.at(-1).id], joueurs: [] }, fort = { choix: miens.map(c => c.id), joueurs: [] };
   assert.strictEqual(S_.proposer(S, vers, { choix: [], joueurs: [] }, leur).ok, false);
@@ -65,4 +66,15 @@ test('au repêchage, la saison d’un espoir est la même que dans son dossier j
     vus++;
   }
   assert.ok(vus > 20);
+});
+
+test('le choix au micro s’achète avant mon tour, et c’est alors à moi de parler', () => {
+  const S = JSON.parse(JSON.stringify(partagee)); while (D.auTour(S)) D.pas(S);
+  const vers = S.rep.tours[S.rep.n].t, cible = S_.choixOfferts(S, vers).find(c => S_.nom(S, c).startsWith(`${S.rep.n + 1}`));
+  assert.ok(cible, 'le choix au micro est offert');
+  const leur = { choix: [cible.id], joueurs: [] }, miens = S_.choixOfferts(S, S.me).slice(0, 14).map(c => c.id);
+  assert.strictEqual(S_.proposer(S, vers, { choix: miens.slice(-1), joueurs: [] }, leur).ok, false);
+  for (const c of S.choix) if (c.an > S.rep.an && c.t !== vers && miens.length < 40) { c.t = S.me; miens.push(c.id); }
+  const r = S_.proposer(S, vers, { choix: miens, joueurs: [] }, leur);
+  assert.ok(r.ok, r.raison); assert.ok(D.auTour(S)); assert.strictEqual(cible.t, S.me);
 });

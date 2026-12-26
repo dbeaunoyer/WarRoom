@@ -1,8 +1,4 @@
 {
-  "version": "3.34.0",
-  "points": [
-    ["Les buts prennent vie", "Pendant ton match, les buts et les grosses chances se jouent sur la glace, avec les vrais joueurs."],
-    ["Mêlées devant le filet", "Plusieurs punitions sur le même arrêt, et parfois les gants tombent. Les bagarreurs quittent la glace 5 minutes."],
-    ["Gagner la Coupe", "La remise du trophée, le premier coéquipier qui la reçoit, et le lendemain de la victoire."]
-  ]
+  "version": "3.34.1",
+  "points": []
 }

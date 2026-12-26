@@ -126,7 +126,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.34.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.34.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.34.0', ['Match en direct : les buts et les grosses chances se jouent sous tes yeux, avec les vrais joueurs sur la glace. Tu peux passer une action, ou choisir ce que tu vois dans Réglages', 'Bagarres : les deux joueurs quittent vraiment la glace pour cinq minutes. Des mêlées peuvent éclater devant le filet, avec plusieurs punitions sur le même arrêt', 'Gagner la Coupe : la remise du trophée, à qui ton capitaine la passe en premier, et le lendemain de la victoire']],
@@ -602,6 +602,8 @@
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu && !$('maj9').open) montrerReac(); }, 450);
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
+    // Au repêchage, l'écran reste neutre tant que ce n'est pas mon club qui parle ; à la loterie, tant que je n'y suis pas
+    app.classList.toggle('neutre35', !!S && tab === 'bureau' && S.ph === 'repechage' && !!S.rep && !Repechage.termine(S) && (loterieEnCours() ? !S.rep.tours.slice(0, S.rep.dehors.length).some(x => x.t === S.me) : !Repechage.auTour(S)));
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
@@ -2858,7 +2860,7 @@
     const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>La saison morte commence</small><b>Soirée de la loterie</b></div></section>
     <p class="mut">Les équipes exclues des séries se disputent les deux premiers choix. La dernière au classement a les meilleures chances, et un gagnant monte d’au plus dix rangs.</p>
-    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `<b>${esc(t.city)} ${esc(t.nick)}</b><small>${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
+    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
     <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Passer au repêchage</button>' : `<button class="btn" data-a="loterie:suite">${lot ? `Dévoiler le ${nieme(n - lot)} choix` : `Dévoiler du ${nieme(n)} au 4e choix`}</button><button class="btn alt" data-a="loterie:fin">Tout passer</button>`}</div>`;
   }
   function motDuChef(p, x) {
@@ -2873,7 +2875,7 @@
     const vise = liste.find(p => p.i === salle.vu) || liste[0];
     const miens = fin ? [] : r.tours.map((x, n) => [x, n]).filter(([x, n]) => x.t === S.me && n >= r.n).map(([, n]) => n + 1);
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`;
-    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, fin ? 'Terminé' : `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', fin ? '—' : moi ? 'Toi' : esc(T(t.t).city), moi ? 'V' : '')}${c(moi && !lg ? 'Temps restant' : 'Choix au total', moi && !lg ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes prochains choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
+    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, fin ? 'Terminé' : `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', fin ? '—' : `<span class="mic35">${crest(T(t.t), 26)}<span>${moi ? 'Toi' : esc(T(t.t).city)}</span></span>`, moi ? 'V' : '')}${c(moi && !lg ? 'Temps restant' : 'Choix au total', moi && !lg ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
     if (fin) return `${tete}${lg ? '' : '<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>'}${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me)))}${bloc('Tout le repêchage', '', tableChoix(r.faits))}`;
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
@@ -2894,17 +2896,17 @@
       if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
       return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `${titre(p, t => `<li class="etl9">${t}</li>`)}<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${Salle.saison(p, S)} · ${nieme(rangs.get(p.i))} à la centrale</small>${sem ? `<span class="pl9">${pastilles3(p.i).map(pu).join('')}</span>` : ''}</button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
     };
-    if (etroit) return `${tete}<div class="salle-tel">${bloc(moi ? 'C’est ton tour' : 'Choix précédents', '', moi ? '<p class="pad mut">Touche un espoir pour voir son dossier.</p>' : faits)}
+    // Avant ton tour comme pendant : l'échange et la montée sont en haut, pas sous la liste
+    const nego = `<div class="nego35">${monte?.donne ? `<button class="btn alt" data-a="salle:monter">Prendre le ${nieme(r.n + 1)} choix<small>contre ton ${esc(noms(monte.donne))}</small></button>` : ''}<button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>`;
+    if (etroit) return `${tete}${nego}<div class="salle-tel">${bloc(moi ? 'C’est ton tour' : 'Choix précédents', '', moi ? '<p class="pad mut">Touche un espoir pour voir son dossier.</p>' : faits)}
       ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
       ${bloc('Ta liste', 'encore disponibles', cartes())}
-      ${monte?.donne ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p>${esc(T(t.t).city)} céderait ce choix contre ton ${esc(noms(monte.donne))}.</p><button class="btn alt" data-a="salle:monter">Monter au ${nieme(r.n + 1)} rang</button></div>`) : ''}
-      <div class="acts"><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>
       <details class="plus"><summary>Dépisteurs, rumeurs et loterie</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>
       ${commandes}</div>`;
     return `${tete}${commandes}<div class="table-nego"><div>
     ${moi ? bloc('Ta liste', 'touche un nom pour voir son dossier', maListe) + dossier : bloc('Choix précédents', '', faits) + bloc('Ta liste', 'encore disponibles', maListe) + dossier}
     </div><div>
-    ${fin ? '' : '<div class="acts"><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>'}
+    ${fin ? '' : '<div class="nego35"><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>'}
     ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
     ${monte?.donne ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p>${esc(T(t.t).city)} céderait ce choix contre ton ${esc(noms(monte.donne))}.</p><button class="btn alt" data-a="salle:monter">Monter au ${nieme(r.n + 1)} rang</button></div>`) : monte?.refuse ? bloc('Monter', `${nieme(r.n + 1)} rang`, `<div class="pad"><p class="mut">${esc(T(t.t).city)} garde son choix.</p></div>`) : ''}
     ${bloc('Table des dépisteurs', '', `<div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}</div>`)}
@@ -2951,17 +2953,17 @@
   let pex = null;
   const vide = () => ({ choix: [], joueurs: [] });
   function fenetreEchange(msg = '') {
-    const t = T(pex.t), r = Salle.interet(S, pex.mien, pex.leur);
-    const lot = (cote, club) => `<div class="lot-rep">${Salle.choixOfferts(S, club).map(c => `<button data-a="pex:${cote}-choix:${c.id}" aria-pressed="${pex[cote].choix.includes(c.id)}">${esc(Salle.nom(S, c))}</button>`).join('')}</div><details ${pex[cote].joueurs.length ? 'open' : ''} data-d="${cote}"><summary>Ajouter des joueurs</summary><div class="lot-rep">${Salle.joueursOfferts(S, club).map(p => `<button data-a="pex:${cote}-joueurs:${p.i}" aria-pressed="${pex[cote].joueurs.includes(p.i)}">${esc(p.f[0])}. ${esc(p.l)} <small>${p.p} ${E.ovr(p)} · ${M$(Contrats.coup(p))}</small></button>`).join('')}</div></details>`;
+    const t = T(pex.t), r = Salle.interet(S, pex.mien, pex.leur), mic35 = !Repechage.termine(S) && S.rep.tours[S.rep.n].t === pex.t;
+    const lot = (cote, club) => `<div class="lot-rep choix35">${Salle.choixOfferts(S, club).map(c => `<button data-a="pex:${cote}-choix:${c.id}" aria-pressed="${pex[cote].choix.includes(c.id)}">${esc(Salle.nom(S, c).replace(/^choix de /, '').replace(' choix au total', ' au total'))}</button>`).join('')}</div><details ${pex[cote].joueurs.length ? 'open' : ''} data-d="${cote}"><summary>Ajouter des joueurs</summary><div class="lot-rep">${Salle.joueursOfferts(S, club).map(p => `<button data-a="pex:${cote}-joueurs:${p.i}" aria-pressed="${pex[cote].joueurs.includes(p.i)}">${esc(p.f[0])}. ${esc(p.l)} <small>${p.p} ${E.ovr(p)} · ${M$(Contrats.coup(p))}</small></button>`).join('')}</div></details>`;
     const ouverts = [...dlg.querySelectorAll('details[open]')].map(d => d.dataset.d), haut = dlg.scrollTop;
-    fenetre('Proposer un échange', `<div class="sub">${S.teams.filter(x => x.id !== S.me).map(x => `<button data-a="pex:club:${x.id}" aria-pressed="${x.id === pex.t}">${esc(x.ab)}</button>`).join('')}</div>
+    fenetre('Proposer un échange', `<details class="club35"><summary>${crest(t, 34)}<span><small>${mic35 ? 'Au micro' : 'Tu parles à'}</small><b>${esc(t.city)}</b></span><em>Changer</em></summary><div class="sub">${S.teams.filter(x => x.id !== S.me).map(x => `<button data-a="pex:club:${x.id}" aria-pressed="${x.id === pex.t}">${esc(x.ab)}</button>`).join('')}</div></details>
       <h2>Tu cèdes</h2>${lot('mien', S.me)}<h2>${esc(t.city)} cède</h2>${lot('leur', pex.t)}
       <div class="jg"><div><span>Intérêt de ${esc(t.city)}</span><b>${Math.min(100, Math.round(r * 100))} %</b></div><i><u style="width:${Math.min(100, Math.round(r * 100))}%"></u></i></div>
       ${msg ? `<p role="status"><b>${esc(msg)}</b></p>` : ''}<div class="acts"><button class="btn" data-a="pex:soumettre:0">Soumettre l’offre</button></div>`);
     ouverts.forEach(c => dlg.querySelector(`details[data-d="${c}"]`)?.setAttribute('open', '')); dlg.scrollTop = haut;
   }
   function gesteEchangeRep(quoi, k) {
-    if (quoi === 'ouvrir') { salle.pause = true; pex = { t: S.teams.find(x => x.id !== S.me).id, mien: vide(), leur: vide() }; draw(); return fenetreEchange(); }
+    if (quoi === 'ouvrir') { salle.pause = true; const mic = !Repechage.termine(S) && S.rep.tours[S.rep.n].t; pex = { t: mic !== false && mic !== S.me ? mic : S.teams.find(x => x.id !== S.me).id, mien: vide(), leur: vide() }; draw(); return fenetreEchange(); }
     if (quoi === 'club') { pex.t = +k; pex.leur = vide(); return fenetreEchange(); }
     if (quoi === 'soumettre') {
       const x = Salle.proposer(S, pex.t, pex.mien, pex.leur);

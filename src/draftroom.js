@@ -146,18 +146,22 @@ const Salle = (() => {
   // Les joueurs sont ramenés au barème des choix (un choix de 1re ronde à venir vaut 13)
   const M = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
   const coteJoueur = (S, p) => M().valeur(p, S) * 13 / 7;
-  const choixOfferts = (S, t) => libres(S, t).sort((a, b) => cote(S, b) - cote(S, a));
+  // Le choix au micro se négocie aussi, jusqu'à la dernière seconde
+  const enJeu = (S, t) => { const r = S.rep, c = !D.termine(S) && r.tours[r.n].t === t ? du(S, r.tours[r.n]) : null; return c ? [c, ...libres(S, t)] : libres(S, t); };
+  // Un club qui tient à son choix le cède seulement pour une offre bien plus forte
+  const tient = (S, leur) => { const r = S.rep; if (D.termine(S)) return false; const x = r.tours[r.n]; return ((r.n * 7919 + x.t * 131 + r.an) % 10) < 3 && leur.choix.includes(du(S, x)?.id); };
+  const choixOfferts = (S, t) => enJeu(S, t).sort((a, b) => cote(S, b) - cote(S, a));
   const joueursOfferts = (S, t) => Eng.roster(S, t).filter(p => p.k.an > 1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
   const total = (S, c) => c.choix.reduce((s, id) => s + cote(S, D.parId(S, id)), 0) + c.joueurs.reduce((s, i) => s + coteJoueur(S, S.P[i]), 0);
   // Ce que l'autre DG exige : 10 % de plus que ce qu'il cède
-  const interet = (S, mien, leur) => total(S, leur) ? total(S, mien) / (total(S, leur) * 1.1) : 0;
+  const interet = (S, mien, leur) => total(S, leur) ? total(S, mien) / (total(S, leur) * (tient(S, leur) ? 1.4 : 1.1)) : 0;
   function proposer(S, vers, mien, leur) {
     const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
     const non = raison => ({ ok: false, raison });
     if (D.termine(S)) return non('Le repêchage est terminé.');
     if (S.ligue && Eng.humain(S, vers)) return non('Au repêchage, les échanges entre DG ne sont pas encore offerts.');
     if (vers === S.me || !(mien.choix.length + mien.joueurs.length) || !(leur.choix.length + leur.joueurs.length)) return non('Chaque côté doit offrir un joueur ou un choix.');
-    const aux = (c, t) => c.choix.every(id => libres(S, t).some(x => x.id === id)) && c.joueurs.every(i => S.P[i].t === t && S.P[i].k.an > 1);
+    const aux = (c, t) => c.choix.every(id => enJeu(S, t).some(x => x.id === id)) && c.joueurs.every(i => S.P[i].t === t && S.P[i].k.an > 1);
     if (!aux(mien, S.me) || !aux(leur, vers)) return non('Un des éléments n’est plus disponible.');
     for (const [c, t] of [[mien, vers], [leur, S.me]]) for (const i of c.joueurs) if (M().refuseClause(S, S.P[i], t)) return non(`${S.P[i].f} ${S.P[i].l} refuse de lever sa clause.`);
     const paie = c => c.joueurs.reduce((s, i) => s + C.coup(S.P[i]), 0);
@@ -166,8 +170,8 @@ const Salle = (() => {
       if (recu.joueurs.length && C.compter(S, t, [...Eng.roster(S, t).filter(p => !cede.joueurs.includes(p.i)), ...recu.joueurs.map(i => S.P[i])]) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Ton effectif serait trop gros.' : 'Leur effectif serait trop gros.');
     }
     const r = interet(S, mien, leur);
-    if (r < 1) return non(r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');
-    const Re = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), choix = (c, t) => c.choix.map(id => libres(S, t).find(x => x.id === id));
+    if (r < 1) return non(tient(S, leur) ? 'On tient à ce choix. Il faudrait une offre bien plus forte.' : r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');
+    const Re = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), choix = (c, t) => c.choix.map(id => enJeu(S, t).find(x => x.id === id));
     archive(S, vers, leur.joueurs.map(i => S.P[i]), choix(leur, vers), mien.joueurs.map(i => S.P[i]), choix(mien, S.me));
     Re.echange(S, { de: vers, donnes: mien.joueurs.map(i => S.P[i]), recus: leur.joueurs.map(i => S.P[i]), choixDonnes: choix(mien, S.me), choixRecus: choix(leur, vers) });
     donner(S, mien.choix, vers); prendre(S, leur.choix);
