@@ -116,3 +116,10 @@ test('l’autonomie complète demande sept saisons avec un grand club, pas au cl
   const q = F.liste(S, 3).find(p => p.p !== 'G' && p.k.type !== 'AHL'); Object.assign(q, { age: 21, sais: 1, k: { sal: 900, an: 3, type: 'STD', cl: null, ret: [] } });
   E.replay(S); C.ouvrir(S); assert.strictEqual(q.xr, 1);
 });
+
+test('l’avis de l’adjoint : seulement quand il y a une décision, et suivi d’un seul geste', () => {
+  const S = partie(), [a, b, c] = juniors(S, [18, 4], [18, 40], [18, 200]); a.pot = 90; a.k = { ...C.entree(S, a), an: 3, de: 3 }; b.pot = 90; c.pot = 55;
+  S.r = 20; assert.ok([a, b, c].every(p => !D.conseil(S, p)));
+  S.r = Math.round(S.sched.length * .98); assert.deepStrictEqual([a, b, c].map(p => D.conseil(S, p)?.[0]), ['ecole', 'essai', undefined]);
+  const r = D.suivreAvis(S); assert.ok(r.faits.includes(a) && r.faits.includes(b)); assert.strictEqual(a.t, -4); assert.ok(b.ato); assert.strictEqual(c.t, -3);
+});

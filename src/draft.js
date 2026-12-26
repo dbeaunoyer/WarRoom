@@ -328,6 +328,23 @@ const Repechage = (() => {
     const fini = Fe.junior(S, p) && S.ph !== 'intersaison' && Fe.ecoleOk(S, p) && !Fe.premier19(S, p);
     return ['equipe', ...(!Fe.ecoleOk(S, p) ? [] : fini && !signe ? ['essai'] : ['ecole'])];
   }
+  /* L'avis de l'adjoint sur un espoir : le geste à faire aujourd'hui et pourquoi, ou null s'il n'y a rien à décider */
+  function conseil(S, p, t = S.me) {
+    const l = options(S, p, t), signe = p.k?.an > 0, bon = 'ABC'.includes(lettre(p));
+    if (l.includes('urgence')) return ['urgence', 'Il te manque du monde à sa position, et personne au club-école ne peut monter.'];
+    if (Fer().junior(S, p) && ['season', 'playoffs'].includes(S.ph) && S.r > 0 && Parc().juniorFini(S, p)) {
+      if (signe) return ['ecole', 'Sa saison junior est finie. Au club-école, il joue sans perdre une année de contrat.'];
+      return bon && l.includes('essai') ? ['essai', 'Sa saison junior est finie. Un essai ne coûte rien et ne t’engage pas.'] : null;
+    }
+    if (!signe && p.age >= FIN_DROITS - 1 && l.includes('ecole') && (bon || Eng.ovr(p) >= 62)) return ['ecole', `Tu perds ses droits en juin ${finDroits(S, p)}. Signe-le et envoie-le au club-école.`];
+    return null;
+  }
+  // Suit tous ses avis d'un coup
+  function suivreAvis(S) {
+    const faits = [], refus = [];
+    for (const p of espoirs(S, S.me)) { const c = conseil(S, p); if (!c) continue; const r = c[0] === 'essai' ? essayer(S, p.i) : signer(S, p.i, S.me, c[0] === 'ecole'); (r.ok ? faits : refus).push(r.ok ? p : [p, r.raison]); }
+    return { faits, refus };
+  }
   const Fer = () => typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
   // Il signe et finit sa saison junior : son contrat ne compte ni au plafond ni dans les 50
   function reserver(S, i, t = S.me) {
@@ -385,6 +402,6 @@ const Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;
