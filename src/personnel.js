@@ -52,7 +52,7 @@ const Personnel = (() => {
   };
   const VILLES = ['Montréal', 'Québec', 'Sherbrooke', 'Trois-Rivières', 'Ottawa', 'Moncton', 'Toronto', 'Halifax', 'Winnipeg', 'Calgary', 'Edmonton', 'Vancouver', 'Saskatoon', 'Boston', 'Minneapolis', 'Denver'];
   const CEGEPS = ['Montréal', 'Québec', 'Sherbrooke', 'Trois-Rivières', 'Gatineau', 'Rimouski', 'Saguenay', 'Laval'];
-  const MOTS = ['Donnez-moi un bureau et du café.', 'Je n’ai jamais manqué un autobus d’équipe.', 'Je préfère les faits aux discours.', 'Je ne promets rien. Je travaille.', 'Je dors mieux après une victoire. Comme tout le monde.', 'Mon téléphone reste ouvert la nuit.', 'Je connais mon métier, et je connais le hockey.', 'Je suis difficile à vivre en séries.', 'J’apprends plus vite que je vieillis.', 'On me trouve toujours à l’aréna.', 'Je parle peu. Quand je parle, on écoute.', 'J’ai une bague. Je la porte au souper de Noël.', 'Je veux rester longtemps quelque part.', 'Un détail oublié, c’est un but accordé.', 'J’ai fait toutes les ligues en autobus.', 'Je ne regarde jamais l’horloge.'];
+  const MOTS = ['Je connais mon rôle, et je veux aider ce groupe à gagner.', 'Je préfère les faits aux discours.', 'Je ne promets rien. Je travaille.', 'Je veux comprendre l’équipe avant de changer quoi que ce soit.', 'Mon téléphone reste ouvert, même les jours de congé.', 'Je dis les choses directement, dans le bureau, pas dans les médias.', 'Je demande beaucoup aux autres, et encore plus à moi.', 'J’apprends encore à chaque saison.', 'La préparation, c’est la moitié du travail.', 'Je parle peu, mais je suis clair.', 'J’ai déjà gagné. Je sais ce que ça demande.', 'Je cherche un endroit où rester longtemps.', 'Les détails font la différence en fin de match.', 'J’ai commencé dans les petites ligues. Ça m’a tout appris.', 'Un joueur bien encadré progresse plus vite.', 'Je veux que chacun sache ce qu’on attend de lui.'];
   const fem = (p, t) => p.g === 'f' ? t.replace(/\bIl\b/g, 'Elle').replace(/\bil\b/g, 'elle').replace(/sauf lui\b/g, 'sauf elle').replace(/Habitué /g, 'Habituée ') : t;
   // Rend le diplôme, l'école et sa durée, l'année de la fin (si l'âge est connu) et la formation
   function etudes(S, p) {
@@ -116,8 +116,8 @@ const Personnel = (() => {
   const RAISON = {
     att: v => v >= 1.1 ? 'Tu as des passeurs : ses jeux vont vivre.' : v < .9 ? 'Peu de passeurs chez toi : ses jeux seront gaspillés.' : 'Ton attaque peut suivre ses idées.',
     def: v => v >= 1.1 ? 'Tes jeunes défenseurs ont besoin de quelqu’un comme ça.' : v < .9 ? 'Presque aucun jeune défenseur à former chez toi.' : 'Un jeune défenseur ou deux en profiteront.',
-    gar: v => v >= 1.1 ? 'Ton gardien est jeune : le meilleur moment pour l’encadrer.' : v < .9 ? 'Ton gardien a ses habitudes. Il écoutera poliment.' : 'Ton gardien est au milieu de sa carrière. Un bon appui.',
-    phy: v => v >= 1.1 ? 'Ton équipe est âgée : la prévention compte double.' : v < .9 ? 'Ton équipe est jeune. Elle récupère déjà toute seule.' : 'Un groupe d’âge moyen. Effet normal.',
+    gar: v => v >= 1.1 ? 'Ton gardien est jeune : le meilleur moment pour l’encadrer.' : v < .9 ? 'Ton gardien a déjà ses habitudes : peu de place pour progresser.' : 'Ton gardien est au milieu de sa carrière. Un bon appui.',
+    phy: v => v >= 1.1 ? 'Ton équipe est âgée : la prévention compte double.' : v < .9 ? 'Ton équipe est jeune et récupère déjà vite.' : 'Un groupe d’âge moyen. Effet normal.',
     vid: () => 'Utile dans toutes les équipes.', med: () => 'Utile dans toutes les équipes.', equ: () => 'Utile dans toutes les équipes.', ana: () => 'Utile à ton bureau, tous les jours.'
   };
   const accord = (S, m) => { const v = utile(S, S.me, m); return { v, nom: v >= 1.1 ? 'Très bon match' : v < .9 ? 'Peu utile ici' : 'Bon match', mot: RAISON[m](v) }; };
@@ -156,7 +156,7 @@ const Personnel = (() => {
     const m = METIERS[p.m], fort = p.a[0] >= p.a[1] ? 0 : 1, hi = p.a[fort], lo = p.a[1 - fort];
     const bon = hi >= 15 ? 'vraiment au-dessus du lot' : hi >= 12 ? 'solide' : 'correct, sans plus';
     const dit = quoi === 'entrevue'
-      ? [`« ${mot(p)} »`, `Le sujet qui l’allume : ${m.h[fort].toLowerCase()}. C’est ${bon}.`, lo <= 9 ? `Silence gêné sur un point : ${m.h[1 - fort].toLowerCase()}.` : `L’autre moitié du poste se tient : ${m.h[1 - fort].toLowerCase()}.`]
+      ? [`« ${mot(p)} »`, `Son point fort : ${m.h[fort].toLowerCase()}. C’est ${bon}.`, lo <= 9 ? `Un point plus faible : ${m.h[1 - fort].toLowerCase()}.` : `L’autre moitié du poste se tient : ${m.h[1 - fort].toLowerCase()}.`]
       : [`Ce que son ancien club vante : ${m.h[fort].toLowerCase()}. C’est ${bon}.`, lo <= 9 ? `Un silence, par contre, sur ceci : ${m.h[1 - fort].toLowerCase()}.` : 'Aucune mauvaise surprise dans son dossier.'];
     return { ok: true, dit, cote: texteCote(S, p) };
   }
@@ -193,7 +193,7 @@ const Personnel = (() => {
     k.salaire = sal; S.pers.chef = { i: it.i, an, sal }; delete S.pers.interim; return { ok: true, nom: k.nom, sal };
   }
   const affinite = (S, p) => { const x = jet(p.id * 61 + S.bancs[S.me] * 7, 11); return x > .8 ? 1 : x < .15 ? -1 : 0; };
-  const AVIS = { 1: ['Ils ont déjà travaillé ensemble. Le courant passe.', 'C’est son choix. Il l’a dit deux fois.', 'Ils se parlent déjà au téléphone.'], '-1': ['Ils ne se parlent plus depuis une vieille histoire de banc.', 'Il a soupiré en entendant le nom.', 'Il préférerait n’importe qui d’autre.'], 0: ['Il n’a rien contre. Rien pour non plus.', 'Il le connaît de réputation.', 'Il veut le voir travailler avant de parler.'] };
+  const AVIS = { 1: ['Ils ont déjà travaillé ensemble. Le courant passe.', 'C’est le candidat qu’il voulait.', 'Ils ont la même façon de voir le jeu.'], '-1': ['Ils ne se sont pas quittés en bons termes.', 'Il a des réserves sur sa façon de travailler.', 'Il aurait préféré un autre candidat.'], 0: ['Il n’a pas d’objection.', 'Il le connaît de réputation.', 'Il veut le voir travailler avant de parler.'] };
   const avisCoach = (S, p) => { const v = affinite(S, p); return { v, mot: AVIS[v][Math.floor(jet(p.id, 12) * 3)] }; };
   // Un homme de confiance de plus, ou quelqu'un qu'on lui impose : l'humeur du coach s'en ressent un mois
   const humeur = S => S.pers?.hum?.fin > S.d && S.pers.hum.an === S.yr ? S.pers.hum.v : 0;
@@ -303,8 +303,8 @@ const Personnel = (() => {
   function gang(S, p) {
     const l = Eng.roster(S, S.me), F = p.g === 'f', il = F ? 'elle' : 'il', Il = F ? 'Elle' : 'Il', pris = [], n = k => jet(p.id, k), tri = f => l.filter(f).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
     const cible = { att: x => x.p !== 'G' && x.p !== 'D', def: x => x.p === 'D', gar: x => x.p === 'G', med: x => x.inj > 0 || x.age >= 31, phy: x => x.age >= 29, vid: x => x.p !== 'G', equ: x => x.age >= 28, ana: x => x.p !== 'G' }[p.m];
-    const BON = { att: ['Ils restent après la pratique pour travailler les mises en jeu.', 'Ils dessinent des jeux sur des serviettes de table.'], def: ['Ils regardent les mêmes sorties de zone, encore et encore.', 'Il lui a appris à attendre une seconde de plus.'], gar: ['Ils se comprennent sans parler.', 'Ils arrivent une heure avant les autres.'], med: ['Il suit ses consignes à la lettre.', 'Il lui apporte un café après chaque examen.'], phy: ['Il n’a jamais été aussi en forme.', 'Ils se lancent des défis au gym.'], vid: ['Il demande ses séquences avant tout le monde.', 'Il regarde ses présences le soir même.'], equ: ['Ses patins sont prêts avant lui.', 'Il ne laisse personne d’autre toucher à ses bâtons.'], ana: ['Il lit les rapports. En entier.', 'Il lui pose trois questions par semaine.'] }[p.m];
-    const MAL = { att: 'Il voulait la première unité. Il ne l’a pas eue.', def: 'Il trouve ses exercices trop longs.', gar: 'Il préfère s’arranger seul.', med: 'Il veut toujours revenir plus vite que prévu.', phy: 'Il saute le gym du matin.', vid: 'Il n’aime pas revoir ses erreurs à l’écran.', equ: 'Il change de courbe de bâton toutes les semaines.', ana: 'Il dit que le hockey ne se joue pas sur un ordinateur.' }[p.m];
+    const BON = { att: ['Ils restent après la pratique pour travailler les mises en jeu.', 'Ils préparent ensemble les jeux de l’avantage numérique.'], def: ['Ils regardent les mêmes sorties de zone, encore et encore.', 'Il lui a appris à attendre une seconde de plus.'], gar: ['Ils se comprennent sans parler.', 'Ils arrivent une heure avant les autres.'], med: ['Il suit ses consignes à la lettre.', 'Il lui fait confiance depuis sa dernière blessure.'], phy: ['Il n’a jamais été aussi en forme.', 'Il suit son programme toute l’année.'], vid: ['Il demande ses séquences avant tout le monde.', 'Il regarde ses présences le soir même.'], equ: ['Ses patins sont prêts avant lui.', 'Il ne laisse personne d’autre toucher à ses bâtons.'], ana: ['Il lit tous ses rapports.', 'Il lui pose trois questions par semaine.'] }[p.m];
+    const MAL = { att: 'Il voulait une place sur la première unité.', def: 'Il trouve ses exercices trop longs.', gar: 'Il préfère s’arranger seul.', med: 'Il veut toujours revenir plus vite que prévu.', phy: 'Il saute le gym du matin.', vid: 'Il n’aime pas revoir ses erreurs à l’écran.', equ: 'Ses demandes d’équipement changent souvent.', ana: 'Il ne croit pas beaucoup aux statistiques.' }[p.m];
     const out = [], c = avisCoach(S, p); if (METIERS[p.m].dep === 'ent' || c.v) out.push({ ton: c.v, nom: K().coach(S).nom, mot: c.mot });
     const a = tri(cible); if (a.length) { const x = a[Math.floor(n(41) * Math.min(4, a.length))]; pris.push(x); out.push({ ton: 1, i: x.i, mot: BON[n(42) > .5 ? 1 : 0] }); }
     const b = a.filter(x => !pris.includes(x)); if (b.length && n(43) > .45) out.push({ ton: -1, i: b[Math.floor(n(44) * b.length)].i, mot: MAL });
@@ -336,11 +336,11 @@ const Personnel = (() => {
   // Un autre club remercie quelqu'un : un courriel pour les adjoints, une brève pour les autres
   function renvoyer(S, p, t) {
     const v = S.teams[t].city, rang = Eng.table(S).findIndex(z => z.t === t) + 1, m = METIERS[p.m]; p.t = null; p.an = 0; p.libre = S.d; p.ex = v; p.sal = salaire(p.m, p.a, p.age); S.pers.trous = [...(S.pers.trous || []), { t, m: p.m, d: S.d }];
-    const titre = `${v} se sépare de ${p.nom}`, pourquoi = parmi(S, [`Le club est ${rang}e, et quelqu’un devait payer.`, 'La direction parle de « différends sur la méthode ».', 'L’annonce est tombée à l’heure du souper.', `Au ${rang}e rang, la patience a ses limites.`, 'Le communiqué tenait en deux lignes.']);
+    const titre = `${v} se sépare de ${p.nom}`, pourquoi = parmi(S, [`Le club est ${rang}e, et quelqu’un devait payer.`, 'La direction parle de « différends sur la méthode ».', 'L’annonce a été faite en fin de journée.', `Au ${rang}e rang, la patience a ses limites.`, 'Le club n’a pas donné de détails.']);
     if (p.m === 'att' || p.m === 'def') {
       Presse().publier(S, { genre: 'Congédiement', titre, corps: [`${v} remercie ${p.nom}, ${m.n.toLowerCase()}. ${pourquoi}`, `À ${p.age} ans, ${accordF(p, 'il', 'elle')} se dit ${accordF(p, 'prêt', 'prête')} à recommencer ailleurs.`] });
       suivre(S, p.id);
-      Cour().poste(S, `pers:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: `${m.n}, sans emploi`, suj: `${p.nom} est disponible`, corps: [parmi(S, [`${v} vient de me montrer la porte. Je suis ${accordF(p, 'prêt', 'prête')} à recommencer ailleurs.`, `Tu l’as peut-être lu : c’est fini pour moi à ${v}. Si tu cherches quelqu’un, je réponds au téléphone.`, `Je fais mes boîtes à ${v}. J’aimerais mieux les défaire chez vous.`]), `« ${mot(p)} »`], pers: p.id, article: [titre, pourquoi] });
+      Cour().poste(S, `pers:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: `${m.n}, sans emploi`, suj: `${p.nom} est disponible`, corps: [parmi(S, [`${v} vient de me montrer la porte. Je suis ${accordF(p, 'prêt', 'prête')} à recommencer ailleurs.`, `Tu l’as peut-être lu : c’est fini pour moi à ${v}. Si tu cherches quelqu’un, je réponds au téléphone.`, `Mon passage à ${v} est terminé. J’aimerais discuter d’un rôle chez vous.`]), `« ${mot(p)} »`], pers: p.id, article: [titre, pourquoi] });
     }
   }
   // Les postes vides ailleurs se comblent : tu l'apprends si tu connaissais la personne
