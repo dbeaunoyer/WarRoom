@@ -12,7 +12,7 @@ const Gestion = (() => {
   function assurer(S) {
     if (S.bal) return S;
     S.bal = [];
-    for (const p of Eng.roster(S, S.me)) if (p.inj >= C.LTIR_JOURS) p.ltir = true;
+    for (const p of Eng.roster(S, S.me)) if (p.inj >= C.LTIR_JOURS) { p.ltir = true; if (C.saisonFinie(S, p)) p.ltirS = true; }
     return S;
   }
 
@@ -65,18 +65,20 @@ const Gestion = (() => {
     const p = S.P[i];
     if (p.t !== S.me || p.ltir) return non('Ce joueur ne peut pas être placé sur la liste.');
     if (p.inj < C.LTIR_JOURS) return non(`Il faut une absence d’au moins ${C.LTIR_JOURS} jours.`);
-    p.ltir = true;
-    note(S, `${nom(p)} placé sur la liste des blessés à long terme.`);
-    return { ok: true };
+    p.ltir = true; if (C.saisonFinie(S, p)) p.ltirS = true;
+    note(S, `${nom(p)} placé sur la liste des blessés à long terme${p.ltirS ? ', saison terminée' : ''}.`);
+    return { ok: true, saison: !!p.ltirS };
   }
   // Le joueur revient seulement si son salaire entre de nouveau sous le plafond
-  const manque = (S, p) => Math.max(0, C.coup(p) - C.espace(S, S.me));
+  // En séries, seuls les joueurs en uniforme comptent : il peut toujours revenir
+  const manque = (S, p) => S.ph === 'playoffs' ? 0 : Math.max(0, C.soulage(S, p) - C.espace(S, S.me));
   function activer(S, i) {
     const p = S.P[i];
     if (p.t !== S.me || !p.ltir) return non('Ce joueur n’est pas sur la liste.');
+    if (p.ltirS) return non('Il a été déclaré absent pour toute la saison, séries comprises. Il revient au prochain camp.');
     if (p.inj) return non('Il n’est pas encore rétabli.');
     if (manque(S, p)) return non('Pas assez d’espace : libère d’abord du salaire (renvoi ou échange).');
-    p.ltir = false;
+    p.ltir = false; delete p.ltirA;
     note(S, `${nom(p)} revient de la liste des blessés à long terme.`);
     return { ok: true };
   }
@@ -90,7 +92,7 @@ const Gestion = (() => {
     && Eng.ovr(p) > Math.min(...Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).map(q => Eng.ovr(q))) + 2;
   const rang = (S, t) => Eng.table(S).findIndex(x => x.t === t);
   function transferer(S, p, t) {
-    const de = p.t; p.t = t; p.ltir = false; p.reclame = false; delete p.ir; delete p.vv; delete p.papier;
+    const de = p.t; p.t = t; p.ltir = false; delete p.ltirS; delete p.ltirA; p.reclame = false; delete p.ir; delete p.vv; delete p.papier;
     if (de >= 0 && !Eng.humain(S, de)) S.teams[de].L = Eng.autoLines(S, de);
     if (!Eng.humain(S, t)) S.teams[t].L = Eng.autoLines(S, t);
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
@@ -266,11 +268,11 @@ const Gestion = (() => {
     }
     if (!adjointActif(S) || !['season', 'playoffs'].includes(S.ph)) return null;
     const club = S.teams[S.me], r = S.retour?.yr === S.yr ? S.retour : null, avant = r ? r.sortis : [];
-    if (!r && !absents(S).length && !Eng.roster(S, S.me).some(p => (p.ltir || p.ir) && !p.inj)) return null;
+    if (!r && !absents(S).length && !Eng.roster(S, S.me).some(p => (p.ltir && !p.ltirS || p.ir) && !p.inj)) return null;
     const ref = r ? reference(S, club.L, r) : copier(club.L), rappels = r ? r.rappels : [];
     const renvoyer = garde => { for (const i of [...rappels]) { const p = S.P[i]; if (p.t !== S.me) rappels.splice(rappels.indexOf(i), 1); else if (!garde.includes(i) && !F.ballottage(p) && F.renvoyer(S, i).ok) rappels.splice(rappels.indexOf(i), 1); } };
     // Un rétabli quitte la liste à long terme dès que son salaire entre ; au besoin, un rappelé redescend
-    for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
+    for (const p of Eng.roster(S, S.me).filter(p => p.ltir && !p.ltirS && !p.inj)) if (!activer(S, p.i).ok) { renvoyer([]); activer(S, p.i); }
     if (Eng.roster(S, S.me).some(p => p.ir && !p.inj && !p.ltir)) { renvoyer([]); F.suivre(S); }
     club.L = ref;
     // Un rappelé qu'on vient de renvoyer était peut-être dans cet alignement : quelqu'un du club prend sa place

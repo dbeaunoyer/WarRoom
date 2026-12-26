@@ -49,11 +49,15 @@ const Entraineurs = (() => {
     c('Troy Manning', 'trap', 'dump', 4, 5, 4, 2630, 'Il donne de la corde à ses vedettes.'),
   ];
   const SYSTEME = ['fore', 'style', 'ment', 'phys'];
-  const coach = (S, t = S.me) => BANC[S.bancs[t]];
+  // Les adjoints montés derrière un banc portent un numéro à partir de 1000 (S.bancX)
+  const par = (S, i) => i >= 1000 ? S.bancX?.[i - 1000] || BANC[0] : BANC[i];
+  const coach = (S, t = S.me) => par(S, S.bancs[t]);
+  const Pers = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   /* Cinq habiletés sur 20, tirées du profil et du salaire (un entraîneur cher est généralement meilleur,
      avec des aubaines et des déceptions). Fixes : rien à sauvegarder, les parties en cours les ont aussi. */
   const HABILETES = [['att', 'Attaque'], ['def', 'Défense'], ['spe', 'Unités spéciales'], ['dev', 'Développement'], ['mot', 'Motivation']];
   function notes(k) {
+    if (k.notes) return { ...k.notes };
     const i = BANC.indexOf(k), base = 10 + (k.salaire - 1500) / 2300 * 6, alea = n => ((i * 37 + n * 53 + i * n * 11) % 7) - 3;
     const biais = [(k.ment - 3) * 1.2, (3 - k.ment) * 1.2 + (k.fore === 'trap' ? 1.5 : 0), k.style === 'ctrl' ? 1 : 0, (k.patience - 3) * 1.6, (k.phys - 3) * .7];
     return Object.fromEntries(HABILETES.map(([c], n) => [c, Math.max(6, Math.min(20, Math.round(base + biais[n] + alea(n))))]));
@@ -95,18 +99,26 @@ const Entraineurs = (() => {
     p.w += c.w; p.l += c.l; p.o += c.o;
     if (complete) { p.an++; if (S.champ === t) p.coupes++; }
   }
-  const libres = S => BANC.map((k, i) => i).filter(i => !S.bancs.includes(i));
+  const libres = S => [...BANC.map((k, i) => i), ...(S.bancX || []).map((k, i) => k.libre ? i + 1000 : -1)].filter(i => i >= 0 && !S.bancs.includes(i));
   function congedier(S, i) {
     if (!libres(S).includes(i)) return { ok: false, raison: 'Cet entraîneur n’est pas disponible.' };
-    const ancien = coach(S);
+    return remplacer(S, i);
+  }
+  function remplacer(S, i) {
+    const ancien = coach(S), ix = S.bancs[S.me], c = S.pers?.chef?.i === ix ? S.pers.chef : null;
     (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).departCoach(S);
-    S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
+    if (S.pers) Pers().departChef(S, ix, c); else S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
     archiver(S, S.me);
     const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = { w: x.w, l: x.l, o: x.o };
     S.bancs[S.me] = i; S.regain = 10;
     S.confiance = Math.max(0, (S.confiance ?? 60) - 4);
     marquer(S);
-    return { ok: true, ancien: ancien.nom, neuf: BANC[i].nom };
+    return { ok: true, ancien: ancien.nom, neuf: par(S, i).nom };
+  }
+  // Un club change de banc sans indemnité pour toi : un autre club, ou l'entre-saison
+  function changer(S, t, i) {
+    archiver(S, t); const x = Eng.table(S).find(z => z.t === t); (S.debCoach ||= {})[t] = x ? { w: x.w, l: x.l, o: x.o } : { w: 0, l: 0, o: 0 };
+    S.bancs[t] = i; marquer(S);
   }
   const du = S => (S.indemnites || []).reduce((s, x) => s + x.salaire, 0);
   // Après une journée : le regain s'use, les jeunes cloués au banc le prennent mal
@@ -124,11 +136,12 @@ const Entraineurs = (() => {
     if (S.limoges.l.length >= AU_PLUS || R() >= .04) return null;
     const t = pick(Eng.table(S).slice(-8).map(x => x.t).filter(t => !Eng.humain(S, t) && !S.limoges.l.includes(t))), dispo = libres(S);
     if (t === undefined || !dispo.length) return null;
-    const ancien = BANC[S.bancs[t]], i = pick(dispo), x = Eng.table(S).find(z => z.t === t);
+    const vieux = S.bancs[t], ancien = coach(S, t), i = pick(dispo), x = Eng.table(S).find(z => z.t === t);
     archiver(S, t); (S.debCoach ||= {})[t] = { w: x.w, l: x.l, o: x.o };
     S.bancs[t] = i; S.limoges.l.push(t); marquer(S);
+    if (S.pers) { Pers().chefBouge(S, vieux, t, 'congedie'); Pers().chefBouge(S, i, t, 'engage'); }
     const Pr = typeof News !== 'undefined' ? News : require('./news.js'), ville = S.teams[t].city;
-    Pr.publier(S, { genre: 'Congédiement', titre: `${ville} congédie ${ancien.nom}`, corps: [`Avec une fiche de ${x.w}-${x.l}-${x.o}, la direction de ${ville} a tranché : ${ancien.nom} n’est plus l’entraîneur-chef.`, `${BANC[i].nom} prend la relève dès maintenant.`, `${ancien.nom} est disponible pour les clubs qui cherchent un entraîneur.`] });
+    Pr.publier(S, { genre: 'Congédiement', titre: `${ville} congédie ${ancien.nom}`, corps: [`Avec une fiche de ${x.w}-${x.l}-${x.o}, la direction de ${ville} a tranché : ${ancien.nom} n’est plus l’entraîneur-chef.`, `${par(S, i).nom} prend la relève dès maintenant.`, `${ancien.nom} est disponible pour les clubs qui cherchent un entraîneur.`] });
     return { t, ancien: ancien.nom };
   }
   function intersaison(S) {
@@ -142,9 +155,10 @@ const Entraineurs = (() => {
     S.indemnites.forEach(x => x.an--); S.indemnites = S.indemnites.filter(x => x.an > 0);
     // Les clubs qui ont fini derniers changent de coach
     const dernier = Eng.table(S).at(-1)?.t;
-    if (dernier !== undefined && !Eng.humain(S, dernier)) S.bancs[dernier] = pick(libres(S));
+    if (dernier !== undefined && !Eng.humain(S, dernier)) { const v = S.bancs[dernier]; S.bancs[dernier] = pick(libres(S)); if (S.pers) { Pers().chefBouge(S, v, dernier, 'congedie'); Pers().chefBouge(S, S.bancs[dernier], dernier, 'engage'); } }
+    if (S.pers) Pers().intersaison(S);
     marquer(S);
   }
-  return { BANC, SYSTEME, HABILETES, notes, cote, fiche, coach, assurer, marquer, accord, appliquer, libres, congedier, du, apres, limogerIA, intersaison };
+  return { BANC, SYSTEME, HABILETES, notes, cote, fiche, coach, par, remplacer, changer, assurer, marquer, accord, appliquer, libres, congedier, du, apres, limogerIA, intersaison };
 })();
 if (typeof module !== 'undefined') module.exports = Entraineurs;

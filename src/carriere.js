@@ -156,11 +156,14 @@ const Carriere = (() => {
   const DESCRIPTION = t => STYLES[t];
 
   /* ---------- Offres hostiles ---------- */
-  // Compensation selon le salaire offert : les rondes à céder
-  const compensation = sal => sal < 1500 ? [] : sal < 4500 ? [2] : sal < 6800 ? [1, 3] : sal < 9200 ? [1, 2, 3] : [1, 1, 2, 3];
+  /* Compensation selon le salaire offert : les rondes à céder. Paliers de l'été 2026, qui montent avec le plafond.
+     Au sommet, la vraie règle demande quatre premières rondes ; le jeu suit trois repêchages : trois premières et une deuxième. */
+  const PALIERS = [[1576, []], [2388, [3]], [4776, [2]], [7162, [1, 3]], [9550, [1, 2, 3]], [11940, [1, 1, 2, 3]], [Infinity, [1, 1, 1, 2]]];
+  const compensation = (sal, S) => { const k = S ? C.plafond(S.yr, S) / 104000 : 1; return PALIERS.find(x => sal <= x[0] * k)[1]; };
   function choixRequis(S, t, sal) {
-    const dispo = [...D.choixDe(S, t)], pris = [];
-    for (const r of compensation(sal)) { const k = dispo.findIndex(c => c.ronde === r); if (k < 0) return null; pris.push(...dispo.splice(k, 1)); }
+    // Ses propres choix seulement ; jusqu'à deux joueurs de compensation, ceux du prochain repêchage
+    const l = compensation(sal, S), siens = D.choixDe(S, t).filter(c => c.orig === t), an = Math.min(...S.choix.map(c => c.an)), dispo = l.filter(r => r === 1).length > 1 ? siens : siens.filter(c => c.an === an), pris = [];
+    for (const r of l) { const k = dispo.findIndex(c => c.ronde === r); if (k < 0) return null; pris.push(...dispo.splice(k, 1)); }
     return pris;
   }
   function signer(S, p, t, sal, an) { p.t = t; p.k = { sal, an, de: an, type: 'STD', cl: null, ret: [] }; delete p.rfaAn; }
@@ -251,6 +254,7 @@ const Carriere = (() => {
     S.me = t; S.congedie = null;
     Object.assign(S, { confiance: 58, fans: 48, offres: [], promesses: [], suivis: [], retro: [], mail: [], majeurs: [], indemnites: [], regain: 0, bal: [], hostiles: [], demandeAn: null, objAn: null, chambre: null });
     delete S.courrier; delete S.depart;
+    if (S.pers) { for (const k of ['chef', 'att', 'hum', 'interim', 'refus', 'conv', 'froid']) delete S.pers[k]; Object.assign(S.pers, { dits: [], chefs: [], cpt: {}, vu: {} }); (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).arriver(S); }
     for (const p of Eng.roster(S, t)) { delete p.demande; p.moral = 68; }
     S.capitaine = Eng.roster(S, t).sort((a, b) => b.age + Eng.ovr(b) - a.age - Eng.ovr(a))[0].i;
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);

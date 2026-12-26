@@ -96,7 +96,7 @@ const Trois = (() => {
     for (const a of d.actifs) if (a.k === 'j') {
       const p = S.P[a.id];
       if (p.ech !== undefined && S.d - p.ech < REPOS) return `${nom(S, a)} vient d’être échangé. Il faut attendre.`;
-      if (a.pct && p.k.ret.length) return `Le salaire de ${nom(S, a)} est déjà retenu : une seule retenue est permise.`;
+      if (a.pct && C.retenueBloquee(S, p)) return C.retenueBloquee(S, p);
     }
     const c = clauses(S, d)[0];
     if (c) return `${nom(S, c)} refuse cette destination (clause ${S.P[c.id].k.cl}).`;
@@ -149,7 +149,7 @@ const Trois = (() => {
     for (const a of d.actifs) {
       const x = objet(S, a);
       if (a.k === 'c') { x.t = a.vers; continue; }
-      if (a.pct) x.k.ret.push({ t: a.par, pct: a.pct });
+      if (a.pct) C.retenir(S, x, a.par, a.pct);
       if (a.de === S.me) sortis.push(x);
       if (a.vers === S.me) entres.push(x);
       T.changer(S, x, a.vers);

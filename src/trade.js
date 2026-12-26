@@ -139,7 +139,7 @@ const Trade = (() => {
     return (!leur || apres(S.me, mien, ret.mien, leur, ret.leur) >= 0) && (!mien || de === undefined || apres(de, leur, ret.leur, mien, ret.mien) >= 0);
   }
   const retenus = (S, t) => S.P.filter(p => p.k && p.t >= -1 && p.k.ret.some(x => x.t === t)).length;
-  function retenir(S, p, t, pct) { if (pct) p.k.ret.push({ t, pct }); }
+  const retenir = (S, p, t, pct) => C.retenir(S, p, t, pct), bloquee = (S, p) => C.retenueBloquee(S, p);
 
   /* L'équipe `de` offre des joueurs ou des choix contre `veut`, de valeur comparable (de 82 % à 112 %). */
   // bande : ce que l'autre club est prêt à offrir par rapport à la valeur du joueur
@@ -270,15 +270,16 @@ const Trade = (() => {
     for (const [p, t, pct] of [[mien, S.me, ret.mien], [leur, de, ret.leur]]) {
       if (!pct || !p) continue;
       if (pct > 50) return 'La retenue de salaire est limitée à 50 %.';
-      if (p.k.ret.length) return `Le salaire de ${nom(p)} est déjà retenu par une autre équipe.`;
+      if (bloquee(S, p)) return bloquee(S, p);
       if (retenus(S, t) >= 3) return 'Une équipe ne peut retenir du salaire que sur trois contrats.';
     }
     if (ret.tiers) {
       const { t, pct } = ret.tiers;
       if (!leur) return 'Une troisième équipe ne retient que sur un joueur que tu reçois.';
       if (t === S.me || t === de) return 'La troisième équipe doit être différente.';
-      if (ret.leur) return 'Double retenue interdite : la convention exige un délai entre deux retenues sur le même contrat.';
-      if (pct > 50 || leur.k.ret.length || retenus(S, t) >= 3) return 'La troisième équipe ne peut pas retenir ce salaire.';
+      if (ret.leur) return 'Double retenue interdite dans la même transaction : il faut 75 jours de saison entre les deux.';
+      if (bloquee(S, leur)) return bloquee(S, leur);
+      if (pct > 50 || retenus(S, t) >= 3) return 'La troisième équipe ne peut pas retenir ce salaire.';
       if (prixTiers(S, leur, pct, cm) === undefined) return 'Il te faut un choix de repêchage assez haut pour payer la troisième équipe.';
     }
     if (!sousPlafond(S, mien, leur, effectif(ret), de)) return 'L’échange ferait dépasser le plafond salarial.';
@@ -371,13 +372,13 @@ const Trade = (() => {
     for (const [l, t] of [[miens, S.me], [leurs, de]]) {
       const r = l.filter(p => pct(p));
       if (r.some(p => pct(p) > 50)) return non('La retenue de salaire est limitée à 50 %.');
-      if (r.some(p => p.k.ret.length)) return non('Ce salaire est déjà retenu par une autre équipe.');
+      { const b = r.map(p => bloquee(S, p)).find(Boolean); if (b) return non(b); }
       if (r.length && retenus(S, t) + r.length > 3) return non('Une équipe ne peut retenir du salaire que sur trois contrats.');
     }
     if (tiers) {
       const [leur] = leurs;
       if (leurs.length !== 1) return non('La troisième équipe retient seulement quand tu reçois un seul joueur.');
-      if (tiers.t === S.me || tiers.t === de || pct(leur) || leur.k.ret.length || tiers.pct > 50 || retenus(S, tiers.t) >= 3) return non('La troisième équipe ne peut pas retenir ce salaire.');
+      if (tiers.t === S.me || tiers.t === de || pct(leur) || bloquee(S, leur) || tiers.pct > 50 || retenus(S, tiers.t) >= 3) return non('La troisième équipe ne peut pas retenir ce salaire.');
       const prix = prixTiers(S, leur, tiers.pct, null);
       if (!prix || T.cm.includes(prix.id)) return non('Il te faut un autre choix assez haut pour payer la troisième équipe.');
       base.prix = prix.id;
@@ -709,6 +710,7 @@ const Trade = (() => {
   /* Ce qu'une journée apporte au DG dont le bureau est ouvert */
   function dg(S, matchs, ph, avant, presents) {
     V.apres(S, matchs, ph);
+    (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).jour(S, matchs, ph);
     // Les agents qui avaient demandé du temps répondent
     const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), Rx = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
     for (const r of Ng.repondre(S)) {

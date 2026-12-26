@@ -19,7 +19,7 @@ const Suites = (() => {
   const TENU = { repos: 'Le repos a suffi, sans complication.', operation: 'L’opération a tenu. C’est réglé.', readaptation: 'Le pari a marché : il a évité l’opération et la rechute.', specialiste: 'Le deuxième avis a servi : le plan de traitement était le bon.' };
   const RATE = { repos: 'Le repos n’a pas suffi. Ça arrive environ une fois sur sept.', operation: 'C’est très rare après une opération. On n’a rien à se reprocher.', readaptation: 'C’était le risque de la réadaptation : une rechute sur trois.', specialiste: 'Le plan était bon, mais le corps en a décidé autrement.' };
   function suivreSoin(S, x) {
-    const p = S.P[x.i], doc = { dos: 'medical', de: Cr().MEDECIN };
+    const p = S.P[x.i], doc = { dos: 'medical', de: Cr().medecin(S) };
     if (x.yr !== S.yr || p.t !== S.me || trace(p) !== x.h) return false;
     const choix = `Ton choix : ${LE[x.cle]}.`;
     if (x.cle === 'jouer' || x.cle === 'precipiter') {

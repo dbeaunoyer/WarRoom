@@ -8,6 +8,8 @@ const Courrier = (() => {
   // Les mêmes noms qu’au téléphone
   const nomDG = t => (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).nomDG(t);
   const MEDECIN = 'Dre Karine Phaneuf';
+  // Le médecin en poste signe ses courriels ; poste vide : la clinique
+  const medecin = S => !S.pers ? MEDECIN : (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).de(S, 'med')?.nom || 'La clinique du coin';
   const Entr = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   const nomCoach = S => Entr.assurer(S) && Entr.coach(S).nom;
   const JOURNALISTES_EN = [['Claire Bennett', 'The Continental Sports'], ['Marcus Doyle', 'Blue Line Radio'], ['Hannah Cole', 'The Hockey Tribune'], ['Sam Okafor', 'The Ice Network'], ['Jenna Price', 'The Faceoff Podcast'], ['Derek Sullivan', 'The Northern Daily']];
@@ -262,7 +264,7 @@ const Courrier = (() => {
     // Un message d'information de plus de deux semaines ne compte plus comme non lu
     for (const m of S.mail) if (!m.lu && !attend(S, m) && (m.yr !== S.yr || Eng.auj(S) - m.d > 14)) m.lu = true;
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup
-    for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `${p.bil.d < 0 ? 'Bonne nouvelle' : 'Retard'} : ${p.l}`,
+    for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${p.bil.d < 0 ? 'Bonne nouvelle' : 'Retard'} : ${p.l}`,
       corps: [p.bil.d < 0 ? `${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.` : `La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });
     // Un de tes jeunes change de trajectoire : ton recruteur te le dit
     for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', joueur: p.i, suj: `${p.reval.d > 0 ? 'Il éclot' : 'Il plafonne'} : ${p.l}`,
@@ -284,7 +286,7 @@ const Courrier = (() => {
       // La décision de la ligue a déjà son courriel, avec ses raisons
       if (m.genre === 'Suspension' && [`susp:${S.yr}:${m.d}:${m.i}`, `susp:${S.yr}:${m.d}:${m.i}:1`].some(k => c.vu[k])) continue;
       if (!c.vu[cle]) poste(S, cle, blessure
-        ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: MEDECIN, role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ']) + m.texte, avis, suite] }; })()
+        ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ']) + m.texte, avis, suite] }; })()
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Service des statistiques' : 'Bureau de la ligue', role: 'Ligue', joueur: p.i, suj: `${m.genre} : ${p.l}`, corps: [m.texte] });
       if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj, corps: [a, b] }); }
     }
@@ -453,6 +455,6 @@ const Courrier = (() => {
   // Un avis de l'adjoint, une seule fois par clé
   function avis(S, cle, suj, corps, joueur, plus) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}), ...plus }); }
 
-  return { MEDECIN, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

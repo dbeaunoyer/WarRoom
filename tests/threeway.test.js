@@ -47,6 +47,6 @@ test('une équipe intermédiaire peut retenir une partie du salaire', () => {
   const r = T3.proposer(S);
   assert.strictEqual(r.reponse, 'oui', r.raison);
   assert.strictEqual(p.t, S.me);
-  assert.deepStrictEqual(p.k.ret, [{ t: c, pct: 50 }]);
+  assert.deepStrictEqual(p.k.ret.map(x => [x.t, x.pct]), [[c, 50]]);
   assert.ok(C.coup(p) < plein);
 });

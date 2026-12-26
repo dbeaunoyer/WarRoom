@@ -2755,7 +2755,7 @@
     <p style="margin-top:20px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>`;
   }
   function hostiles() {
-    const c = Carriere.cibles(S).slice(0, 6), comp = sal => Carriere.compensation(sal).map(r => `${r === 1 ? '1re' : r + 'e'}`).join(', ') || 'aucune';
+    const c = Carriere.cibles(S).slice(0, 6), comp = sal => Carriere.compensation(sal, S).map(r => `${r === 1 ? '1re' : r + 'e'}`).join(', ') || 'aucune';
     return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${comp(o.sal)}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}
     ${c.length ? `<h2>Faire une offre hostile</h2><p class="mut">Ces jeunes viennent de s’entendre avec leur club, qui peut égaler. S’il ne le fait pas, tu paies en choix de repêchage.</p><ul class="ls">${c.map(p => { const sal = Carriere.prixHostile(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(p.t).city)} · ${p.p} · ${E.ovr(p)} · ${p.age} ans · ${M$(sal)} × 4 ans · compensation : ${comp(sal)}</span></span><button class="btn alt" data-a="offre-hostile:${p.i}">Offrir</button></li>`; }).join('')}</ul>` : ''}`;
   }

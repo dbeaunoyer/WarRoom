@@ -14,7 +14,7 @@ test('liste des blessés à long terme : l’allègement vient du placement, le 
   p.inj = 10; assert.ok(!G.placer(S, p.i).ok);
   p.inj = 40; assert.strictEqual(C.espace(S, S.me), avant);
   assert.ok(G.placer(S, p.i).ok);
-  assert.strictEqual(C.espace(S, S.me), avant + C.coup(p));
+  assert.strictEqual(C.espace(S, S.me), avant + Math.min(C.coup(p), C.moyen(S)));
   p.inj = 0;
   assert.ok(!E.gameLines(S, S.me).F.flat().includes(p.i), 'rétabli mais pas activé : il ne joue pas');
   S.frais.push({ t: S.me, lib: 'test', montant: C.espace(S, S.me), an: 1 });

@@ -96,7 +96,8 @@ const Contrats = (() => {
   // Exemption selon l'âge à la signature : [années, matchs] pour un patineur, puis pour un gardien
   const EXEMPTION = { 18: [5, 160, 6, 80], 19: [4, 160, 5, 80], 20: [3, 160, 4, 80], 21: [3, 80, 4, 60], 22: [3, 70, 4, 60], 23: [3, 60, 3, 60], 24: [2, 60, 2, 60], 25: [1, Infinity, 1, Infinity] };
   const ageSignature = p => borne(p.age - (p.sais || 0), 18, 25);
-  const ballottage = p => { const e = EXEMPTION[ageSignature(p)], g = p.p === 'G' ? 2 : 0; return (p.sais || 0) >= e[g] || mj(p) >= e[g + 1]; };
+  // Signé à 18 ou 19 ans, une saison de 11 matchs ouvre ses trois dernières années d'exemption (quatre pour un gardien) : p.s11
+  const ballottage = p => { const e = EXEMPTION[ageSignature(p)], g = p.p === 'G' ? 2 : 0; if (p.s11 !== undefined && (p.sais || 0) - p.s11 >= (g ? 4 : 3)) return true; return (p.sais || 0) >= e[g] || mj(p) >= e[g + 1]; };
   const sousContrat = p => p.t >= -1 || p.t === -4;
   function frais(S, t) {
     const l = (S.frais || []).filter(f => f.t === t).map(f => ({ lib: f.lib, montant: f.montant, an: f.an }));
@@ -110,7 +111,28 @@ const Contrats = (() => {
   // Liste des blessés à long terme : un blessé pour 24 jours ou plus libère son salaire
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
-  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir || p.urg === 2 : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + coup(p), 0);
+  /* Convention 2026 : un blessé qui peut revenir libère au plus le salaire moyen de la ligue. S'il est déclaré absent pour
+     toute la saison, séries comprises (p.ltirS), il libère tout, mais il ne revient pas. p.ltirA : placé sous l'ancienne règle. */
+  const SAISON_J = 190, FIN_J = 250;
+  const moyen = S => Math.round(plafond(S.yr, S) * .0382 / 25) * 25;
+  const saisonFinie = (S, p) => p.inj > 0 && (S.ph === 'season' || S.ph === 'playoffs') && p.inj >= Math.max(LTIR_JOURS, FIN_J - S.d);
+  const soulage = (S, p) => p.ltirS || p.ltirA || p.urg === 2 || saisonFinie(S, p) ? coup(p) : Math.min(coup(p), moyen(S));
+  const allegement = (S, t) => Eng.roster(S, t).filter(p => Eng.humain(S, t) ? p.ltir || p.urg === 2 : p.ltir || p.inj >= LTIR_JOURS).reduce((s, p) => s + soulage(S, p), 0);
+  /* Retenue de salaire : deux au plus par contrat, à 75 jours de saison d'écart. L'été ne compte pas. */
+  const RETENUE_J = 75;
+  const jourSaison = S => S.yr * SAISON_J + (S.ph === 'season' ? Math.min(S.d, SAISON_J) : ['playoffs', 'done', 'repechage'].includes(S.ph) ? SAISON_J : 0);
+  function retenueBloquee(S, p) {
+    const l = p.k?.ret || []; if (!l.length) return '';
+    if (l.length >= 2) return `Deux équipes retiennent déjà du salaire de ${p.f} ${p.l} : c’est le maximum.`;
+    const n = RETENUE_J - (jourSaison(S) - (l[0].j ?? jourSaison(S)));
+    return n > 0 ? `Le salaire de ${p.f} ${p.l} est déjà retenu : il faut encore ${n} jour${n > 1 ? 's' : ''} de saison avant une deuxième retenue.` : '';
+  }
+  // La deuxième retenue se calcule sur ce que son club paie vraiment
+  function retenir(S, p, t, pct) { if (pct) p.k.ret.push({ t, pct: Math.round(pct * (100 - retenu(p)) / 100), j: jourSaison(S) }); }
+  /* Plafond des séries : les 20 joueurs en uniforme, plus les rachats, les retenues et les contrats enfouis. */
+  function series(S, t, habilles) { const total = [...new Set(habilles)].reduce((s, i) => s + coup(S.P[i]), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0), plaf = plafond(S.yr, S); return { total, plaf, trop: Math.max(0, total - plaf) }; }
+  // Une partie d'avant garde ce qu'elle avait : ses blessés déjà placés, et ses retenues datées d'aujourd'hui
+  function maj26(S) { if (S.r26) return false; S.r26 = true; for (const p of S.P) { if (p.ltir) p.ltirA = true; for (const x of p.k?.ret || []) x.j ??= jourSaison(S); } return true; }
   /* Ce qui est déjà engagé dans un an (k = 1) ou deux (k = 2), en part du plafond prévu. Un DG serré pour ces années-là évite les longs contrats. */
   const engage = (S, t, k) => Eng.roster(S, t).reduce((s, p) => s + (!p.k ? 0 : p.k.an > k ? coup(p) : p.k.prol && p.k.an + p.k.prol.an > k ? p.k.prol.sal : 0), 0) / plafond(S.yr + k, S);
   const serre = (S, t) => engage(S, t, 1) > .74 ? 1 : engage(S, t, 2) > .57 ? 2 : 0;
@@ -131,7 +153,7 @@ const Contrats = (() => {
   const Rel = () => typeof Relations !== 'undefined' ? Relations : require('./relations.js');
   function demande(S, p, an, cl, t = p.t === -1 ? S.me : p.t) {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
-    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t), minimum(S.yr), maximum(S.yr, S)));
+    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
   }
   const prolongeable = (S, p) => p.t === S.me && S.ph === 'season' && p.k.an === 1 && !p.k.prol;
   const libre = (S, p) => p.t === -1;
@@ -438,9 +460,10 @@ const Contrats = (() => {
     const Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js'), role = new Map(S.teams.flatMap(t => [...Fe.roles(S, t.id)]));
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
-      delete p.ltir; delete p.urg; delete p.ir; delete p.vv; delete p.papier; delete p.arb; delete p.reclame;
+      delete p.ltir; delete p.ltirS; delete p.ltirA; delete p.urg; delete p.ir; delete p.vv; delete p.papier; delete p.arb; delete p.reclame;
       const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
       p.mj = mj(p) + joues; delete p.dern;
+      if (p.s11 === undefined && joues >= 11 && ageSignature(p) <= 19) p.s11 = p.sais || 0;
       p.age++; p.sais++;
       // Un jeune de la grande équipe : de vraies minutes le font avancer, les gradins le freinent
       const jeune = p.t >= 0 && p.age <= 23 && p.pot > Eng.ovr(p);
@@ -547,7 +570,7 @@ const Contrats = (() => {
   function conformer(S) {
     for (const { id: t } of S.teams) {
       if (Eng.humain(S, t)) continue;
-      for (const p of Eng.roster(S, t)) { if (p.inj >= LTIR_JOURS) p.ltir = true; else if (!p.inj && p.ltir) p.ltir = false; }
+      for (const p of Eng.roster(S, t)) { if (p.inj >= LTIR_JOURS) { p.ltir = true; if (saisonFinie(S, p)) p.ltirS = true; } else if (!p.inj && p.ltir && !p.ltirS) { p.ltir = false; delete p.ltirA; } }
       let bouge = false;
       for (let n = 0; espace(S, t) < 0 && n < 14; n++) {
         const sains = {}; for (const p of Eng.roster(S, t)) if (!p.inj) sains[Eng.cat(p)] = (sains[Eng.cat(p)] || 0) + 1;
@@ -587,6 +610,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;
