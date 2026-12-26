@@ -2,7 +2,7 @@ const { test } = require('node:test'), assert = require('node:assert');
 const g = '../src/', E = require(g + 'engine.js'), T = require(g + 'trade.js'), C = require(g + 'contracts.js'), F = require(g + 'farm.js'), D = require(g + 'draft.js'), V = require(g + 'room.js'), W = require(g + 'vie.js');
 const partie = me => { const S = F.assurer(C.assurer(E.newLeague(me))); D.assurer(S); V.assurer(S); return S; };
 const L = S => E.roster(S, S.me).filter(p => !p.inj);
-const contexte = (S, c) => { const l = L(S), j = [...l].sort((a, b) => a.age - b.age); return { souper: { l: j.slice(0, 2).map(p => p.i), v: 'Buffalo' }, accrochage: { a: l[2].i, b: l[5].i, s: 4 }, voyage: { v: 'Boston' }, plateau: { i: l[4].i, n: 500 } }[c] || {}; };
+const contexte = (S, c) => { const l = L(S), j = [...l].sort((a, b) => a.age - b.age); return { souper: { l: j.slice(0, 2).map(p => p.i), v: 'Buffalo' }, accrochage: { a: l[2].i, b: l[5].i, s: 4 }, voyage: { v: 'Boston' }, plateau: { i: l[4].i, n: 500 }, adieu: { i: j.at(-1).i, sur: true } }[c] || {}; };
 
 test('chaque choix de chaque moment donne une scène complète et un effet mesuré', () => {
   const S = partie(0);
