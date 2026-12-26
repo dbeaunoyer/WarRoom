@@ -38,6 +38,9 @@ const Diagnostic = (() => {
   const mieux = (S, k) => { const T = S.teams[S.me].T; return Object.keys(Eng.TAC[k].o).filter(v => v !== T[k]).sort((a, b) => Eng.tacFit(S, S.me, k, b) - Eng.tacFit(S, S.me, k, a))[0]; };
   const tac = (S, k, v, effet) => ({ act: `diagtac:${k}:${v}`, b: `${Eng.TAC[k].n} : ${Eng.TAC[k].o[v][0]}`.replace(/'/g, '’'), effet });
 
+  // Après la date limite, aucun échange : il reste les joueurs sans contrat
+  const renfort = S => S.ph === 'playoffs' ? null : (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S) ? { act: 'tab:contacts', b: 'Chercher du renfort', effet: 'Le téléphone est ouvert.' } : { act: 'voir:lib', b: 'Voir les agents libres', effet: 'La date limite est passée : plus d’échange avant l’été.' };
+
   function causes(S, l) {
     const t = S.teams[S.me], T = t.T, n = l.length, out = [], dire = (cle, cout, titre, texte, sol) => { if (cout >= 1.5) out.push({ cle, cout, titre, texte, sol: sol.filter(Boolean).slice(0, 2) }); };
     // Un trio ou une paire qui se fait dominer
@@ -70,7 +73,7 @@ const Diagnostic = (() => {
     const gros = [...t.L.F.slice(0, 2), ...t.L.D.slice(0, 2)].flat().map(i => S.P[i]).filter(Boolean), forme = somme(gros, x => x.c) / (gros.length || 1);
     if (forme < 80) dire('fatigue', (82 - forme) * .3, 'Tes meilleurs sont brûlés', `Tes deux premiers trios et tes deux premières paires sont à ${un(forme)} % de leur forme.`, [T.use !== 'roll' && tac(S, 'use', 'roll', 'Tes vedettes jouent moins et récupèrent.'), { act: 'tab:cal', b: 'Donner des congés', effet: 'Choisis le repos pour les prochaines journées libres.' }]);
     const bl = Eng.roster(S, S.me).filter(x => x.inj >= 5 && Eng.ovr(x) >= 72);
-    if (bl.length >= 2) dire('blesses', somme(bl, x => (Eng.ovr(x) - 68) * .05), 'Il manque trop de gros morceaux', `${bl.map(x => x.l).slice(0, 4).join(', ')} à l’infirmerie.`, [{ act: 'voir:eff', b: 'Voir les rappels possibles', effet: 'Peut-être qu’un jeune du club-école est prêt.' }, { act: 'tab:contacts', b: 'Chercher du renfort', effet: 'Le téléphone est ouvert.' }]);
+    if (bl.length >= 2) dire('blesses', somme(bl, x => (Eng.ovr(x) - 68) * .05), 'Il manque trop de gros morceaux', `${bl.map(x => x.l).slice(0, 4).join(', ')} à l’infirmerie.`, [{ act: 'voir:eff', b: 'Voir les rappels possibles', effet: 'Peut-être qu’un jeune du club-école est prêt.' }, renfort(S)]);
     return out.sort((a, b) => b.cout - a.cout);
   }
 
@@ -83,7 +86,7 @@ const Diagnostic = (() => {
     const c = causes(S, l).slice(0, 2);
     if (!c.length) {
       const xp = somme(l, x => somme(Object.values(x.j), v => v[2]) / 5), xc = somme(l, x => somme(Object.values(x.j), v => v[3]) / 5), tp = somme(l, x => x.t[0]), bp = somme(l, x => x.s[0]);
-      c.push(xp >= xc * .97 ? { cle: 'malchance', cout: 0, titre: 'Tu joues bien, mais ça ne rentre pas', texte: `Tu obtiens autant de bonnes chances que l’adversaire, et seulement ${un(bp / Math.max(1, tp) * 100)} % de tes tirs entrent. Je ne changerais rien.`, sol: [] } : { cle: 'talent', cout: 0, titre: 'Rien ne cloche en particulier', texte: 'Les autres sont un peu meilleurs partout. Ce n’est pas le système : il manque de talent.', sol: [{ act: 'tab:contacts', b: 'Chercher du renfort', effet: 'Le téléphone est ouvert.' }] });
+      c.push(xp >= xc * .97 ? { cle: 'malchance', cout: 0, titre: 'Tu joues bien, mais ça ne rentre pas', texte: `Tu obtiens autant de bonnes chances que l’adversaire, et seulement ${un(bp / Math.max(1, tp) * 100)} % de tes tirs entrent. Je ne changerais rien.`, sol: [] } : { cle: 'talent', cout: 0, titre: 'Rien ne cloche en particulier', texte: 'Les autres sont un peu meilleurs partout. Ce n’est pas le système : il manque de talent.', sol: [renfort(S)].filter(Boolean) });
     }
     return { pertes, n, causes: c };
   }

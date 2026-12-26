@@ -24,7 +24,7 @@ const Courrier = (() => {
     ['Entrevue : la mauvaise passe', 'Comment arrête-t-on l’hémorragie ?', [['En retournant à la base.', 0, 1, 2, 'Une réponse d’entraîneur.'], ['Il y aura des changements.', 2, 2, -4, 'Le vestiaire retient son souffle.'], ['En se serrant les coudes.', 1, -1, 4, 'Les joueurs apprécient.']], 'serie_noire'],
     ['Entrevue : la responsabilité', 'Est-ce la faute de l’entraîneur, des joueurs ou la vôtre ?', [['La mienne.', 3, -2, 3, 'On salue votre courage.'], ['Celle de ceux qui sont sur la glace.', -3, 2, -5, 'La phrase fait mal.'], ['De tout le monde.', 0, 0, 0, 'Personne n’est satisfait.']], 'serie_noire'],
     ['Entrevue : la bonne séquence', 'Qu’est-ce qui a changé ?', [['Le travail finit par payer.', 2, 1, 3, 'Les joueurs se reconnaissent.'], ['Nos décisions de l’été.', 1, 2, -2, 'Certains vous trouvent vite sur les félicitations.'], ['Rien, on a toujours cru en nous.', 3, 0, 2, 'La confiance est contagieuse.']], 'serie_chaude'],
-    ['Entrevue : {joueur} à l’écart', 'Sans {joueur}, peut-on encore viser les séries ?', [['Sans aucun doute.', 3, 1, 2, 'Le vestiaire relève le défi.'], ['Ce sera difficile.', -3, 0, -3, 'Les partisans s’inquiètent.'], ['On aura du renfort s’il le faut.', 2, -1, -1, 'La rumeur part.']], 'blesse'],
+    ['Entrevue : {joueur} à l’écart', 'Sans {joueur}, peut-on encore viser les séries ?', [['Sans aucun doute.', 3, 1, 2, 'Le vestiaire relève le défi.'], ['Ce sera difficile.', -3, 0, -3, 'Les partisans s’inquiètent.'], ['Un autre va prendre sa place.', 2, -1, -1, 'Tout le monde veut savoir qui.']], 'blesse'],
     ['Entrevue : la situation devant le filet', '{joueur} est-il votre gardien numéro un pour de bon ?', [['Le filet est à lui.', 1, 0, 2, 'Il dort mieux.'], ['Le filet se mérite chaque soir.', 0, 2, -2, 'La compétition est ouverte.'], ['C’est la décision de l’entraîneur.', -1, -1, 0, 'On vous sent prudent.']], 'gardien'],
     ['Entrevue : la recrue', '{joueur} fait tourner les têtes. Jusqu’où ira-t-il ?', [['Une future vedette.', 5, 0, -1, 'La pression monte sur le jeune.'], ['Laissons-le apprendre.', 0, 2, 2, 'Sage réponse.'], ['Il a encore tout à prouver.', -2, 1, -2, 'Le jeune encaisse.']], 'recrue'],
     ['Entrevue : votre capitaine', '{joueur} est-il le bon meneur pour ce groupe ?', [['Je ne le changerais pour personne.', 2, 0, 3, 'Le capitaine vous remercie.'], ['Le leadership se partage.', 0, 0, 1, 'Réponse équilibrée.'], ['On attend plus de lui.', 1, 2, -4, 'Le vestiaire se range derrière lui.']], 'meneur'],
@@ -143,8 +143,8 @@ const Courrier = (() => {
     long: [['C’est sérieux, je ne vais pas l’enrober.', 'On parle de mois, pas de semaines.'], ['J’ai demandé un second avis. Il dit la même chose.', 'La liste des blessés à long terme s’impose.'], ['Le moral compte autant que la guérison. Passe le voir.', 'Je t’enverrai un suivi aux étapes importantes.'], ['Sa saison est compromise.', 'On ne fixe pas de date de retour pour l’instant.']],
   };
   const COACH_DIT = [
-    p => [`Il me faut quelqu’un pour remplacer ${p.l}`, `Sans ${nom(p)}, je dois rebâtir mes combinaisons.`, 'Regarde au club-école ou appelle un autre DG. Je prends ce que tu me trouves.'],
-    p => [`${p.l} absent : on fait quoi ?`, `Perdre ${p.l} en ce moment, ça tombe mal.`, 'Je peux patcher une semaine. Après, il me faut du renfort.'],
+    (p, ouvert) => [`Il me faut quelqu’un pour remplacer ${p.l}`, `Sans ${nom(p)}, je dois rebâtir mes combinaisons.`, `Regarde au club-école${ouvert ? ' ou appelle un autre DG' : ' ou chez les agents libres'}. Je prends ce que tu me trouves.`],
+    (p, ouvert) => [`${p.l} absent : on fait quoi ?`, `Perdre ${p.l} en ce moment, ça tombe mal.`, ouvert ? 'Je peux patcher une semaine. Après, il me faut du renfort.' : 'Je peux patcher une semaine. Après, je veux voir un jeune du club-école.'],
     p => [`Un trou à combler`, `Mon alignement de demain ne tient plus sans ${p.l}.`, 'As-tu un jeune prêt à monter ? J’aimerais le voir.'],
     p => [`Mes unités spéciales en prennent un coup`, `${p.l} jouait dans toutes les situations importantes.`, 'Je vais distribuer ses minutes, mais ne tarde pas trop.'],
   ];
@@ -288,7 +288,7 @@ const Courrier = (() => {
       if (!c.vu[cle]) poste(S, cle, blessure
         ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ']) + m.texte, avis, suite] }; })()
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Service des statistiques' : 'Bureau de la ligue', role: 'Ligue', joueur: p.i, suj: `${m.genre} : ${p.l}`, corps: [m.texte] });
-      if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj, corps: [a, b] }); }
+      if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p, (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S)); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj, corps: [a, b] }); }
     }
 
     for (const p of eff(S)) {

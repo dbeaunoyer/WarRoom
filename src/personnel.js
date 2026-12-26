@@ -329,7 +329,7 @@ const Personnel = (() => {
   function franc(S) {
     const x = S.pers, mois = Math.floor(S.r / 9), l = equipe(S).filter(p => trait(p)[0] === 'Franchise'); if (!l.length || mois < 1 || mois % 2 !== 1) return;
     const L = S.teams[S.me].L, eff = Eng.roster(S, S.me), dans = new Set([...L.F.flat(), ...L.D.flat()]), table = Eng.table(S), rang = table.findIndex(z => z.t === S.me) + 1, z = table[rang - 1];
-    const assis = eff.filter(p => p.p !== 'G' && !dans.has(p.i) && !p.inj && !p.sus).map(p => { const w = eff.filter(q => dans.has(q.i) && Eng.cat(q) === Eng.cat(p)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0]; return { p, w, d: w ? Eng.ovr(p) - Eng.ovr(w) : 0 }; }).sort((a, b) => b.d - a.d)[0];
+    const assis = eff.filter(p => p.p !== 'G' && !dans.has(p.i) && Eng.dispo(S, p)).map(p => { const w = eff.filter(q => dans.has(q.i) && Eng.cat(q) === Eng.cat(p)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0]; return { p, w, d: w ? Eng.ovr(p) - Eng.ovr(w) : 0 }; }).sort((a, b) => b.d - a.d)[0];
     const age = eff.reduce((s, p) => s + p.age, 0) / (eff.length || 1), triste = eff.filter(p => (p.moral ?? 70) < 45 && Eng.ovr(p) >= 72).sort((a, b) => (a.moral ?? 70) - (b.moral ?? 70))[0], qui = parmi(S, l), bas = rang > S.teams.length * .6;
     const faits = [
       assis?.d >= 2 && ['bon', `${assis.p.l} regarde les matchs d’en haut`, [`${assis.p.l} vaut mieux que ${assis.w.l}, et c’est ${assis.w.l} qui joue. Je ne comprends pas, et le vestiaire non plus.`, 'Je te le dis à toi plutôt qu’aux journalistes.'], assis.p.i],

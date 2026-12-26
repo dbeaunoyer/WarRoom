@@ -108,14 +108,22 @@ const Chronique = (() => {
     contrat: [['On veut te garder, on en parle.', 7, 1, 'Son agent attend ton offre.'], ['Joue ta saison, on va s’asseoir en temps voulu.', 0, 0, 'Il comprend. Son agent, un peu moins.'], ['On verra à la fin de la saison.', -5, 0, 'Il comprend qu’il n’est pas une priorité.'], ['Montre-moi ce que tu vaux d’ici là.', -1, 1, 'Il prend ça comme un défi.']],
   });
   function visites(S) {
-    const moi = Eng.roster(S, S.me).filter(p => !p.inj), habilles = new Set([...S.teams[S.me].L.F.flat(), ...S.teams[S.me].L.D.flat()]), haut = new Set([...S.teams[S.me].L.F.slice(0, 2).flat(), ...S.teams[S.me].L.D.slice(0, 2).flat()]);
+    const moi = Eng.roster(S, S.me).filter(p => !Eng.absent(S, p)), habilles = new Set([...S.teams[S.me].L.F.flat(), ...S.teams[S.me].L.D.flat()]), haut = new Set([...S.teams[S.me].L.F.slice(0, 2).flat(), ...S.teams[S.me].L.D.slice(0, 2).flat()]);
     const out = [];
     for (const p of moi) {
-      if (p.p !== 'G' && Eng.ovr(p) >= 72 && !haut.has(p.i)) out.push({ type: 'minutes', p, suj: ['Mon temps de glace', 'Mon rôle dans l’équipe', 'Je voudrais jouer plus'][(p.i + S.d) % 3], texte: habilles.has(p.i) ? ['Je joue peu ces temps-ci. C’est quoi mon rôle ?', 'Quelques présences par match, c’est difficile pour garder le rythme. Qu’est-ce que tu attends de moi ?', 'Je pense être capable d’en faire plus. Est-ce que tu le vois aussi ?'][(p.i + S.d) % 3] : ['Je regarde les matchs des estrades. J’ai fait quoi de travers ?', 'Un autre match en complet. Dis-moi ce que je dois améliorer.', 'Je m’entraîne fort, mais je ne joue pas. Est-ce que j’ai encore une place ici ?'][(p.i + S.d) % 3], poids: Eng.ovr(p) - 70 });
+      if (p.p !== 'G' && Eng.dispo(S, p) && Eng.ovr(p) >= 72 && !haut.has(p.i)) out.push({ type: 'minutes', p, suj: ['Mon temps de glace', 'Mon rôle dans l’équipe', 'Je voudrais jouer plus'][(p.i + S.d) % 3], texte: habilles.has(p.i) ? ['Je joue peu ces temps-ci. C’est quoi mon rôle ?', 'Quelques présences par match, c’est difficile pour garder le rythme. Qu’est-ce que tu attends de moi ?', 'Je pense être capable d’en faire plus. Est-ce que tu le vois aussi ?'][(p.i + S.d) % 3] : ['Je regarde les matchs des estrades. J’ai fait quoi de travers ?', 'Un autre match en complet. Dis-moi ce que je dois améliorer.', 'Je m’entraîne fort, mais je ne joue pas. Est-ce que j’ai encore une place ici ?'][(p.i + S.d) % 3], poids: Eng.ovr(p) - 70 });
       if ((S.offres || []).some(o => o.veut === p.i)) out.push({ type: 'rumeur', p, suj: 'J’ai lu mon nom', texte: 'Mon nom circule. Est-ce que je suis sur le marché ?', poids: 20 });
       if (p.k?.an === 1 && !p.k.prol && S.r >= 25 && Eng.ovr(p) >= 76) out.push({ type: 'contrat', p, suj: 'Mon avenir ici', texte: 'Mon contrat finit cette année. Est-ce que tu veux me garder ?', poids: Eng.ovr(p) - 68 });
     }
     return out;
+  }
+  // Il voulait jouer plus, mais il s'est blessé ou il est parti depuis : le message n'attend plus de réponse
+  function fermer(S, m) {
+    const p = m.rep === 'minutes' && m.etat === 'recu' && S.P[m.cible]; if (!p) return false;
+    const parti = p.t !== S.me; if (!parti && !Eng.absent(S, p)) return false;
+    m.etat = 'clos'; if (S.courrier?.vu) delete S.courrier.vu[`visite:${m.yr}:${p.i}`];
+    m.suite = parti ? `${p.l} n’est plus avec le club. Son message n’attend plus de réponse.` : `${p.l} est ${p.inj ? 'blessé' : p.sus > 0 ? 'suspendu' : 'absent'}. Son temps de glace peut attendre : il t’en reparlera au besoin après son retour.`;
+    return true;
   }
   function visite(S) {
     if (S.visite !== undefined && S.d >= S.visite && S.d - S.visite < RELANCE[dose(S)]) return;
@@ -216,6 +224,7 @@ const Chronique = (() => {
   const PLUMES_EN = [['Claire Bennett', 'The Continental Sports'], ['Kevin Marsh', 'Blue Line Radio'], ['Hannah Cole', 'The Hockey Tribune']];
   const PLUMES = [['Julie Fontaine', 'Le Continent sportif'], ['Kevin Marsh', 'Ligne bleue, à la radio'], ['Isabelle Côté', 'La Tribune du hockey']];
   function apres(S) {
+    (S.mail || []).forEach(m => fermer(S, m));
     if (S.ph !== 'season') return;
     fil(S);
     if (S.r < 10 || !S.courrier) return;
@@ -254,6 +263,6 @@ const Chronique = (() => {
     m.etat = 'repondu'; m.reponse = texte; m.suite = suite;
     return suite;
   }
-  return { DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre, effets, choix };
+  return { fermer, DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre, effets, choix };
 })();
 if (typeof module !== 'undefined') module.exports = Chronique;

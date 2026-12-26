@@ -288,7 +288,7 @@ const Vestiaire = (() => {
     const m = moral(p), pj = p.s?.[0] || 0, t = trio(S, p), minutes = p.p !== 'G' && pj ? `${Math.round(p.s[14] / pj / 60)} min par match` : '', f = fiche(S), infos = (...l) => l.filter(Boolean).join(' · '), saison = S.ph === 'season';
     if (p.demande) return { cle: 'depart', titre: 'Il veut partir', detail: infos(t, minutes) };
     if (promesse(S, p)) return { cle: 'promesse', ton: 1, titre: 'Il attend que tu tiennes parole', detail: 'Ta promesse court toujours' };
-    if (p.p !== 'G' && saison && !p.inj && attentes(S).has(p.i) && !grandRole(S).has(p.i)) return { cle: 'role', titre: 'Il veut plus de temps de glace', detail: infos(t || 'Pas en uniforme', minutes) };
+    if (p.p !== 'G' && saison && Eng.dispo(S, p) && attentes(S).has(p.i) && !grandRole(S).has(p.i)) return { cle: 'role', titre: 'Il veut plus de temps de glace', detail: infos(t || 'Pas en uniforme', minutes) };
     if (saison && m < 62 && f.rang > S.teams.length / 2 && pj >= 5) return { cle: 'gagner', titre: 'Il est tanné de perdre', detail: `${f.texte} · ${f.rang}e au classement` };
     if (saison && p.k?.an === 1 && !p.k.prol && S.r >= 20) return { cle: 'contrat', titre: 'Son contrat le préoccupe', detail: `${argent(p.k.sal)} · il finit cette année` };
     if (pj >= 8 && p.fo < -.9) return { cle: 'panne', titre: 'Il se cherche sur la glace', detail: infos(p.p !== 'G' ? `${Eng.pts(p.s)} point${Eng.pts(p.s) > 1 ? 's' : ''} en ${pj} matchs` : '', minutes) };
@@ -503,8 +503,8 @@ const Vestiaire = (() => {
       const meneur = meneurs(S), gens = (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).climat(S);
       for (const p of Eng.roster(S, S.me)) {
         let m = moral(p) + (gagne ? 1.1 : -pression * gens.calme) - (p.age >= 32 ? gens.dur : 0) + (70 - moral(p)) * .03 + meneur;
-        if (!habilles.has(p.i) && !p.inj) m -= Eng.ovr(p) >= 68 ? 1.8 : .4;
-        else if (veut.has(p.i) && !role.has(p.i) && !p.inj) m -= 1.2;
+        if (!habilles.has(p.i) && Eng.dispo(S, p)) m -= Eng.ovr(p) >= 68 ? 1.8 : .4;
+        else if (veut.has(p.i) && !role.has(p.i) && Eng.dispo(S, p)) m -= 1.2;
         p.moral = borne(m);
         if (moral(p) < 35 && Eng.ovr(p) >= 72 && !p.demande) { p.demande = true; Presse.publier(S, { genre: 'Vestiaire', titre: `${p.l} voudrait changer d’air`, corps: [`Selon son entourage, ${nom(p)} n’est plus heureux et aimerait être échangé.`, 'Une rencontre avec la direction pourrait encore arranger les choses.'] }); }
         else if (moral(p) >= 55) p.demande = false;
@@ -513,7 +513,7 @@ const Vestiaire = (() => {
       S.promesses = S.promesses.filter(x => {
         const p = S.P[x.i];
         if (p.t !== S.me) return false;
-        if (p.inj) return true;
+        if (Eng.absent(S, p)) return true;
         x.reste--; if (x.type === 'gagner' ? gagne : role.has(x.i)) x.tenus++;
         // Une prolongation signée règle la promesse sur-le-champ
         const signe = x.type === 'contrat' && (p.k?.prol || p.k?.an > 1);

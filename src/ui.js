@@ -776,6 +776,7 @@
   const issueOffre = (id, issue) => S.mail.forEach(m => { if (m.offre === +id) m.issue = issue; });
   function lecture(m) {
     if (!m) return '<p class="mut">Choisis un message pour le lire.</p>';
+    Chronique.fermer(S, m);
     const p = m.joueur != null ? P(m.joueur) : null, o = m.offre != null ? (S.offres || []).find(o => o.id === m.offre) : null;
     let geste = '';
     if (lg && m.vrai !== undefined) geste = `<button class="btn" data-a="lgrepondre:${m.id}">Répondre</button>`;
@@ -792,7 +793,8 @@
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<div class="tons"><button class="btn" data-a="negocier:${p.i}">Ouvrir la négociation</button>${m.etat === 'recu' ? `<button class="btn alt" data-a="prol:${m.id}:tard">On en reparlera plus tard</button><button class="btn alt" data-a="prol:${m.id}:non">Pas de prolongation</button>` : ''}</div>`;
     // Toute réponse d'un agent permet de rouvrir la table sur-le-champ
     else if (m.role === 'Représentant' && p && negociable(p)) geste = `<button class="btn large-plein" data-a="negocier:${p.i}">Rouvrir la négociation</button>`;
-    if (m.etat === 'expire') geste = `<p class="rep">Trop tard. ${esc(m.suite || 'Le délai est passé.')}</p>`;
+    if (m.etat === 'clos') geste = `<p class="rep">${esc(m.suite)}</p>`;
+    else if (m.etat === 'expire') geste = `<p class="rep">Trop tard. ${esc(m.suite || 'Le délai est passé.')}</p>`;
     if (m.entrevue != null) geste += `<p class="mut">Relation avec ${esc(m.de)} : ${Courrier.climatPresse(Courrier.relationPresse(S, m.de))}.</p>`;
     return `<div class="ol ol-actions"><button data-a="mail:0" aria-label="Retour aux messages">${ico('retour')}</button><span></span><button data-a="march:${m.id}" aria-label="${m.etat === 'archive' ? 'Remettre dans la boîte' : 'Archiver'}">${ico('arch')}</button><button data-a="msup:${m.id}" aria-label="Supprimer">${ico('sup')}</button><button data-a="mdrap:${m.id}" aria-pressed="${!!m.drap}" aria-label="Drapeau">${ico('drap')}</button></div><button class="retour" data-a="mail:0">‹ Messages</button><h2>${esc(m.suj)}</h2><div class="exp">${pastille(m)}<div>${esc(m.de)}<small>${esc(m.role)}</small></div><time>${quand(m)}</time></div><div class="corps">${rapportDepistage(m) || bulletinCuvee(m) || (x => `${x.map(t => `<p>${t}</p>`).join('')}${p && !x.join('').includes(`data-a="player:${p.i}"`) ? `<p>Fiche : ${lk(p)}</p>` : ''}`)(lier({ corps: m.corps, joueurs: News.nommes(S, m.corps.join(' ')).map(([i]) => [i, null])
       // Des homonymes existent : le dernier l'emporte (le joueur du message, puis mon club, puis la grande ligue)
