@@ -386,7 +386,7 @@ const Contrats = (() => {
     // Ballottage inconditionnel : une équipe peut réclamer le contrat au complet, sans frais pour toi
     for (const x of Eng.table(S).map(r => r.t).reverse()) {
       if (x === S.me || coup(p) > marche(S, p) * .8 || coup(p) > espace(S, x) || Eng.roster(S, x).length >= MAX_EFFECTIF) continue;
-      p.t = x;
+      p.t = x; p.recl = 1;
       return { ok: true, reclame: x };
     }
     const { sb, ...c } = rachat(S, p);

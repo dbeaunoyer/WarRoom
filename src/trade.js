@@ -207,7 +207,7 @@ const Trade = (() => {
   }
   function changer(S, p, t) {
     const pris = new Set(Eng.roster(S, t).map(x => x.n));
-    p.t = t; p.ech = S.d; p.troc = 1; delete p.urg; delete p.ir; delete p.vv; delete p.papier;
+    p.t = t; p.ech = S.d; p.troc = 1; delete p.recl; delete p.urg; delete p.ir; delete p.vv; delete p.papier;
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
 
@@ -236,7 +236,8 @@ const Trade = (() => {
       l.push({ n: rang(x.yr, jr ?? (meme ? 0 : 500)), d: jr !== undefined ? jour(jr) : `Saison ${2025 + x.yr}-${String(26 + x.yr).slice(-2)}`, a: meme ? 1 : 2, x: [[S.me, js('r'), cs('cr', x.de)], [x.de, js('d'), cs('cd', S.me)]] });
     }
     if (enSaison) {
-      const autres = S.P.filter(p => p.ech !== undefined && p.ech <= S.d && p.t !== S.me && !faits.has(p.i) && !(p.t === -4 && p.ferme === S.me) && club(p) >= 0), vus = new Set();
+      // Réclamé au ballottage depuis : on ne sait plus quel club l'avait obtenu
+      const autres = S.P.filter(p => p.ech !== undefined && p.ech <= S.d && p.t !== S.me && !p.recl && !faits.has(p.i) && !(p.t === -4 && p.ferme === S.me) && club(p) >= 0), vus = new Set();
       for (const p of autres) if (!vus.has(p.i)) {
         // Un article en parle : il dit aussi le choix cédé
         const art = article(p), jr = vraiJour(p), mot = art && /choix de (\d)\p{L}* ronde (20\d\d)/u.exec(art.corps.join(' '));
@@ -826,6 +827,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { vuChoix, archiver, histo, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { choixVu, vuChoix, archiver, histo, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
