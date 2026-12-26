@@ -126,7 +126,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.32.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.33.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.32.0', ['Fin de carrière : tes vétérans t’en parlent, leur fiche montre ce qui les retient, et tu choisis comment saluer leur dernier match', 'Une très longue blessure peut mettre fin à la carrière d’un vétéran', 'Un retraité peut revenir, un vétéran peut te demander une dernière chance de gagner la Coupe, et un capitaine qui part recommande sa relève', 'L’été, le bilan des retraites : joueurs, entraîneurs et dépisteurs']],
