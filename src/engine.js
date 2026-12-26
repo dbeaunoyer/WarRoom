@@ -834,6 +834,8 @@ const E = (() => {
     sequence(u, n, rt, stop) {
       const F = this.sd.map((s, k) => this.facteurs(k, u, n, rt)), force = i => this.p(i).p !== 'D';
       if (stop || !this.ron) { const z = this.ron ? (this.ron.z === 'O' ? this.ron.k : this.ron.z === 'D' ? 1 - this.ron.k : null) : null; const k = this.fw ?? (R() < .5 ? 0 : 1); this.ron = { k, z: z == null ? 'N' : z === k ? 'O' : 'D' }; }
+      // Le jeu continue d'une présence à l'autre : ceux qui sont rentrés au banc cèdent leur place à ceux qui sautent sur la glace
+      { const r = this.ron, la = (i, k) => u[k].includes(i) ? i : pick(u[k]); if (r.cadeau) r.cadeau = { de: la(r.cadeau.de, 1 - r.k), a: la(r.cadeau.a, r.k) }; if (r.de != null) r.de = la(r.de, 1 - r.k); }
       const serre = this.per === 3 && !this.po && this.sd[0].sc === this.sd[1].sc ? .6 : 1;
       let temps = STEP;
       while (temps > 0) {
@@ -893,9 +895,10 @@ const E = (() => {
       }[type]);
     }
     // Une chance arrêtée mérite parfois une ligne : toujours une échappée, les autres de temps en temps
-    raterChance(k, type, sh, sit) {
+    raterChance(k, type, sh, sit, film) {
       const g = this.nm(this.sd[1 - k].g), x = this.nm(sh), de = sit.de != null ? this.nm(sit.de) : null, nick = this.S.teams[this.sd[k].t].nick;
       if (R() >= ({ echappee: 1, surnombre: .4, revirement: .35, retour: .3, deviation: .2, enclave: .2 }[type] || 0)) return;
+      if (film) this.films.push(film);
       this.pushLog('save', 1 - k, pick({
         echappee: [`${x} s’échappe${de ? ` après un revirement de ${de}` : ''}, ${g} ferme la porte.`, `${de ? `${de} perd la rondelle. ` : ''}${x} file seul vers le filet, ${g} a le dernier mot.`, `Échappée de ${x}${de ? `, servie par une erreur de ${de}` : ''} : arrêt de ${g}.`],
         surnombre: [`Surnombre des ${nick}${de ? ` sur un revirement de ${de}` : ''} : ${g} vole ${x}.`, `Deux contre un${de ? `, ${de} a perdu la rondelle` : ''}. ${g} glisse et frustre ${x}.`],
@@ -940,11 +943,11 @@ const E = (() => {
         const pr = base * Math.exp(.036 * (art + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .65); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp(base, .005, .65); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
-        if (!goal) this.raterChance(k, type, sh, sit);
+        if (!goal) this.raterChance(k, type, sh, sit, this.filmer(k, type, x, y, sh, pass, sit, u));
       }
       if (goal) {
         this.recit = o.pulled ? null : this.raconter(type, sit, pass, sh, nez);
-        const but = { k, x, y, z, sh, pass, helpers, u, n, en: o.pulled };
+        const but = { k, x, y, z, sh, pass, helpers, u, n, en: o.pulled, film: /contre son camp/.test(this.recit) ? null : this.filmer(k, type, x, y, sh, pass, sit, u) };
         this.ron = null;
         if (this.t + STEP >= this.len() && R() < .25) { this.pushLog('info', k, `But refusé aux ${this.S.teams[s.t].nick} : la rondelle a franchi la ligne après la sirène.`); this.annulerTir(but); this.recit = null; return false; }
         const r = this.revision(but);
@@ -956,7 +959,7 @@ const E = (() => {
       // Le gardien contrôle, ou il laisse un retour que le gros devant le filet peut prendre
       const G = this.p(o.g), fil = wpick(avant, i => Math.pow(this.ef(s, i, 6) + this.ef(s, i, 4) * .5, 2));
       if (!o.pulled && reprise < 2 && R() < clamp(.115 - .011 * (G.a[4] + dh(G, 'reb') - 12) + .006 * (this.ef(s, fil, 6) - 12), .03, .28)) return this.tirer(k, u, n, q, { type: 'retour', sh: fil, tireur: sh }, reprise + 1);
-      if (R() < .42) this.engager(u, k); else this.ron = R() < .4 ? { k, z: 'O' } : { k: 1 - k, z: 'D' };
+      if (R() < .42) { this.engager(u, k); this.gele = k; } else this.ron = R() < .4 ? { k, z: 'O' } : { k: 1 - k, z: 'D' };
       return 'suite';
     }
     /* Statistiques avancées, en coulisse : tentatives et buts attendus quand le joueur est sur la glace, à forces égales.
@@ -967,7 +970,13 @@ const E = (() => {
       if (egal) { u[k].forEach(i => v(s, i)[0]++); u[1 - k].forEach(i => v(o, i)[1]++); }
       return franchi => { if (!franchi || o.pulled) return; v(s, sh)[4] += xg; if (egal) { u[k].forEach(i => v(s, i)[2] += xg); u[1 - k].forEach(i => v(o, i)[3] += xg); } };
     }
+    // De quoi montrer le jeu, seulement quand quelqu'un regarde : rien ici ne change le match
+    filmer(k, type, x, y, sh, pass, sit, u) {
+      if (this.dg == null) return null; this.films ||= [];
+      return { k, type, x, y, sh, pass, de: sit.de ?? null, tireur: sit.tireur ?? null, u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), but: false, per: this.per, t: this.t };
+    }
     compter(b) {
+      if (b.film) this.films.push({ ...b.film, but: true });
       this.shots.push({ k: b.k, x: b.x, y: b.y, r: 'g', per: this.per, t: this.t, i: b.sh });
       this.elan(b.k, .45);
       this.goal(b.k, b.sh, b.pass, b.helpers, b.u, b.n, b.en, b.z);
@@ -1095,19 +1104,21 @@ const E = (() => {
     }
     chauffer(x) { this.chaud = Math.min(3, this.chaud + x); }
     // Le plus bagarreur de chaque côté parmi ceux qui sont sur la glace ; sinon, une mêlée sans avantage
-    jeter(u, mot) {
-      const f = this.sd.map((q, j) => [...u[j]].filter(i => !q.hurt.has(i)).sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0]);
+    jeter(u, mot, sauf = null) {
+      const f = this.sd.map((q, j) => [...u[j]].filter(i => !q.hurt.has(i) && !q.sit[i] && !sauf?.has(i)).sort((a, b) => this.p(b).a[12] - this.p(a).a[12])[0]);
       if (f.some(i => i === undefined)) return false;
       if (!f.every(i => this.p(i).a[12] >= 9)) return false;
-      f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); });
+      // Cinq minutes au cachot pour les deux, remplacés sur la glace : le compte ne change pas
+      f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.sd[j].sit[i] = { left: 300 + STEP, cachot: true }; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); });
       rivaux(this.S, f[0], f[1], 32, 'bagarre');
       const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1;
       (this.combats ||= []).push([f[0], f[1], w]);
+      if (this.dg != null && !sauf) (this.films ||= []).push({ type: 'bagarre', duels: [f], u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), per: this.per, t: this.t, sh: f[0] });
       this.pushLog('pen', w, `${mot}Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`);
       this.chaud = Math.max(0, this.chaud - .3); // les poings règlent une partie du compte
       if (R() < .08) {
         const j = R() < .5 ? 0 : 1, s = this.sd[j], i = f[j];
-        s.pen.push({ i, left: 120 + STEP, minor: true }); s.sit[i] = { left: 720, mot: `${this.nm(i)} a purgé son inconduite et revient au banc.` };
+        s.pen.push({ i, left: 120 + STEP, minor: true }); s.sit[i] = { left: 1020 + STEP, cachot: true, mot: `${this.nm(i)} a purgé son inconduite et revient au banc.` };
         this.pens.push([j, this.per, this.t + STEP, i, 'instigateur', 2], [j, this.per, this.t + STEP, i, 'inconduite', 10]); s.b[i][4] += 12;
         if (this.strength(this.sd[1 - j]) > this.strength(s)) this.sd[1 - j].pp[1]++;
         this.pushLog('pen', j, `${this.nm(i)} est désigné instigateur : 2 minutes de plus et une inconduite de 10 minutes.`);
@@ -1116,6 +1127,32 @@ const E = (() => {
       }
       this.elan(w, .4);
       return true;
+    }
+    /* Une mêlée autour du filet : le gardien a gelé la rondelle, et personne ne lâche. Un ou deux joueurs par club
+       écopent sur le même arrêt ; parfois un de plus d'un côté, une bagarre, et rarement une deuxième.
+       Règle 19 : une mineure chacun, on joue à 4 contre 4 ; deux de chaque côté s'annulent et le compte ne bouge pas. */
+    melee(u, k) {
+      const libres = this.sd.map((s, j) => u[j].filter(i => !s.hurt.has(i) && !s.sit[i] && !s.pen.some(p => p.i === i)));
+      if (libres.some(l => l.length < 3)) return;
+      const choisir = j => wpick(libres[j], i => Math.pow(this.p(i).a[12] + 24 - this.p(i).a[11], 2)), n = R() < .6 ? 2 : 1, pris = new Set(), cotes = [0, 1].map(j => { const l = []; for (let c = 0; c < n; c++) { const i = choisir(j); if (!pris.has(i)) { pris.add(i); l.push(i); } } return l; });
+      const m = Math.min(cotes[0].length, cotes[1].length), plus = R() < .42 ? (R() < .55 ? 1 - k : k) : null, egal = this.sd.every(s => !s.pen.length);
+      const puni = (j, i, min, why) => { this.sd[j].b[i][4] += min; this.pens.push([j, this.per, this.t + STEP, i, why, min]); };
+      cotes.forEach((l, j) => l.slice(0, m).forEach(i => { puni(j, i, 2, 'rudesse'); if (m === 1 && egal && plus === null) this.sd[j].pen.push({ i, left: 120 + STEP, minor: true }); else this.sd[j].sit[i] = { left: 120 + STEP, cachot: true }; }));
+      const noms = cotes.map(l => l.slice(0, m).map(i => this.nm(i))).flat();
+      this.pushLog('pen', null, `Mêlée devant le filet : ${noms.slice(0, -1).join(', ')} et ${noms.at(-1)} écopent de 2 minutes chacun pour rudesse${m === 1 && egal && plus === null ? '. On joue à 4 contre 4' : ''}.`);
+      if (plus !== null && this.sd[plus].pen.length < 2) {
+        const s = this.sd[plus], o = this.sd[1 - plus], l = libres[plus].filter(i => !pris.has(i)), i = l.length ? wpick(l, i => 22 - this.p(i).a[11]) : null;
+        if (i !== null) { pris.add(i); const why = pick(['double échec', 'rudesse', 'conduite antisportive']); puni(plus, i, 2, why); s.pen.push({ i, left: 120 + STEP, minor: true }); if (this.strength(o) > this.strength(s)) o.pp[1]++; this.pushLog('pen', plus, `${this.nm(i)} écope d’une mineure de plus pour ${why}.`); }
+      }
+      const duels = [], dv = (this.combats || []).length;
+      if (this.per < 4 && R() < .1 + this.chaud * .1 && this.jeter(u, 'Dans la mêlée. ', pris)) {
+        const a = this.combats.at(-1); duels.push(a.slice(0, 2)); pris.add(a[0]); pris.add(a[1]);
+        // Règle 46 : ceux d'une deuxième bagarre sur le même arrêt quittent le match
+        if (R() < .35 && this.jeter(u, 'En même temps, ', pris)) { const b = this.combats.at(-1); duels.push(b.slice(0, 2)); b.slice(0, 2).forEach((i, j) => { const s = this.sd[j]; puni(j, i, 10, 'inconduite de match'); delete s.sit[i]; s.hurt.add(i); this.pushLog('pen', j, `${this.nm(i)} est expulsé : deuxième bagarre sur le même arrêt.`); }); }
+      }
+      (this.melees ||= []).push({ n: pris.size, duels: (this.combats || []).length - dv });
+      if (this.dg != null) (this.films ||= []).push({ type: 'bagarre', zone: k ? 1 : 2, mele: [...pris], duels, u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), per: this.per, t: this.t, sh: [...pris][0] });
+      this.chauffer(.5);
     }
     // Après un geste salaud, le club visé répond : un combat, ou une mêlée
     repondre(u) {
@@ -1130,6 +1167,7 @@ const E = (() => {
       this.pushLog('pen', x.k, `Mêlée après le geste contre ${x.qui}. ${this.nm(m[0])} et ${this.nm(m[1])} écopent de 2 minutes chacun.`);
     }
     extras(u, n) {
+      if (this.gele != null) { const k = this.gele; this.gele = null; if (this.per < 4 && R() < .0065 * (1 + this.chaud * .9) * (this.riv(u) ? 1.6 : 1) * (1 + (this.sd[0].T.phys + this.sd[1].T.phys - 6) * .12)) this.melee(u, k); }
       if (this.riposte) this.repondre(u);
       if (this.cible) this.reglerCompte(u);
       const chaleur = this.chaud;
@@ -1138,7 +1176,7 @@ const E = (() => {
         const o = this.sd[1 - k], ph = (s.aj?.hit || 1) * (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
         if (this.per > 3 && R() > .45) return;
-        if (s.pen.length < 2 && R() < .0178 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+        if (s.pen.length < 2 && R() < .0172 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, tirage = !banc && R() < .06;
           const w = banc ? wpick(BANCS, x => x[1])[0] : tirage ? pick(['bâton élevé', 'bâton élevé', 'bâton élevé', 'rudesse', 'coup de tête', 'coup avec le bout du bâton', 'dardage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : wpick(MINEURES, x => x[1])[0];
           // Un cinglage qui blesse vaut une majeure et l'expulsion ; un bâton élevé qui blesse, quatre minutes
@@ -1179,7 +1217,7 @@ const E = (() => {
           if (double && w === 'bâton élevé') { const v = pick(u[1 - k].filter(x => !o.hurt.has(x) && !o.sit[x])); if (v !== undefined) { o.sit[v] = { left: ri(3, 8) * 60, mot: `${this.nm(v)} revient au jeu avec quelques points de suture.` }; this.pushLog('info', 1 - k, `${this.nm(v)} est coupé au visage et va se faire recoudre.`); } }
           if (!banc && R() < .03) { s.sit[i] = { left: 600 + min * 60, mot: `${this.nm(i)} a purgé son inconduite et revient au banc.` }; this.pens.push([k, this.per, this.t + STEP, i, 'inconduite', 10]); s.b[i][4] += 10; this.pushLog('pen', k, `${this.nm(i)} écope aussi d’une inconduite de 10 minutes.`); }
         }
-        if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * 1.05 * (this.riv(u) ? 1.5 : 1) * (1 + chaleur)) this.jeter(u, '');
+        if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * .85 * (this.riv(u) ? 1.5 : 1) * (1 + chaleur)) this.jeter(u, '');
         // Geste dangereux : 5 minutes et expulsion, parfois suivie d'une suspension
         if (s.pen.length < 2 && R() < .00013 * (1 + (s.T.phys - 3) * .3)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), [w, min, max] = wpick(GESTES, x => x[3]), matchs = R() < .4 ? ri(min, max) : 0;
