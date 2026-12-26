@@ -119,3 +119,10 @@ test('ballottage : onze matchs à 18 ou 19 ans raccourcissent l’exemption', ()
   const p = { p: 'C', age: 21, sais: 3, mj: 60 }; assert.ok(!C.ballottage(p)); assert.ok(C.ballottage({ ...p, s11: 0 })); assert.ok(!C.ballottage({ ...p, s11: 1 }));
   assert.ok(!C.ballottage({ ...p, p: 'G', s11: 0 }));
 });
+
+test('études : diplôme, école et formation pour chaque métier, et une année de fin qui ne bouge pas', () => {
+  const S = require('../src/farm.js').assurer(require('../src/draft.js').assurer(require('../src/contracts.js').assurer(require('../src/engine.js').newLeague(0)))), Pe = require('../src/personnel.js');
+  require('../src/coachs.js').assurer(S); Pe.assurer(S);
+  for (const p of [...S.pers.l, { id: 5003, m: 'che' }, { id: 4, m: 'dep', age: 50 }]) { const e = Pe.etudes(S, p); assert.ok(e.nom && / à \S/.test(e.ecole) && e.duree > 0 && e.plus, p.m); if (p.age) assert.ok(e.an <= 2025 + S.yr + 2, `${p.m} ${p.age} ${e.an}`); }
+  const p = S.pers.l[0], an = Pe.etudes(S, p).an; S.yr++; p.age++; assert.strictEqual(Pe.etudes(S, p).an, an);
+});

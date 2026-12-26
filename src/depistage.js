@@ -39,6 +39,7 @@ const Depistage = (() => {
   const veut = s => Math.round(Math.max(s.salaire, (90 + (s.oeil - .8) * 480)) * 1.06 / 5) * 5;
   // Une saison de moins à chacun. Confié à l'adjoint : il renouvelle lui-même. Sinon, un contrat fini, c'est un départ.
   function contrats(S) {
+    for (const s of [...S.scouts, ...S.libresDep]) { Pers().depisteur(S, s); s.age++; }
     const partis = []; for (const s of [...S.scouts]) { Pers().depisteur(S, s); if (--s.an > 0) continue; if (S.dep.auto || S.scouts.length <= 4) { s.salaire = veut(s); s.an = 2; } else { S.scouts.splice(S.scouts.indexOf(s), 1); S.libresDep.push({ ...s, ville: null, tour: false, an: 2, dit: true }); partis.push(s.nom); } }
     S.dep.dette = (S.dep.dette || []).map(x => ({ ...x, an: x.an - 1 })).filter(x => x.an > 0);
     if (S.libresDep.length > 14) S.libresDep.splice(0, S.libresDep.length - 14);
