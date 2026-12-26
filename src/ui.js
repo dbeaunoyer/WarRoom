@@ -2457,10 +2457,8 @@
     <div class="humeurs">${liste.map(carteHumeur).join('') || '<p class="mut">Personne dans cette catégorie.</p>'}</div></section></div>`;
   }
   // Fiche : moral et rencontre
-  function blocMoral(p) {
-    if (p.t !== S.me) return '';
-    const m = Math.round(Vestiaire.moral(p));
-    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}<p class="portrait">${Vestiaire.portrait(p)}</p>${suiviPromesse(p)}${chambre24(p)}${(p.echos || []).filter(x => x.yr === S.yr).length ? `<h3>Vos dernières conversations</h3><ul class="rx9">${p.echos.filter(x => x.yr === S.yr).map(x => `<li style="--k:${x.e > 0 ? '#5fb98a' : x.e < 0 ? '#e0606a' : 'var(--or)'}"><b>${day(x.d, { day: 'numeric', month: 'long' })} · ${esc(x.k)}</b><em>${x.e > 0 ? '+' : x.e < 0 ? '−' : ''}${Math.abs(x.e)}</em><small>${esc(x.s)}</small></li>`).join('')}</ul>` : ''}${(n => `${n ? `<p class="mut">Vous vous êtes parlé récemment. Prochaine conversation dans ${n} jour${n > 1 ? 's' : ''}.</p>` : ''}`)(Vestiaire.attenteDG(S, p))}`;
+  function blocMoral(p, m) {
+    return `${barre(m)}<p>${Vestiaire.portrait(p)}</p>${suiviPromesse(p)}${(p.echos || []).filter(x => x.yr === S.yr).length ? `<h3>Vos conversations</h3><ul class="rx9">${p.echos.filter(x => x.yr === S.yr).map(x => `<li style="--k:${x.e > 0 ? '#5fb98a' : x.e < 0 ? '#e0606a' : 'var(--or)'}"><b>${day(x.d, { day: 'numeric', month: 'long' })} · ${esc(x.k)}</b><em>${x.e > 0 ? '+' : x.e < 0 ? '−' : ''}${Math.abs(x.e)}</em><small>${esc(x.s)}</small></li>`).join('')}</ul>` : ''}${(n => `${n ? `<p class="mut">Vous vous êtes parlé récemment. Prochaine conversation dans ${n} jour${n > 1 ? 's' : ''}.</p>` : ''}`)(Vestiaire.attenteDG(S, p))}`;
   }
 
   // Le dossier que l'agent met sur la table, pour que le prix ne tombe jamais du ciel
@@ -3230,10 +3228,43 @@
     ${p.frere !== undefined && S.P[p.frere]?.l === p.l ? `<p class="mut">Frère de ${lk(P(p.frere), full(P(p.frere)))}${P(p.frere).t >= 0 ? ` (${esc(T(P(p.frere).t).city)})` : ''}.</p>` : ''}<div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}${repeche22(p)}</div>`;
   }
   /* ---------- La fin de carrière : ce qui le retient, l'au revoir, le bilan de l'été ---------- */
-  function avenir33(p) {
-    const x = Retraite.avenir(S, p); if (!x) return '';
+  function avenir33(p, x) {
     const col = (l, t) => `<div><b>${t}</b>${l.length ? l.map(z => `<span>${esc(z)}</span>`).join('') : '<span class="mut">Rien de particulier</span>'}</div>`;
-    return `<h2>Son avenir</h2><div class="pen33"><p>${x.mot}</p>${x.sur ? '' : `<div class="j" role="img" aria-label="Chances qu’il continue : environ ${x.x} %"><i style="left:${x.x}%"></i></div><small><span>Il arrête</span><span>Il continue</span></small>`}</div>${x.sur ? '' : `<div class="bil33">${col(x.pour, 'Pour continuer')}${col(x.contre, 'Pour arrêter')}</div>`}`;
+    return x.sur ? '' : `<div class="pen33"><div class="j" role="img" aria-label="Chances qu’il continue : environ ${x.x} %"><i style="left:${x.x}%"></i></div><small><span>Il arrête</span><span>Il continue</span></small></div><div class="bil33">${col(x.pour, 'Pour continuer')}${col(x.contre, 'Pour arrêter')}</div>`;
+  }
+  /* ---------- L'aperçu : ce qui sert à décider en haut, l'identité en bas ---------- */
+  // Petits drapeaux dessinés : ceux en emoji ne s'affichent pas partout
+  const DRAPEAUX = (() => {
+    const r = (x, y, w, t, c) => `<rect x="${x}" y="${y}" width="${w}" height="${t}" fill="${c}"/>`, hz = (...c) => c.map((k, i) => r(0, i * 16 / c.length, 24, 16 / c.length, k)).join(''), vt = (...c) => c.map((k, i) => r(i * 24 / c.length, 0, 24 / c.length, 16, k)).join('');
+    const croix = (f, c, d) => r(0, 0, 24, 16, f) + r(7, 0, 4, 16, c) + r(0, 6, 24, 4, c) + (d ? r(8, 0, 2, 16, d) + r(0, 7, 24, 2, d) : '');
+    return { CAN: r(0, 0, 24, 16, '#fff') + r(0, 0, 6, 16, '#d52b1e') + r(18, 0, 6, 16, '#d52b1e') + '<path d="M12 2.6l1.1 2 1.3-.6-.4 2.6 1.5-1.2.4 1 1.6-.2-.7 1.5.8.5-2.7 2.2.3 1.1-2.8-.4v2.3h-.8v-2.3l-2.8.4.3-1.1-2.7-2.2.8-.5-.7-1.5 1.6.2.4-1L10 6.600l-.4-2.6 1.300.6z" fill="#d52b1e"/>',
+      USA: [0, 1, 2, 3, 4, 5, 6].map(i => r(0, i * 16 / 7, 24, 16 / 7 + .05, i % 2 ? '#fff' : '#b22234')).join('') + r(0, 0, 10.5, 9.14, '#3c3b6e') + [[2, 2], [5.2, 2], [8.400, 2], [3.6, 4.5], [6.800, 4.5], [2, 7], [5.2, 7], [8.400, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".7" fill="#fff"/>`).join(''),
+      SWE: croix('#006aa7', '#fecc00'), FIN: croix('#fff', '#003580'), DEN: croix('#c8102e', '#fff'), NOR: croix('#ba0c2f', '#fff', '#00205b'),
+      RUS: hz('#fff', '#0039a6', '#d52b1e'), GER: hz('#000', '#dd0000', '#ffce00'), AUT: hz('#ed2939', '#fff', '#ed2939'), FRA: vt('#0055a4', '#fff', '#ef4135'),
+      LAT: r(0, 0, 24, 16, '#9e3039') + r(0, 6.4, 24, 3.2, '#fff'), CZE: hz('#fff', '#d7141a') + '<path d="M0 0l12 8-12 8z" fill="#11457e"/>', SUI: r(0, 0, 24, 16, '#da291c') + r(10.5, 3.500, 3, 9, '#fff') + r(7.5, 6.5, 9, 3, '#fff'),
+      SVK: hz('#fff', '#0b4ea2', '#ee1c25') + '<path d="M4 3.500h7v5c0 2.500-1.700 3.700-3.500 4.600C5.700 12.200 4 11 4 8.500z" fill="#ee1c25" stroke="#fff" stroke-width=".8"/>' + r(7.05, 4.6, .9, 6, '#fff') + r(5.7, 5.7, 3.6, .8, '#fff') + r(5.300, 7.5, 4.4, .8, '#fff'),
+      BLR: r(0, 0, 24, 10.700, '#ce1720') + r(0, 10.700, 24, 5.300, '#007c30') + r(0, 0, 2.6, 16, '#fff') + '<path d="M1.3 1l1 2-1 2-1-2zM1.300 6l1 2-1 2-1-2zM1.300 11l1 2-1 2-1-2z" fill="#ce1720"/>' };
+  })();
+  const drapeau = c => DRAPEAUX[c] ? `<svg class="drap34" viewBox="0 0 24 16" aria-hidden="true">${DRAPEAUX[c]}</svg>` : '';
+  // Une rangée d'état : elle s'ouvre seulement s'il y a quelque chose de plus à lire
+  const rangee34 = (k, nom, mot, sous, plus) => { const t = `<small>${nom}</small><b>${mot}${sous ? `<span>${sous}</span>` : ''}</b>`; return plus ? `<details style="--k:${k}"><summary>${t}</summary><div class="in">${plus}</div></details>` : `<div class="fixe34" style="--k:${k}">${t}</div>`; };
+  function apercu34(p, etat) {
+    const V = 'var(--ok)', O = 'var(--or)', R = 'var(--red)', l = [], c = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
+    const chiffres = [c('Cote', E.ovr(p)), c('Potentiel', Repechage.lettre(p)), ...(p.t >= 0 && p.k?.an > 0 ? [c('Au plafond', M$(Contrats.coup(p))), c('Contrat', ans(p.k.an))] : [])];
+    if (p.t !== -2) {
+      const cond = `Condition ${Math.round(p.c)} %`;
+      l.push(p.rt?.hors ? rangee34(R, 'Santé', 'Carrière terminée', esc(p.iw || ''), etat) : p.inj ? rangee34(R, 'Santé', `Blessé, ${E.duree(p.inj)}`, esc(p.iw || ''), '') : p.sus ? rangee34(R, 'Statut', `Suspendu, ${p.sus} match${p.sus > 1 ? 's' : ''}`, p.susp?.etat === 'appel' ? 'Appel en cours' : '', p.disc?.s?.[0] ? etat : '') : rangee34(p.c < 60 ? O : V, 'Santé', 'En santé', cond, ''));
+      if (p.t === S.me) { const m = Math.round(Vestiaire.moral(p)), [mot, suite] = Vestiaire.portrait(p).split(' : '); l.push(rangee34(p.demande || m < 45 ? R : m < 70 ? O : V, 'Moral', Vestiaire.humeur(m), p.demande ? 'Il veut être échangé' : suite ? mot : '', blocMoral(p, m))); }
+      if (!p.inj && !p.rt?.hors) {
+        const f = p.gar ? (p.gar.v > 0 ? [V, 'En feu', 'Depuis quelques matchs'] : [R, 'En passage à vide', 'Depuis quelques matchs']) : p.fo > .9 ? [V, 'Séquence chaude', ''] : p.fo < -.9 ? [O, 'Dans un creux', ''] : [V, 'Normale', ''];
+        l.push(rangee34(f[0], 'Forme', f[1], f[2], p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''));
+      }
+      const x = Retraite.avenir(S, p); if (x) l.push(rangee34(x.sur ? R : x.x >= 65 ? V : x.x >= 45 ? O : R, 'Avenir', x.mot, x.sur ? '' : `Chances de continuer : ${x.x} %`, avenir33(p, x)));
+    }
+    const pr = Salle.profil(p), [pi, po] = pr.taille.split('-'), r = Parcours.repeche(S, p), li = (n, v) => `<li><span>${n}</span><b>${v}</b></li>`, fr = p.frere !== undefined && S.P[p.frere]?.l === p.l ? P(p.frere) : null;
+    return `<div class="ch34 ${chiffres.length === 2 ? 'deux' : ''}">${chiffres.join('')}</div>${l.length ? `<div class="et34">${l.join('')}</div>` : ''}
+      <h2>Portrait</h2><p class="portrait">${esc(Recits.portrait(S, p))}</p>${p.t === S.me ? chambre24(p) : ''}
+      <h2>Identité</h2><ul class="id34">${li('Numéro', p.n)}${li('Taille', `${pi} pi ${po} po, ${pr.poids} lb`)}${li(p.p === 'G' ? 'Attrape' : 'Tire', p.h === 'G' ? 'De la gauche' : 'De la droite')}${li('Nationalité', p.pays ? `${drapeau(p.pays)}${E.PAYS[p.pays]}` : '—')}${r === undefined ? '' : li('Repêchage', r ? `${r.an}, ${nieme(r.rang)} au total, par ${esc(T(r.t).city)}` : 'Jamais repêché')}${fr ? li('Frère', `${lk(fr, full(fr))}${fr.t >= 0 ? `, ${esc(T(fr.t).city)}` : ''}`) : ''}</ul>${souvenir(p)}`;
   }
   function adieu33(i, poste) {
     const p = P(i), a = Retraite.adieux(S, p), offrir = Coulisses.aEmbaucher(S).some(z => z.i === i), t = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
@@ -3318,12 +3349,12 @@
     const rows = st('s', 'Saison') + st('q', 'Séries');
     if (ficheDe !== i || !dlg.open) ongletF = ongletDepart(i);
     ficheDe = i;
-    const [bande, ...infos] = identite(p).split('</section>');
+    const bande = identite(p).split('</section>')[0].replace(/<\/span>$/, ` · ${p.age} ans</span>`);
     const volet = (k, html) => `<div data-volet="${k}" ${k === ongletF ? '' : 'hidden'}>${html}</div>`;
     const etat = p.rt?.hors ? `<span class="D">Blessé : ${esc(p.iw)}. Aucun retour prévu, sa carrière est finie.</span>` : p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : p.sus ? `<span class="D">Suspendu : encore ${p.sus} match${p.sus > 1 ? 's' : ''}${p.disc?.s?.[0] ? ` pour ${esc(p.disc.s[0].w)}` : ''}.${p.susp?.etat === 'appel' ? ' Appel en cours.' : ''}</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL', 'NOTE'] : ['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${!g && p.s[0] ? `<p class="mut">${p.s[5]} tirs · ${p.s[10]} mises en échec · ${p.s[11]} tirs bloqués</p>` : ''}${p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
-    ${volet('ap', `${infos.join('</section>')}${dossier(p)}${avenir33(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}${souvenir(p)}`)}
+    ${volet('ap', `${apercu34(p, etat)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
@@ -3380,10 +3411,6 @@
     const recit = (badge, cls, liste) => liste.map(q => `<p class="${cls} recit9"><b>${badge}</b><span>${lk(q)}${club(q)}<small>${esc(Relations.histoire(S, p.i, q.i))}</small></span></p>`).join('');
     const duos = l.filter(x => x.duo && !x.riv).slice(0, 5).map(x => P(x.j)), rivaux = l.filter(x => x.riv).slice(0, 5).map(x => P(x.j));
     return `<section class="liens9"><h2>Relations</h2>${k ? `<p class="recit9 coach9 ${k.ton > 0 ? 'oui' : k.ton < 0 ? 'non' : ''}"><b>Coach</b><span><strong>${k.nom}</strong><small>${esc(k.mot)}</small></span></p>` : ''}${recit('Duo', 'duo9', duos)}${recit('Rival', 'riv9', rivaux)}${jum ? `<p class="mentor9 recit9"><b>${jum.m === p.i ? 'Protégé' : 'Mentor'}</b><span>${lk(jum.m === p.i ? jum.jeune : jum.mentor)}<small>${jum.nom}. ${jum.g ? `${jum.g} progrès jusqu’ici.` : 'Pas encore de progrès.'}</small></span></p>` : m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${effets.length ? `<p class="recit9 contrat9"><b>Contrat</b><span>${effets.map(x => `<small>${esc(x[1])}</small>`).join('')}</span></p>` : ''}</section>`;
-  }
-  function dossier(p) {
-    const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`, sous = p.t >= 0 && p.k && p.k.an > 0;
-    return `<div class="bandeau" style="--n:${sous ? 5 : 3}">${c('Cote', E.ovr(p))}${c('Potentiel', Repechage.lettre(p))}${sous ? c('Cap', M$(Contrats.coup(p))) + c('Contrat', ans(p.k.an)) : ''}${c('Statut', p.inj ? `Blessé, ${E.duree(p.inj)}` : p.sus ? `Suspendu, ${p.sus} match${p.sus > 1 ? 's' : ''}` : 'En santé', p.inj || p.sus ? 'D' : '')}</div>`;
   }
   function team(t) { const x = T(t), o = x.T, g = t === S.me || E.humain(S, t) ? null : S.dgs[t]; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `${g ? `<div class="dg9"><b>${Carriere.nomDG(t, S)}, DG</b><span>${Carriere.DESCRIPTION(g.style).join('. ')} Plan : ${Carriere.PLANS[Carriere.planDe(S, t)].join('. ')} Relation ${Carriere.LIEN(Carriere.relation(S, t)).toLowerCase()}.</span>${(g.faits || []).map(f => `<small>${2025 + f.yr}-${String(26 + f.yr).slice(-2)} : ${esc(f.t)}</small>`).join('')}</div>` : ''}<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
   // Les trois étoiles en cartes : au sommaire du calendrier comme à la fin d'un match en direct
