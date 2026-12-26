@@ -2743,7 +2743,7 @@
   function ou36(p) {
     const signe = p.k?.an > 0, uni = Parcours.universitaire(S, p), jr = Ferme.junior(S, p), glisse = signe && p.age <= 19 ? ' Son contrat ne perd pas d’année.' : '';
     if (Ferme.auJunior(S, p)) return uni ? 'À l’université jusqu’à la fin de sa saison. S’il signe, il passe chez les pros pour de bon.' : `Au junior jusque vers le ${finJr36(p)}.${glisse}`;
-    if (uni) return 'Universitaire : s’il signe, il ne peut pas retourner à l’école.';
+    if (uni) return `S’il signe, il ne peut pas retourner à l’université. ${p.age > 19 && (S.ph === 'playoffs' || (S.ph === 'season' && S.r)) ? 'Maintenant, une année de son contrat passe tout de suite. En juin, après les séries, il la garde.' : ''}`;
     if (!jr) return 'Il peut jouer avec toi ou au club-école.';
     if (S.ph === 'playoffs' || (S.ph === 'season' && S.r)) return `Sa saison junior est finie : ${signe ? 'il peut finir l’année avec toi ou au club-école.' : 'signe-le, ou fais-le essayer au club-école sans contrat.'}`;
     return Ferme.premier19(S, p) ? 'Choix de 1re ronde de 19 ans : grand club, club-école ou junior.' : `À ${p.age} ans : grand club ou junior, pas le club-école.`;

@@ -123,3 +123,10 @@ test('l’avis de l’adjoint : seulement quand il y a une décision, et suivi d
   S.r = Math.round(S.sched.length * .98); assert.deepStrictEqual([a, b, c].map(p => D.conseil(S, p)?.[0]), ['ecole', 'essai', undefined]);
   const r = D.suivreAvis(S); assert.ok(r.faits.includes(a) && r.faits.includes(b)); assert.strictEqual(a.t, -4); assert.ok(b.ato); assert.strictEqual(c.t, -3);
 });
+
+test('un universitaire de 20 ans : signé en mars, une année de contrat passe ; signé en juin, non', () => {
+  for (const [ph, an] of [['season', 2], ['done', 3]]) {
+    const S = partie(), [a] = juniors(S, [20, 12]); Object.assign(a, { pays: 'USA', pot: 90, sais: 0 }); S.r = Math.round(S.sched.length * .98); S.ph = ph;
+    assert.ok(D.signer(S, a.i, S.me, true).ok, 'signature'); assert.strictEqual(a.k.an, 3); E.replay(S); C.ouvrir(S); assert.strictEqual(a.k.an, an); assert.strictEqual(a.k.juin, undefined);
+  }
+});

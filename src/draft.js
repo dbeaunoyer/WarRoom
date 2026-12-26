@@ -345,6 +345,8 @@ const Repechage = (() => {
     for (const p of espoirs(S, S.me)) { const c = conseil(S, p); if (!c) continue; const r = c[0] === 'essai' ? essayer(S, p.i) : signer(S, p.i, S.me, c[0] === 'ecole'); (r.ok ? faits : refus).push(r.ok ? p : [p, r.raison]); }
     return { faits, refus };
   }
+  // Signé en juin, le contrat commence la saison suivante ; signé en saison, il commence tout de suite
+  const neuf = (S, p) => { const k = C.entree(S, p); if (S.ph === 'done' || S.ph === 'repechage') k.juin = 1; return k; };
   const Fer = () => typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
   // Il signe et finit sa saison junior : son contrat ne compte ni au plafond ni dans les 50
   function reserver(S, i, t = S.me) {
@@ -360,7 +362,7 @@ const Repechage = (() => {
     const p = S.P[i], non = raison => ({ ok: false, raison }), Fe = Fer();
     if (p.t !== -3 || p.droits !== t) return non('Tu ne détiens pas les droits de ce joueur.');
     // De retour du junior, il a déjà son contrat
-    const dejaSigne = p.k?.an > 0, k = dejaSigne ? p.k : C.entree(S, p), tard = Fe.junior(S, p) && Parc().juniorFini(S, p);
+    const dejaSigne = p.k?.an > 0, k = dejaSigne ? p.k : neuf(S, p), tard = Fe.junior(S, p) && Parc().juniorFini(S, p);
     const presse = Eng.humain(S, t) && Fe.auJunior(S, p);
     if (presse && (ecole || !options(S, p, t).includes('urgence'))) return non(Fe.junior(S, p) ? 'Il termine la saison avec son équipe junior.' : 'Il termine sa saison universitaire.');
     if (ecole && Eng.humain(S, t) && !Fe.ecoleOk(S, p)) return non(p.age < 19 ? 'À 18 ans, un joueur du junior canadien joue avec toi ou dans son équipe junior.' : 'À 19 ans, seul un choix de 1re ronde du junior canadien peut aller au club-école.');
