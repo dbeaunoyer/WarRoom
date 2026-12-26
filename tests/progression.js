@@ -7,7 +7,9 @@ const fs = require('fs'), path = require('path'), os = require('os');
 
 const racine = path.join(__dirname, '..');
 const demandes = process.argv.slice(2).map(a => path.basename(a).replace(/\.test\.js$|\.js$/, ''));
-const fichiers = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js') && (!demandes.length || demandes.includes(f.slice(0, -8)))).sort();
+// les plus longs partent en premier : la suite finit plus vite
+const LONGS = ['news', 'contracts', 'engine', 'draftroom', 'room', 'recits', 'ligue', 'signature', 'draft', 'trade'], rang = f => (LONGS.indexOf(f.slice(0, -8)) + 1) || 99;
+const fichiers = fs.readdirSync(__dirname).filter(f => f.endsWith('.test.js') && (!demandes.length || demandes.includes(f.slice(0, -8)))).sort((a, b) => rang(a) - rang(b) || (a < b ? -1 : 1));
 if (!fichiers.length) { console.log('Aucun fichier de test ne correspond.'); process.exit(1); }
 
 const parallele = Math.max(1, +process.env.PARALLELE || os.cpus().length - 1);

@@ -130,7 +130,7 @@ const Contrats = (() => {
   // La deuxième retenue se calcule sur ce que son club paie vraiment
   function retenir(S, p, t, pct) { if (pct) p.k.ret.push({ t, pct: Math.round(pct * (100 - retenu(p)) / 100), j: jourSaison(S) }); }
   /* Plafond des séries : les 20 joueurs en uniforme, plus les rachats, les retenues et les contrats enfouis. */
-  function series(S, t, habilles) { const total = [...new Set(habilles)].reduce((s, i) => s + coup(S.P[i]), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0), plaf = plafond(S.yr, S); return { total, plaf, trop: Math.max(0, total - plaf) }; }
+  function series(S, t, habilles) { const total = [...new Set(habilles)].reduce((s, i) => s + (S.P[i].k ? coup(S.P[i]) : 0), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0), plaf = plafond(S.yr, S); return { total, plaf, trop: Math.max(0, total - plaf) }; }
   // Une partie d'avant garde ce qu'elle avait : ses blessés déjà placés, et ses retenues datées d'aujourd'hui
   function maj26(S) { if (S.r26) return false; S.r26 = true; for (const p of S.P) { if (p.ltir) p.ltirA = true; for (const x of p.k?.ret || []) x.j ??= jourSaison(S); } return true; }
   /* Ce qui est déjà engagé dans un an (k = 1) ou deux (k = 2), en part du plafond prévu. Un DG serré pour ces années-là évite les longs contrats. */

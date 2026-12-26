@@ -389,10 +389,10 @@ const E = (() => {
   // En séries, les 20 en uniforme doivent entrer sous le plafond : le changement qui fait le moins mal, jusqu'à ce que ça passe
   function sousPlafondSeries(S, t, L) {
     const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
-    if (!S.P[L.G[0]].k || !S.P[L.G[0]].k.ret) return;
+    if ([...L.F.flat(), ...L.D.flat(), ...L.G].some(i => !S.P[i].k?.ret)) return;
     for (let n = 0; n < 8; n++) {
       const uni = [...L.F.flat(), ...L.D.flat(), ...L.G], { trop } = C.series(S, t, uni); if (!trop) return;
-      const dans = new Set(uni), banc = [...roster(S, t), ...depanneurs(S, t)].filter(p => !dans.has(p.i) && !absent(S, p)); let m = null;
+      const dans = new Set(uni), banc = [...roster(S, t), ...depanneurs(S, t)].filter(p => p.k?.ret && !dans.has(p.i) && !absent(S, p)); let m = null;
       for (const i of [...L.F.flat(), ...L.D.flat(), L.G[1]]) for (const q of banc) {
         const p = S.P[i], gain = C.coup(p) - C.coup(q); if (cat(p) !== cat(q) || gain <= 0) continue;
         const perte = Math.max(.1, raw(p) - raw(q)), note = gain >= trop ? perte : 1000 + perte / gain * 1000; if (!m || note < m.note) m = { note, i, j: q.i };
