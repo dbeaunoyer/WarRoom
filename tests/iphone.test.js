@@ -23,3 +23,9 @@ test('plein écran sur iPhone : l’offre attend un premier match, et rien ne so
   // Un iPad récent se présente comme un Mac : on le reconnaît à son écran tactile
   assert.match(ui, /Macintosh.*maxTouchPoints > 1/);
 });
+
+test('La zone de toucher de l’interrupteur des réglages ne sort pas des réglages', () => {
+  const css = require('fs').readFileSync(require('path').join(__dirname, '../src/index.html'), 'utf8');
+  assert.ok(/\.rl9 \.it9::before/.test(css));
+  assert.ok(!/(?:^|[},])\s*\.it9(?:\[[^\]]*\])?::/m.test(css), 'sans « .rl9 », elle couvre toute la fiche de joueur');
+});

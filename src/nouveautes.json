@@ -1,6 +1,10 @@
 {
-  "version": "3.21.0",
+  "version": "3.21.1",
   "points": [
+    [
+      "Fiche de joueur réparée",
+      "Les onglets répondent partout, même après avoir ouvert Relations."
+    ],
     [
       "Le DG te répond",
       "Il refuse ton échange ? Il te propose sa version. Accepte, ajuste ou refuse."
@@ -8,10 +12,6 @@
     [
       "Chacun son style",
       "Le dur en affaires demande un extra. Répète sans t’approcher, et il ferme la porte 7 jours."
-    ],
-    [
-      "Ton adjoint s’en mêle",
-      "Il te dit ce qu’il ferait à ta place devant chaque contre-offre."
     ],
     [
       "Des écrans plus clairs",
