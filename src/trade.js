@@ -183,12 +183,14 @@ const Trade = (() => {
     if (sort.p === 'G') { const g = entre || Eng.roster(S, S.me).filter(p => p.p === 'G' && !L.G.includes(p.i)).sort((a, b) => Eng.raw(b) - Eng.raw(a))[0]; if (g) L.G = L.G.map(i => i === sort.i ? g.i : i); return; }
     let slot = null;
     groupes.forEach(k => L[k].forEach(l => l.forEach((x, j) => { if (x === sort.i) slot = { k, l, j }; })));
-    if (!slot) return;
+    const dresses = c => [...L.F.flat(), ...L.D.flat()].map(i => S.P[i]).filter(p => p !== sort && Eng.cat(p) === c).sort((a, b) => Eng.raw(b) - Eng.raw(a));
+    // Pas habillé, mais encore nommé dans une unité spéciale ou aux tirs de barrage : un joueur habillé prend sa place
+    if (!slot) { ['PP', 'PK', 'SO', 'SX'].forEach(k => L[k]?.forEach(u => u.forEach((x, j) => { if (x === sort.i) u[j] = (dresses(Eng.cat(sort)).find(p => !u.includes(p.i)) || dresses(Eng.cat(sort))[0])?.i ?? x; }))); return; }
     const habilles = new Set([...L.F.flat(), ...L.D.flat()]);
     const releve = entre && Eng.cat(entre) === slot.k ? entre : Eng.roster(S, S.me).filter(p => Eng.cat(p) === slot.k && !habilles.has(p.i)).sort((a, b) => a.inj - b.inj || Eng.raw(b) - Eng.raw(a))[0];
     slot.l[slot.j] = releve.i;
     // Le remplaçant fait peut-être déjà partie de l'unité : on prend alors un autre joueur habillé
-    const autres = [...L.F.flat(), ...L.D.flat()].map(i => S.P[i]).filter(p => Eng.cat(p) === slot.k).sort((a, b) => Eng.raw(b) - Eng.raw(a));
+    const autres = dresses(slot.k);
     ['PP', 'PK', 'SO', 'SX'].forEach(k => L[k]?.forEach(u => u.forEach((x, j) => { if (x === sort.i) u[j] = u.includes(releve.i) ? autres.find(p => !u.includes(p.i))?.i ?? releve.i : releve.i; })));
   }
   function changer(S, p, t) {

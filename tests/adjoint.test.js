@@ -59,3 +59,9 @@ test('un rappelé renvoyé au retour d’un blessé ne reste pas dans les lignes
     const L = S.teams[S.me].L; for (const i of [...L.F.flat(), ...L.D.flat(), ...L.G, ...L.PP.flat(), ...L.PK.flat()]) assert.strictEqual(S.P[i].t, S.me, `match ${n}`);
   }
 });
+
+test('un joueur échangé quitte aussi les unités spéciales, même s’il n’était pas habillé', () => {
+  const S = neuve(), L = S.teams[S.me].L, dans = new Set([...L.F.flat(), ...L.D.flat()]), p = E.roster(S, S.me).find(p => p.p !== 'G' && !dans.has(p.i));
+  L.PK[0][0] = p.i; L.PP[1][0] = p.i; if (L.SO) L.SO[0][0] = p.i; p.t = 5; T.remplacer(S, p);
+  for (const g of ['PP', 'PK', 'SO']) for (const u of L[g] || []) { assert.ok(!u.includes(p.i), g); assert.strictEqual(new Set(u).size, u.length, 'pas de double'); }
+});
