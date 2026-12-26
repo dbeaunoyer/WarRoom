@@ -40,3 +40,16 @@ test('les joueurs viennent te voir, et la parole donnée revient après un écha
   assert.ok(Ch.reagir(S, S.fil[0].id, 0));
   assert.strictEqual(Ch.reagir(S, S.fil[0].id, 0), null);
 });
+
+test('un joueur qui vient te voir : une réponse neutre, sans effet ni promesse, même pour un vieux message', () => {
+  const S = D.assurer(C.assurer(E.newLeague(0))); S.mail = [];
+  for (const [n, rep] of ['minutes', 'rumeur', 'contrat'].entries()) {
+    const p = E.roster(S, 0)[n]; p.moral = 60; S.fans = 50;
+    const m = { id: 900 + n, etat: 'recu', rep, cible: p.i, choix: ['ancien 1', 'ancien 2', 'ancien 3'] }; S.mail.push(m);
+    const ef = Ch.effets(S, m), k = ef.findIndex(x => !x.plus && !x.moins && !x.gage);
+    assert.ok(k >= 0, rep); assert.strictEqual(Ch.choix(m).length, ef.length);
+    const texte = Ch.choix(m)[k]; assert.ok(Ch.repondre(S, m.id, k));
+    assert.strictEqual(m.reponse, texte); assert.strictEqual(p.moral, 60); assert.strictEqual(S.fans, 50);
+  }
+  assert.ok(!(S.serments || []).length && !(S.promesses || []).length);
+});
