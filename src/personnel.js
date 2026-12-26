@@ -206,11 +206,16 @@ const Personnel = (() => {
   const offreA = (S, id) => (S.pers.off || []).find(o => o.id === +id);
   const reserve = S => (S.pers.off || []).reduce((s, o) => s + o.sal, 0);
   function chance(S, p, sal, an) { const r = sal / veut(S, p, an); return borne((r >= 1 ? .96 + (r - 1) : 1 - (1 - r) * 6) - (r >= 1.05 ? .04 : .13) * interet(S, p), .02, .99); }
+  // Celui qu'on remplacerait a une offre ailleurs : engager son successeur, c'est le laisser partir (rien à payer), pas le congédier
+  const partant = (S, m) => { const a = attend(S); return a && a.p.m === m ? a : null; };
+  // Un seul poste, une seule personne : les autres offres pour ce poste tombent
+  function retirer(S, m) { const l = S.pers.off || [], x = l.filter(o => trouver(S, o.id)?.m === m); S.pers.off = l.filter(o => !x.includes(o)); return x.map(o => trouver(S, o.id).nom); }
+  const libere = (S, m) => partant(S, m)?.p.sal || 0;
   function offrir(S, id, an, sal) {
     assurer(S); const p = trouver(S, id); if (!p || p.t !== null || p.chef) return non('Cette personne n’est plus disponible.');
     if (offreA(S, id)) return non('Ton offre est déjà partie. Réponse demain.');
     if (S.pers.froid?.[p.id] > S.yr * 1000 + S.d) return non(`${p.nom} ne veut plus te parler pour l’instant.`);
-    if (sal > reste(S) - reserve(S)) return non(`Il te manque ${sal - reste(S) + reserve(S)} k$ dans ton budget de personnel.`);
+    const manque = sal - (reste(S) - reserve(S) + libere(S, p.m)); if (manque > 0) return non(`Il te manque ${manque} k$ dans ton budget de personnel.`);
     const o = { id: p.id, an, sal, d: Eng.auj(S) };
     if (S.ph !== 'season') return { ...trancher(S, o), tout: true };
     (S.pers.off ||= []).push(o); return { ok: true, p, attente: true };
@@ -222,9 +227,11 @@ const Personnel = (() => {
   }
   function reponses(S) {
     const l = S.pers.off || []; if (!l.length) return; const auj = Eng.auj(S), pretes = l.filter(o => S.ph !== 'season' || auj !== o.d); S.pers.off = l.filter(o => !pretes.includes(o));
+    const pris = new Set();
     for (const o of pretes) {
-      const p = trouver(S, o.id), r = trancher(S, o); if (!p) continue;
-      Cour().poste(S, `offp:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: METIERS[p.m].n, suj: r.ok ? `${p.nom} accepte ton offre` : `${p.nom} dit non`, corps: r.ok ? [`« ${mot(p)} » C’est oui. J’arrive demain matin.`, `${o.an} an${o.an > 1 ? 's' : ''} à ${o.sal} k$ par saison.${r.remplace ? ` ${r.remplace} perd son poste.` : ''}`] : [r.raison], pers: p.id });
+      const p = trouver(S, o.id); if (!p || pris.has(p.m)) continue;
+      const r = trancher(S, o); if (r.ok) { pris.add(p.m); retirer(S, p.m); }
+      Cour().poste(S, `offp:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: METIERS[p.m].n, suj: r.ok ? `${p.nom} accepte ton offre` : `${p.nom} dit non`, corps: r.ok ? [`« ${mot(p)} » C’est oui. J’arrive demain matin.`, `${o.an} an${o.an > 1 ? 's' : ''} à ${o.sal} k$ par saison.${r.remplace ? ` ${r.remplace} perd son poste.` : r.laisse ? ` Tu laisses partir ${r.laisse.nom} à ${r.laisse.ville}. Son contrat ne te coûte plus rien.` : ''}`] : [r.raison], pers: p.id });
     }
   }
   function embaucher(S, id, an = 2, offert = 0) {
@@ -232,12 +239,12 @@ const Personnel = (() => {
     const sal = offert || veut(S, p, an), vieux = de(S, p.m);
     if (S.pers.froid?.[p.id] > S.yr * 1000 + S.d) return non(`${p.nom} ne veut plus te parler pour l’instant.`);
     // Remplacer quelqu'un coûte aussi son contrat : il passe aux anciens, à payer
-    if (sal > reste(S)) return non(`Il te manque ${sal - reste(S)} k$ dans ton budget de personnel.`);
-    if (vieux) congedier(S, vieux.id);
+    const pa = partant(S, p.m), manque = sal - reste(S) - libere(S, p.m); if (manque > 0) return non(`Il te manque ${manque} k$ dans ton budget de personnel.`);
+    if (pa) repondre(S, 'partir'); else if (vieux) congedier(S, vieux.id);
     p.t = S.me; p.sal = sal; p.an = an; p.dep = S.yr; p.b = repere(S, p.m); delete S.pers.vu[p.id];
     // S'il était encore payé par toi, ça s'arrête
     S.indemnites = S.indemnites.filter(x => x.pid !== p.id);
-    return { ok: true, p, avis: reagir(S, p), remplace: vieux?.nom };
+    return { ok: true, p, avis: reagir(S, p), remplace: pa ? null : vieux?.nom, laisse: pa ? { nom: pa.p.nom, ville: pa.ville } : null };
   }
   function prolonger(S, id, an = 2) {
     if (id === 'chef') { const c = contratCoach(S), sal = veutChef(S); if (c.an > 2) return non('Son contrat court encore longtemps.'); if (sal - c.sal > reste(S)) return non(`Il te manque ${sal - c.sal - reste(S)} k$ dans ton budget de personnel.`); c.sal = sal; c.an += an; return { ok: true, nom: K().coach(S).nom }; }
@@ -378,9 +385,10 @@ const Personnel = (() => {
       Presse().publier(S, { genre: 'Direction', titre: `${p.nom} obtient son banc à ${a.ville}`, corps: [`${p.nom} quitte son poste d’adjoint pour devenir entraîneur-chef à ${a.ville}.`, `« ${mot(p)} »`] });
       return { ok: true, titre: 'Bonne chance', mot: `${p.nom} part pour ${a.ville}. Il te remercie, et il s’en souviendra.`.replace('Il te', accordF(p, 'Il te', 'Elle te')).replace('et il', accordF(p, 'et il', 'et elle')) };
     }
-    if (quoi === 'hausse') { const h = Math.round(p.sal * .25 / 10) * 10; if (h > reste(S)) { S.pers.att = { id: p.id, t: a.t, d: a.d }; return non(`Il te manque ${h - reste(S)} k$ pour cette hausse.`); } p.sal += h; p.an = Math.max(p.an, 3); return { ok: true, titre: 'Contrat bonifié', mot: `${p.nom} reste, avec ${h} k$ de plus et un contrat de 3 ans.` }; }
+    const garde = () => { const l = retirer(S, p.m); return l.length ? ` Ton offre à ${l.join(' et à ')} est retirée.` : ''; };
+    if (quoi === 'hausse') { const h = Math.round(p.sal * .25 / 10) * 10; if (h > reste(S)) { S.pers.att = { id: p.id, t: a.t, d: a.d }; return non(`Il te manque ${h - reste(S)} k$ pour cette hausse.`); } p.sal += h; p.an = Math.max(p.an, 3); return { ok: true, titre: 'Contrat bonifié', mot: `${p.nom} reste, avec ${h} k$ de plus et un contrat de 3 ans.${garde()}` }; }
     (S.pers.refus ||= {})[p.id] = S.yr; p.a = p.a.map(n => Math.max(5, n - 1)); p.rancune = S.yr;
-    return { ok: true, titre: 'Permission refusée', mot: `${p.nom} reste, mais ${accordF(p, 'il', 'elle')} l’a mal pris. Son travail s’en ressent.` };
+    return { ok: true, titre: 'Permission refusée', mot: `${p.nom} reste, mais ${accordF(p, 'il', 'elle')} l’a mal pris. Son travail s’en ressent.${garde()}` };
   }
   function rappels(S) {
     const it = S.pers.interim; if (it && S.r - it.r >= 20) Cour().poste(S, `int:${S.yr}:${it.id}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `${K().coach(S).nom} : on fait quoi ?`, corps: [`L’intérim de ${K().coach(S).nom} dure depuis ${S.r - it.r} matchs.`, 'Tu peux lui donner le poste pour de bon, ou chercher quelqu’un. Ça se passe dans Équipe, Personnel.'], coach: it.i });
@@ -423,6 +431,6 @@ const Personnel = (() => {
     return { id: s.id, nom: s.nom, m: 'dep', a: s.a, age: s.age, an: s.an, sal: s.salaire, s };
   }
 
-  return { reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, ETUDES, jet, depisteur, suivre };
+  return { partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, ETUDES, jet, depisteur, suivre };
 })();
 if (typeof module !== 'undefined') module.exports = Personnel;

@@ -138,3 +138,14 @@ test('offre au personnel : la réponse arrive le lendemain, même un jour sans m
   Ro.vivre(S, d); assert.strictEqual(S.d, prochain); assert.ok(!Pe.offreA(S, c.id)); assert.ok(S.mail.some(m => m.pers === c.id));
   const b = Pe.libres(S, 'ana')[0]; Pe.offrir(S, b.id, 2, b.sal * 2); S.ph = 'playoffs'; Pe.jour(S, [], 'playoffs'); assert.ok(!Pe.offreA(S, b.id));
 });
+
+test('un adjoint courtisé ailleurs : engager son remplaçant le laisse partir sans rien payer, le garder retire les offres', () => {
+  const E = require('../src/engine.js'), Pe = require('../src/personnel.js');
+  const cas = () => { const S = require('../src/farm.js').assurer(require('../src/draft.js').assurer(require('../src/contracts.js').assurer(E.newLeague(0)))); require('../src/room.js').assurer(S); require('../src/coachs.js').assurer(S); S.mail ||= []; S.courrier ||= { vu: {}, n: 0 }; Pe.assurer(S); const v = Pe.de(S, 'att'), t = (S.me + 5) % S.teams.length; v.an = 3; S.pers.att = { id: v.id, t, d: S.d }; const l = Pe.libres(S, 'att'); S.pers.bud = Pe.engage(S) - v.sal + l[0].sal * 2; return { S, v, t, l }; };
+  const lendemain = S => { S.prat = null; S.d++; Pe.reponses(S); };
+  { const { S, v, t, l } = cas(), n = S.indemnites.length; assert.strictEqual(Pe.partant(S, 'att').p, v); assert.ok(Pe.offrir(S, l[0].id, 2, l[0].sal * 2).attente); S.courrier.vu = {};
+    for (let k = 0; k < 40 && Pe.de(S, 'att') !== l[0]; k++) { if (!Pe.offreA(S, l[0].id)) (S.pers.off ||= []).push({ id: l[0].id, an: 2, sal: l[0].sal * 2, d: S.d }); lendemain(S); }
+    assert.strictEqual(Pe.de(S, 'att'), l[0]); assert.strictEqual(S.indemnites.length, n, 'rien à payer'); assert.strictEqual(v.t, t); assert.ok(v.chef); assert.ok(!Pe.attend(S)); assert.ok(S.mail.some(m => m.corps.join(' ').includes(`Tu laisses partir ${v.nom}`))); }
+  { const { S, v, l } = cas(); S.pers.bud += 5000; Pe.offrir(S, l[0].id, 2, l[0].sal * 2); assert.match(Pe.repondre(S, 'hausse').mot, /est retirée/); lendemain(S); assert.strictEqual(Pe.de(S, 'att'), v); }
+  { const { S, l } = cas(); delete S.pers.att; S.pers.bud = 90000; for (const p of l) Pe.offrir(S, p.id, 2, p.sal * 2); lendemain(S); assert.ok((S.indemnites || []).filter(x => l.some(p => p.id === x.pid)).length === 0, 'pas deux personnes engagées puis congédiées'); assert.strictEqual((S.pers.off || []).length, 0); }
+});
