@@ -74,6 +74,8 @@ const Personnel = (() => {
   };
   const BANC_GYM = ['ent', 'per'];
   const effetTrait = p => { const t = trait(p)[0], x = t === 'Exigence' && !BANC_GYM.includes(METIERS[p.m].dep) ? 'Il refait son travail jusqu’à ce que ce soit parfait.' : EFFET_TRAIT[t]; return p.g === 'f' ? x.replace(/^Il /, 'Elle ').replace(' il ', ' elle ') : x; };
+  // La même chose en quelques mots, pour la rangée fermée
+  const traitCourt = p => ({ Ambition: 'Attire vite les autres clubs', Fidélité: 'Veut rester avec le club', Franchise: 'Te dit ce qui cloche', Calme: 'Aide à oublier les défaites', Exigence: BANC_GYM.includes(METIERS[p.m].dep) ? 'Pousse fort les jeunes' : 'Refait tout jusqu’au bout' })[trait(p)[0]];
   const cote = p => Math.round(40 + (p.a[0] + p.a[1]) / 2 * 3);
   const salaire = (m, a, age) => Math.round(METIERS[m].sal * borne(.45 + ((a[0] + a[1]) / 2 - 7) * .11 + (age > 55 ? .08 : age < 36 ? -.1 : 0), .4, 1.75) / 10) * 10;
   function creer(S, m, t, vise = 12) {
@@ -303,10 +305,10 @@ const Personnel = (() => {
     if (p.m === 'att' || p.m === 'def') { const k = p.m === 'att' ? 'an' : 'dn', la = part(S, k); return la === null ? null : { type: k, la, avant: p.b?.s && p.b.r >= 5 ? p.b.s : null }; }
     if (p.m === 'med') return { type: 'l', l: [['Retours au jeu', `${c.ret || 0}`, 'cette saison'], ['Rechutes', `${c.rec || 0}`, 'cette saison']] };
     if (p.m === 'phy') return { type: 'l', l: [['Blessures en match', `${c.bl || 0}`, 'cette saison'], ['Forme moyenne', `${Math.round(Eng.roster(S, S.me).reduce((s, x) => s + x.c, 0) / Eng.roster(S, S.me).length)} %`, 'en ce moment']] };
-    if (p.m === 'equ') { const n = (S.r || 0); return { type: 'l', l: [['Patins aiguisés', `${(n * 44).toLocaleString('fr-CA')}`, 'cette saison'], ['Bâtons cassés', `${n * 5 + Math.floor(jet(p.id + n, 3) * 6)}`, 'personne ne s’excuse']] }; }
+    if (p.m === 'equ') { const n = (S.r || 0); return { type: 'l', l: [['Patins aiguisés', `${(n * 44).toLocaleString('fr-CA')}`, 'cette saison'], ['Bâtons cassés', `${n * 5 + Math.floor(jet(p.id + n, 3) * 6)}`, 'cette saison']] }; }
     if (p.m === 'vid') return { type: 'l', l: [['Contestations gagnées', `${c.cg || 0} sur ${c.cn || 0}`, 'cette saison'], ['Heures de film', `${(S.r || 0) * 9}`, 'cette saison']] };
     if (p.m === 'gar') { const g = Eng.roster(S, S.me).filter(x => x.p === 'G' && x.s[0]).sort((a, b) => b.s[0] - a.s[0])[0]; return g ? { type: 'l', l: [['Son numéro 1', g.l, `${g.age} ans, cote ${Eng.ovr(g)}`], ['Départs', `${g.s[0]}`, 'cette saison']] } : null; }
-    return { type: 'l', l: [['Budget sauvé', `${Math.round(Math.max(0, eff(S, S.me, 'ana', 1)) * .4 * 10) / 10} %`.replace('.', ','), 'sur chaque demande'], ['Rapports remis', `${S.r || 0}`, 'dont quelques-uns lus']] };
+    return { type: 'l', l: [['Budget sauvé', `${Math.round(Math.max(0, eff(S, S.me, 'ana', 1)) * .4 * 10) / 10} %`.replace('.', ','), 'sur chaque demande'], ['Rapports remis', `${S.r || 0}`, 'cette saison']] };
   }
 
   // Avec qui ça clique dans la chambre : les gens que son métier touche
@@ -471,6 +473,6 @@ const Personnel = (() => {
     return { id: s.id, nom: s.nom, m: 'dep', a: s.a, age: s.age, an: s.an, sal: s.salaire, s };
   }
 
-  return { partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, effetTrait, climat, franc, ETUDES, jet, depisteur, suivre };
+  return { partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, traitCourt, effetTrait, climat, franc, ETUDES, jet, depisteur, suivre };
 })();
 if (typeof module !== 'undefined') module.exports = Personnel;
