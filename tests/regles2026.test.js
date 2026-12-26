@@ -102,3 +102,17 @@ test('un universitaire finit sa saison avant de signer', () => {
   assert.ok(Pa.universitaire(S, a)); assert.deepStrictEqual(D.options(S, a), []); assert.match(D.signer(S, a.i).raison, /universitaire/);
   S.ph = 'intersaison'; assert.deepStrictEqual(D.options(S, a), ['equipe', 'ecole']);
 });
+
+test('les matchs de séries comptent dans les 9 permis avant de perdre une année de contrat', () => {
+  for (const [s, q, an] of [[5, 4, 3], [5, 5, 2]]) {
+    const S = partie(), [a] = juniors(S, [18, 4]); a.t = S.me; a.k = { ...C.entree(S, a), an: 3, de: 3 }; delete a.droits; a.sais = 0; a.s[0] = s; a.q[0] = q; a.pot = 90;
+    E.replay(S); C.ouvrir(S); assert.strictEqual(a.k.an, an); assert.strictEqual(a.dser, undefined);
+  }
+});
+
+test('l’autonomie complète demande sept saisons avec un grand club, pas au club-école', () => {
+  const S = partie(), p = E.roster(S, 3).find(p => p.p !== 'G'); Object.assign(p, { age: 25, sais: 7, mj: 300 });
+  assert.ok(C.autonome(p)); p.xr = 1; assert.ok(!C.autonome(p));
+  const q = F.liste(S, 3).find(p => p.p !== 'G' && p.k.type !== 'AHL'); Object.assign(q, { age: 21, sais: 1, k: { sal: 900, an: 3, type: 'STD', cl: null, ret: [] } });
+  E.replay(S); C.ouvrir(S); assert.strictEqual(q.xr, 1);
+});

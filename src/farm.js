@@ -85,7 +85,7 @@ const Ferme = (() => {
   const premier19 = (S, p) => p.age === 19 && junior(S, p) && Pa().premiereRonde(S, p);
   const ecoleOk = (S, p) => !junior(S, p) || premier19(S, p) || Pa().juniorFini(S, p);
   // Sa saison junior se joue en ce moment : il ne peut pas en sortir
-  const auJunior = (S, p) => p.t === -3 && S.ph === 'season' && (S.r > 0 || p.jr === S.yr) && !Pa().juniorFini(S, p) && (p.jr === S.yr || junior(S, p) || Pa().universitaire(S, p));
+  const auJunior = (S, p) => p.t === -3 && S.ph === 'season' && (S.r > 0 || (p.jr === S.yr && !premier19(S, p))) && !Pa().juniorFini(S, p) && (p.jr === S.yr || junior(S, p) || Pa().universitaire(S, p));
   // Il passe au club-école : ses chiffres junior sont rangés, ceux du club-école repartent à zéro
   function versEcole(S, p, t) {
     if (junior(S, p) && Pa().juniorFini(S, p)) p.fj = S.yr;
@@ -96,7 +96,7 @@ const Ferme = (() => {
   function finEssais(S) {
     for (const p of S.P) {
       if (p.fj !== S.yr) continue; delete p.fj;
-      if (!(p.t >= 0 || p.t === -4) || (p.s?.[0] || 0) >= 10) { delete p.lj; continue; }
+      if (!(p.t >= 0 || p.t === -4) || (p.s?.[0] || 0) + (p.q?.[0] || 0) >= 10) { delete p.lj; continue; }
       const t = p.t >= 0 ? p.t : p.ferme; if (p.t >= 0) remplacer(S, t, p.i);
       p.t = -3; p.droits = t; delete p.ferme; delete p.urg; delete p.ir; delete p.papier; delete p.jr;
       delete p.lah; if (p.lj) p.lah = p.lj; delete p.lj;

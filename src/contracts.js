@@ -50,7 +50,7 @@ const Contrats = (() => {
   // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
   const mj = p => p.mj ?? Math.max(0, (p.sais || 0) - 1) * (Eng.ovr(p) >= 68 ? 60 : 10);
   const groupe6 = p => p.age >= 25 && (p.sais || 0) >= 3 && mj(p) < (p.p === 'G' ? 28 : 80);
-  const autonome = p => p.age >= 27 || (p.sais || 0) >= 7 || groupe6(p);
+  const autonome = p => p.age >= 27 || (p.sais || 0) - (p.xr || 0) >= 7 || groupe6(p);
   const statut = p => autonome(p) ? 'UFA' : 'RFA';
 
   function clause(p, sal) {
@@ -469,9 +469,12 @@ const Contrats = (() => {
     for (const p of [...S.P]) {
       if (!sousContrat(p)) continue; // les espoirs et les retraités
       delete p.ltir; delete p.ltirS; delete p.ltirA; delete p.urg; delete p.ir; delete p.vv; delete p.papier; delete p.arb; delete p.reclame;
-      const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues < 10;
+      const joues = p.dern || 0, glisse = p.k.type === 'ELC' && p.age <= 19 && joues + (p.dser || 0) < 10; // saison et séries ensemble
+      delete p.dser;
       p.mj = mj(p) + joues; delete p.dern;
       if (p.s11 === undefined && joues >= 11 && ageSignature(p) <= 19) p.s11 = p.sais || 0;
+      // Une saison au club-école ne rapproche pas de l'autonomie complète : il faut 40 matchs avec un grand club, 30 pour un gardien, ou y finir l'année
+      if (p.age < 27 && joues < (p.p === 'G' ? 30 : 40) && !(p.t >= 0 && joues >= 10)) p.xr = (p.xr || 0) + 1;
       p.age++; p.sais++;
       // Un jeune de la grande équipe : de vraies minutes le font avancer, les gradins le freinent
       const jeune = p.t >= 0 && p.age <= 23 && p.pot > Eng.ovr(p);

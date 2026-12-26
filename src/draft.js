@@ -369,7 +369,7 @@ const Repechage = (() => {
       p.age++; C.progresser(p);
       // Déjà signé et retourné au junior : 10 matchs avec le grand club ont brûlé une année de contrat
       if (p.k?.an > 0) {
-        if ((p.dern || 0) >= 10) p.k.an--;
+        if ((p.dern || 0) + (p.dser || 0) >= 10) p.k.an--; delete p.dser;
         p.mj = (p.mj || 0) + (p.dern || 0); delete p.dern; delete p.dmin; delete p.jr;
         if (p.k.an > 0 && p.age >= 20) { p.t = -4; p.ferme = p.droits; delete p.droits; delete p.lah; continue; }
       }
