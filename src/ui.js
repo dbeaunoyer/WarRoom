@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.21.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.22.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.22.0', ['Fiche de joueur : l’année, le rang, la ronde et le club de son repêchage', 'Avantage et désavantage numériques : ton pourcentage de la saison et ton rang, dans Tactique. Tous les clubs, dans Ligue, Équipes', 'Mentors : tout vétéran de 29 ans et plus qui fait une chose mieux que le jeune peut l’aider, et tu vois quoi', 'Effectif : ceux qui descendent au club-école sans risque sont en vert', 'Vestiaire : le moral de chaque groupe et quoi faire pour le ramener', 'Entraîneur : son système est écrit en mots, une ligne par réglage', 'Bloc : « Sonder les clubs » en douce, ou « Annoncer » à toute la ligue', 'À faire : une seule rangée pour les blessés à long terme, avec le plafond à libérer', 'Contrat : les saisons identiques tiennent sur une ligne']],
     ['3.21.1', ['Corrigé : dans la fiche d’un joueur, les onglets ne répondaient plus après avoir ouvert Relations', 'Tactique : les chiffres sont centrés dans leurs cases']],
     ['3.21.0', ['Contre-offre : quand un DG refuse ton échange, il répond avec sa version. Tu l’acceptes, tu l’ajustes ou tu la refuses', 'Si le joueur que tu vises est hors de prix, il peut t’en proposer un autre à la même position', 'Chaque DG négocie à sa façon : un dur en affaires demande un petit extra, un DG proche de toi va droit au but', 'Sa parole tient jusqu’au lendemain. Mais si tu répètes deux fois sans t’approcher, il ferme le dossier pour 7 jours', 'Ton DG adjoint te dit ce qu’il ferait à ta place devant une contre-offre', 'Équipe, sur téléphone : moins de menus, et les boutons Absents, Auto et Annuler descendent près du pouce', 'Tactique : tes réglages se voient d’un coup d’œil, avec ceux qui conviennent ou non à ton équipe', 'Nouvelles : le dernier match en manchette, le reste en rangées courtes. Finances : la barre du plafond d’abord, et les postes à zéro repliés', 'Les petits textes sont plus gros, et les noms dans les tableaux se touchent plus facilement', 'Corrigé : un compte rendu portait la date du match suivant, et la liste des réservistes et les réponses au point de presse s’affichaient mal sur téléphone']],
     ['3.20.0', ['Table d’échange : plus de limite de trois par côté. Tu proposes autant de joueurs et de choix que tu veux', 'L’autre DG refait son équipe avec et sans l’échange : un joueur qui ne jouerait pas chez lui ne vaut presque rien, et lui prendre sa vedette demande un vrai gros morceau en retour', 'Un club qui rebâtit préfère les choix et les espoirs ; un aspirant veut de l’aide tout de suite', 'Il te dit ce qui cloche dans ton offre et quoi mettre à la place']],
@@ -1141,7 +1142,7 @@
     const entrevues = (S.mail || []).filter(m => m.entrevue != null && m.etat === 'recu');
     if (entrevues.length) add(`${entrevues.length} demande${entrevues.length > 1 ? 's' : ''} d’entrevue`, 'Les journalistes n’attendront pas longtemps.', 'tab:mail', 'Ouvrir le courriel');
     { const l = club.filter(p => Gestion.soins(S, p).length); if (l.length) add('Choix médical à faire', `${qui(l)} : à toi de décider des soins.`, 'voir:bles', 'Voir', 1); }
-    for (const p of club.filter(p => p.inj >= Contrats.LTIR_JOURS && !p.ltir)) add(`Blessé à long terme : ${qui([p])}`, `${qui([p])} peut aller sur la liste et libérer de la place sous le plafond.`, `player:${p.i}`, 'Voir sa fiche');
+    { const l = club.filter(p => p.inj >= Contrats.LTIR_JOURS && !p.ltir), noms = l.map(p => qui([p])); if (l.length) add(`Libère ${M$(l.reduce((s, p) => s + Contrats.coup(p), 0))} de plafond`, `${noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)} peuvent` : `${noms[0]} peut`} aller sur la liste des blessés à long terme.`, 'voir:bles', 'Choisir'); }
     const partir = club.filter(p => p.demande);
     if (partir.length) add('Vestiaire', `${qui(partir)} ${partir.length > 1 ? 'veulent' : 'veut'} partir.`, 'partants', 'Voir le vestiaire');
     if (S.bal?.length) {
@@ -1154,7 +1155,7 @@
   }
   function aFaire() {
     const l = choses();
-    return `<section class="afaire"><h2>À faire aujourd’hui ${l.length ? `<span class="mut">${l.length}</span>` : ''}</h2>${l.length ? `<ul>${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="${x.act}">${x.bouton}</button></li>`).join('')}</ul>` : '<p class="mut">Rien qui presse. Tu peux jouer.</p>'}</section>`;
+    return `<section class="afaire"><h2>À faire aujourd’hui ${l.length ? `<span class="mut">${l.length}</span>` : ''}</h2>${l.length ? `<ul>${l.map(x => `<li class="${x.urgent ? 'urgent' : ''} ${x.act === 'voir:bles' ? 'dit22' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="${x.act}">${x.bouton}</button></li>`).join('')}</ul>` : '<p class="mut">Rien qui presse. Tu peux jouer.</p>'}</section>`;
   }
   /* Sur grand écran, le Bureau prend toute la place : l'affiche, quatre chiffres, puis trois colonnes. Le téléphone ne change pas. */
   const large = matchMedia('(min-width:1100px)');
@@ -1410,7 +1411,7 @@
     };
     const ligne = p => {
       const non = mvt === 'pro' ? Ferme.empeche(S, p.i) : null;
-      const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : p.ir && mvt === 'pro' ? '<b class="alerte9">rétabli, attend une place</b>' : p.papier && mvt === 'ecole' ? 'doit jouer un match ici' : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '<b class="alerte9">ballottage</b>' : mvt === 'pro' ? 'exempté' : p.k.type === 'AHL' ? 'contrat LAH' : '';
+      const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : p.ir && mvt === 'pro' ? '<b class="alerte9">rétabli, attend une place</b>' : p.papier && mvt === 'ecole' ? 'doit jouer un match ici' : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '' : mvt === 'pro' ? '<span class="libre22">descend sans risque</span>' : p.k.type === 'AHL' ? 'contrat LAH' : '';
       return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${note ? ` · ${note}` : ''}</small></button>${bouton(p)}</li>`;
     };
     const hors = max ? pro.length - Contrats.places(S, S.me) : 0, quota = Ferme.rappels(S);
@@ -1419,14 +1420,14 @@
       const l = liste.filter(p => E.cat(p) === c).sort((a, b) => E.ovr(b) - E.ovr(a)), sains = l.filter(p => !p.inj).length;
       return `<h3 class="grp9"><span>${n}</span><span>${l.length}${l.length - sains ? ` · ${sains} en santé` : ''}</span></h3><ul class="mv9">${l.map(ligne).join('')}</ul>`;
     }).join('');
-    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${max ? Contrats.places(S, S.me) : pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button><button data-a="mvt:pos" aria-pressed="${mvt === 'pos'}">Par position</button></div>${mvt === 'pos' ? parPosition() : `<button class="btn mvauto9" data-a="mouvauto">Mouvements automatiques</button>${mvt === 'pro' ? '<p class="mut aide9">Pour descendre un joueur au club-école, touche son nom, puis « Contrat ».</p>' : ''}${regles}${groupes}`}`;
+    return `<div class="sub clubs9"><button data-a="mvt:pro" aria-pressed="${mvt === 'pro'}">Club pro ${max ? Contrats.places(S, S.me) : pro.length}${max}</button><button data-a="mvt:ecole" aria-pressed="${mvt === 'ecole'}">Club-école ${ecole.length}/${Ferme.MAX}</button><button data-a="mvt:pos" aria-pressed="${mvt === 'pos'}">Par position</button></div>${mvt === 'pos' ? parPosition() : `<button class="btn mvauto9" data-a="mouvauto">Mouvements automatiques</button>${mvt === 'pro' ? '<p class="mut aide9">Pour descendre un joueur au club-école, touche son nom, puis « Contrat ».</p><p class="mut">Descendre un joueur l’expose au ballottage : un autre club peut le prendre. Ceux en vert descendent sans risque.</p>' : ''}${regles}${groupes}`}`;
   }
   const eff = () => `${mouvements()}${mvt === 'pos' ? '' : mvt === 'ecole' ? ferme() : `<h2>Statistiques des patineurs</h2>${rosterT(S.me)}`}`;
 
   const FIT = x => x > .5 ? ['Très bien adapté à ton équipe', 'V'] : x > .1 ? ['Convient à ton équipe', 'V'] : x > -.35 ? ['Correct pour ton équipe', 'P'] : ['Mal adapté à ton équipe', 'D'];
   /* ---------- Entraîneur ---------- */
   const PATIENCE = ['', 'Aucune patience avec les jeunes', 'Peu patient avec les jeunes', 'Juste avec les jeunes', 'Patient avec les jeunes', 'Développeur de jeunes'];
-  const systeme = k => `${E.TAC.fore.o[k.fore][0]} · ${E.TAC.style.o[k.style][0]} · mentalité ${k.ment} · physique ${k.phys}`;
+  const systeme = k => [['Échec avant', E.TAC.fore.o[k.fore][0]], ['Attaque', E.TAC.style.o[k.style][0]], ['Mentalité', MENT[k.ment - 1]], ['Jeu physique', PHYS[k.phys - 1]]].map(([n, v]) => `<li><span class="mut">${n}</span><span>${v}</span></li>`).join('');
   let armeCoach = null;
   // La fiche d'habiletés d'un entraîneur : des barres sur 20, comme pour les joueurs
   const habCoach = k => { const n = Entraineurs.notes(k); return `<div class="habc9">${Entraineurs.HABILETES.map(([c, nom]) => `<div><span>${nom}</span><i><b style="width:${n[c] * 5}%;background:${n[c] >= 15 ? 'var(--ok)' : n[c] >= 11 ? 'var(--or)' : 'var(--red)'}"></b></i><em>${n[c]}</em></div>`).join('')}</div>`; };
@@ -1443,11 +1444,11 @@
     return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Entraîneur-chef</small><strong>${esc(k.nom)}</strong><span>${esc(k.mot)}</span></div><div class="chiffres"><div><b>${Entraineurs.cote(k)}</b><small>Cote</small></div><div><b>${a}/4</b><small>Accord avec ton plan</small></div><div><b>${k.patience}/5</b><small>Patience</small></div></div></section>
     ${habCoach(k)}
     ${ficheCoach(S.bancs[S.me])}
-    <ul class="ls faits"><li><span class="mut">Son système</span><span>${systeme(k)}</span></li><li><span class="mut">Avec les jeunes</span><span>${PATIENCE[k.patience]}</span></li><li><span class="mut">Salaire</span><span>${M$(k.salaire)} par saison</span></li>${du ? `<li><span class="mut">Encore à payer aux anciens</span><span class="D">${M$(du)}</span></li>` : ''}${S.regain ? `<li><span class="mut">Regain après le changement</span><span class="V">encore ${S.regain} matchs</span></li>` : ''}</ul>
+    <ul class="ls faits">${systeme(k)}<li><span class="mut">Avec les jeunes</span><span>${PATIENCE[k.patience]}</span></li><li><span class="mut">Salaire</span><span>${M$(k.salaire)} par saison</span></li>${du ? `<li><span class="mut">Encore à payer aux anciens</span><span class="D">${M$(du)}</span></li>` : ''}${S.regain ? `<li><span class="mut">Regain après le changement</span><span class="V">encore ${S.regain} matchs</span></li>` : ''}</ul>
     <p class="mut">Quand ton plan suit son système, l’équipe joue mieux. À 0 sur 4, elle joue à contrecœur.</p>
     <div class="row"><button class="btn" data-a="systeme" ${a === 4 ? 'disabled' : ''}>Appliquer son système</button></div>
     <h2>Avec tes joueurs</h2><p class="mut">Un favori joue avec plus de confiance. Un joueur brouillé en donne moins et perd le moral. Le rôle, la forme et l’effort font bouger la relation.</p>${rangs([...(bons.length ? bons.slice(0, 4) : ses.slice(0, 3)), ...froids.slice(0, 5)])}${froids.length ? '' : '<p class="mut">Personne n’est en froid avec lui en ce moment.</p>'}
-    <h2>Disponibles</h2><div class="humeurs">${Entraineurs.libres(S).sort((a, b) => Entraineurs.cote(Entraineurs.BANC[b]) - Entraineurs.cote(Entraineurs.BANC[a])).map(i => { const c = Entraineurs.BANC[i]; return `<article class="humeur" style="--h:var(--or)"><div class="tete" data-ab="${c.patience}"><small>Cote ${Entraineurs.cote(c)} · ${M$(c.salaire)} par saison</small><strong>${esc(c.nom)}</strong></div>${habCoach(c)}${ficheCoach(i)}<p class="trait">${esc(c.mot)}<br>${systeme(c)}<br>${PATIENCE[c.patience]}.</p><footer><button class="btn ${armeCoach === i ? '' : 'alt'}" data-a="embaucher-coach:${i}">${armeCoach === i ? `Confirmer : congédier ${esc(k.nom)}` : 'Embaucher'}</button></footer></article>`; }).join('')}</div>`;
+    <h2>Disponibles</h2><div class="humeurs">${Entraineurs.libres(S).sort((a, b) => Entraineurs.cote(Entraineurs.BANC[b]) - Entraineurs.cote(Entraineurs.BANC[a])).map(i => { const c = Entraineurs.BANC[i]; return `<article class="humeur" style="--h:var(--or)"><div class="tete" data-ab="${c.patience}"><small>Cote ${Entraineurs.cote(c)} · ${M$(c.salaire)} par saison</small><strong>${esc(c.nom)}</strong></div>${habCoach(c)}${ficheCoach(i)}<p class="trait">${esc(c.mot)} ${PATIENCE[c.patience]}.</p><ul class="ls faits sys22">${systeme(c)}</ul><footer><button class="btn ${armeCoach === i ? '' : 'alt'}" data-a="embaucher-coach:${i}">${armeCoach === i ? `Confirmer : congédier ${esc(k.nom)}` : 'Embaucher'}</button></footer></article>`; }).join('')}</div>`;
   }
 
   /* ---------- Tactique : le tableau de l'entraîneur ---------- */
@@ -1472,8 +1473,11 @@
   const NOTE21 = { V: ['bon21', 'Convient'], D: ['mal21', 'Mal adapté'] };
   const titre21 = (n, v, note) => `<h2 class="reg21 ${note ? note[0] : ''}"><span>${n}</span><em>${v}${note ? `<small>${note[1]}</small>` : ''}</em></h2>`;
   const noteTac = (k, v) => ['style', 'pp', 'pk'].includes(k) || (k === 'fore' && v !== 'eq') ? NOTE21[FIT(E.tacFit(S, S.me, k, v))[1]] : null;
-  const titreTac = (k, t) => titre21(E.TAC[k].n, E.TAC[k].o[t[k]][0], noteTac(k, t[k]));
-  const planche = (k, t) => `${titreTac(k, t)}<div class="planche">${patinoire(k, t[k])}<div>${choix(k, t)}</div></div>`;
+  const titreTac = (k, t) => { const x = k === 'pp' ? Pause.speciales(S)[S.me].an : k === 'pk' ? Pause.speciales(S)[S.me].dn : null; return titre21(E.TAC[k].n, `${E.TAC[k].o[t[k]][0]}${x ? ` · ${dec(x.pct, 1)} %` : ''}`, noteTac(k, t[k])); };
+  // Ce que donnent tes unités spéciales cette saison, et ton rang dans la ligue
+  const saison22 = (x, n) => `<p class="an22"><span>${n}</span>${x ? `<b>${dec(x.pct, 1)} %</b><em>${nieme(x.rang)} de la ligue</em>` : '<em>Rien à compter pour l’instant</em>'}</p>`;
+  const special22 = k => k === 'pp' ? saison22(Pause.speciales(S)[S.me].an, 'Cette saison') : k === 'pk' ? saison22(Pause.speciales(S)[S.me].dn, 'Cette saison') : '';
+  const planche = (k, t) => `${titreTac(k, t)}${special22(k)}<div class="planche">${patinoire(k, t[k])}<div>${choix(k, t)}</div></div>`;
   const MENT = ['Très défensive', 'Défensive', 'Équilibrée', 'Offensive', 'Tout à l\'attaque'], PHYS = ['Discipline avant tout', 'Prudent', 'Normal', 'Robuste', 'Frapper sans arrêt'], PULL = ['Jamais', '1 minute', '2 minutes', '3 minutes', '4 minutes'];
   const crans = (k, n, noms, min, d) => { const v = me().T[k]; return `<div class="cran"><small>${n}</small><b>${noms[v - min]}</b><div>${noms.map((x, i) => `<button data-a="tacn:${k}:${i + min}" aria-pressed="${v === i + min}" aria-label="${n} : ${x}" title="${x}" class="${i + min <= v ? 'plein' : ''}">${k === 'pull' ? i : i + 1}</button>`).join('')}</div><p class="mut">${d}</p></div>`; };
   function effetsPlan() {
@@ -1621,7 +1625,7 @@
     const [n, f, v] = LD[ldr], q = ldr === 'po' ? 'q' : 's', a = S.P.filter(p => p.t >= 0 && p.p !== 'G' && f(p) !== -1).sort((x, y) => f(y) - f(x)).slice(0, 25);
     return chips + `<table class="meneurs"><tr><th>Joueur</th><th>Éq.</th><th>PJ</th><th>B</th><th>A</th><th>${['pts', 'd', 'po'].includes(ldr) ? 'PTS' : ({ Passes: 'P', 'Mises en échec': 'MÉ', 'Tirs bloqués': 'TB', 'Mises au jeu': '% MJ' })[n] || n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}" style="--eqc:${T(p.t).c1}"><td data-ab="${esc(T(p.t).ab)}">${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
   }
-  const equipes = () => `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section class="eqc9" style="--a:${T(x.t).c1}" data-b1="${esc(T(x.t).ab)}"><button class="lk" data-a="team:${x.t}"><h3>${esc(T(x.t).city)} ${esc(T(x.t).nick)}</h3></button>${x.t === S.me || E.humain(S, x.t) ? '' : `<div class="dg9"><b>${Carriere.nomDG(x.t)}</b><span>${Carriere.DESCRIPTION(S.dgs[x.t].style)[0]} · relation ${Carriere.LIEN(Carriere.relation(S, x.t)).toLowerCase()} · ${Trade.SITUATIONS[Trade.situation(S, x.t)].toLowerCase()} · ${Carriere.PLANS[Carriere.planDe(S, x.t)][0].toLowerCase()}</span></div>`}${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}</section>`; }).join('')}</div>`;
+  const equipes = () => { const sp = Pause.speciales(S); return `<div class="cols" style="padding-top:8px">${E.table(S).map(x => { const o = E.teamOvr(S, x.t); return `<section class="eqc9" style="--a:${T(x.t).c1}" data-b1="${esc(T(x.t).ab)}"><button class="lk" data-a="team:${x.t}"><h3>${esc(T(x.t).city)} ${esc(T(x.t).nick)}</h3></button>${x.t === S.me || E.humain(S, x.t) ? '' : `<div class="dg9"><b>${Carriere.nomDG(x.t)}</b><span>${Carriere.DESCRIPTION(S.dgs[x.t].style)[0]} · relation ${Carriere.LIEN(Carriere.relation(S, x.t)).toLowerCase()} · ${Trade.SITUATIONS[Trade.situation(S, x.t)].toLowerCase()} · ${Carriere.PLANS[Carriere.planDe(S, x.t)][0].toLowerCase()}</span></div>`}${[['Attaque', o.f], ['Défense', o.d], ['Gardien', o.g]].map(([n, v]) => `<div class="lab" style="margin:6px 0 2px"><span>${n}</span><span>${Math.round(v)}</span></div><div class="bar"><i style="width:${Math.round((v - 60) * 2.6)}%"></i></div>`).join('')}${[['Avantage numérique', sp[x.t].an], ['Désavantage numérique', sp[x.t].dn]].map(([n, v]) => v ? `<div class="lab an22b"><span>${n}</span><span><b>${dec(v.pct, 1)} %</b> · ${nieme(v.rang)}</span></div>` : '').join('')}</section>`; }).join('')}</div>`; };
   const palm = () => S.hist.length ? `<ul class="ls" style="padding-top:12px">${S.hist.map(h => `<li><span class="g"><b>Saison ${h.yr}, champions : ${esc(h.champ)}</b><br>Toi : ${ords(h.my)} rang, ${h.rec}, ${h.pts} points<br><span class="mut">Pointeur : ${esc(h.top)}. Séries : ${esc(h.mvp)}.</span></span></li>`).join('')}</ul>` : '<p style="padding-top:12px">Ton palmarès se remplit à la fin de chaque saison.</p>';
   function ligue(TB) {
     // Séries et Palmarès n'apparaissent que lorsqu'il y a quelque chose à voir
@@ -1653,7 +1657,7 @@
   }
   function carriere(p) {
     const l = p.car || [], g = p.p === 'G';
-    const fil = [...(p.rep?.an ? [[String(p.rep.an), `Repêché au ${nieme(p.rep.rang)} rang par ${T(p.rep.t).city}`]] : []), ...(p.fil || [])];
+    const fil = [...[Parcours.repeche(S, p)].filter(Boolean).map(r => [String(r.an), `Repêché au ${nieme(r.rang)} rang par ${T(r.t).city}`]), ...(p.fil || [])];
     const parcours = fil.length ? `<h2>Son parcours</h2><ul class="parcours">${fil.slice().reverse().map(([an, x]) => `<li><time>${esc(an)}</time><span>${esc(x)}</span></li>`).join('')}</ul>` : '';
     if (!l.length) return parcours;
     const tot = i => l.reduce((n, x) => n + x.s[i], 0);
@@ -1722,14 +1726,14 @@
     if (vueBloc.cote === 'eux') return onglets + blocAutres();
     const l = Trade.bloc(S).map(P), ligne = (p, dedans) => {
       const x = Trade.interet(S, p), recues = (S.offres || []).filter(o => o.veut === p.i).length;
-      return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}</small></button><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? `<span class="mut">${x.raisons.join(', ')}</span>` : ''}</span><div class="actes9">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offre${recues > 1 ? 's' : ''}</button>` : ''}<button class="btn alt" data-a="offrirj:${p.i}" ${Trade.ouvert(S) ? '' : 'disabled'}>Proposer</button><button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Retirer' : 'Mettre au bloc'}</button></div></li>`;
+      return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'sans contrat'}</small></button><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? `<span class="mut">${x.raisons.join(', ')}</span>` : ''}</span><div class="actes9">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offre${recues > 1 ? 's' : ''}</button>` : ''}<button class="btn alt" data-a="offrirj:${p.i}" ${Trade.ouvert(S) ? '' : 'disabled'}>Sonder les clubs</button><button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Retirer' : 'Annoncer'}</button></div></li>`;
     };
     const listeBloc = (j, dedans) => POSITIONS9.map(([c, n]) => [n, j.filter(p => E.cat(p) === c)]).filter(x => x[1].length).map(([n, g]) => `<h3 class="grp9"><span>${n}</span><span>${g.length}</span></h3><ul class="mv9 bloc9">${g.map(p => ligne(p, dedans)).join('')}</ul>`).join('');
     const reste = E.roster(S, S.me).filter(p => p.k?.an && !l.includes(p)).sort((a, b) => E.ovr(b) - E.ovr(a));
     return `${onglets}<p>Les joueurs sur le bloc sont annoncés à toute la ligue : les clubs intéressés te font des offres au fil des jours. Un joueur n’aime pas l’apprendre. ${l.length} sur ${Trade.MAX_BLOC}.</p>${Trade.ouvert(S) ? '' : '<p class="neg">Le marché est fermé : aucune offre avant sa réouverture.</p>'}
     ${l.length ? listeBloc(l.slice().sort((a, b) => E.ovr(b) - E.ovr(a)), true) : '<p class="mut">Personne sur le bloc.</p>'}
  <h3 class="titre-choix">Mes choix au repêchage</h3>${choixParAn()}<p class="mut">Touche un choix pour l’annoncer disponible.</p>
-    <details class="autres-scores" data-k="bloc" ${l.length ? '' : 'open'}><summary>Ajouter un joueur</summary><p class="mut">Proposer : tu sais tout de suite si un club fait une offre. Mettre au bloc : toute la ligue le sait, les offres arrivent au fil des jours.</p>${listeBloc(reste, false)}</details>`;
+    <details class="autres-scores" data-k="bloc" ${l.length ? '' : 'open'}><summary>Ajouter un joueur</summary><p class="mut deux22"><b>Sonder les clubs</b> : les clubs répondent tout de suite, sans que ça se sache.<br><b>Annoncer</b> : toute la ligue l’apprend, les offres arrivent au fil des jours. Le joueur n’aime pas ça.</p>${listeBloc(reste, false)}</details>`;
   }
   const volet = p => p.k?.an && (p.k.v2 || p.k.type === 'ELC') ? ' · 2 volets' : '';
   // Retenue de salaire : on tape le montant, le jeu calcule le pourcentage (50 % au plus)
@@ -1993,13 +1997,16 @@
   // Bloc « contrat » de la fiche d'un joueur
   function blocContrat(p) {
     if (p.t === -2) return '<p>Retraité.</p>';
-    let h = `<h2>Contrat</h2>${p.k.an ? phraseContrat(p) : ''}${saisonsContrat(p)}<p ${p.k.an && !p.k.cl && !p.k.prol ? 'hidden' : ''}>${p.k.an ? `${M$(p.k.sal)} par saison, encore ${ans(p.k.an)}${p.k.type === 'ELC' ? ' (contrat d’entrée, à deux volets)' : p.k.v2 ? ' (à deux volets)' : ''}.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`}${p.k.cl ? ` Clause ${p.k.cl}${p.k.cl === 'M-NTC' ? ' (refuse : ' + (p.k.liste || []).map(t => T(t).ab).join(', ') + ')' : ''}.` : ''}${p.k.ret.length ? ' Salaire retenu : ' + p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ') + '.' : ''}${p.k.prol ? ` Prolongation signée : ${M$(p.k.prol.sal)} pour ${ans(p.k.prol.an)}.` : ''}</p>`;
-    if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt" data-a="lever:${p.i}">Lui demander de lever sa clause</button> `;
+    let h = `<h2>Contrat</h2>${p.k.an ? phraseContrat(p) : ''}${saisonsContrat(p)}${(l => l.length ? `<p>${l.join(' ')}</p>` : '')([
+      !p.k.an && `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`,
+      p.k.cl === 'M-NTC' && `Il refuse d’aller à : ${(p.k.liste || []).map(t => T(t).ab).join(', ')}.`,
+      p.k.ret.length && `Salaire retenu : ${p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ')}.`].filter(Boolean))}`;
+    if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt lever22" data-a="lever:${p.i}">Lui demander de lever sa clause</button> `;
     if (p.k.bonis) h += `<p class="mut">Bonis de performance : ${M$(p.k.bonis)} s’il joue ${Coulisses.SEUIL_BONIS} matchs.</p>`;
     if (p.t === S.me && p.ltir) h += `<p>Sur la liste des blessés à long terme. ${p.inj ? `Retour prévu dans ${E.duree(p.inj)}.` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`}</p>`;
     else if (p.t === S.me && p.inj >= Contrats.LTIR_JOURS) h += `<p><button class="btn" data-a="ltir:${p.i}">Placer sur la liste des blessés à long terme</button></p>`;
     if (p.arb) return h + `<p>Décision de l’arbitre : <b>${M$(p.arb.sal)}</b> pour ${ans(p.arb.an)} (tu offrais ${M$(p.arb.offre)}, l’agent demandait ${M$(p.arb.demande)}).</p><button class="btn" data-a="arbaccepter:${p.i}">Accepter la décision</button> <button class="btn alt" data-a="arbrefuser:${p.i}">Me désister (il devient libre)</button>`;
-    h += `<p class="mut">Ballottage : ${Contrats.ballottage(p) ? 'doit y passer avant un renvoi' : 'exempté'} · ${Contrats.mj(p)} matchs joués${p.k.an ? ` · ${Contrats.statut(p)} à l’échéance` : ''}.</p>`;
+    h += `<p class="mut">Ballottage : ${Contrats.ballottage(p) ? 'doit y passer avant un renvoi' : 'descend sans risque'} · ${Contrats.mj(p)} matchs joués${p.k.an ? ` · ${Contrats.statut(p)} à l’échéance` : ''}.</p>`;
     if (Gestion.arbitrable(S, p)) h += `<p class="mut">Admissible à l’arbitrage : un arbitre tranche entre ton offre et la demande de l’agent. À ${M$(Gestion.SEUIL_DESISTEMENT)} et plus, tu peux te désister.</p><button class="btn alt" data-a="arbitrage:${p.i}:1">Arbitrage, 1 an</button> <button class="btn alt" data-a="arbitrage:${p.i}:2">Arbitrage, 2 ans</button> `;
     if (negociable(p)) h += `<button class="btn" data-a="negocier:${p.i}">${p.t === S.me ? (p.k.an ? 'Offrir une prolongation' : 'Offrir un contrat') : 'Offrir un contrat'}</button> `;
     if (Contrats.enSuspens(S, p)) h += `${Contrats.autonome(p) ? '' : `<button class="btn alt" data-a="qualifier:${p.i}">Offre qualificative (${M$(Contrats.qualificative(S, p))}, 1 an)</button> `}<button class="btn alt" data-a="laisser:${p.i}">Laisser partir</button>`;
@@ -2080,7 +2087,9 @@
   }
   /* ---------- Descendre dans la chambre ---------- */
   let motChambre = null, gesteChambre = 'rien';
-  const clans9 = (l, avecD) => `<div class="clans9">${l.map(g => `<div class="${g.ton > 0 ? 'oui' : g.ton < 0 ? 'non' : ''}"><b>${esc(g.nom)}</b><span>${g.mot}${avecD ? (g.d ? ` · ${g.d > 0 ? '+' : '−'}${Math.abs(g.d)}` : ' · 0') : ` · ${g.ids.length}`}</span></div>`).join('')}</div>`;
+  const CONSEIL22 = { amis: 'Ils digèrent mal son départ. Descends leur en parler.', vet: 'Ils veulent gagner tout de suite. Une victoire ou un bon mot dans la chambre les ramène.', jeune: 'Donne-leur de la glace ou va leur parler.', noyau: 'Une victoire ou un bon mot dans la chambre les ramène.' };
+  const clans22 = l => `<div class="clans22">${l.map(g => `<div class="${g.ton > 0 ? 'oui' : g.ton < 0 ? 'non' : ''}"><b>${esc(g.nom)}<em>Moral ${g.moral} %</em></b><span>${g.ids.length} joueur${g.ids.length > 1 ? 's' : ''}. ${g.ton > 0 ? 'Avec toi. Rien à faire, continue.' : `${g.ton < 0 ? 'Loin de toi.' : 'Entre deux.'} ${CONSEIL22[g.k]}`}</span></div>`).join('')}</div>`;
+  const clans9 = (l, avecD) => !avecD ? clans22(l) : `<div class="clans9">${l.map(g => `<div class="${g.ton > 0 ? 'oui' : g.ton < 0 ? 'non' : ''}"><b>${esc(g.nom)}</b><span>${g.mot}${g.d ? ` · ${g.d > 0 ? '+' : '−'}${Math.abs(g.d)}` : ' · 0'}</span></div>`).join('')}</div>`;
   const porteChambre = () => {
     const n = Chambre.attente(S), ok = Chambre.possible(S), mo = Chambre.moment(S), hier = Chambre.lendemain(S), v = Chambre.voix(S);
     return `<div class="porte9"><div><b>Descendre dans la chambre</b><span>${mo ? esc(mo.texte) : ok ? 'Parler à tout le groupe. Une fois aux trois semaines, pas plus.' : n ? `Tu y es allé récemment. De nouveau possible dans ${n} jour${n > 1 ? 's' : ''}.` : 'Possible pendant la saison, après trois matchs.'}${v ? ` ${v}` : ''}${hier ? `<br>${hier}` : ''}</span></div>${ok ? '<button class="btn" data-a="chambre">Descendre</button>' : ''}</div>${S.ph === 'season' || S.ph === 'playoffs' ? clans9(Chambre.clans(S)) : ''}`;
@@ -2123,7 +2132,7 @@
   }
   function choisirMentor(j) {
     const p = P(j), l = Relations.guides(S, j).slice(0, 8);
-    fenetre(`Un mentor pour ${esc(p.l)}`, `<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p><div class="mots9 liste9">${l.map(x => `<button data-a="mjumeler:${x.p.i}:${j}" style="border-left-color:${coul9(x.ton)}"><b>${full(x.p)}</b><span>${x.p.p} · ${x.p.age} ans · cote ${E.ovr(x.p)}</span><span><strong style="color:${coul9(x.ton)}">${x.avis}</strong>${x.pourquoi.length ? ` · ${x.pourquoi.join(' · ')}` : ''}</span></button>`).join('')}</div><p class="mut">C’est l’impression de l’extérieur. La vraie entente se voit après quelques matchs.</p><div class="pied9"><button class="btn alt" data-a="mentorat">Choisir un autre jeune</button></div>`);
+    fenetre(`Un mentor pour ${esc(p.l)}`, `<p class="aide22">Touche un vétéran pour former le duo.</p><p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p><div class="mots9 liste9 duo22">${l.map(x => `<button data-a="mjumeler:${x.p.i}:${j}" style="border-left-color:${coul9(x.ton)}"><b>${full(x.p)}</b><span>${x.p.p} · ${x.p.age} ans · cote ${E.ovr(x.p)}</span><span><strong style="color:${coul9(x.ton)}">${x.avis}</strong>${x.pourquoi.length ? ` · ${x.pourquoi.join(' · ')}` : ''}</span><span class="mt22">Peut lui montrer : ${x.lecons.map(k => attribut(p, k)).join(', ')}</span></button>`).join('')}</div>${l.length < 3 ? `<p class="mut">Peu de choix : il faut ${p.p === 'G' ? 'un gardien' : 'un vétéran'} de 29 ans et plus, libre, qui fait au moins une chose mieux que lui.</p>` : ''}<p class="mut">C’est l’impression de l’extérieur. La vraie entente se voit après quelques matchs.</p><div class="pied9"><button class="btn alt" data-a="mentorat">Choisir un autre jeune</button></div>`);
   }
   // Un ancien revient chez toi pour la première fois
   function accueil9() {
@@ -2882,23 +2891,29 @@
     const [pi, po] = Salle.profil(p).taille.split('-'), club = p.t >= 0 ? `${esc(t.city)} ${esc(t.nick)}` : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : p.t === -2 ? 'Retraité' : p.t === -3 ? `Espoir · ${esc(Salle.profil(p).club)}` : 'Agent libre';
     const c = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
     return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${PN[p.p]}${p.r ? `, ${esc(p.r.toLowerCase())}` : ''}</span></section>
-    ${p.frere !== undefined && S.P[p.frere]?.l === p.l ? `<p class="mut">Frère de ${lk(P(p.frere), full(P(p.frere)))}${P(p.frere).t >= 0 ? ` (${esc(T(P(p.frere).t).city)})` : ''}.</p>` : ''}<div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}</div>`;
+    ${p.frere !== undefined && S.P[p.frere]?.l === p.l ? `<p class="mut">Frère de ${lk(P(p.frere), full(P(p.frere)))}${P(p.frere).t >= 0 ? ` (${esc(T(P(p.frere).t).city)})` : ''}.</p>` : ''}<div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}${repeche22(p)}</div>`;
+  }
+  // Une rangée à lui sous l'identité : l'année et le rang, puis la ronde et le club
+  function repeche22(p) {
+    const r = Parcours.repeche(S, p); if (r === undefined) return '';
+    return `<div class="rep22"><small>Repêchage</small><b>${r ? `${r.an}, ${nieme(r.rang)} au total` : 'Jamais repêché'}</b><span>${r ? `${r.ronde === 1 ? '1re' : `${r.ronde}e`} ronde, par ${esc(T(r.t).city)}` : 'Signé comme agent libre'}</span></div>`;
   }
   // Le contrat en cours, puis la prolongation, une ligne par saison
   function phraseContrat(p) {
-    const k = p.k, club = p.t >= 0 ? `les ${esc(T(p.t).city)} ${esc(T(p.t).nick)}` : p.t === -4 ? `l’organisation des ${esc(T(p.ferme).nick)}` : 'son club', saison = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, gros = n => `${(n * 1000).toLocaleString('fr-CA')} $`;
-    const garanti = k.sb ? `, dont ${gros(k.sb * (k.de || k.an))} en bonis à la signature` : '';
-    const volets = k.v2 || k.type === 'ELC' ? ` C’est un contrat à deux volets : dans les mineures, il touche ${gros(k.v2 || Contrats.SAL_2V)} par saison.` : '';
-    const debut = k.de ? `${full(p)} a signé un contrat de ${ans(k.de)} d’une valeur de ${gros(k.sal * k.de)} avec ${club}${garanti}, pour un salaire annuel moyen de ${gros(k.sal)}.` : `${full(p)} est sous contrat avec ${club} pour encore ${ans(k.an)}, à un salaire annuel moyen de ${gros(k.sal)}${garanti}.`;
-    return `<p class="portrait">${debut} En ${saison}, il touche ${gros(k.sal)} et compte ${gros(Contrats.coup(p))} au plafond${Contrats.coup(p) < k.sal ? ' (une partie du salaire est retenue par un autre club)' : ''}.${k.cl ? ` Son contrat contient une clause ${k.cl}.` : ''}${volets}</p>`;
+    const k = p.k, imp = Contrats.coup(p), bouts = [`Il gagne ${M$(k.sal)} par saison pour encore ${ans(k.an)}.`];
+    if (imp < k.sal) bouts.push(`Il compte ${M$(imp)} au plafond : un autre club paie le reste.`);
+    if (k.sb) bouts.push(`Il reçoit ${M$(k.sb)} par saison en bonis à la signature.`);
+    if (k.cl) bouts.push(`Son contrat contient une clause ${k.cl}.`);
+    if (k.v2 || k.type === 'ELC') bouts.push(`Contrat à deux volets : au club-école, il gagne ${M$(k.v2 || Contrats.SAL_2V)}.`);
+    return `<p class="portrait">${bouts.join(' ')}</p>`;
   }
+  // Les saisons identiques tiennent sur une ligne ; la prolongation a la sienne
   function saisonsContrat(p) {
     if (!p.k || !p.k.an) return '';
-    const saison = j => `${2025 + S.yr + j}-${String(26 + S.yr + j).slice(-2)}`, lignes = [];
-    const ajoute = (k, an, impact, prol) => { for (let j = 0; j < an; j++) lignes.push(`<tr><td>${saison(lignes.length)}${prol ? ' <span class="mut">prolongation</span>' : ''}</td><td data-l="Impact au plafond"><b>${M$(impact)}</b></td><td data-l="Salaire">${M$(k.sal)}</td><td data-l="Clause">${k.cl || '—'}</td><td data-l="Type">${k.type === 'ELC' ? 'Entrée, deux volets' : 'Un volet'}</td></tr>`); };
-    ajoute(p.k, p.k.an, Contrats.coup(p), false);
-    if (p.k.prol) ajoute(p.k.prol, p.k.prol.an, p.k.prol.sal, true);
-    return `<div class="scroll"><table class="en-cartes">${lignes.join('')}<tr><td>${saison(lignes.length)}</td><td data-l="">${p.k.prol ? 'Fin de la prolongation' : `Fin du contrat : ${Contrats.statut(p)}`}</td></tr></table></div>`;
+    const saison = j => `${2025 + S.yr + j}-${String(26 + S.yr + j).slice(-2)}`; let n = 0;
+    const ligne = (k, an, impact, prol) => { const de = saison(n), a = saison(n + an - 1); n += an; return `<tr><td>${de}${an > 1 ? ` à ${a}` : ''}${prol ? ' <span class="mut">prolongation</span>' : ''}</td><td data-l="Par saison"><b>${M$(k.sal)}</b></td>${impact < k.sal ? `<td data-l="Au plafond">${M$(impact)}</td>` : ''}<td data-l="Reste à payer">${M$(k.sal * an)}</td><td data-l="Clause">${k.cl || 'Aucune'}</td><td data-l="Type">${k.type === 'ELC' ? 'Entrée, deux volets' : k.v2 ? 'Deux volets' : 'Un volet'}</td></tr>`; };
+    const l = [ligne(p.k, p.k.an, Contrats.coup(p), false), ...(p.k.prol ? [ligne(p.k.prol, p.k.prol.an, p.k.prol.sal, true)] : [])];
+    return `<div class="scroll"><table class="en-cartes">${l.join('')}<tr><td>${saison(n)}</td><td data-l="">${p.k.prol ? 'Fin de la prolongation' : `Fin du contrat : ${Contrats.statut(p)}`}</td></tr></table></div>`;
   }
   /* ---------- Comparer deux joueurs, côte à côte ---------- */
   function comparer(i, j) {
@@ -3266,7 +3281,7 @@
     const l = choses(true).filter(x => !x.titre.startsWith('Ballottage') && x.act !== 'chambre'), signe = l.map(x => x.titre + x.detail).join('|');
     if (!l.length || signe === vuAvant) return false;
     vuAvant = signe;
-    fenetre(n === 'pret' ? 'Avant de dire « Prêt »' : 'Avant de simuler', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'Je suis prêt quand même' : 'Simuler quand même'}</button>`);
+    fenetre(n === 'pret' ? 'Avant de dire « Prêt »' : 'Avant de simuler', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''} ${x.act === 'voir:bles' ? 'dit22' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'Je suis prêt quand même' : 'Simuler quand même'}</button>`);
     return true;
   }
   // La journée de la date limite remplace la simulation : on avance une heure à la fois

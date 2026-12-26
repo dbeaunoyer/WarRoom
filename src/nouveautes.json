@@ -1,21 +1,21 @@
 {
-  "version": "3.21.1",
+  "version": "3.22.0",
   "points": [
     [
-      "Fiche de joueur réparée",
-      "Les onglets répondent partout, même après avoir ouvert Relations."
+      "Repêché quand, et où ?",
+      "La fiche de chaque joueur montre son année, son rang et son club de repêchage."
     ],
     [
-      "Le DG te répond",
-      "Il refuse ton échange ? Il te propose sa version. Accepte, ajuste ou refuse."
+      "Unités spéciales",
+      "Ton pourcentage de la saison et ton rang, en avantage et en désavantage numérique."
     ],
     [
-      "Chacun son style",
-      "Le dur en affaires demande un extra. Répète sans t’approcher, et il ferme la porte 7 jours."
+      "Des mentors utiles",
+      "Tu vois ce que chaque vétéran peut montrer à ton jeune."
     ],
     [
-      "Des écrans plus clairs",
-      "Équipe, Tactique, Nouvelles et Finances vont droit au but, avec des textes plus gros."
+      "Plus clair partout",
+      "Vestiaire, entraîneur, bloc, contrats et ballottage s’expliquent en mots simples."
     ]
   ]
 }

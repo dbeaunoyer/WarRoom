@@ -138,7 +138,9 @@ const Relations = (() => {
   const MAX_DUOS = 3, N = s => (R() + R() + R() - 1.5) * s;
   const genre = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
   const apprend = p => p.age <= 23 && (p.pot || 0) > Eng.ovr(p);
-  const peutGuider = (q, p) => q.i !== p.i && q.age >= 29 && Eng.ovr(q) >= Eng.ovr(p) + 2 && (genre(q) === 'G') === (genre(p) === 'G');
+  // Ce que le vétéran fait mieux que lui : seules ces habiletés peuvent progresser. [habileté, écart], les plus grands écarts d'abord
+  const lecons = (q, p, n = 3) => p.a.map((v, k) => [k, q.a[k] - v]).filter(x => x[1] > 0 && p.a[x[0]] < 20).sort((a, b) => b[1] - a[1]).slice(0, n);
+  const peutGuider = (q, p) => q.i !== p.i && q.age >= 29 && (genre(q) === 'G') === (genre(p) === 'G') && lecons(q, p, 1).length > 0;
   // Ce qu'on peut prévoir de l'extérieur, et pourquoi
   function prevoir(S, q, p) {
     const cq = V().caractere(q), cp = V().caractere(p), r = lien(S, q.i, p.i), l = []; let n = 53;
@@ -161,7 +163,7 @@ const Relations = (() => {
   const entente = u => u >= 70 ? 'Ça clique' : u >= 55 ? 'Bonne entente' : u >= 42 ? 'Ils s’apprivoisent' : u > 28 ? 'Ça accroche' : 'Ça ne marche pas';
   const paires = S => mentorat(S).l.filter(x => S.P[x.m].t === S.me).map(x => ({ ...x, mentor: S.P[x.m], jeune: S.P[x.j], nom: entente(x.u), ton: x.u >= 55 ? 1 : x.u <= 41 ? -1 : 0, absent: S.P[x.j].t !== S.me }));
   const aspirants = S => { const l = mentorat(S).l; return Eng.roster(S, S.me).filter(p => apprend(p) && !l.some(x => x.j === p.i)).sort((a, b) => b.pot - a.pot); };
-  const guides = (S, j) => { const l = mentorat(S).l, p = S.P[j]; return Eng.roster(S, S.me).filter(q => peutGuider(q, p) && !l.some(x => x.m === q.i)).map(q => ({ p: q, ...prevoir(S, q, p) })).sort((a, b) => b.n - a.n); };
+  const guides = (S, j) => { const l = mentorat(S).l, p = S.P[j]; return Eng.roster(S, S.me).filter(q => peutGuider(q, p) && !l.some(x => x.m === q.i)).map(q => ({ p: q, lecons: lecons(q, p).map(x => x[0]), ...prevoir(S, q, p) })).sort((a, b) => b.n - a.n); };
   function jumeler(S, m, j) {
     const M = mentorat(S), q = S.P[m], p = S.P[j];
     if (M.l.length >= MAX_DUOS) return { ok: false, raison: `Trois jumelages à la fois, pas plus. Sépares-en un d’abord.` };

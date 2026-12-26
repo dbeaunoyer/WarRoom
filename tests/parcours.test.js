@@ -73,3 +73,14 @@ test('dans une vraie saison, les espoirs avancent chaque jour sans rien briser',
   const S = ligue(), l = miens(S); for (let k = 0; k < 40 && S.ph === 'season'; k++) Tr.jouer(S);
   assert.ok(l.some(p => p.lah?.[0] > 3)); l.forEach(p => assert.ok(Pa.saisons(S, p).length));
 });
+
+test('chaque joueur a son repêchage : crédible, sans doublon, écrit une seule fois, et celui de la partie l’emporte', () => {
+  const S = ligue(), l = S.P.filter(p => p.t >= 0), r = l.map(p => Pa.repeche(S, p)), vus = new Set();
+  assert.ok(r.every(x => x !== undefined)); const jamais = r.filter(x => x === null).length; assert.ok(jamais > 20 && jamais < l.length * .2, `${jamais}`);
+  for (const p of S.P) { const x = Pa.repeche(S, p); if (!x) continue; const k = `${x.an}:${x.rang}`; assert.ok(!vus.has(k), k); vus.add(k); assert.ok(x.rang >= 1 && x.rang <= 224 && x.ronde >= 1 && x.ronde <= 7 && S.teams[x.t] && x.an <= 2026); }
+  const part = f => { const v = l.filter(p => f(E.ovr(p))).map(p => Pa.repeche(S, p)); return v.filter(x => x?.ronde === 1).length / v.length; };
+  assert.ok(part(o => o >= 84) > part(o => o < 74) * 1.5);
+  const T = E.ouvrir(JSON.stringify(E.compacter(S))); T.yr = 6; Pa.assurer(T); l.forEach((p, k) => assert.deepStrictEqual(Pa.repeche(T, T.P[p.i]), r[k]));
+  l[0].rep = { an: 2027, rang: 33, t: 4 }; assert.deepStrictEqual(Pa.repeche(S, l[0]), { an: 2027, rang: 33, t: 4, ronde: 2 });
+  const libre = S.P.find(p => p.t === -3 && p.droits === undefined); if (libre) assert.strictEqual(Pa.repeche(S, libre), undefined);
+});

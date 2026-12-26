@@ -40,7 +40,32 @@ const Parcours = (() => {
     return Math.round(borne(52 + (haut - 60) * .62 + (sort(p.i, 1) + sort(p.i, 2) - 1) * 9, 49, 77));
   }
   const un = (S, p) => p.jp || (p.t === -2 ? null : (p.jp = [talent(p), saisonDe(S) - p.age + 18]));
-  function assurer(S) { for (const p of S.P) un(S, p); return S; }
+  /* Le repêchage de ceux qui étaient là avant toi : une année, un rang et un club, tirés de son talent.
+     Écrit une seule fois dans p.rq = [année, rang, club], ou 0 s'il n'a jamais été repêché. Ceux que la partie a repêchés gardent p.rep. */
+  const CHOIX = 224;
+  function attribuer(S, p, pris) {
+    const [t, an18] = un(S, p), x = borne((73 - t) / 20, 0, 1), an = Math.min(an18 + 1, Math.max(an18, 2026));
+    if (p.t !== -3 && sort(p.i, 31) < .02 + x * .2) return p.rq = 0;
+    const vus = pris[an] ||= new Set(); // Une perle oubliée jusqu'aux deux dernières rondes : rare, mais il y en a dans toutes les ligues
+    let rang = x < .3 && sort(p.i, 36) < .06 ? 161 + Math.floor(sort(p.i, 37) * 64) : 1 + Math.floor((CHOIX - 1) * borne(x ** 1.7 * (.35 + sort(p.i, 32) * 1.1) + sort(p.i, 35) ** 5 * .45, 0, 1));
+    for (let k = 1; vus.has(rang) && k <= CHOIX; k++) rang = rang % CHOIX + 1;
+    vus.add(rang);
+    const debut = p.car?.[0]?.t, ici = p.t >= 0 ? p.t : p.t === -4 ? p.ferme : null, club = p.droits ?? (debut >= 0 && sort(p.i, 33) < .75 ? debut : ici !== null && debut === undefined ? ici : Math.floor(sort(p.i, 34) * S.teams.length));
+    return p.rq = [an, rang, club];
+  }
+  const manque = p => p.rq === undefined && !p.rep?.an && (p.t !== -3 || p.droits !== undefined) && !!p.jp;
+  function completer(S) {
+    const l = S.P.filter(manque); if (!l.length) return;
+    const pris = {}; for (const p of S.P) { const r = p.rep?.an ? [p.rep.an, p.rep.rang] : p.rq; if (r) (pris[r[0]] ||= new Set()).add(r[1]); }
+    l.sort((a, b) => b.jp[0] - a.jp[0] || a.i - b.i).forEach(p => attribuer(S, p, pris));
+  }
+  function assurer(S) { for (const p of S.P) un(S, p); completer(S); return S; }
+  // { an, rang, t, ronde }, null s'il n'a jamais été repêché, undefined si on ne sait pas (espoir admissible, retraité oublié)
+  function repeche(S, p) {
+    if (!p.rep?.an && p.rq === undefined) { un(S, p); if (manque(p)) completer(S); }
+    const r = p.rep?.an ? [p.rep.an, p.rep.rang, p.rep.t] : p.rq; if (!r) return r === 0 ? null : undefined;
+    return { an: r[0], rang: r[1], t: r[2], ronde: Math.ceil(r[1] / S.teams.length) };
+  }
 
   // Où il joue à cet âge : la ligue et la ville
   function etape(p, age) {
@@ -84,7 +109,7 @@ const Parcours = (() => {
       else if (la && suivi(S, p)) { if (p.lah?.[0]) l.push({ ...vraie(p, an, p.lah), encours: S.ph === 'season' }); }
       else { const x = ligneDe(p, an, la && S.ph === 'season' ? Math.min(1, S.r / S.sched.length) : 1); if (x.s[0]) l.push(la && S.ph === 'season' ? { ...x, encours: true } : x); }
     }
-    const rep = p.rep?.an ? p.rep.an - 1 : prospect ? p.droits === undefined ? null : Math.min(p.jp[1], now - 1) : p.jp[1];
+    const rep = (repeche(S, p)?.an ?? 0) - 1;
     for (const x of l) if (x.an === rep) x.rep = true;
     return l;
   }
@@ -211,6 +236,6 @@ const Parcours = (() => {
   }
   // Des points par match ramenés à une ligue moyenne
   const facilite = (p, an, x) => x / LIGUES[etape(p, an - p.jp[1] + 18).li][2];
-  return { facilite, assurer, saisons, tendance, equivalent, comparable, fil, jour, archiver, revoir, article, LIGUES, pts, arret, normal };
+  return { facilite, assurer, repeche, saisons, tendance, equivalent, comparable, fil, jour, archiver, revoir, article, LIGUES, pts, arret, normal };
 })();
 if (typeof module !== 'undefined') module.exports = Parcours;

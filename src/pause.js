@@ -168,6 +168,12 @@ const Pause = (() => {
     return { pistes: tri.filter(x => x.rang > seuil).slice(0, 3), forces: tri.reverse().filter(x => x.rang <= 8).slice(0, 2).map(({ n, rang, val }) => ({ n, rang, val })) };
   }
 
+  // Les unités spéciales de la saison : le pourcentage et le rang de chaque club, null avant le premier avantage
+  function speciales(S) {
+    const l = cumul(S), r = [['an', 4], ['dn', 5]].map(([k, n]) => [k, STATS[n].v, l.map(x => x[k + 'x'] > 0)]);
+    return l.map((x, t) => Object.fromEntries(r.map(([k, v, a]) => [k, a[t] ? { pct: v(x), rang: 1 + l.filter((y, u) => a[u] && v(y) > v(x)).length, b: x[k], x: x[k + 'x'] } : null])));
+  }
+
   /* ---------- Bilan de mi-saison ---------- */
   function bilan(S) {
     const T = Eng.table(S), x = T.find(l => l.t === S.me), rang = T.indexOf(x) + 1, vise = S.obj?.rang ?? 16, ecart = vise - rang;
@@ -256,6 +262,6 @@ const Pause = (() => {
     deuxMois(S);
     pause(S);
   }
-  return { prevu, jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan };
+  return { prevu, jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan, speciales };
 })();
 if (typeof module !== 'undefined') module.exports = Pause;

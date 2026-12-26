@@ -30,3 +30,10 @@ test('Mondial junior puis étoiles : un or, des gagnants aux sept épreuves, un 
   T.jouer(S);
   assert.strictEqual(JSON.stringify(S.etoiles), epreuves);
 });
+
+test('les unités spéciales : le pourcentage de la saison et le rang de chaque club, rien avant le premier match', () => {
+  const S = neuve(); assert.ok(P.speciales(S).every(x => x.an === null && x.dn === null));
+  jusqua(S, 25); const l = P.speciales(S); assert.strictEqual(l.length, S.teams.length);
+  for (const k of ['an', 'dn']) { const v = l.map(x => x[k]).filter(Boolean); assert.ok(v.length > 28); assert.ok(v.every(x => x.pct >= 0 && x.pct <= 100 && x.rang >= 1 && x.rang <= l.length)); const tri = v.slice().sort((a, b) => a.rang - b.rang); assert.strictEqual(tri[0].rang, 1); assert.ok(tri.every((x, i) => !i || x.pct <= tri[i - 1].pct)); }
+  const s = (k, c) => l.reduce((t, x) => t + (x[k]?.[c] || 0), 0); assert.strictEqual(s('an', 'b'), s('dn', 'b')); assert.strictEqual(s('an', 'x'), s('dn', 'x'));
+});

@@ -61,3 +61,9 @@ test('un ancien échangé revient : deux matchs spéciaux, une vidéo au choix, 
   assert.strictEqual(vu, 2); assert.strictEqual(p.ex.n, 2); assert.ok(S.retours.some(x => x.l.some(z => z.i === p.i)));
   S.retours = [{ yr: S.yr, h: S.me, a: 9, l: [{ i: p.i, k: 1, b: 2, a: 0, gagne: true }] }]; S.fans = 60; S.evt = null; L.apres(S); assert.strictEqual(S.fans, 58); L.apres(S); assert.strictEqual(S.fans, 58, 'une seule fois');
 });
+
+test('un mentor doit faire au moins une chose mieux que le jeune, même avec une cote plus basse', () => {
+  const S = ligue(); S.mentorat = { l: [] }; const j = duo(S).find(p => p.p !== 'D'), q = duo(S).filter(p => p !== j && p.p !== 'D')[0];
+  j.age = 20; j.pot = 95; j.a = j.a.map(() => 14); q.age = 33; q.a = q.a.map(() => 10); assert.ok(!L.guides(S, j.i).some(x => x.p === q)); assert.strictEqual(L.jumeler(S, q.i, j.i).ok, false);
+  q.a[2] = 17; const x = L.guides(S, j.i).find(x => x.p === q); assert.deepStrictEqual(x.lecons, [2]); assert.ok(E.ovr(q) < E.ovr(j)); assert.ok(L.jumeler(S, q.i, j.i).ok);
+});
