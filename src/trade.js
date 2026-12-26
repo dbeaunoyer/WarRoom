@@ -203,11 +203,44 @@ const Trade = (() => {
      Chaque échange de la ligue, avec la cote et le salaire du moment. À appeler avant que les joueurs changent de club.
      recus = [[équipe, joueurs reçus, choix reçus], ...] */
   const MAX_HISTO = 400;
+  const histo = S => S.histo ||= retrouver(S);
+  /* Une partie commencée avant l'historique : mes échanges sont au bilan du DG, ceux des autres se retrouvent
+     dans les articles et par les joueurs échangés le même jour. `a` : 1 = cotes et salaires d'aujourd'hui, 2 = saison passée, sans salaire. */
+  function retrouver(S) {
+    const Bi = typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js'), l = [], actuel = p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0];
+    const enSaison = ['season', 'playoffs', 'done', 'repechage'].includes(S.ph), jour = (d, yr = S.yr) => `${DG().dateDe({ yr }, d)} ${new Date(Date.UTC(2025 + yr, 9, 2 + d)).getUTCFullYear()}`;
+    // Le joueur garde la date du match qui suit l'échange : l'article donne le vrai jour, sinon c'est le match d'avant
+    const avant = new Map(S.sched ? S.sched.map((x, n) => [Eng.jourDe(n), n ? Eng.jourDe(n - 1) : 0]) : []);
+    const article = p => (S.art || []).find(a => a.genre === 'Transaction' && a.d <= p.ech && p.ech - a.d <= 5 && (a.joueurs || []).some(([i]) => i === p.i));
+    const vraiJour = (p, mien) => article(p)?.d ?? (mien && avant.has(p.ech) ? Math.min(p.ech, avant.get(p.ech) + 1) : avant.get(p.ech) ?? p.ech);
+    const rang = (yr, d) => yr * 1000 + d, faits = new Set(), club = p => p.t >= 0 ? p.t : p.ferme;
+    for (const x of Bi.assurer(S).filter(x => x.k === 'ech')) {
+      const meme = x.yr === S.yr && enSaison, tous = [...x.r, ...x.d].map(([i]) => S.P[i]);
+      // Le jour exact : celui d'un joueur qui n'a pas bougé depuis
+      const pj = meme ? [...x.r.map(([i]) => [S.P[i], S.me]), ...x.d.map(([i]) => [S.P[i], x.de])].find(([p, t]) => p.ech !== undefined && p.ech <= S.d && club(p) === t)?.[0] : undefined, jr = pj && vraiJour(pj, true);
+      if (jr !== undefined) tous.forEach(p => faits.add(p.i));
+      const js = k => x[k].map(([i, n]) => { const p = S.P[i]; if (meme) return actuel(p); return [i, `${p.f[0]}. ${p.l}`, p.p, p.age - (S.yr - x.yr) > 23 ? n : 0, 0, 0]; });
+      const cs = (k, de) => x[k].map(([id, texte, ronde]) => { const c = D.parId(S, id); return [ronde, c ? 2026 + c.an : +(/20\d\d/.exec(texte || '') || [0])[0], c ? c.orig : de]; });
+      l.push({ n: rang(x.yr, jr ?? (meme ? 0 : 500)), d: jr !== undefined ? jour(jr) : `Saison ${2025 + x.yr}-${String(26 + x.yr).slice(-2)}`, a: meme ? 1 : 2, x: [[S.me, js('r'), cs('cr', x.de)], [x.de, js('d'), cs('cd', S.me)]] });
+    }
+    if (enSaison) {
+      const autres = S.P.filter(p => p.ech !== undefined && p.ech <= S.d && p.t !== S.me && !faits.has(p.i) && !(p.t === -4 && p.ferme === S.me) && club(p) >= 0), vus = new Set();
+      for (const p of autres) if (!vus.has(p.i)) {
+        // Un article en parle : il dit aussi le choix cédé
+        const art = article(p), jr = vraiJour(p), mot = art && /choix de (\d)\p{L}* ronde (20\d\d)/u.exec(art.corps.join(' '));
+        const lot = art ? autres.filter(q => q.ech === p.ech && art.joueurs.some(([i]) => i === q.i)) : autres.filter(q => q.ech === p.ech && !vus.has(q.i));
+        lot.forEach(q => vus.add(q.i));
+        if (lot.length === 2 && club(lot[0]) !== club(lot[1]) && (lot[0].p === 'G') === (lot[1].p === 'G')) l.push({ n: rang(S.yr, jr), d: jour(jr), a: 1, x: [[club(lot[0]), [actuel(lot[0])], []], [club(lot[1]), [actuel(lot[1])], []]] });
+        else if (art && mot && lot.length === 1) { const ville = art.corps[0], de = S.teams.filter(t => t.id !== club(p) && t.id !== S.me && ville.includes(t.city)); if (de.length === 1) l.push({ n: rang(S.yr, jr), d: jour(jr), a: 1, x: [[club(p), [actuel(p)], []], [de[0].id, [], [[+mot[1], +mot[2], club(p)]]]] }); }
+      }
+    }
+    return l.sort((p, q) => p.n - q.n).map(({ n, ...x }) => x);
+  }
   function archiver(S, recus, quand) {
     const Sem = typeof Semaine !== 'undefined' ? Semaine : require('./semaine.js'), Ca = typeof Camp !== 'undefined' ? Camp : require('./camp.js'), j = Sem.jour(S);
     const d = quand || (j ? `${j} juin ${2026 + S.yr}` : S.ph === 'intersaison' ? `${C.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Ca.actif(S) ? `Septembre ${2025 + S.yr}`
       : `${DG().dateDe(S, Eng.auj(S))} ${new Date(Date.UTC(2025 + S.yr, 9, 2 + Eng.auj(S))).getUTCFullYear()}`);
-    const l = S.histo ||= [];
+    const l = histo(S);
     l.push({ d, x: recus.filter(([, js, cs]) => js.length + cs.length || recus.length === 2).map(([t, js, cs]) => [t, js.map(p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0]), cs.map(c => [c.ronde, 2026 + c.an, c.orig])]) });
     if (l.length > MAX_HISTO) l.splice(0, l.length - MAX_HISTO);
   }
@@ -780,6 +813,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { archiver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { archiver, histo, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

@@ -1872,13 +1872,13 @@
   /* L'historique des transactions : une carte par échange, une rangée par club */
   let histoMax = 30;
   function historique() {
-    const l = [...(S.histo || [])].reverse(), v = sub.histo || 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x) === (v === 'miens'));
-    const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote}</b><button data-a="player:${i}"><span>${esc(n)}</span><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></button></li>`;
-    const choix = t => ([r, an, orig]) => `<li><b class="r27">${r === 1 ? '1re' : `${r}e`}</b><div><span>Repêchage ${an}</span><small>${orig === t ? 'Son propre choix' : `Choix ${/^[aeiouyéèêîô]/i.test(T(orig).city) ? 'd’' : 'de '}${esc(T(orig).city)}`}</small></div></li>`;
+    const l = [...Trade.histo(S)].reverse(), v = sub.histo || 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x) === (v === 'miens'));
+    const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}"><span>${esc(n)}</span><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></button></li>`;
+    const choix = t => ([r, an, orig]) => `<li><b class="r27">${r === 1 ? '1re' : `${r}e`}</b><div><span>${an ? `Repêchage ${an}` : 'Choix au repêchage'}</span><small>${orig === t ? 'Son propre choix' : `Choix ${/^[aeiouyéèêîô]/i.test(T(orig).city) ? 'd’' : 'de '}${esc(T(orig).city)}`}</small></div></li>`;
     const rangee = ([t, js, cs]) => `<div class="l27"><div class="c27">${crest(T(t), 46)}<b>${esc(T(t).city)}<small>reçoit</small></b></div><ul>${js.map(joueur).join('')}${cs.map(choix(t)).join('') || (js.length ? '' : '<li class="rien27">Rien en retour</li>')}</ul></div>`;
     return `<h2>Historique des transactions</h2>
       <div class="sub f27">${[['tous', 'Toutes'], ['miens', 'Mes transactions'], ['autres', 'Les autres']].map(([k, n]) => `<button data-a="sub:histo:${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>
-      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(x.d)}</span>${a(x) ? '<em>Ma transaction</em>' : ''}</header>${x.x.map(rangee).join('')}</article>`).join('')}</div>
+      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(x.d)}</span>${a(x) ? '<em>Ma transaction</em>' : ''}</header>${x.x.map(rangee).join('')}${x.a ? `<p class="avant27">${x.a === 1 ? 'Avant la 3.27 : cotes et salaires d’aujourd’hui' : 'Avant la 3.27 : salaires non conservés'}</p>` : ''}</article>`).join('')}</div>
       ${vus.length ? '' : `<p class="mut">${v === 'miens' ? 'Tu n’as conclu aucun échange pour l’instant.' : 'Aucun échange pour l’instant.'} Les prochains s’afficheront ici, avec les cotes et les salaires du moment.</p>`}
       ${vus.length > histoMax ? '<button class="btn alt large-plein" data-a="histoplus">Voir plus</button>' : ''}`;
   }

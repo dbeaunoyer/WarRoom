@@ -30,3 +30,17 @@ test('l’historique garde les 400 derniers échanges', () => {
   const S = ligue(), p = patins(S, 3)[4]; for (let n = 0; n < 405; n++) T.archiver(S, [[4, [p], []], [3, [], []]], `jour ${n} 2027`);
   assert.equal(S.histo.length, 400); assert.equal(S.histo.at(-1).d, 'jour 404 2027');
 });
+
+test('une partie d’avant l’historique retrouve ses échanges, sans en inventer', () => {
+  const S = ligue(); S.histo = []; let miens = 0;
+  for (let n = 0; n < 60; n++) {
+    T.jouer(S);
+    if (n % 20 === 5) { const t = 3 + n % 7, a = patins(S, S.me)[9], b = patins(S, t)[9]; a.k.cl = b.k.cl = null; const r = T.conclure(S, { t, miens: [a.i], leurs: [b.i], cm: [], cl: [], cond: [], ret: {}, tiers: null }, true); if (r.reponse === 'oui') miens++; }
+  }
+  const vrai = S.histo, cle = x => x.x.map(([t, js]) => `${t}:${js.map(j => j[0])}`).sort().join('|'), justes = new Map(vrai.map(x => [cle(x), x.d]));
+  delete S.histo; const l = T.histo(S), moi = l.filter(x => x.x.some(([t]) => t === S.me));
+  assert.ok(miens >= 1); assert.equal(moi.length, vrai.filter(x => x.x.some(([t]) => t === S.me)).length, 'tous les miens');
+  const mois = ['octobre', 'novembre', 'décembre', 'janvier', 'février', 'mars', 'avril'], num = d => { const [j, m] = d.split(' '); return mois.indexOf(m) * 31 + parseInt(j); }; let bons = 0; for (const x of l) { assert.ok(justes.has(cle(x)), `inventé : ${JSON.stringify(x)}`); if (Math.abs(num(justes.get(cle(x))) - num(x.d)) <= 2) bons++; }
+  assert.ok(bons >= l.length * .95, `${bons} dates sur ${l.length}`); assert.ok(l.length >= vrai.length * .5, `${l.length} sur ${vrai.length}`);
+  const n = l.length; T.archiver(S, [[3, [patins(S, 3)[2]], []], [4, [], []]]); assert.equal(S.histo.length, n + 1);
+});
