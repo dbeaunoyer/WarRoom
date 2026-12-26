@@ -49,6 +49,8 @@ const Contrats = (() => {
   const dureeElc = age => age <= 21 ? 3 : age <= 23 ? 2 : 1;
   // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
   const mj = p => p.mj ?? Math.max(0, (p.sais || 0) - 1) * (Eng.ovr(p) >= 68 ? 60 : 10);
+  // Il a déjà fait une saison complète avec un grand club : 60 matchs d'un coup, ou 82 en tout (la moitié pour un gardien)
+  const saisonPro = p => { const k = p.p === 'G' ? .5 : 1; return (p.car || []).some(c => c.s?.[0] >= 60 * k) || mj(p) + (p.t >= 0 && p.s?.[0] || 0) >= 82 * k; };
   const groupe6 = p => p.age >= 25 && (p.sais || 0) >= 3 && mj(p) < (p.p === 'G' ? 28 : 80);
   const autonome = p => p.age >= 27 || (p.sais || 0) - (p.xr || 0) >= 7 || groupe6(p);
   const statut = p => autonome(p) ? 'UFA' : 'RFA';
@@ -622,6 +624,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

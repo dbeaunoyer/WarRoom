@@ -130,3 +130,9 @@ test('un universitaire de 20 ans : signé en mars, une année de contrat passe ;
     assert.ok(D.signer(S, a.i, S.me, true).ok, 'signature'); assert.strictEqual(a.k.an, 3); E.replay(S); C.ouvrir(S); assert.strictEqual(a.k.an, an); assert.strictEqual(a.k.juin, undefined);
   }
 });
+
+test('un espoir n’a pas encore fait une saison complète avec un grand club', () => {
+  const p = (o, s = 0) => ({ p: 'C', t: 0, sais: 1, mj: 0, s: [s], ...o }), an = n => [{ an: '2026-27', t: 0, s: [n] }];
+  assert.ok(!C.saisonPro(p({}))); assert.ok(!C.saisonPro(p({ car: an(40), mj: 40 }, 30)));
+  assert.ok(C.saisonPro(p({ car: an(70), mj: 70 }))); assert.ok(C.saisonPro(p({ mj: 50 }, 32))); assert.ok(C.saisonPro(p({ p: 'G', car: an(31), mj: 31 })));
+});
