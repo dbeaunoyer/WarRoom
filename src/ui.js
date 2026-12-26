@@ -965,7 +965,7 @@
     const soir = Math.max(...tous.map(x => x.b.d)), l = tous.filter(x => x.b.d === soir);
     const carte = ({ sr, b }, n) => {
       const eq = k => { const t = k ? b.a : b.h, gagne = b.s[k] > b.s[1 - k]; return `<div class="ligne8 ${gagne ? 'gagne' : ''}"><span><i style="background:${T(t).c1}"></i>${esc(T(t).city)}</span><b>${b.s[k]}</b></div>`; };
-      const w = sr.w, haut = w[0] >= w[1] ? sr.a : sr.b, etat = w[0] === w[1] ? `Série égale ${w[0]}-${w[1]}` : `${esc(T(haut).city)} ${Math.max(...w) === 4 ? 'remporte' : 'mène'} la série ${Math.max(...w)}-${Math.min(...w)}`;
+      const w = sr.w, haut = w[0] >= w[1] ? sr.a : sr.b, etat = w[0] === w[1] ? `Série égale ${w[0]}-${w[1]}` : `${esc(T(haut).city)} ${Math.max(...w) === 4 ? 'remporte' : 'mène'} la série ${Math.max(...w)}\u2011${Math.min(...w)}`;
       const gagnant = T(b.s[0] > b.s[1] ? b.h : b.a);
       return `<section class="po8" style="--a:${gagnant.c1}" data-b1="${esc(gagnant.ab)}"><small>Final${b.x === 'P' ? ' · prolongation' : ''}</small>${eq(1)}${eq(0)}<div class="pied8"><b>${etat}</b><button class="btn alt" data-a="som:${n}" aria-expanded="${vueSom === n}">${vueSom === n ? 'Fermer' : 'Sommaire'}</button></div>${vueSom === n ? sommaireSerie(b) : ''}</section>`;
     };
@@ -999,6 +999,13 @@
     if (eux < 4) return null;
     const ronde = RONDES_PO[S.po.findIndex(r => r.includes(sr))].toLowerCase();
     return { titre: 'Ta saison est terminée', texte: `Éliminé par ${esc(T(autre).city)}, ${eux}-${moi} (${ronde}).`, sr };
+  }
+  // Série gagnée, la prochaine ronde n'est pas commencée : on le dit, au lieu de montrer l'enjeu d'une autre série
+  function serieGagnee() {
+    if (S.ph !== 'playoffs' || !S.po || E.myGame(S)) return null;
+    const sr = S.po.at(-1).find(s => (s.a === S.me || s.b === S.me) && gagnees(s, S.me) === 4); if (!sr) return null;
+    const autre = sr.a === S.me ? sr.b : sr.a;
+    return { sr, jeu: ['Série gagnée', `4-${gagnees(sr, autre)} contre ${esc(T(autre).city)}. Tu attends ton prochain adversaire.`] };
   }
   function carteFin(x) {
     return `<section class="affiche po9 fini9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div class="enjeu9"><b>${x.titre}</b><span>${x.texte}</span>${x.sr ? resultatsSerie(x.sr) : ''}${boutonArbre()}</div><div class="go3">${tuile('sim:end', 'Terminer les séries', 'et passer à l’entre-saison', 'prim')}<h4>Ou suivre les autres</h4>${tuile('sim:1', 'Une journée', 'les matchs de ce soir')}${tuile('sim:7', 'Une semaine', '7 jours')}</div></section>`;
@@ -1184,7 +1191,7 @@
     if (saisonFinie()) return affiche(TB);
     const g = E.myGame(S), libre = jourLibre(), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
     const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
-    const bb = S.ph === 'season' && S.gap === 1 && S.r > 0, jeu = sr ? enjeu(sr) : null;
+    const bb = S.ph === 'season' && S.gap === 1 && S.r > 0, att33 = serieGagnee(), jeu = att33 ? att33.jeu : sr ? enjeu(sr) : null;
     // Le nom le plus long des deux clubs fixe la taille : chacun sur une ligne, et les deux pareils
     const longNom = Math.max(T(x).nick.length, T(y).nick.length);
     const eq = t => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<em>${z.w}-${z.l}-${z.o} · ${z.pts} pts</em>${forme(t)}`}</div>`; };
@@ -1198,7 +1205,7 @@
       geste = `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
       <button class="pc8-go" data-a="sim:jour">Simuler aujourd’hui</button><div class="pc8-sims">${sim('sim:match', 'Prochain match')}`;
     }
-    return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">${eq(x)}
+    return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">${eq(x)}
       <div class="pc8-centre"><small>${haut}</small><div class="pc8-vs">${chez ? 'VS' : '@'}</div>
       ${geste}${sim('sim:7', 'Semaine')}${sim('sim:ev', 'Événement')}${sim('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries')}</div></div>${eq(y)}</section>`;
   }
@@ -1233,9 +1240,9 @@
     const sous = face ? `<div class="tel8-ong">${[['face', 'Face à face'], ['class', 'Classement']].map(([k, n]) => `<button data-a="tel8o:${k}" aria-pressed="${vu === k}">${n}</button>`).join('')}</div>` : '';
     const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? avantMatch9() : ''}`;
     const tete = fini ? champion() : affichePC(TB);
-    return `<div class="tel8-bur">${bilanLimite()}${dehors ? series : ''}${tete}${match}
+    return `<div class="tel8-bur">${bilanLimite()}${tete}${match}
       <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', ords(rang))}${tu('Points', z.pts)}${tu('Plafond', `${(Contrats.espace(S, S.me) / 1000).toFixed(1).replace('.', ',')} M$`)}</div>
-      ${dehors ? '' : series}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}${longTerme()}${sous}<div class="tel8-vue ${vu}">${vu === 'face' ? face : classementPC(TB)}</div>${soir.avant}</div>`;
+      ${dehors ? aFaire() + series : series + aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}${longTerme()}${sous}<div class="tel8-vue ${vu}">${vu === 'face' ? face : classementPC(TB)}</div>${soir.avant}</div>`;
   }
   function apercu(TB) {
     const hero = S.ph === 'done' ? champion() : affiche(TB);
@@ -1262,9 +1269,8 @@
     if (Trade.enCours(S)) return journeeLimite();
     if (large.matches) return bureauPC(TB, soir, presse);
     if (nouveauTel()) return bureauTel(TB, soir, presse);
-    // Éliminé, on est spectateur : les résultats passent devant
-    const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4), series = soireeSeries();
-    return bilanLimite() + (dehors ? series + hero : hero + series) + aFaire() + dateLimite() + pourquoi() + crise() + presse + longTerme() + soir.avant;
+    // Les boutons pour avancer restent toujours devant les résultats des autres
+    return bilanLimite() + hero + soireeSeries() + aFaire() + dateLimite() + pourquoi() + crise() + presse + longTerme() + soir.avant;
   }
   // Les plus attendus à la fin : on garde la coupe pour le dernier
   const ORDRE = ['Gentilhomme', 'Fondation', 'Ouverture', 'Leadership', 'Engagement', 'Persévérance', 'du DG', 'Entraîneur', 'Muraille', 'Attaquant défensif', 'du Gardien', 'Défenseur', 'Recrue', 'Franc-tireur', 'Marqueur', 'des Joueurs', 'Joueur utile', 'Président', 'de l’Est', 'de l’Ouest', 'des Séries', 'War Room'];
