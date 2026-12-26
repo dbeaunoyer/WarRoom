@@ -103,9 +103,9 @@ const Chronique = (() => {
   /* ---------- Les joueurs qui viennent te voir ---------- */
   const RELANCE = [25, 16, 10]; // jours entre deux visites
   Object.assign(REPONSES, {
-    minutes: [['Tu vas avoir ta chance bientôt.', 7, 0, 'Il repart motivé. Il va compter les matchs.', 'promesse'], ['Le temps de glace, ça se mérite.', -6, 0, 'Il encaisse sans un mot.'], ['Parles-en avec l’entraîneur.', -2, 0, 'Il aurait aimé une réponse de toi.']],
-    rumeur: [['Tu ne bouges pas d’ici.', 9, 0, 'Il est soulagé. Il s’en souviendra si tu changes d’idée.', 'serment'], ['J’écoute les offres, comme pour tout le monde.', -5, 0, 'Franc, mais ça ne lui plaît pas.'], ['Je ne commente pas les rumeurs.', -3, 0, 'Il repart avec ses doutes.']],
-    contrat: [['On veut te garder, on en parle.', 7, 1, 'Son agent attend ton offre.'], ['On verra à la fin de la saison.', -5, 0, 'Il comprend qu’il n’est pas une priorité.'], ['Montre-moi ce que tu vaux d’ici là.', -1, 1, 'Il prend ça comme un défi.']],
+    minutes: [['Tu vas avoir ta chance bientôt.', 7, 0, 'Il repart motivé. Il va compter les matchs.', 'promesse'], ['Je t’ai entendu. Laisse-moi regarder ça.', 0, 0, 'Il hoche la tête. Ni content, ni fâché.'], ['Le temps de glace, ça se mérite.', -6, 0, 'Il encaisse sans un mot.'], ['Parles-en avec l’entraîneur.', -2, 0, 'Il aurait aimé une réponse de toi.']],
+    rumeur: [['Tu ne bouges pas d’ici.', 9, 0, 'Il est soulagé. Il s’en souviendra si tu changes d’idée.', 'serment'], ['Rien n’est décidé. Tu vas le savoir avant les journaux.', 0, 0, 'Il te prend au mot, sans sourire.'], ['J’écoute les offres, comme pour tout le monde.', -5, 0, 'Franc, mais ça ne lui plaît pas.'], ['Je ne commente pas les rumeurs.', -3, 0, 'Il repart avec ses doutes.']],
+    contrat: [['On veut te garder, on en parle.', 7, 1, 'Son agent attend ton offre.'], ['Joue ta saison, on va s’asseoir en temps voulu.', 0, 0, 'Il comprend. Son agent, un peu moins.'], ['On verra à la fin de la saison.', -5, 0, 'Il comprend qu’il n’est pas une priorité.'], ['Montre-moi ce que tu vaux d’ici là.', -1, 1, 'Il prend ça comme un défi.']],
   });
   function visites(S) {
     const moi = Eng.roster(S, S.me).filter(p => !p.inj), habilles = new Set([...S.teams[S.me].L.F.flat(), ...S.teams[S.me].L.D.flat()]), haut = new Set([...S.teams[S.me].L.F.slice(0, 2).flat(), ...S.teams[S.me].L.D.slice(0, 2).flat()]);
@@ -236,6 +236,8 @@ const Chronique = (() => {
     const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js'), p = m.cible != null ? S.P[m.cible] : null;
     return (REPONSES[m.rep] || []).map(([, moral, fans, , gage]) => V.indice(p ? { fans, joueur: p, lui: p.t === S.me ? pourLui(p, moral) : 0, gage } : { fans, moral, gage }));
   }
+  // Les réponses offertes viennent toujours de la liste actuelle : un vieux message profite des nouvelles
+  const choix = m => m.etat === 'recu' && REPONSES[m.rep]?.map(r => r[0]) || m.choix;
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
     if (!m?.choix || m.etat !== 'recu' || !REPONSES[m.rep]?.[n]) return null;
@@ -252,6 +254,6 @@ const Chronique = (() => {
     m.etat = 'repondu'; m.reponse = texte; m.suite = suite;
     return suite;
   }
-  return { DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre, effets };
+  return { DOSES, RIPOSTES, visites, visite, fil, reagir, echange, dose, passe, cumul, meneurs, arbre, recents, sujets, apres, repondre, effets, choix };
 })();
 if (typeof module !== 'undefined') module.exports = Chronique;
