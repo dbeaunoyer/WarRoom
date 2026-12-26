@@ -1,4 +1,17 @@
 {
-  "version": "3.25.2",
-  "points": []
+  "version": "3.26.0",
+  "points": [
+    [
+      "La chimie de tes lignes",
+      "Faible, moyenne, bonne ou excellente, écrite à côté de chaque trio et de chaque paire."
+    ],
+    [
+      "Tu sais d’où elle vient",
+      "Touche-la : matchs ensemble, moral, duos et rivaux, chaque raison a son chiffre."
+    ],
+    [
+      "Elle se bâtit à deux",
+      "Tu changes un joueur ? Les deux autres gardent ce qu’ils ont bâti ensemble."
+    ]
+  ]
 }
