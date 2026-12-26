@@ -1589,10 +1589,18 @@
       ${froid.length ? `<h2>Dans la chambre</h2><ul class="rx9">${froid.map(([p, x]) => li25(-x.ton, lk(p), x.ton > 0 ? 'Il va mal le prendre.' : 'Il ne s’ennuiera pas.')).join('')}</ul>` : ''}
       <div class="pied9"><button class="btn" data-a="persvire">${chef && renvoiP.par === 'libre' ? 'Voir les agents libres' : 'Congédier'}</button><button class="btn alt" data-a="${chef ? `chefp:${S.bancs[S.me]}` : `staff:${c.id}`}">Changer d’idée</button></div></div>`); dlg.scrollTop = y;
   }
+  // La fiche d'un membre du personnel tient sur une page : on descend jusqu'à son contrat
+  const versContrat = () => { const h = [...dlg.querySelectorAll('h2')].find(x => /^(Son contrat|Ton offre)$/.test(x.textContent)); if (h) h.scrollIntoView({ block: 'center' }); };
+  // Le courriel des contrats qui achèvent mène à chaque personne encore à prolonger
+  function finsP() {
+    const c = Pe.contratCoach(S), l = [...(c.an === 1 ? [[Entraineurs.coach(S).nom, 'Entraîneur-chef', `chefp:${S.bancs[S.me]}`]] : []), ...Pe.equipe(S).filter(p => p.an === 1).map(p => [p.nom, Pe.METIERS[p.m].n, `staff:${p.id}`])];
+    return l.length ? `<div class="mots9 liste9">${l.map(([n, q, a]) => `<button data-a="${a}"><div><b>${esc(n)}</b><span>${esc(q)}</span></div></button>`).join('')}</div>` : '<p class="mut">Tout le monde est prolongé.</p>';
+  }
   // La carte d'une personne dans un courriel
   function carteP(m) {
     const p = m.pers != null && S.pers ? Pe.trouver(S, m.pers) : null, k = m.coach != null ? Entraineurs.par(S, m.coach) : null; let h = '';
     if (p || k) h += `<div class="k26"><em class="${p && Pe.texteCote(S, p).length > 3 ? 'large' : ''}">${p ? Pe.texteCote(S, p) : Entraineurs.cote(k)}<small>cote</small></em><div><strong>${esc(p ? p.nom : k.nom)}</strong><span>${k$(p ? p.sal : k.salaire)} par saison</span></div><button class="btn" data-a="${p ? `staff:${p.id}` : `chefp:${m.coach}`}">Sa fiche</button></div>`;
+    if (S.pers && m.suj === 'Des contrats du personnel achèvent' && m.yr === S.yr) h += finsP();
     if (m.article) h += `<div class="a26"><small>Le Continent sportif</small><b>${esc(m.article[0])}</b><span>${esc(m.article[1])}</span></div>`;
     const a = S.pers && Pe.attend(S); if (a && a.id === m.pers && /veut parler/.test(m.suj)) h += choixAtt(a);
     return h;
@@ -3169,9 +3177,18 @@
   let ficheDe = null, ongletF = 'ap';
   // Un courriel ou un article sur un contrat ouvre la fiche sur le contrat
   const CONTRATS9 = /^(Signature|Contrat|Prolongation|Ballottage)\b/;
+  // Les mots d'un contrat ; « en prolongation » tout court parle d'un match, pas d'un contrat
+  const PARLE26 = /contrat|négociation|renégoci|\bprolonger?\b|à échéance|[sl]a prolongation offerte/i;
+  // Ce qui entoure le nom touché : la rangée ou la phrase où il se trouve
+  let autour26 = '';
+  document.addEventListener('click', e => { const b = e.target.closest?.('[data-a]'); autour26 = b?.closest('li,p,tr')?.textContent || ''; }, true);
+  const courriel26 = () => tab === 'mail' && !dlg.open && msel ? S.mail.find(x => x.id === msel) : null;
+  const parleContrat = () => { const m = courriel26(); return !!m && m.offre == null && PARLE26.test(`${m.suj} ${(m.corps || []).join(' ')}`); };
   function ongletDepart(i) {
-    const m = tab === 'mail' && !dlg.open && msel ? S.mail.find(x => x.id === msel) : null, genre = dlg.open ? dlg.querySelector('article.texte .genre')?.textContent : '';
-    if (m && (m.joueur == null || m.joueur === i) && (m.dos === 'agent' || m.role === 'Représentant' || m.nego || m.bal || CONTRATS9.test(m.suj))) return 'ct';
+    const m = courriel26(), genre = dlg.open ? dlg.querySelector('article.texte .genre')?.textContent : '';
+    if (m && (m.joueur == null || m.joueur === i) && (m.dos === 'agent' || m.role === 'Représentant' || m.nego || m.bal || CONTRATS9.test(m.suj) || parleContrat())) return 'ct';
+    // La table de négociation, la page Contrats, ou une rangée qui parle de contrat
+    if (dlg.open && /^Négociation/.test(titreDe() || '') || !dlg.open && tab === 'equipe' && sub.equipe === 'ctr' || !m && PARLE26.test(autour26)) return 'ct';
     return CONTRATS9.test(genre || '') ? 'ct' : 'ap';
   }
   function player(i) {
@@ -3733,7 +3750,7 @@
     plafser: () => { undo.push(JSON.stringify(me().L)); const L = E.gameLines(S, S.me); for (const k of Object.keys(L)) if (me().L[k]) me().L[k] = JSON.parse(JSON.stringify(L[k])); save(); draw(); toast('Alignement ajusté sous le plafond des séries.'); },
     persvue: v => { vuePers = v; draw(); }, persgrp: g => { groupeP = g; posteP = ''; draw(); }, persposte: m => { posteP = m; draw(); },
     perscherche: m => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; vuePers = 'lib'; posteP = m; groupeP = SOUTIEN.includes(m) ? 'sou' : 'ent'; draw(true); },
-    staff: id => { armeP = null; ficheP(+id); }, chefp: i => { armeP = null; armeCoach = null; ficheChef(+i); },
+    staff: id => { armeP = null; const ct = parleContrat(); ficheP(+id); if (ct) versContrat(); }, chefp: i => { armeP = null; armeCoach = null; if (!dlg.open) ongletP = parleContrat() || /pour de bon/.test((courriel26()?.corps || []).join(' ')) ? 'ct' : 'ap'; ficheChef(+i); },
     persong: k => { ongletP = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `persong:${k}`)); },
     persoff: (c, d) => { const p = Pe.trouver(S, offreP.id); if (c === 'an') { const r = offreP.sal / Pe.veut(S, p, offreP.an); offreP.an = Math.max(1, Math.min(4, offreP.an + +d)); offreP.sal = Math.round(Pe.veut(S, p, offreP.an) * r / 10) * 10; } else { const b = Pe.veut(S, p, offreP.an); offreP.sal = Math.max(Math.round(b * .7 / 10) * 10, Math.min(Math.round(b * 1.3 / 10) * 10, offreP.sal + +d)); } ficheP(p.id); },
     persenq: (id, q) => { const r = Pe.enquete(S, +id, q); if (!r.ok) return toast(r.raison); enqueteP = { id: +id, dit: r.dit }; save(); ficheP(+id); draw(); },
