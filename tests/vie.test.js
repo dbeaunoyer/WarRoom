@@ -41,6 +41,7 @@ test('un moment meurt avec un échange, et l’élimination vide les barbes', ()
   const S = partie(7), x = contexte(S, 'accrochage'); W.ouvrir(S, 'accrochage', x);
   S.P[x.a].t = (S.me + 1) % 32; assert.equal(W.attend(S), null);
   assert.equal(W.barbe(S), null);
+  E.roster(S, S.me).forEach((p, k) => { p.age = [33, 28, 23, 19][k % 4]; }); // un gars de chaque génération
   S.ph = 'playoffs'; S.po = [[{ a: S.me, b: 1, w: [2, 1] }]]; assert.equal(W.barbe(S).l.length, 4);
   S.po[0][0].w = [2, 4]; assert.equal(W.barbe(S), null);
 });
