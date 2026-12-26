@@ -40,3 +40,10 @@ test('une saison : des suspensions en nombre réaliste, et des doubles mineures 
   console.log('expulsions', exp, 'suspensions', sus);
   assert.ok(sus >= 15 && sus <= 90, `${sus} suspensions`); assert.ok(exp > sus / 2);
 });
+test('une partie commencée avant la 3.15 : le dossier abîmé se répare, et une expulsion ne plante plus', () => {
+  const S = partie(), p = joueur(S), x = { w: 'un coup de bâton', n: 2, min: 2 };
+  p.disc = { yr: 1, d: 12 };
+  assert.ok(!Di.recidiviste(S, p)); assert.equal(Di.juger(S, p, x).n, 2); assert.equal(p.disc.g.length, 1);
+  const q = E.roster(S, S.me).filter(x => x.p !== 'G')[1]; q.disc = { yr: 1, d: 12 };
+  const S2 = E.ouvrir(JSON.stringify(E.compacter(S))); assert.equal(S2.P[q.i].disc, undefined); assert.equal(S2.P[p.i].disc.s.length, 1);
+});

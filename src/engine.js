@@ -1596,6 +1596,8 @@ const E = (() => {
     if (S?.P) S.P = S.P.map(p => p.g ? revenant(p) : p);
     for (const p of S?.P || []) if (p.cz) { p.car = p.cz.map(detasser).concat(p.car || []); delete p.cz; }
     for (const p of S?.P || []) if (p.z) { OMIS.forEach(([k, , defaut], i) => { if (p.z & 1 << i) p[k] = defaut(); }); if (p.z & 1 << OMIS.length) p.k.ret = []; delete p.z; }
+    // Une ancienne version écrivait la date d'une discussion par-dessus le dossier disciplinaire
+    for (const p of S?.P || []) if (p.disc && !(p.disc.s && p.disc.g)) delete p.disc;
     if (S?.P && !S.freres) lierFreres(S);
     if (S?.P) distinguer(S.P);
     return S;

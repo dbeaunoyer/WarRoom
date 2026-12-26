@@ -8,7 +8,8 @@ const Discipline = (() => {
   const nom = p => `${p.f} ${p.l}`, matchs = n => `${n} match${n > 1 ? 's' : ''}`;
   const MOIS_18 = 548, FENETRE = 41, SEUIL_ARBITRE = 6;
 
-  const dossier = p => p.disc ||= { s: [], g: [], auto: 0 };
+  // Avant la 3.15, une discussion écrivait par-dessus ce dossier : une fiche sans ses listes repart à neuf
+  const dossier = p => { const d = p.disc ||= {}; d.s ||= []; d.g ||= []; d.auto ||= 0; return d; };
   // Les suspensions des 18 derniers mois
   const recentes = (S, p) => (p.disc?.s || []).filter(x => (S.yr - x.yr) * 365 + S.d - x.d <= MOIS_18);
   const recidiviste = (S, p) => recentes(S, p).length > 0;
@@ -77,7 +78,7 @@ const Discipline = (() => {
   function ramener(p, n) {
     const su = p.susp, purges = su.n - (p.sus || 0), reste = Math.max(0, n - purges);
     su.n = n; if (reste) p.sus = reste; else delete p.sus;
-    const x = p.disc?.s.find(x => x.yr === su.yr && x.d === su.d); if (x) { if (n) x.n = n; else p.disc.s.splice(p.disc.s.indexOf(x), 1); }
+    const x = p.disc?.s?.find(x => x.yr === su.yr && x.d === su.d); if (x) { if (n) x.n = n; else p.disc.s.splice(p.disc.s.indexOf(x), 1); }
     return { purges, reste };
   }
   function jour(S) {
