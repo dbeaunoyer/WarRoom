@@ -181,7 +181,7 @@ const Carriere = (() => {
   const compensation = (sal, S) => { const k = S ? C.plafond(S.yr, S) / 104000 : 1; return PALIERS.find(x => sal <= x[0] * k)[1]; };
   function choixRequis(S, t, sal) {
     // Ses propres choix seulement ; jusqu'à deux joueurs de compensation, ceux du prochain repêchage
-    const l = compensation(sal, S), siens = D.choixDe(S, t).filter(c => c.orig === t), an = Math.min(...S.choix.map(c => c.an)), dispo = l.filter(r => r === 1).length > 1 ? siens : siens.filter(c => c.an === an), pris = [];
+    const l = compensation(sal, S), siens = D.choixDe(S, t).filter(c => c.orig === t && !c.comp), an = Math.min(...S.choix.map(c => c.an)), dispo = l.filter(r => r === 1).length > 1 ? siens : siens.filter(c => c.an === an), pris = [];
     for (const r of l) { const k = dispo.findIndex(c => c.ronde === r); if (k < 0) return null; pris.push(...dispo.splice(k, 1)); }
     return pris;
   }
@@ -202,7 +202,7 @@ const Carriere = (() => {
     if (!o) return { ok: false, raison: 'Cette offre n’est plus là.' };
     const p = S.P[i];
     if (egaler) {
-      if (C.espace(S, S.me) < o.sal) return { ok: false, raison: 'Tu n’as pas l’espace sous le plafond pour égaler.' };
+      if (C.marge(S, S.me) < o.sal) return { ok: false, raison: 'Tu n’as pas l’espace sous le plafond pour égaler.' };
       signer(S, p, S.me, o.sal, o.an);
     } else {
       (choixRequis(S, o.t, o.sal) || []).forEach(c => c.t = S.me);
@@ -219,7 +219,7 @@ const Carriere = (() => {
     const p = S.P[i];
     if (S.ph !== 'intersaison' || p.rfaAn !== S.yr) return { ok: false, raison: 'Ce joueur ne peut pas recevoir d’offre hostile.' };
     const sal = prixHostile(S, p), t = p.t, pris = choixRequis(S, S.me, sal);
-    if (C.espace(S, S.me) < sal) return { ok: false, raison: 'Pas assez d’espace sous le plafond.' };
+    if (C.marge(S, S.me) < sal) return { ok: false, raison: 'Pas assez d’espace sous le plafond.' };
     if (!pris) return { ok: false, raison: 'Il te manque les choix de compensation requis.' };
     delete p.rfaAn;
     if (C.espace(S, t) >= sal - C.coup(p) && R() < .6) { signer(S, p, t, sal, 4); Presse.note(S, `${ville(S, t)} égale ton offre hostile pour ${nom(p)}.`); return { ok: true, egale: true }; }

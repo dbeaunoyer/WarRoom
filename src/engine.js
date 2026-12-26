@@ -1709,6 +1709,7 @@ const E = (() => {
     // La ligue se recalibre d'un été à l'autre : autour de six buts par match, comme la LNH
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
     if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
+    S.rangP = table(S).map(x => x.t); // la priorité au ballottage jusqu'au 1er novembre
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; delete p.eq; delete p.et; p.dern = p.s[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; delete p.susp; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);

@@ -91,7 +91,7 @@ const Trois = (() => {
       const r = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
       if (sort.size && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return `${ville} n’aurait plus assez de joueurs.`;
       if (entre.length && C.compter(S, t, r) > C.limiteEffectif(S)) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
-      if (entre.length && plafond(S, d, t).apres < 0) return `${ville} dépasserait le plafond salarial.`;
+      if (entre.length && plafond(S, d, t).apres + C.coussin(S, t) < 0) return `${ville} dépasserait le plafond salarial.`;
     }
     for (const a of d.actifs) if (a.k === 'j') {
       const p = S.P[a.id];

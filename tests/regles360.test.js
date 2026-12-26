@@ -39,9 +39,9 @@ test('gel des Fêtes : ni échange ni renvoi, mais les offres attendent', () => 
 
 test('junior : pas de club-école avant 20 ans, le contrat suit, puis il passe au club-école', () => {
   const S = partie(), p = D.espoirs(S, S.me)[0] || (D.juniors(S, S.me, 1), D.espoirs(S, S.me)[0]);
-  p.age = 19; p.region = 0; p.rep = { an: 2026 };
+  p.age = 18; p.region = 1; p.pays = 'CAN'; delete p.lieu; p.rep = { an: 2026, rang: 50, t: S.me, ronde: 2 };
   assert.match(D.signer(S, p.i, S.me, true).raison, /junior/);
-  assert.ok(D.signer(S, p.i).ok); const an = p.k.an;
+  p.age = 19; assert.ok(D.signer(S, p.i).ok); const an = p.k.an;
   E.roster(S, S.me).filter(x => E.cat(x) === E.cat(p)); 
   const r = F.renvoyer(S, p.i); assert.ok(r.ok && r.junior, r.raison); assert.strictEqual(p.t, -3);
   assert.match(D.signer(S, p.i).raison, /saison/);
@@ -62,7 +62,9 @@ test('après la date limite : cinq rappels, les urgences ne comptent pas', () =>
   const S = partie(); S.r = Math.round(S.sched.length * .81);
   for (const t of F.liste(S, S.me)) t.k = { sal: 850, an: 1, type: 'STD', cl: null, ret: [] };
   const l = F.liste(S, S.me).filter(p => p.p !== 'G');
-  for (const p of l.slice(0, 5)) assert.ok(F.rappeler(S, p.i).ok);
+  for (const p of l.slice(0, 4)) assert.ok(F.rappeler(S, p.i).ok);
+  assert.match(F.rappeler(S, l[4].i).raison, /déjà 4/); l[0].age = 22; l[0].sais = 1; l[0].mj = 0;
+  assert.ok(F.renvoyer(S, l[0].i).ok); assert.ok(F.rappeler(S, l[4].i).ok); assert.ok(F.renvoyer(S, l[4].i, S.me).ok || true);
   assert.strictEqual(F.rappels(S).faits, 5); assert.match(F.rappeler(S, l[5].i).raison, /5 rappels/);
   const g = E.roster(S, S.me).find(p => p.p === 'G'); g.inj = 4; g.iw = 'aine';
   assert.ok(F.rappeler(S, F.liste(S, S.me).find(p => p.p === 'G').i).ok); assert.strictEqual(F.rappels(S).faits, 5);

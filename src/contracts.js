@@ -91,7 +91,9 @@ const Contrats = (() => {
   const retenu = p => p.k.ret.reduce((s, x) => s + x.pct, 0);
   const coup = p => p.k.an ? Math.round(p.k.sal * (100 - retenu(p)) / 100) : 0;
   // Un contrat renvoyé au club-école compte seulement pour ce qui dépasse le minimum + 375 000 $
-  const enfoui = (S, p) => Math.max(0, coup(p) - (minimum(S.yr) + 375));
+  // Signé à 35 ans et plus, pour plus d'un an, avec un boni chaque saison ou un salaire qui baisse : aucun allègement
+  const sansRepit = k => !!k?.c35 && k.de > 1 && (k.sb > 0 || !!k.par?.some((x, n, l) => n && x < l[n - 1]));
+  const enfoui = (S, p) => sansRepit(p.k) ? coup(p) : Math.max(0, coup(p) - (minimum(S.yr) + 375));
   // Les jeunes et les contrats d'entrée passent sans ballottage
   // Exemption selon l'âge à la signature : [années, matchs] pour un patineur, puis pour un gardien
   const EXEMPTION = { 18: [5, 160, 6, 80], 19: [4, 160, 5, 80], 20: [3, 160, 4, 80], 21: [3, 80, 4, 60], 22: [3, 70, 4, 60], 23: [3, 60, 3, 60], 24: [2, 60, 2, 60], 25: [1, Infinity, 1, Infinity] };
@@ -137,6 +139,12 @@ const Contrats = (() => {
   const engage = (S, t, k) => Eng.roster(S, t).reduce((s, p) => s + (!p.k ? 0 : p.k.an > k ? coup(p) : p.k.prol && p.k.an + p.k.prol.an > k ? p.k.prol.sal : 0), 0) / plafond(S.yr + k, S);
   const serre = (S, t) => engage(S, t, 1) > .74 ? 1 : engage(S, t, 2) > .57 ? 2 : 0;
   const espace = (S, t) => plafond(S.yr, S) + allegement(S, t) - masse(S, t);
+  // L'été, un DG peut dépasser le plafond de 10 %. Tout doit rentrer avant de commencer la saison (obstacles)
+  const coussin = (S, t) => Eng.humain(S, t) && ['done', 'repechage', 'intersaison'].includes(S.ph) ? Math.round(plafond(S.yr, S) * .1) : 0;
+  const marge = (S, t) => espace(S, t) + coussin(S, t);
+  /* Qui passe en premier au ballottage : le moins bien classé. Avant le 1er novembre, c'est le classement de la saison passée. */
+  const NOVEMBRE = 30;
+  const priorite = S => (S.rangP && S.d < NOVEMBRE ? S.rangP.slice() : Eng.table(S).map(x => x.t)).reverse();
 
   /* ---------- Négociation ---------- */
   const dureeMax = (S, p) => p.t === S.me ? 7 : 6;
@@ -237,7 +245,7 @@ const Contrats = (() => {
       if (contrats(S, S.me) >= MAX_CONTRATS) return non(`Limite de ${MAX_CONTRATS} contrats par organisation atteinte.`);
       // Le joueur dont le contrat est fini compte déjà pour zéro dans la masse
       const cout = versEcole ? Math.max(0, sal - minimum(S.yr) - 375) : sal;
-      if (cout > 0 && cout > espace(S, S.me)) return non('Pas assez d’espace sous le plafond.');
+      if (cout > 0 && cout > marge(S, S.me)) return non('Pas assez d’espace sous le plafond.');
     }
     if (bonis && (!bonisPermis(p, an) || bonis < 0 || bonis > MAX_BONIS)) return non('Bonis réservés aux contrats d’un an (35 ans et plus, ou retour de blessure grave), jusqu’à 2 M$.');
     // Une négociation a déjà tranché sur le prix ; sinon, l'agent compare à sa demande
@@ -266,7 +274,7 @@ const Contrats = (() => {
     const p = S.P[i];
     if (!enSuspens(S, p) || autonome(p)) return { ok: false, raison: 'Ce joueur n’est pas un agent libre avec restriction.' };
     const sal = qualificative(S, p);
-    if (sal > espace(S, S.me)) return { ok: false, raison: 'Pas assez d’espace sous le plafond.' };
+    if (sal > marge(S, S.me)) return { ok: false, raison: 'Pas assez d’espace sous le plafond.' };
     p.k = contrat(S, p, sal, 1, null);
     return { ok: true };
   }
@@ -481,8 +489,8 @@ const Contrats = (() => {
       if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
       if (Fin.arrete(S, p, R)) {
-        // Contrat signé à 35 ans ou plus : le salaire compte même après la retraite
-        if (p.k.c35 && p.k.an > 0 && p.t >= 0) S.frais.push({ t: p.t, lib: `Contrat 35+ : ${p.f} ${p.l}`, montant: coup(p), an: p.k.an });
+        // Contrat de 35 ans et plus sans allègement : le salaire compte même après la retraite
+        if (sansRepit(p.k) && p.k.an > 0 && p.t >= 0) S.frais.push({ t: p.t, lib: `Contrat 35+ : ${p.f} ${p.l}`, montant: coup(p), an: p.k.an });
         if (p.t === S.me) bilan.retraites.push(p.i);
         Fin.partir(S, p, p.t); p.t = -2; delete p.lah; continue;
       }
@@ -525,7 +533,7 @@ const Contrats = (() => {
     if (eff > MAX_EFFECTIF) l.push(`Tu as ${eff} joueurs : la formation active est limitée à ${MAX_EFFECTIF}. Renvoie au club-école, échange ou rachète.`);
     if (contrats(S, S.me) > MAX_CONTRATS) l.push(`Tu dépasses la limite de ${MAX_CONTRATS} contrats.`);
     if (masse(S, S.me) < plancher(S.yr, S)) l.push('Ta masse salariale est sous le plancher : mets sous contrat ou rappelle des joueurs.');
-    if (espace(S, S.me) < 0) l.push('Ta masse salariale dépasse le plafond.');
+    if (espace(S, S.me) < 0) l.push(`Tu dépasses le plafond de ${(-espace(S, S.me) / 1000).toFixed(2).replace('.', ',')} M$. C’est permis l’été, mais pas pour commencer la saison.`);
     return l;
   }
   // Complète un effectif avec les meilleurs agents libres abordables, sinon des joueurs au minimum
@@ -611,6 +619,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

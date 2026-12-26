@@ -76,7 +76,7 @@ const Parcours = (() => {
   function repeche(S, p) {
     if (!p.rep?.an && p.rq === undefined) { un(S, p); if (manque(p)) { completer(S); S.P.forEach(q => corriger(S, q)); } }
     const r = p.rep?.an ? [p.rep.an, p.rep.rang, p.rep.t] : p.rq; if (!r) return r === 0 ? null : undefined;
-    return { an: r[0], rang: r[1], t: r[2], ronde: Math.ceil(r[1] / S.teams.length) };
+    return { an: r[0], rang: r[1], t: r[2], ronde: p.rep?.an && p.rep.ronde || Math.ceil(r[1] / S.teams.length) };
   }
 
   // Où il joue à cet âge : la ligue et la ville
@@ -189,6 +189,7 @@ const Parcours = (() => {
     for (const p of S.P) {
       if (!suivi(S, p)) continue;
       const an = saisonDe(S), e = etape(p, an - p.jp[1] + 18), ville = p.jeq ? p.jeq[1] : e.ville, G = p.p === 'G', [, matchs] = LIGUES[e.li];
+      if (juniorFini(S, p)) { fini(S, p, ville); continue; }
       if (p.jbl > S.d && p.jbl - S.d < 90) continue;
       if (p.jbl) delete p.jbl;
       evenements(S, p, e, ville, fin);
@@ -216,13 +217,24 @@ const Parcours = (() => {
       const k = M.equipes.findIndex(q => q.j.includes(p.i)), rang = M.podium.indexOf(M.equipes[k].c), s = M.stats[p.i], n = s[1] + s[2];
       return noter(S, p, rang < 0 ? 'De retour du Mondial junior' : `Médaille ${['d’or', 'd’argent', 'de bronze'][rang]}`, p.p === 'G' ? `Il était de l’équipe nationale au Mondial junior.` : `${n} point${n > 1 ? 's' : ''} en ${s[0]} matchs au Mondial junior.`, rang === 0);
     }
-    if (fin > .93 && une(S, p, 'series')) {
+  }
+  function fini(S, p, ville) {
+    if (une(S, p, 'series')) {
       const n = sort(p.i, 60 + S.yr);
       if (n < .06) return noter(S, p, 'Champion', `${ville} gagne le championnat, et il était de toutes les grandes présences.`, true);
       if (n < .18) return noter(S, p, 'Battu en finale', `${ville} s’incline en finale. Il a joué blessé, dit son entraîneur.`);
       if (n < .5) return noter(S, p, 'Éliminé en séries', `La saison ${de(ville)} est terminée.`);
+      return noter(S, p, 'Pas de séries', `${ville} a raté les séries. Sa saison est terminée.`);
     }
   }
+  /* Le junior canadien, le seul visé par l'entente avec la ligue : 18 ans, grand club ou junior ; 19 ans, club-école aussi pour un choix de 1re ronde */
+  const CANADA = ['JQC', 'JON', 'JOU'];
+  const canadien = (S, p) => p.age <= 19 && !!un(S, p) && CANADA.includes(etape(p, p.age).li);
+  const universitaire = (S, p) => !!un(S, p) && etape(p, p.age).li === 'UNI';
+  const premiereRonde = (S, p) => repeche(S, p)?.ronde === 1;
+  // La part du calendrier où son équipe junior s'arrête 
+  const arretSaison = (S, p) => { const n = sort(p.i, 60 + S.yr); return n < .18 ? .97 : n < .5 ? .94 : .87 + n * .06; };
+  const juniorFini = (S, p) => S.ph === 'playoffs' || (S.ph === 'season' && !!S.sched && S.r / S.sched.length >= arretSaison(S, p));
   // À la fin de la saison, ses statistiques passent dans son dossier. L'année a déjà avancé.
   function archiver(S, p) { if (p.jp && p.lah?.[0] >= 1) (p.js ||= {})[saisonDe(S) - 1] = p.lah.slice(0, p.p === 'G' ? 4 : 3); }
 
@@ -248,6 +260,6 @@ const Parcours = (() => {
   }
   // Des points par match ramenés à une ligue moyenne
   const facilite = (p, an, x) => x / LIGUES[etape(p, an - p.jp[1] + 18).li][2];
-  return { facilite, assurer, repeche, saisons, tendance, equivalent, comparable, fil, jour, archiver, revoir, article, LIGUES, pts, arret, normal };
+  return { canadien, universitaire, premiereRonde, arretSaison, juniorFini, facilite, assurer, repeche, saisons, tendance, equivalent, comparable, fil, jour, archiver, revoir, article, LIGUES, pts, arret, normal };
 })();
 if (typeof module !== 'undefined') module.exports = Parcours;

@@ -90,7 +90,6 @@ const Gestion = (() => {
   const enTrop = (S, t, p) => Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).length > GARDE[Eng.cat(p)];
   const interesse = (S, t, p) => Eng.roster(S, t).length < C.limiteEffectif(S) && C.coup(p) <= C.espace(S, t)
     && Eng.ovr(p) > Math.min(...Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).map(q => Eng.ovr(q))) + 2;
-  const rang = (S, t) => Eng.table(S).findIndex(x => x.t === t);
   function transferer(S, p, t) {
     const de = p.t; p.t = t; p.ltir = false; delete p.ltirS; delete p.ltirA; p.reclame = false; delete p.ir; delete p.vv; delete p.papier;
     if (de >= 0 && !Eng.humain(S, de)) S.teams[de].L = Eng.autoLines(S, de);
@@ -129,6 +128,7 @@ const Gestion = (() => {
     assurer(S);
     if (S.ph === 'season' || S.ph === 'playoffs') C.conformer(S);
     if (S.ph !== 'season') { S.bal = []; return S; }
+    const ordre = C.priorite(S);
     S.bal = S.bal.filter(b => {
       const p = S.P[b.i];
       if (p.t !== b.de || !enTrop(S, b.de, p)) return false;
@@ -136,7 +136,7 @@ const Gestion = (() => {
       const dg = b.reclame === true ? S.me : b.reclame;
       if (dg !== false && dg !== undefined) return Eng.chez(S, dg, () => {
         // La priorité va au club le moins bien classé
-        const devant = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && t !== b.de && rang(S, t) > rang(S, S.me) && interesse(S, t, p) && R() < .35).sort((x, y) => rang(S, y) - rang(S, x))[0];
+        const devant = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && t !== b.de && ordre.indexOf(t) < ordre.indexOf(S.me) && interesse(S, t, p) && R() < .35).sort((x, y) => ordre.indexOf(x) - ordre.indexOf(y))[0];
         if (devant !== undefined) { transferer(S, p, devant); note(S, `${nom(p)} réclamé par ${S.teams[devant].city}, qui avait priorité sur toi.`); }
         else if (C.coup(p) <= C.espace(S, S.me) && C.places(S, S.me) < C.limiteEffectif(S)) { transferer(S, p, S.me); note(S, `${nom(p)} réclamé au ballottage : il se joint à ton équipe.`); }
         else note(S, `Réclamation de ${nom(p)} annulée : plus de place sous le plafond.`);
@@ -144,7 +144,7 @@ const Gestion = (() => {
       });
       if (S.d - b.jour < DUREE) return true;
       // Personne ne l'a réclamé : il descend au club-école
-      const preneur = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && t !== b.de && interesse(S, t, p) && R() < .3)[0];
+      const preneur = ordre.filter(t => !Eng.humain(S, t) && t !== b.de && interesse(S, t, p) && R() < .3)[0];
       if (preneur !== undefined) transferer(S, p, preneur);
       else { p.t = -4; p.ferme = b.de; S.teams[b.de].L = Eng.autoLines(S, b.de); }
       return false;
@@ -254,6 +254,9 @@ const Gestion = (() => {
     const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js'), D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), j = Eng.GEL[0] - Eng.auj(S);
     for (const p of attente) Cr.avis(S, `ir:${S.yr}:${S.d}:${p.i}`, `${nom(p)} est rétabli`, [`${nom(p)} peut revenir au jeu, mais ta formation compte déjà ${C.MAX_EFFECTIF} joueurs.`, 'Il attend sur la liste des blessés. Envoie ou échange quelqu’un, et il reprend sa place tout de suite.'], p.i);
     if (j > 0 && j <= 6) Cr.avis(S, `gel:${S.yr}`, 'Le gel des Fêtes approche', ['Du 20 au 27 décembre, personne ne peut échanger ni renvoyer un joueur. Les rappels restent permis.', 'Les autres DG le savent aussi : le téléphone va sonner plus souvent d’ici là.']);
+    // Fin mars : les saisons junior sont finies, les espoirs peuvent venir aider
+    const Pj = typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js'), venus = S.r >= S.sched.length * .945 ? D.espoirs(S, S.me).filter(p => F.junior(S, p) && Pj.juniorFini(S, p)) : [];
+    if (venus.length) Cr.avis(S, `finjr:${S.yr}`, 'Leur saison junior est finie', [`${venus.map(nom).join(', ')} : ${venus.length > 1 ? 'ils peuvent' : 'il peut'} maintenant te rejoindre ou finir l’année au club-école.`, 'Ce rappel ne compte pas dans tes cinq. Sous 10 matchs avec toi, son contrat ne perd pas d’année. Sans contrat, il peut faire un essai au club-école.', 'Tu les trouves dans Équipe, Espoirs.']);
     const n = S.sched.length, moment = S.r >= n - 8 ? 2 : S.r >= Math.round(n * .81) ? 1 : 0, l = moment ? D.finissants(S, S.me) : [];
     if (l.length) Cr.avis(S, `droits:${S.yr}:${moment}`, moment === 2 ? 'Dernier rappel : tes espoirs non signés' : 'Des droits achèvent', [`Tu perds les droits de ${l.length > 1 ? 'ces espoirs' : 'cet espoir'} cet été, après le repêchage, si tu ne signes rien :`, ...l.map(p => `${nom(p)}, ${p.p}, ${p.age} ans, potentiel ${D.lettre(p)}.`), 'Tu peux signer dans Équipe, Espoirs. Chaque contrat compte dans ta limite de 50.']);
   }

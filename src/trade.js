@@ -140,7 +140,7 @@ const Trade = (() => {
   }
   // Masse salariale après l'échange. ret = { mien: % retenu par moi, leur: % retenu par l'autre }
   function sousPlafond(S, mien, leur, ret, de = leur?.t) {
-    const apres = (t, sort, pctSort, entre, pctEntre) => C.espace(S, t) + (sort ? C.coup(sort) * (100 - pctSort) / 100 : 0) - (entre ? C.coup(entre) * (100 - pctEntre) / 100 : 0);
+    const apres = (t, sort, pctSort, entre, pctEntre) => C.marge(S, t) + (sort ? C.coup(sort) * (100 - pctSort) / 100 : 0) - (entre ? C.coup(entre) * (100 - pctEntre) / 100 : 0);
     // Une équipe qui ne reçoit aucun joueur ne peut pas dépasser le plafond
     return (!leur || apres(S.me, mien, ret.mien, leur, ret.leur) >= 0) && (!mien || de === undefined || apres(de, leur, ret.leur, mien, ret.mien) >= 0);
   }
@@ -438,7 +438,7 @@ const Trade = (() => {
       if (!prix || T.cm.includes(prix.id)) return non('Il te faut un autre choix assez haut pour payer la troisième équipe.');
       base.prix = prix.id;
     }
-    if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
+    if ((leurs.length && apres + C.coussin(S, S.me) < 0) || (miens.length && eux + C.coussin(S, de) < 0)) return non('L’échange ferait dépasser le plafond salarial.');
     const porte = T.entente || Eng.humain(S, de) ? null : Co().ferme(S, de, T.leurs, T.cl);
     if (porte) return non(`${DG().nomDG(de, S)} ne veut plus parler de ${porte.i !== undefined ? S.P[porte.i].l : 'ce choix'} avant le ${DG().dateDe(S, porte.jusqua)}.`);
     const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);

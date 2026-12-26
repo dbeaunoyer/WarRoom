@@ -182,13 +182,13 @@ const Repechage = (() => {
   }
   const choixDe = (S, t) => assurer(S).choix.filter(c => c.t === t).sort((a, b) => a.an - b.an || a.ronde - b.ronde || a.orig - b.orig);
   const parId = (S, id) => S.choix.find(c => c.id === id);
-  const nomChoix = (S, c) => `Choix de ${c.ronde === 1 ? '1re' : c.ronde + 'e'} ronde ${2026 + c.an}${c.orig !== c.t ? ` (${S.teams[c.orig].ab})` : ''}${c.cond && c.cond.yr === S.yr ? ' conditionnel' : ''}`;
+  const nomChoix = (S, c) => `Choix de ${c.ronde === 1 ? '1re' : c.ronde + 'e'} ronde ${2026 + c.an}${c.orig !== c.t ? ` (${S.teams[c.orig].ab})` : ''}${c.comp ? ' compensatoire' : ''}${c.cond && c.cond.yr === S.yr ? ' conditionnel' : ''}`;
   // Les DG lisent aussi la centrale : 1re ronde, 2e ronde, puis le reste, selon la cuvée
   const MARCHE = { garnie: [1.12, 1.25, 1.05], mince: [.85, .8, .8], deuxRondes: [1.05, 1.3, .65], profonde: [.95, 1.15, 1.25], vedette: [1, .95, .95] };
   const marcheDe = (S, c) => c.an === S.yr && S.centrale?.yr === S.yr ? S.centrale.type : null;
   // Un choix d'une équipe faible vaut plus ; un choix lointain, moins
   function valeur(S, c) {
-    const rang = Eng.table(S).findIndex(x => x.t === c.orig), force = S.r >= 10 ? (rang / (S.teams.length - 1) - .5) * .4 : 0;
+    const rang = Eng.table(S).findIndex(x => x.t === c.orig), force = c.comp ? .2 - c.comp / 80 : S.r >= 10 ? (rang / (S.teams.length - 1) - .5) * .4 : 0;
     return VALEURS[c.ronde - 1] * (MARCHE[marcheDe(S, c)]?.[Math.min(2, c.ronde - 1)] ?? 1) * (1 + force) * Math.pow(.85, Math.max(0, c.an - S.yr));
   }
   /* Choix conditionnel : il monte d'une ronde si le club qui le cède fait les séries */
@@ -240,25 +240,31 @@ const Repechage = (() => {
       if (!admis.length) break;
       let x = R() * admis.reduce((s, a) => s + a[1], 0), k = 0;
       while ((x -= admis[k][1]) > 0) k++;
-      const t = admis[k][0], de = premiere.indexOf(t), vers = Math.max(rg, de - 10);
+      const t = admis[k][0], de = premiere.indexOf(t), vers = Math.min(de, Math.max(rg, dehors.indexOf(t) - 10));
       gagnants.push(t); premiere.splice(de, 1); premiere.splice(vers, 0, t);
     }
-    // En séries : les éliminés de chaque ronde, du moins bon au meilleur, puis le champion
-    const sorties = (S.po || []).flatMap(r => r.map(s => s.w[0] === 4 ? s.b : s.w[1] === 4 ? s.a : null).filter(t => t !== null).sort((a, b) => rang.indexOf(b) - rang.indexOf(a)));
+    const sortis = r => r.map(s => s.w[0] === 4 ? s.b : s.w[1] === 4 ? s.a : null).filter(t => t !== null), po = S.po || [];
+    // Les deux premières rondes ensemble, selon le classement ; puis les finalistes d'association et le finaliste
+    const sorties = [po.slice(0, 2).flat(), ...po.slice(2)].flatMap(r => sortis(r).sort((a, b) => rang.indexOf(b) - rang.indexOf(a)));
     if (S.champ !== null && S.champ !== undefined) sorties.push(S.champ);
-    return { premiere: [...premiere, ...sorties], autres: [...rang].reverse(), dehors };
+    return { premiere: [...premiere, ...sorties], autres: sorties.length + dehors.length === rang.length ? [...dehors, ...sorties] : [...rang].reverse(), dehors, montes: gagnants.filter(t => premiere.indexOf(t) < dehors.indexOf(t)) };
   }
 
   /* Ouvre le repêchage à la fin des séries. */
   function ouvrir(S, direct = false) {
     assurer(S);
     if (S.ph !== 'done') return false;
+    Fer().finEssais(S);
     const o = ordre(S), tours = [];
     for (let ronde = 1; ronde <= RONDES; ronde++) {
-      (ronde === 1 ? o.premiere : o.autres).forEach(orig => tours.push({ ronde, orig, t: S.choix.find(c => c.an === S.yr && c.ronde === ronde && c.orig === orig).t }));
+      const l = (ronde === 1 ? o.premiere : o.autres).map(orig => ({ ronde, orig, t: S.choix.find(c => c.an === S.yr && c.ronde === ronde && c.orig === orig && !c.comp).t }));
+      // Les choix compensatoires prennent leur rang dans la ronde
+      S.choix.filter(c => c.an === S.yr && c.ronde === ronde && c.comp).sort((a, b) => a.comp - b.comp).forEach(c => l.splice(c.comp - 1, 0, { ronde, orig: c.orig, t: c.t, comp: c.comp }));
+      tours.push(...l);
     }
     preparer(S);
-    (S.loteries ||= []).push({ yr: S.yr, t: o.premiere[0] });
+    // Seule une victoire qui fait monter compte dans la limite
+    S.loteries ||= []; for (const t of o.montes) S.loteries.push({ yr: S.yr, t });
     S.rep = { dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => Br().ouvrir(S));
@@ -268,14 +274,16 @@ const Repechage = (() => {
   const restants = S => S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined);
   // Ta liste, triée selon tes dépisteurs
   const disponibles = S => restants(S).sort((a, b) => rapport(S, b).estime - rapport(S, a).estime);
+  // Le choix qui correspond à un tour ; un compensatoire porte son rang dans la ronde
+  const duTour = (S, t) => S.choix.find(c => c.an === S.rep.an && c.ronde === t.ronde && c.orig === t.orig && (c.comp || 0) === (t.comp || 0));
   const termine = S => S.rep.n >= S.rep.tours.length;
   const auTour = S => !termine(S) && S.rep.tours[S.rep.n].t === S.me;
   function selection(S, p) {
     const t = S.rep.tours[S.rep.n];
     p.droits = t.t;
     // Pour l'arbre des échanges et la fiche : quel choix est devenu quel joueur
-    p.rep = { an: 2026 + S.yr, rang: S.rep.n + 1, t: t.t };
-    const choix = S.choix.find(c => c.an === S.yr && c.ronde === t.ronde && c.orig === t.orig);
+    p.rep = { an: 2026 + S.yr, rang: S.rep.n + 1, t: t.t, ronde: t.ronde };
+    const choix = duTour(S, t);
     if (choix) (S.arbre ||= {})[choix.id] = p.i;
     S.rep.faits.push({ n: ++S.rep.n, ronde: t.ronde, t: t.t, i: p.i });
   }
@@ -308,26 +316,53 @@ const Repechage = (() => {
   // Les droits durent jusqu'à 23 ans : l'année du repêchage où ils tombent, et ceux qui achèvent
   const finDroits = (S, p) => 2026 + S.yr + FIN_DROITS - 1 - p.age;
   const finissants = (S, t) => espoirs(S, t).filter(p => !(p.k?.an > 0) && p.age >= FIN_DROITS - 1);
+  /* Ce que tu peux faire d'un espoir aujourd'hui, avec les vraies règles.
+     equipe : le grand club ; ecole : le club-école ; essai : club-école comme amateur, sans contrat ; reste : signer et le laisser au junior ; urgence */
+  function options(S, p, t = S.me) {
+    if (p.t !== -3 || p.droits !== t) return [];
+    const Fe = Fer(), signe = p.k?.an > 0;
+    if (Fe.auJunior(S, p)) {
+      if (signe) return Fe.urgence(S, p, t) && !Fe.liste(S, t).some(q => Eng.cat(q) === Eng.cat(p) && !q.inj && !q.ato) ? ['urgence'] : [];
+      return Fe.junior(S, p) ? ['reste'] : [];
+    }
+    const fini = Fe.junior(S, p) && S.ph !== 'intersaison' && Fe.ecoleOk(S, p) && !Fe.premier19(S, p);
+    return ['equipe', ...(!Fe.ecoleOk(S, p) ? [] : fini && !signe ? ['essai'] : ['ecole'])];
+  }
+  const Fer = () => typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
+  // Il signe et finit sa saison junior : son contrat ne compte ni au plafond ni dans les 50
+  function reserver(S, i, t = S.me) {
+    const p = S.P[i]; if (!options(S, p, t).includes('reste')) return { ok: false, raison: 'Il ne peut pas signer et rester au junior en ce moment.' };
+    p.k = C.entree(S, p); if (p.pot >= 86) p.k.bonis = 500; p.jr = S.yr; return { ok: true };
+  }
+  function essayer(S, i, t = S.me) {
+    const p = S.P[i], Fe = Fer(); if (!options(S, p, t).includes('essai')) return { ok: false, raison: 'L’essai amateur commence quand sa saison junior est finie.' };
+    if (Fe.liste(S, t).length >= Fe.MAX) return { ok: false, raison: 'Le club-école est plein.' };
+    Fe.versEcole(S, p, t); p.ato = 1; p.k = { sal: C.minimum(S.yr), an: 1, type: 'AHL', cl: null, ret: [] }; return { ok: true };
+  }
   function signer(S, i, t = S.me, ecole = false) {
-    const p = S.P[i], non = raison => ({ ok: false, raison });
+    const p = S.P[i], non = raison => ({ ok: false, raison }), Fe = Fer();
     if (p.t !== -3 || p.droits !== t) return non('Tu ne détiens pas les droits de ce joueur.');
     // De retour du junior, il a déjà son contrat
-    const dejaSigne = p.k?.an > 0, k = dejaSigne ? p.k : C.entree(S, p), Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
-    if (p.jr === S.yr && S.ph === 'season') return non('Il termine la saison avec son équipe junior.');
-    if (ecole && Eng.humain(S, t) && Fe.junior(p)) return non('Avant 20 ans, un espoir du junior canadien joue avec toi ou retourne dans son équipe junior.');
-    if (ecole) { p.t = -4; p.ferme = t; p.k = k; delete p.droits; return { ok: true }; }
-    if (C.places(S, t) >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
+    const dejaSigne = p.k?.an > 0, k = dejaSigne ? p.k : C.entree(S, p), tard = Fe.junior(S, p) && Parc().juniorFini(S, p);
+    const presse = Eng.humain(S, t) && Fe.auJunior(S, p);
+    if (presse && (ecole || !options(S, p, t).includes('urgence'))) return non(Fe.junior(S, p) ? 'Il termine la saison avec son équipe junior.' : 'Il termine sa saison universitaire.');
+    if (ecole && Eng.humain(S, t) && !Fe.ecoleOk(S, p)) return non(p.age < 19 ? 'À 18 ans, un joueur du junior canadien joue avec toi ou dans son équipe junior.' : 'À 19 ans, seul un choix de 1re ronde du junior canadien peut aller au club-école.');
+    if (ecole && Fe.liste(S, t).length >= Fe.MAX) return non('Le club-école est plein.');
+    if (!dejaSigne && C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Limite de ${C.MAX_CONTRATS} contrats atteinte.`);
+    if (ecole) { Fe.versEcole(S, p, t); p.k = k; return { ok: true }; }
+    if (!presse && C.places(S, t) >= C.limiteEffectif(S)) return non(`La formation active est limitée à ${C.MAX_EFFECTIF} joueurs jusqu’à la date limite.`);
     if (C.contrats(S, t) >= C.MAX_CONTRATS) return non(`Limite de ${C.MAX_CONTRATS} contrats atteinte.`);
-    if (k.sal > C.espace(S, t)) return non('Pas assez d’espace sous le plafond.');
+    if (k.sal > C.marge(S, t)) return non('Pas assez d’espace sous le plafond.');
     if (!dejaSigne && p.pot >= 86) k.bonis = 500;
-    p.t = t; p.k = k; delete p.droits;
+    p.t = t; p.k = k; delete p.droits; if (presse) p.urg = 1; else if (tard && S.ph !== 'intersaison') p.fj = S.yr;
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
     return { ok: true };
   }
+  const Parc = () => typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js');
   /* À l'entre-saison : les espoirs grandissent, les droits trop vieux tombent, les autres équipes signent les leurs. */
   function entreSaison(S) {
-    const perdus = {}, Pa = typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js'); Pa.assurer(S);
+    const nieme = n => n === 1 ? '1er' : `${n}e`, comps = {}, perdus = {}, Pa = typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js'); Pa.assurer(S);
     for (const p of S.P) {
       if (p.t !== -3) continue;
       Pa.archiver(S, p);
@@ -342,11 +377,14 @@ const Repechage = (() => {
       const j = p.lah;
       if (j && j[0] >= 20 && p.pot > Eng.ovr(p) && (p.p === 'G' ? 1 - j[3] / j[2] > .895 : Pa.facilite(p, 2025 + S.yr - 1, (j[1] + j[2]) / j[0]) >= .82)) p.a = p.a.map(x => R() < .5 ? Math.min(20, x + 1) : x);
       delete p.lah;
-      if (p.age >= FIN_DROITS) { if (Eng.humain(S, p.droits)) (perdus[p.droits] ||= []).push(p); p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
+      if (p.age >= FIN_DROITS) {
+        // Un choix de première ronde jamais signé : son club reçoit le même rang en deuxième ronde au prochain repêchage
+        const rang = p.rep?.rang; if (rang >= 1 && rang <= S.teams.length && !(p.k?.an > 0) && S.choix?.some(c => c.an === S.yr)) { S.choix.push({ id: ++S.nChoix, an: S.yr, ronde: 2, orig: p.droits, t: p.droits, comp: rang }); (comps[p.droits] ||= []).push(`${nieme(rang)} de la 2e ronde`); }
+        if (Eng.humain(S, p.droits)) (perdus[p.droits] ||= []).push(p); p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; }
     }
-    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
+    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

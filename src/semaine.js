@@ -159,7 +159,7 @@ const Semaine = (() => {
   // Où tu devrais choisir, à peu près : la loterie n'est pas encore tirée
   function rangPrevu(S) {
     const ordre = Eng.table(S).map(x => x.t).reverse();
-    const l = (S.choix || []).filter(c => c.an === S.yr && c.t === S.me && c.ronde <= 2).map(c => (c.ronde - 1) * 32 + ordre.indexOf(c.orig) + 1).sort((a, b) => a - b);
+    const l = (S.choix || []).filter(c => c.an === S.yr && c.t === S.me && c.ronde <= 2).map(c => (c.ronde - 1) * 32 + (c.comp || ordre.indexOf(c.orig) + 1)).sort((a, b) => a - b);
     return l[0] || 64;
   }
   // Ceux que ton recruteur-chef inviterait : autour de ton rang, et ceux sur qui les signaux se contredisent

@@ -228,7 +228,7 @@ const Retraite = (() => {
     if (p.t !== -2) return { non: 'Il a changé d’idée.' };
     if (c.places(S, S.me) >= c.MAX_EFFECTIF) return { non: `Ta formation est pleine : ${c.MAX_EFFECTIF} joueurs. Libère une place, puis réponds-lui.` };
     if (c.contrats(S, S.me) >= c.MAX_CONTRATS) return { non: `Tu as déjà ${c.MAX_CONTRATS} contrats. Libère une place, puis réponds-lui.` };
-    if (c.espace(S, S.me) < c.minimum(S.yr)) return { non: 'Tu n’as pas la place sous le plafond, même au salaire minimum.' };
+    if (c.marge(S, S.me) < c.minimum(S.yr)) return { non: 'Tu n’as pas la place sous le plafond, même au salaire minimum.' };
     c.engager(S, p.i, S.me, c.minimum(S.yr), 1);
     Object.assign(p, { inj: 0, c: 80, fo: 0, moral: 88, demande: false, chim: 0, courbe: 'normale', hb: p.hb || [], s: p.s.map(() => 0), q: p.q.map(() => 0), rt: { ann: 1, dit: S.yr } }); p.retour = 1; delete p.retraiteVue; delete p.dern; delete p.eq; delete p.et;
     if (p.p !== 'G') p.a[4] = Math.max(1, p.a[4] - 1);

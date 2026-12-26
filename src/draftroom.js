@@ -54,8 +54,8 @@ const Salle = (() => {
 
   /* ---------- Échanger des choix pendant le repêchage ---------- */
   const rang = c => c === 1 ? '1er' : c + 'e';
-  const du = (S, tour) => S.choix.find(c => c.an === S.rep.an && c.ronde === tour.ronde && c.orig === tour.orig);
-  const position = (S, c) => c.an === S.rep.an ? S.rep.tours.findIndex(t => t.ronde === c.ronde && t.orig === c.orig) : -1;
+  const du = (S, tour) => D.duTour(S, tour);
+  const position = (S, c) => c.an === S.rep.an ? S.rep.tours.findIndex(t => t.ronde === c.ronde && t.orig === c.orig && (t.comp || 0) === (c.comp || 0)) : -1;
   // Barème : un choix vaut moins à mesure qu'on descend ; les choix futurs sont escomptés
   function cote(S, c) {
     const n = position(S, c);
@@ -166,7 +166,7 @@ const Salle = (() => {
     for (const [c, t] of [[mien, vers], [leur, S.me]]) for (const i of c.joueurs) if (M().refuseClause(S, S.P[i], t)) return non(`${S.P[i].f} ${S.P[i].l} refuse de lever sa clause.`);
     const paie = c => c.joueurs.reduce((s, i) => s + C.coup(S.P[i]), 0);
     for (const [t, recu, cede] of [[S.me, leur, mien], [vers, mien, leur]]) {
-      if (recu.joueurs.length && C.espace(S, t) + paie(cede) - paie(recu) < 0) return non(t === S.me ? 'Tu dépasserais le plafond.' : 'Ils dépasseraient le plafond.');
+      if (recu.joueurs.length && C.marge(S, t) + paie(cede) - paie(recu) < 0) return non(t === S.me ? 'Tu dépasserais le plafond.' : 'Ils dépasseraient le plafond.');
       if (recu.joueurs.length && C.compter(S, t, [...Eng.roster(S, t).filter(p => !cede.joueurs.includes(p.i)), ...recu.joueurs.map(i => S.P[i])]) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Ton effectif serait trop gros.' : 'Leur effectif serait trop gros.');
     }
     const r = interet(S, mien, leur);
@@ -233,7 +233,7 @@ const Salle = (() => {
       if (a.donne.some(id => D.parId(S, id).t !== a.t) || (a.joueur != null && S.P[a.joueur].t !== a.t)) { a.etat = 'fini'; return { fini: true, texte: 'Son offre ne tient plus.' }; }
       if (a.joueur != null) {
         const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js'), p = S.P[a.joueur];
-        if (C.espace(S, S.me) < C.coup(p)) return dire('Marché conclu.', `Tu n’as pas la place sous le plafond pour ${p.l}. Dommage.`);
+        if (C.marge(S, S.me) < C.coup(p)) return dire('Marché conclu.', `Tu n’as pas la place sous le plafond pour ${p.l}. Dommage.`);
         if (C.compter(S, S.me, [...Eng.roster(S, S.me), p]) > Math.max(C.places(S, S.me), C.limiteEffectif(S))) return dire('Marché conclu.', 'Ta formation est pleine, tu ne peux pas le prendre.');
       }
       a.etat = 'fini';
