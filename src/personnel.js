@@ -211,7 +211,7 @@ const Personnel = (() => {
     if (offreA(S, id)) return non('Ton offre est déjà partie. Réponse demain.');
     if (S.pers.froid?.[p.id] > S.yr * 1000 + S.d) return non(`${p.nom} ne veut plus te parler pour l’instant.`);
     if (sal > reste(S) - reserve(S)) return non(`Il te manque ${sal - reste(S) + reserve(S)} k$ dans ton budget de personnel.`);
-    const o = { id: p.id, an, sal, d: S.d };
+    const o = { id: p.id, an, sal, d: Eng.auj(S) };
     if (S.ph !== 'season') return { ...trancher(S, o), tout: true };
     (S.pers.off ||= []).push(o); return { ok: true, p, attente: true };
   }
@@ -221,7 +221,7 @@ const Personnel = (() => {
     const r = embaucher(S, p.id, o.an, o.sal); return r.ok ? { ...r, mot: `${p.nom} accepte : ${m.n.toLowerCase()}, ${o.an} an${o.an > 1 ? 's' : ''} à ${o.sal} k$.` } : r;
   }
   function reponses(S) {
-    const l = S.pers.off || []; if (!l.length) return; const pretes = l.filter(o => S.d > o.d || S.d < o.d); S.pers.off = l.filter(o => !pretes.includes(o));
+    const l = S.pers.off || []; if (!l.length) return; const auj = Eng.auj(S), pretes = l.filter(o => S.ph !== 'season' || auj !== o.d); S.pers.off = l.filter(o => !pretes.includes(o));
     for (const o of pretes) {
       const p = trouver(S, o.id), r = trancher(S, o); if (!p) continue;
       Cour().poste(S, `offp:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: METIERS[p.m].n, suj: r.ok ? `${p.nom} accepte ton offre` : `${p.nom} dit non`, corps: r.ok ? [`« ${mot(p)} » C’est oui. J’arrive demain matin.`, `${o.an} an${o.an > 1 ? 's' : ''} à ${o.sal} k$ par saison.${r.remplace ? ` ${r.remplace} perd son poste.` : ''}`] : [r.raison], pers: p.id });
@@ -304,8 +304,9 @@ const Personnel = (() => {
   function jour(S, matchs, ph) {
     assurer(S);
     const x = S.pers;
-    if (!x || S.ph !== 'season') return;
+    if (!x) return;
     reponses(S);
+    if (S.ph !== 'season') return;
     if (x.att && S.d - x.att.d > 6) repondre(S, 'partir');
     const mois = Math.floor(S.r / 9); if (x.mois === `${S.yr}-${mois}` || !S.r) return;
     x.mois = `${S.yr}-${mois}`;
@@ -422,6 +423,6 @@ const Personnel = (() => {
     return { id: s.id, nom: s.nom, m: 'dep', a: s.a, age: s.age, an: s.an, sal: s.salaire, s };
   }
 
-  return { gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, ETUDES, jet, depisteur, suivre };
+  return { reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, ETUDES, jet, depisteur, suivre };
 })();
 if (typeof module !== 'undefined') module.exports = Personnel;

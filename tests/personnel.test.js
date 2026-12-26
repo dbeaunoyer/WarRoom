@@ -126,3 +126,15 @@ test('études : diplôme, école et formation pour chaque métier, et une année
   for (const p of [...S.pers.l, { id: 5003, m: 'che' }, { id: 4, m: 'dep', age: 50 }]) { const e = Pe.etudes(S, p); assert.ok(e.nom && / à \S/.test(e.ecole) && e.duree > 0 && e.plus, p.m); if (p.age) assert.ok(e.an <= 2025 + S.yr + 2, `${p.m} ${p.age} ${e.an}`); }
   const p = S.pers.l[0], an = Pe.etudes(S, p).an; S.yr++; p.age++; assert.strictEqual(Pe.etudes(S, p).an, an);
 });
+
+test('offre au personnel : la réponse arrive le lendemain, même un jour sans match, et avant les séries', () => {
+  const E = require('../src/engine.js'), Pe = require('../src/personnel.js'), Ro = require('../src/room.js'), Tr = require('../src/trade.js');
+  const S = require('../src/farm.js').assurer(require('../src/draft.js').assurer(require('../src/contracts.js').assurer(E.newLeague(0)))); Ro.assurer(S); require('../src/coachs.js').assurer(S); S.mail ||= []; S.courrier ||= { vu: {}, n: 0 }; Pe.assurer(S); S.pers.bud = 50000;
+  // jusqu'à une journée d'entraînement avant le prochain match
+  for (let n = 0; n < 60 && !(E.auj(S) < S.d - 1); n++) Tr.jouer(S);
+  assert.ok(E.auj(S) < S.d - 1, 'aucune pause trouvée');
+  const c = Pe.libres(S, 'equ')[0], d = E.auj(S), prochain = S.d; assert.ok(Pe.offrir(S, c.id, 2, c.sal * 2).attente);
+  Pe.reponses(S); assert.ok(Pe.offreA(S, c.id), 'pas le jour même');
+  Ro.vivre(S, d); assert.strictEqual(S.d, prochain); assert.ok(!Pe.offreA(S, c.id)); assert.ok(S.mail.some(m => m.pers === c.id));
+  const b = Pe.libres(S, 'ana')[0]; Pe.offrir(S, b.id, 2, b.sal * 2); S.ph = 'playoffs'; Pe.jour(S, [], 'playoffs'); assert.ok(!Pe.offreA(S, b.id));
+});
