@@ -76,9 +76,10 @@ const Carriere = (() => {
     if (x.d !== jour) { x.n++; x.av = x.v; x.d = jour; x.v = +v.toFixed(2); } else x.v = Math.max(x.v, +v.toFixed(2));
   }
   function retenirRefus(S, o) { const js = o.lot ? o.lot.leurs : o.donne != null ? [o.donne] : []; if (js.length) garder(assurer(S).dgs[o.de], 'refus', { yr: S.yr, d: S.d, js: [...js] }); }
+  const dateDe = (S, d) => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, '1er ');
   // Ce que ce souvenir change au prix qu'il exige. Une offre améliorée le jour même est de la négociation, pas un souvenir.
   function souvenir(S, t, js, cs, v) {
-    const g = assurer(S).dgs[t], cle = cleOffre(js, cs), quand = d => new Date(Date.UTC(2025 + S.yr, 9, 2 + d)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' }).replace(/^1 /, '1er ');
+    const g = assurer(S).dgs[t], cle = cleOffre(js, cs), quand = d => dateDe(S, d);
     const x = (g.dites || []).find(o => o.cle === cle && o.yr === S.yr), ref = x && (x.d !== S.d ? { v: x.v, d: x.d } : null);
     if (ref && v >= ref.v * 1.08) return { x: -.02, texte: `C’est mieux que ton offre du ${quand(ref.d)}. Là, on peut se parler.` };
     if (ref && v <= ref.v * 1.02) return { x: .03, texte: `Tu m’as déjà offert ça le ${quand(ref.d)}. Ma réponse n’a pas changé.` };
@@ -255,6 +256,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { retenir, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

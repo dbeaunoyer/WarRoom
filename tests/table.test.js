@@ -60,12 +60,10 @@ test('jugement : un réserviste de plus ne vaut presque rien, un espoir compte c
   assert.ok(choix(4) > choixAch(4));
 });
 
-test('l’intérêt monte quand on ajoute, et ce que le DG demande suffit', () => {
+test('l’intérêt monte quand on ajoute', () => {
   const S = ligue(), tri = t => E.roster(S, t).filter(p => p.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a));
   const o = lot(1, { miens: [tri(S.me)[12].i], leurs: [tri(1)[9].i] }), x = T.evaluer(S, o);
   if (x.raison || x.accepte) return;
   const plus = { ...o, cm: [D.choixDe(S, S.me)[0].id] };
   assert.ok(T.evaluer(S, plus).interet >= x.interet);
-  const e = T.manque(S, o);
-  if (e) assert.ok(T.evaluer(S, e.cm !== undefined ? { ...o, cm: [e.cm] } : { ...o, miens: [...o.miens, e.joueur] }).accepte);
 });

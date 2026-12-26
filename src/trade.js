@@ -333,6 +333,7 @@ const Trade = (() => {
 
   /* ---------- La table : autant de joueurs et de choix qu'on veut, l'autre DG juge l'ensemble ---------- */
   const Ju = typeof Jugement !== 'undefined' ? Jugement : require('./jugement.js');
+  const Co = () => typeof ContreOffre !== 'undefined' ? ContreOffre : require('./contreoffre.js');
   // Entre DG humains, une simple lecture : c'est l'autre qui décide
   const somme = vals => vals.reduce((t, v) => t + v, 0);
   const meilleur = l => l.slice().sort((a, b) => talent(b) - talent(a))[0];
@@ -382,6 +383,8 @@ const Trade = (() => {
       base.prix = prix.id;
     }
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
+    const porte = T.entente || Eng.humain(S, de) ? null : Co().ferme(S, de, T.leurs, T.cl);
+    if (porte) return non(`${DG().nomDG(de)} ne veut plus parler de ${porte.i !== undefined ? S.P[porte.i].l : 'ce choix'} avant le ${DG().dateDe(S, porte.jusqua)}.`);
     const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);
     const perso = humeurContexte(S, de, cible); seuil += perso.x;
     const deja = Eng.humain(S, de) ? null : DG().souvenir(S, de, T.leurs, T.cl, offert); if (deja) seuil += deja.x;
@@ -391,24 +394,29 @@ const Trade = (() => {
     // Les raisons qui pèsent le plus, dites par le DG
     const lourd = miens.find(p => boulet(S, p) > .5), motifs = [...(lourd && !Eng.humain(S, de) ? [{ x: 2, texte: `Le contrat de ${lourd.l} est un boulet : il faudrait ajouter un choix pour qu’on le prenne.` }] : []), ...(ju ? ju.motifs : []), ...nous.flatMap(x => x.motifs), ...eux_.flatMap(x => x.motifs), ...perso.motifs, ...(deja ? [{ x: 1.5, texte: deja.texte }] : [])]
       .sort((a, b) => Math.abs(b.x - 1) - Math.abs(a.x - 1)).map(x => x.texte);
-    return { ...base, coupe: ju ? ju.coupe.map(p => p.i) : [], motifs: [...new Set(motifs)].slice(0, 2), seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
+    return { ...base, inutiles: ju ? ju.inutiles.map(p => p.i) : [], coupe: ju ? ju.coupe.map(p => p.i) : [], motifs: [...new Set(motifs)].slice(0, 2), seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
   }
-  // Ce que l'autre DG ajouterait de ton côté pour dire oui : le moins précieux qui suffit
-  function manque(S, T) {
+  /* L'offre envoyée à la table : il accepte, répond avec sa version, ferme la porte ou refuse.
+     Sa propre contre-offre, si elle tient encore, est acceptée telle quelle. */
+  function negocier(S, T) {
+    const c = Co().active(S);
+    if (c && !c.fin && c.t === T.t && Co().memes(c.T, T)) { const r = conclure(S, T, true); if (r.reponse === 'oui') S.contre = S.pourparlers = null; return r; }
     const x = evaluer(S, T);
-    if (x.raison || x.accepte) return null;
-    const essais = [
-      ...D.choixDe(S, S.me).filter(c => !T.cm.includes(c.id)).map(c => ({ cm: c.id, v: D.valeur(S, c) })),
-      ...Eng.roster(S, S.me).filter(p => !T.miens.includes(p.i) && p.k?.an).map(p => ({ joueur: p.i, v: valeur(p, S) })),
-    ].sort((a, b) => a.v - b.v);
-    return essais.find(e => evaluer(S, e.cm !== undefined ? { ...T, cm: [...T.cm, e.cm] } : { ...T, miens: [...T.miens, e.joueur] }).accepte) || null;
+    S.contre = null;
+    if (!x.raison && !x.accepte && x.ratio >= .4 && !Eng.humain(S, T.t)) {
+      const w = Co().repondre(S, T, x);
+      if (w) { DG().retenir(S, T.t, T.leurs, T.cl, x.offert); return { reponse: w.fin ? 'fin' : 'contre', contre: w }; }
+    }
+    const r = conclure(S, T);
+    if (r.reponse === 'oui') S.pourparlers = null;
+    return r;
   }
   // Les joueurs que l'autre club retranche : au club-école, ou réclamés au passage par une autre équipe
   function faireplace(S, t, ids = []) {
     for (const i of ids) { const p = S.P[i]; if (p.t === t && !F.renvoyer(S, i, t).ok && p.t === t) { p.t = -4; p.ferme = t; } }
   }
   function conclure(S, T, entente) {
-    const x = evaluer(S, T);
+    const x = evaluer(S, entente ? { ...T, entente: true } : T);
     if (x.raison) return { reponse: 'non', raison: x.raison };
     if (!entente && !x.accepte) {
       const vexe = x.ratio < .6 && !Eng.humain(S, T.t) && DG().insulte(S, T.t);
@@ -747,6 +755,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, manque, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

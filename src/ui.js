@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.20.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.21.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.21.0', ['Contre-offre : quand un DG refuse ton échange, il répond avec sa version. Tu l’acceptes, tu l’ajustes ou tu la refuses', 'Si le joueur que tu vises est hors de prix, il peut t’en proposer un autre à la même position', 'Chaque DG négocie à sa façon : un dur en affaires demande un petit extra, un DG proche de toi va droit au but', 'Sa parole tient jusqu’au lendemain. Mais si tu répètes deux fois sans t’approcher, il ferme le dossier pour 7 jours', 'Ton DG adjoint te dit ce qu’il ferait à ta place devant une contre-offre']],
     ['3.20.0', ['Table d’échange : plus de limite de trois par côté. Tu proposes autant de joueurs et de choix que tu veux', 'L’autre DG refait son équipe avec et sans l’échange : un joueur qui ne jouerait pas chez lui ne vaut presque rien, et lui prendre sa vedette demande un vrai gros morceau en retour', 'Un club qui rebâtit préfère les choix et les espoirs ; un aspirant veut de l’aide tout de suite', 'Il te dit ce qui cloche dans ton offre et quoi mettre à la place']],
     ['3.19.0', ['iPhone et iPad : après ton premier match, le jeu te montre en images comment l’ajouter à l’écran d’accueil pour jouer en plein écran', 'Avant d’ajouter l’icône, le jeu t’aide à garder ta partie en te connectant avec Google', 'Ouvert à partir de Facebook ou Messenger : les étapes pour passer dans ton navigateur, et un bouton pour copier le lien']],
     ['3.18.0', ['iPhone : les menus déroulants suivent le style du jeu, et la page ne zoome plus toute seule quand tu touches un champ', 'iPhone : les boutons au bas des fenêtres restent au-dessus de la barre de l’appareil, et les articles s’ouvrent aussi sur les modèles plus vieux', 'Repêchage : la saison affichée d’un espoir est maintenant la même que dans son dossier junior', 'Calendrier, blessures, négociation et tactique : flèches, chiffres et boutons mieux alignés sur téléphone']],
@@ -1733,8 +1734,32 @@
   }, true);
   const entre = () => !!lg && prop.t === autreDg();
   const offreTable = () => ({ t: prop.t, miens: prop.miens, leurs: prop.leurs, cm: prop.cm, cl: prop.cl, cond: entre() ? [] : prop.cond || [], ret: prop.ret, tiers: prop.b >= 0 && prop.leurs.length === 1 ? { t: prop.b, pct: enPct(P(prop.leurs[0]), prop.bpm) || 25 } : null });
+  /* Sa contre-offre : ce qui change, et trois réponses. Elle reste à l'écran tant que la table montre l'offre envoyée. */
+  const contreVue = () => { const c = !entre() && ContreOffre.active(S); return c && c.t === prop.t ? c : null; };
+  const surTable = (T, plus = {}) => ({ ...tableVide(T.t), miens: [...T.miens], leurs: [...T.leurs], cm: [...T.cm], cl: [...T.cl], cond: [...T.cond], ret: { ...T.ret }, ...(T.tiers ? { b: T.tiers.t, bpm: String(montantRetenu(P(T.leurs[0]), T.tiers.pct) / 1000).replace('.', ',') } : {}), cote: 'offre', vues: prop.vues, origine: prop.origine, ...plus });
+  function carteContre(c) {
+    const ville = esc(T(c.t).city), de9 = /^[aeiouyéèêîôh]/i.test(T(c.t).city) ? `d’${ville}` : `de ${ville}`, qui = `${Carriere.nomDG(c.t)}, ${Carriere.DESCRIPTION(S.dgs[c.t].style)[0].toLowerCase()}`;
+    if (c.fin) return `<section class="co21" role="status"><h3>Dernier mot ${de9}</h3><span class="qui21">${qui}</span><blockquote>« ${esc(c.q)} »</blockquote><p class="fin21">Dossier fermé jusqu’au ${Carriere.dateDe(S, c.jusqua)}. Les autres clubs t’écoutent encore.</p><div class="bt21"><button class="btn" data-a="contre:autre">Autre club</button><button class="btn alt" data-a="contre:non">Fermer</button></div></section>`;
+    const quoi = k => k.i !== undefined ? `${esc(P(k.i).l)} <em>${E.ovr(P(k.i))} · ${Repechage.lettre(P(k.i))}</em>` : (x => `${esc(Repechage.nomChoix(S, x))}`)(Repechage.parId(S, k.id));
+    const dit = { '-eux': `Reste à ${ville}`, '+eux': 'Offert à la place', '-moi': 'Reste chez toi', '+moi': 'Tu l’ajoutes' };
+    const apres = Trade.evaluer(S, c.T);
+    return `<section class="co21" role="status"><h3>Contre-offre ${de9}</h3><span class="qui21">${qui}</span><blockquote>« ${esc(c.q)} »</blockquote><ul>${c.l.map(([s, cote, k]) => `<li class="${s === '-' ? 'moins' : 'plus'}"><i>${s === '-' ? '−' : '+'}</i><span><b>${quoi(k)}</b><small>${dit[s + cote]}</small></span></li>`).join('')}</ul>${avisAdjoint(ContreOffre.enOffre(c))}<p class="fin21">Le reste ne change pas. Offre valable jusqu’à demain. Ton plafond après : <b>${M$(apres.apres)}</b></p><div class="bt21"><button class="btn" data-a="contre:ok">Accepter</button><button class="btn alt" data-a="contre:ajuster">Ajuster</button><button class="btn alt" data-a="contre:non">Refuser</button></div></section>`;
+  }
+  function gesteContre(quoi) {
+    const c = ContreOffre.active(S);
+    if (!c) { draw(); return toast('Cette contre-offre ne tient plus.'); }
+    if (quoi === 'ok') { prop = surTable(c.T); return soumettre(); }
+    if (quoi === 'ajuster') prop = surTable(c.T, { msg: 'Voici sa version. Change ce que tu veux, puis envoie.' });
+    else if (quoi === 'revoir') prop = surTable(c.envoye);
+    else { S.contre = null; save(); if (c.fin) { prop.leurs = []; prop.cl = []; prop.ret = {}; prop.b = -1; } }
+    draw();
+    const club = quoi === 'autre' && app.querySelector('.club9');
+    if (club) { club.scrollIntoView({ block: 'center' }); club.focus(); } else montrerOffre();
+  }
   function proposition() {
     const equipes = S.teams.filter(t => t.id !== S.me);
+    // Au retour dans la partie, une contre-offre qui tient encore revient sur la table
+    if (prop.t === null && ContreOffre.active(S)) prop = surTable(S.contre.envoye);
     if (prop.t === null || prop.t === S.me) prop.t = equipes[0].id;
     prop.miens = prop.miens.filter(i => P(i).t === S.me); prop.leurs = prop.leurs.filter(i => P(i).t === prop.t);
     prop.cm = prop.cm.filter(id => Repechage.parId(S, id)?.t === S.me); prop.cl = prop.cl.filter(id => Repechage.parId(S, id)?.t === prop.t);
@@ -1758,10 +1783,10 @@
       return `<button class="cond9" data-a="tbl:cond:${id}" aria-pressed="${oui}"><i>${oui ? '✓' : ''}</i><span>Devient une ${c.ronde - 1 === 1 ? '1re' : `${c.ronde - 1}e`} ronde si ${esc(T(c.t).city)} fait les séries<small>${oui ? 'Condition ajoutée' : 'Condition possible'}</small></span></button>`; };
     const bac = (titre, joueurs, choix, ids, idc) => `<div><small class="lbl9">${titre}</small>${ids.map(i => puce(joueurs, i, `${esc(P(i).l)} <em>${E.ovr(P(i))} · ${Repechage.lettre(P(i))}</em>`, P(i))).join('')}${idc.map(id => puce(choix, id, (c => `${esc(Repechage.nomChoix(S, c))}${rangChoix(c) ? ` <em class="orig9">${esc(T(c.orig).city)}, ${rangChoix(c)}</em>` : ''}`)(Repechage.parId(S, id))) + condition(id)).join('')}${ids.length > 1 && !entre() ? retient(joueurs) : ''}${ids.length + idc.length ? '' : '<p class="mut">Rien</p>'}</div>`;
     const complet = prop.miens.length + prop.cm.length && prop.leurs.length + prop.cl.length, x = complet ? Trade.evaluer(S, offreTable()) : null;
-    const ajout = x && !entre() && !x.accepte && !x.raison ? Trade.manque(S, offreTable()) : null;
+    const co = contreVue(), carte21 = co && ContreOffre.memes(co.envoye, offreTable()) ? carteContre(co) : '';
     const avis = entre() ? `<p class="${x?.raison ? 'neg' : 'mut'}">${x?.raison ? esc(x.raison) : 'Entre DG : sans retenue de salaire. C’est lui qui décide.'}</p>`
       : !x ? (E.humain(S, prop.t) ? '' : `<p class="mut"><b>${fiche9[0]}.</b> ${fiche9[1]}</p>`) : x.raison ? `<p class="neg">${esc(x.raison)}</p>`
-        : `<div class="interet"><div><span>Intérêt de ${esc(T(prop.t).city)}</span><b class="${x.accepte ? 'v' : ''}">${x.interet} %</b></div><i><u style="width:${x.interet}%"></u></i></div>${!x.accepte && x.motifs?.length ? `<ul class="motifs9">${x.motifs.map(t => `<li>« ${esc(t)} »</li>`).join('')}</ul>` : ''}<p class="mut">${x.accepte ? '« Ça me va. »' : ajout ? `« Ajoute ${ajout.cm !== undefined ? 'ton ' + esc(Repechage.nomChoix(S, Repechage.parId(S, ajout.cm))).toLowerCase() : esc(full(P(ajout.joueur)))} et on a une entente. »` : x.ratio < .7 ? '« On est loin du compte. »' : '« Il en manque. »'}</p><p class="mut">Ton plafond après : <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> libres</p>${ajout ? '<button class="btn alt" data-a="tbl:exige:0">Ajouter ce qu’il demande</button>' : ''}`;
+        : `<div class="interet"><div><span>Intérêt de ${esc(T(prop.t).city)}</span><b class="${x.accepte ? 'v' : ''}">${x.interet} %</b></div><i><u style="width:${x.interet}%"></u></i></div>${!x.accepte && x.motifs?.length ? `<ul class="motifs9">${x.motifs.map(t => `<li>« ${esc(t)} »</li>`).join('')}</ul>` : ''}<p class="mut">${x.accepte ? '« Ça me va. »' : x.ratio < .7 ? '« On est loin du compte. »' : '« Il en manque. Envoie, je te reviens avec ma version. »'}</p><p class="mut">Ton plafond après : <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> libres</p>`;
     const rangPot = p => 'EDCBA'.indexOf(Repechage.lettre(p));
     const a = prop.miens.length ? prop.miens.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null, c = prop.leurs.length ? prop.leurs.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null;
     const compare = a && c && (a.p === 'G') === (c.p === 'G') ? `<details class="comp9" ${voirComp ? 'open' : ''}><summary>${esc(a.l)} contre ${esc(c.l)}</summary>${[['Cote', E.ovr(a), E.ovr(c)], ['Potentiel', Repechage.lettre(a), Repechage.lettre(c), rangPot(c) - rangPot(a)], ['Âge', a.age, c.age, a.age - c.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(c, l)])].map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>` : '';
@@ -1769,12 +1794,12 @@
     // Sur téléphone, la barre du bas résume l'offre pendant qu'on choisit ; l'onglet « L'offre » montre tout
     const noms9 = (ids, idc) => { const l = [...ids.map(i => esc(P(i).l)), ...idc.map(id => { const c = Repechage.parId(S, id); return `${c.ronde === 1 ? '1re' : `${c.ronde}e`} ${2026 + c.an}`; })]; return l.length > 3 ? `${l.slice(0, 2).join(', ')} et ${l.length - 2} autres` : l.length ? l.join(', ') : '<span class="mut">rien</span>'; };
     const nMoi = prop.miens.length + prop.cm.length, nEux = prop.leurs.length + prop.cl.length;
-    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="tbl:cote:offre"><span><small>Tu donnes</small>${noms9(prop.miens, prop.cm)}</span><span><small>Tu reçois</small>${noms9(prop.leurs, prop.cl)}</span><b>${x && !x.raison && !entre() ? `${x.interet} %<small>d’intérêt</small>` : x?.raison ? '!<small>à régler</small>' : 'Voir<small>l’offre</small>'}</b></button>` : '';
+    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="tbl:cote:offre"><span><small>Tu donnes</small>${noms9(prop.miens, prop.cm)}</span><span><small>Tu reçois</small>${noms9(prop.leurs, prop.cl)}</span><b>${carte21 ? 'Voir<small>sa réponse</small>' : x && !x.raison && !entre() ? `${x.interet} %<small>d’intérêt</small>` : x?.raison ? '!<small>à régler</small>' : 'Voir<small>l’offre</small>'}</b></button>` : '';
     return `<h2 style="margin-top:14px">Table d’échange</h2>
     <select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>
     ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Je donne${nMoi ? ` (${nMoi})` : ''}</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Je reçois${nEux ? ` (${nEux})` : ''}</button><button data-a="tbl:cote:offre" aria-pressed="${prop.cote === 'offre'}">L’offre</button></div>
-    ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}
-    <button class="btn large-plein" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}${x && !x.raison && !entre() ? `<small class="pct9">Intérêt : ${x.interet} %</small>` : ''}</button></div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
+    ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${carte21 || `${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}${co && !co.fin ? '<button class="btn alt revoir21" data-a="contre:revoir">Revoir sa contre-offre</button>' : ''}
+    <button class="btn large-plein" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}${x && !x.raison && !entre() ? `<small class="pct9">Intérêt : ${x.interet} %</small>` : ''}</button>`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
   }
   // Un toucher dans la table : ajouter, retirer, changer de côté
   // L'offre en vue : l'onglet sur téléphone, le panneau du centre sur PC
@@ -1784,7 +1809,6 @@
     if (quoi === 'cote') prop.cote = id;
     else if (quoi === 'vue') { const [k, x] = id.split('-'); (prop.vues ||= {})[k] = x; }
     else if (quoi === 'cond') { const l = prop.cond ||= [], k = l.indexOf(+id); if (k >= 0) l.splice(k, 1); else l.push(+id); }
-    else if (quoi === 'exige') { const e = Trade.manque(S, offreTable()); if (e) e.cm !== undefined ? prop.cm.push(e.cm) : prop.miens.push(e.joueur); }
     else {
       const l = prop[quoi], v = +id, k = l.indexOf(v);
       if (k >= 0) { l.splice(k, 1); delete prop.ret[v]; }
@@ -1802,8 +1826,9 @@
       else prop.msg = x.raison;
       return draw();
     }
-    const r = Trade.conclure(S, offreTable()), ville = T(prop.t).city;
+    const r = Trade.negocier(S, offreTable()), ville = T(prop.t).city;
     if (r.reponse === 'oui') { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: `${ville} accepte.${r.leurs.length ? ` ${r.leurs.map(p => `${p.f} ${p.l}`).join(', ')} : bienvenue.` : ' La transaction est conclue.'}` }; undo = []; save(); }
+    else if (r.contre) { prop.msg = ''; prop.cote = 'offre'; save(); draw(); return app.querySelector('.co21')?.scrollIntoView({ block: 'center' }); }
     else prop.msg = `${ville} refuse. ${r.raison}`;
     draw();
   }
@@ -3485,7 +3510,7 @@
     scout: id => fenetreScout(+id), adjdep: () => { refusDep = new Set(); refusDep.montre = true; draw(); }, adjnon: () => { refusDep = new Set(); draw(); },
     trajet: (oui, id) => { if (!+oui) refusDep.add(+id); draw(); },
     partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
-    tbl: (quoi, id) => gesteTable(quoi, id),
+    tbl: (quoi, id) => gesteTable(quoi, id), contre: quoi => gesteContre(quoi),
     incertain: i => { versMatch = false; incertain(+i); }, incchauffe: i => { const r = Incertains.echauffement(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); incertain(+i); },
     incjoue: i => finIncertain(+i, true), increpos: i => finIncertain(+i, false),
     gardien: i => { me().gs = { yr: S.yr, d: S.d, g: +i }; save(); draw(); },

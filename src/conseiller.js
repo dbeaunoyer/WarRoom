@@ -39,7 +39,10 @@ const Conseiller = (() => {
     const saison = S.ph === 'season', plan = T.situation(S, S.me), rangLigue = Eng.table(S).findIndex(x => x.t === S.me) + 1, tard = saison && S.r >= 12;
 
     // La valeur sur le marché
-    const vaut = (l, c) => l.reduce((s, p) => s + T.valeur(p, S), 0) + c.reduce((s, x) => s + D.valeur(S, x), 0), sort = vaut(mi, cm), entre = vaut(le, cl), ecart = (entre - sort) / Math.max(1, (entre + sort) / 2);
+    // Contre-offre à plusieurs morceaux : deux joueurs moyens ne valent pas la somme des deux, et tout DG prend sa marge.
+    // Il la compare donc au prix courant, pas à une addition
+    const paquet = o.contre && o.lot, PRIME = .3;
+    const vaut = (l, c) => [...l.map(p => T.valeur(p, S)), ...c.map(x => D.valeur(S, x))].sort((x, y) => y - x).reduce((s, v, n) => s + v * (paquet ? Math.max(.35, .75 ** n) : 1), 0), sort = vaut(mi, cm), entre = vaut(le, cl), ecart = (entre - sort) / Math.max(1, (entre + sort) / 2) + (paquet ? PRIME : 0);
     const vu = ecart + .07 * normale(`${S.gid || ''}:${S.yr}:${o.id}:v`);
     // Le prix, avec le fait qui l'explique : l'écart de cote, le choix ajouté, ou le salaire à cote égale
     const dc = a && b ? Eng.ovr(b) - Eng.ovr(a) : 0, ds = a?.k?.an && b?.k?.an ? C.coup(b) - C.coup(a) : 0, pts = n => `${n} point${n > 1 ? 's' : ''}`;

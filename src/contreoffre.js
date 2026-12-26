@@ -1,0 +1,159 @@
+/* La contre-offre : quand un DG de l'ordinateur refuse, il répond avec sa version de l'échange.
+   Sa version est toujours une entente que le jugement de trade.js accepte. Aucun hasard dans les prix. Aucun accès à la page. */
+const ContreOffre = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+  const Presse = typeof News !== 'undefined' ? News : require('./news.js');
+  const Tr = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+  const DG = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
+  const JOURS = 7, BAISSES = 2, ESSAIS = 70, TROP = 1.18;
+  const de = v => /^[aeiouyéèêîôh]/i.test(v) ? `d’${v}` : `de ${v}`;
+  const liste = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0];
+
+  /* ---------- Ses phrases ---------- */
+  const GARDE = ['{x}, je n’ai pas de place pour {lui}. Garde-{le}.', '{x} ne jouerai{t} pas ici. On laisse faire.', 'Tu peux garder {x}, ça ne règle rien pour nous.', 'J’enlève {x} de l’affaire : mon entraîneur ne saurait pas quoi en faire.', 'Pour {x}, je passe. J’ai déjà ce qu’il faut en bas.', 'Oublie {x}, ça me coûterait une place pour rien.'];
+  const VEUT = {
+    patient: ['Il me faut {a}. À ce prix-là, {c} est à toi.', 'Mets {a} et je signe. Pas avant.', 'Mon prix pour {c}, c’est {a} de plus.', 'Je ne donne rien : {a}, et on ferme le dossier.'],
+    impulsif: ['Allez, donne-moi {a} et on se serre la main tout de suite.', 'J’ai un bon feeling : {a}, et {c} fait ses valises.', 'Lance {a} dans le paquet et c’est réglé avant le souper.', 'Tu ajoutes {a}, je dis oui, on n’en parle plus.'],
+    veterans: ['Je veux gagner cette année. Avec {a}, je te laisse {c}.', 'Donne-moi {a} et on a tous les deux ce qu’on cherche.', 'Je perds {c}, il faut que je me replace : {a}.', 'Avec {a}, je peux vendre ça à mon propriétaire.'],
+    batisseur: ['Je bâtis pour plus tard. {A}, et {c} est à toi.', 'Ce qui m’intéresse, c’est {a}. Le reste suit.', 'Avec {a}, je peux laisser partir {c}.', 'Pense à long terme avec moi : {a}, et on conclut.'],
+    prudent: ['J’ai refait les calculs. Il manque {a}.', 'Pour que ça balance dans mes livres, il me faut {a}.', 'Sur papier, il manque {a}. Ajoute ça et je signe.', 'Selon mes chiffres, il manque {a} pour {c}.'],
+  };
+  const RENDS = ['Tu peux garder {x}, je ne veux pas te vider.', 'Et je te laisse {x} : ça ferait trop.', 'Garde {x}, on sera quittes.', 'Pas besoin de {x} pour ça.'];
+  const TELQUEL = ['Laisse ça de côté et {c} est à toi.', 'Le reste me va. On ferme ça là-dessus.', 'Sans ça, tu as mon oui pour {c}.', 'Gardons ça simple : le reste, je le prends.'];
+  const AUTRE = ['{v} ne part pas pour ça. Mais si tu cherches {poste}, on peut parler de {c}.', 'Pour {v}, on est dans deux mondes. {c}, par contre, je t’écoute.', '{v}, c’est non. Regarde plutôt {c} : à ce prix-là, il est disponible.', 'Tu vises trop haut avec {v}. {c} pourrait faire ton affaire.', 'Je garde {v}. Pour {c}, par contre, ma porte est ouverte.', 'On ne me sort pas {v} comme ça. Je te propose {c} à la place.'];
+  const AUSSI = ['Ajoute {a} et c’est fait.', 'Avec {a}, on s’entend.', 'Il faudrait {a} pour finir.'];
+  const DOUX = ['On se connaît, je ne tournerai pas autour du pot.', 'Avec toi, je vais droit au but.', 'Je te donne mon vrai prix, comme d’habitude.'];
+  const RETOUR = ['Tu t’es rapproché, je fais un bout de chemin aussi.', 'C’est mieux. Voici mon dernier prix.', 'On avance. Je baisse un peu, mais je m’arrête là.'];
+  const RECUL = ['Mon prix n’a pas bougé.', 'Ce n’est pas mieux que tantôt. Je répète.', 'Je te redis la même chose que la dernière fois.', 'Ma réponse ne change pas.'];
+  const AVANCE = ['C’est mieux. Il manque encore un petit quelque chose.', 'On avance, mais on n’est pas rendus.', 'Tu t’approches.'];
+  const FIN = ['Je t’ai donné mon prix deux fois et tu ne t’approches pas. Rappelle-moi quand tu seras sérieux.', 'On tourne en rond. Pour {v}, c’est terminé.', 'J’ai d’autres appels à faire. Le dossier {v} est fermé.', 'Deux fois que je te réponds la même chose. Je n’irai pas à trois.', 'Tu négocies à l’envers. On oublie {v} pour l’instant.', 'Ma porte était ouverte, tu n’as pas voulu entrer. Je la ferme.'];
+  const POSTE = { F: 'un attaquant', D: 'un défenseur', G: 'un gardien' };
+  const maj = s => s[0].toUpperCase() + s.slice(1);
+  const dire = (S, cle, l, x = {}) => Object.entries(x).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), Presse.varie(S, `co${cle}`, l));
+  function nomme(S, k) {
+    if (k.i !== undefined) return S.P[k.i].l;
+    const c = D.parId(S, k.id), r = `choix de ${c.ronde === 1 ? '1re' : `${c.ronde}e`} ronde ${2026 + c.an}`;
+    return c.orig === S.me ? `ton ${r}` : `le ${r} ${de(S.teams[c.orig].city)}`;
+  }
+
+  /* ---------- La mémoire d'un marchandage ---------- */
+  const jourde = S => ({ yr: S.yr, ph: S.ph, d: S.d });
+  const memejeu = (S, x) => x && x.yr === S.yr && x.ph === S.ph;
+  // La porte fermée : la date où il reparlera de ce joueur, sinon null
+  function ferme(S, t, js, cs = []) {
+    const x = (S.portes || []).find(f => memejeu(S, f) && f.t === t && S.d < f.d + JOURS && (f.js.some(i => js.includes(i)) || f.cs.some(c => cs.includes(c))));
+    return x ? { jusqua: x.d + JOURS, i: x.js.find(i => js.includes(i)) } : null;
+  }
+  const copie = T => ({ t: T.t, miens: [...T.miens], leurs: [...T.leurs], cm: [...T.cm], cl: [...T.cl], cond: [...(T.cond || [])], ret: { ...(T.ret || {}) }, tiers: T.tiers ? { ...T.tiers } : null });
+  const cle = T => JSON.stringify([T.t, ...['miens', 'leurs', 'cm', 'cl', 'cond'].map(k => [...(T[k] || [])].sort((a, b) => a - b)), Object.entries(T.ret || {}).filter(x => x[1]).sort(), T.tiers || null]);
+  const memes = (a, b) => cle(a) === cle(b);
+  // Il tient parole jusqu'au lendemain, tant que personne ne se blesse et ne change d'équipe
+  function active(S) {
+    const x = S.contre;
+    if (!x) return null;
+    const bon = memejeu(S, x) && S.d <= x.d + 1 && (x.fin || (x.T.miens.every(i => S.P[i].t === S.me) && x.T.leurs.every(i => S.P[i].t === x.t)
+      && x.T.cm.every(i => D.parId(S, i)?.t === S.me) && x.T.cl.every(i => D.parId(S, i)?.t === x.t) && [...x.T.miens, ...x.T.leurs].every(i => !S.P[i].inj || x.blesses.includes(i))));
+    if (!bon) S.contre = null;
+    return S.contre;
+  }
+
+  /* ---------- Sa version de l'échange ---------- */
+  // Ce qu'il demande de plus que son vrai prix ; un DG proche de toi va droit au but
+  const extra = (S, t) => DG().relation(S, t) >= .02 ? 0 : { patient: .1, prudent: .05, impulsif: 0 }[S.dgs[t].style] ?? .03;
+  function version(S, T, x, marge) {
+    const Tx = Tr(), t = T.t, noteDe = l => Math.max(0, ...l.map(i => Eng.ovr(S.P[i])));
+    let reste = ESSAIS;
+    const juge = V => reste-- > 0 ? Tx.evaluer(S, V) : { raison: 'assez', ratio: 0 };
+    const oui = (V, m = marge) => { const r = juge(V); return !r.raison && r.ratio >= 1 + m; };
+    const plus = (V, k) => k.id !== undefined ? { ...V, cm: [...V.cm, k.id] } : { ...V, miens: [...V.miens, k.i] };
+    // Sans ce qui ne lui sert pas, s'il reste quelque chose
+    const net = { ...copie(T), miens: T.miens.filter(i => !(x.inutiles || []).includes(i)) };
+    for (const i of T.miens) if (!net.miens.includes(i)) delete net.ret[i];
+    const base = net.miens.length + net.cm.length ? net : copie(T), r0 = juge(base);
+    // Ce qu'il peut demander : un choix ou un joueur, jamais mieux que ce qu'il cède
+    const plafond = V => Math.max(noteDe(V.leurs), 60), sit = Tx.situation(S, t), vendeur = sit === 'vendeur', besoin = Tx.besoin(S, t).c, moi = Eng.roster(S, S.me).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)), tetes = new Set(moi.slice(0, 5));
+    const atouts = V => [
+      ...D.choixDe(S, S.me).filter(c => !V.cm.includes(c.id)).map(c => ({ id: c.id, v: D.valeur(S, c), p: sit === 'vendeur' ? .85 : sit === 'acheteur' ? 1.3 : 1 })),
+      ...moi.filter(p => !V.miens.includes(p.i) && !T.miens.includes(p.i) && p.k?.an && !p.inj && !tetes.has(p) && Eng.ovr(p) < plafond(V) && Tx.boulet(S, p) <= 0 && (p.p !== 'G' || V.leurs.every(i => S.P[i].p === 'G')))
+        .map(p => ({ i: p.i, v: Tx.valeur(p, S), p: !vendeur && Eng.cat(p) === besoin ? .9 : 1.15 })),
+    ].sort((a, b) => a.v * a.p - b.v * b.p || (a.id ?? a.i) - (b.id ?? b.i));
+    // Le moins cher qui suffit : on saute ce qui est visiblement trop petit
+    const complete = (V, r, m, haut = Infinity) => {
+      const besoinV = Math.max(0, (1 + m - r.ratio) * r.demande * r.seuil), l = atouts(V).filter(k => k.v <= haut);
+      let seul = null, rs = 0;
+      for (const k of l.filter(k => k.v >= besoinV * .8).slice(0, 14)) { const W = plus(V, k), j = juge(W); if (!j.raison && j.ratio >= 1 + m) { seul = W; rs = j.ratio; break; } }
+      if (seul && rs <= TROP + m) return seul;
+      // Deux morceaux : le plus gros choix raisonnable, puis le plus petit complément
+      const gros = l.filter(k => k.id !== undefined && k.v < besoinV * .8).at(-1);
+      if (!gros) return seul;
+      const V2 = plus(V, gros), r2 = juge(V2), b2 = Math.max(0, (1 + m - r2.ratio) * r2.demande * r2.seuil);
+      if (r2.raison) return seul;
+      for (const k of atouts(V2).filter(k => k.v <= haut && k.v >= b2 * .8 && (!seul || k.id !== undefined)).slice(0, 8)) { const W = plus(V2, k), j = juge(W); if (!j.raison && j.ratio >= 1 + m && (!seul || j.ratio < rs - .05)) return W; }
+      return seul;
+    };
+    // S'il en recevrait trop, il te rend un morceau : le plus gros dont il peut se passer
+    const rendre = (V, m) => {
+      const j = juge(V);
+      if (j.raison || j.ratio <= TROP + m + .1 || V.miens.length + V.cm.length < 2) return V;
+      const bouts = [...V.miens.map(i => ({ i, v: Tx.valeur(S.P[i], S) })), ...V.cm.map(id => ({ id, v: D.valeur(S, D.parId(S, id)) }))].sort((a, b) => b.v - a.v);
+      for (const k of bouts) { const W = k.i !== undefined ? { ...V, miens: V.miens.filter(i => i !== k.i) } : { ...V, cm: V.cm.filter(i => i !== k.id) }; if (oui(W, m)) return rendre(W, m); }
+      return V;
+    };
+    if (!r0.raison) {
+      if (!memes(base, T) && r0.ratio >= 1 + marge) return { T: base, genre: 'tel' };
+      if (r0.ratio >= .55) { const V = complete(base, r0, marge) || (marge ? complete(base, r0, 0) : null); if (V) return { T: rendre(V, 0), genre: 'plus' }; }
+    }
+    // Trop loin : un autre joueur de la même position, qui vaut ce que tu donnes
+    if (T.leurs.length !== 1) return null;
+    const vise = S.P[T.leurs[0]], prix = noteDe(T.miens), garde = new Set(Tx.intouchables(S, t));
+    const autres = Eng.roster(S, t).filter(p => p !== vise && Eng.cat(p) === Eng.cat(vise) && p.k?.an && !p.inj && !garde.has(p) && Eng.ovr(p) < Eng.ovr(vise) && Eng.ovr(p) >= Math.max(prix - 2, Eng.ovr(vise) - 14) && (Eng.ovr(p) > prix || p.age <= 23 && (p.pot || 0) >= prix + 4) && Tx.boulet(S, p) <= 0 && !ferme(S, t, [p.i])).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i);
+    for (const p of autres.slice(0, 6)) {
+      const V = { ...base, leurs: [p.i], ret: Object.fromEntries(Object.entries(base.ret).filter(([i]) => +i !== vise.i)), tiers: null }, r = juge(V);
+      if (r.raison) continue;
+      if (r.ratio >= 1 + marge) return { T: rendre(V, marge), genre: 'autre', vise, joueur: p };
+      if (r.ratio >= .7) { const W = complete(V, r, marge, 2.8); if (W && W.cm.length + W.miens.length <= V.cm.length + V.miens.length + 1) return { T: rendre(W, marge), genre: 'autre', vise, joueur: p }; }
+    }
+    return null;
+  }
+  // Ce qui change entre mon offre et sa version : [signe, clé, quoi]
+  function ecarts(T, V) {
+    const l = [], sauf = (a, b) => a.filter(x => !b.includes(x));
+    sauf(T.leurs, V.leurs).forEach(i => l.push(['-', 'eux', { i }])); sauf(V.leurs, T.leurs).forEach(i => l.push(['+', 'eux', { i }]));
+    sauf(T.miens, V.miens).forEach(i => l.push(['-', 'moi', { i }]));
+    sauf(T.cm, V.cm).forEach(id => l.push(['-', 'moi', { id }]));
+    sauf(V.miens, T.miens).forEach(i => l.push(['+', 'moi', { i }])); sauf(V.cm, T.cm).forEach(id => l.push(['+', 'moi', { id }]));
+    return l;
+  }
+  /* Il répond à une offre refusée : { fin } s'il ferme la porte, sa version, ou null s'il n'a rien à proposer.
+     x = le jugement de l'offre. L'ancien marchandage compte : s'approcher l'adoucit, reculer l'impatiente. */
+  function repondre(S, T, x) {
+    const t = T.t, v = S.pourparlers, suite = v && memejeu(S, v) && v.t === t && S.d - v.d < JOURS && (v.js.some(i => T.leurs.includes(i)) || v.cs.some(c => T.cl.includes(c))) ? v : null;
+    const mieux = suite && x.ratio >= suite.ratio * 1.03, baisses = suite ? suite.baisses + (mieux ? 0 : 1) : 0;
+    if (baisses >= BAISSES) {
+      const js = [...new Set([...suite.js, ...T.leurs])], cs = [...new Set([...suite.cs, ...T.cl])], vise = T.leurs.length ? S.P[T.leurs[0]].l : 'ce choix';
+      S.portes = [...(S.portes || []).filter(f => memejeu(S, f) && S.d < f.d + JOURS), { ...jourde(S), t, js, cs }];
+      S.pourparlers = null; DG().noterNego(S, -2, `Marchandage rompu avec ${S.teams[t].city}`);
+      return S.contre = { ...jourde(S), t, fin: true, envoye: copie(T), q: dire(S, 'fin', FIN, { v: vise }), jusqua: S.d + JOURS };
+    }
+    // Son prix baisse seulement si je m'approche ; sinon il répète la même version
+    const recule = suite && !mieux, marge = mieux || suite?.doux ? 0 : extra(S, t), meme = recule && memes({ ...suite.envoye, leurs: [], miens: [], cm: [] }, { ...copie(T), leurs: [], miens: [], cm: [] }) && !memes(suite.V, T) && !ferme(S, t, suite.V.leurs), dernier = meme && Tr().evaluer(S, suite.V);
+    const w = dernier && dernier.accepte ? { ...suite.w, T: copie(suite.V), ...(suite.w.genre === 'autre' ? { vise: S.P[suite.w.vise] } : {}) } : version(S, T, x, marge);
+    if (!w) return null;
+    const V = w.T, l = ecarts(T, V), ote = l.filter(k => k[0] === '-' && k[1] === 'moi'), inut = k => (x.inutiles || []).includes(k[2].i), garde = ote.filter(inut).map(k => nomme(S, k[2])), rendus = ote.filter(k => !inut(k)).map(k => nomme(S, k[2])), ajoute = l.filter(k => k[0] === '+' && k[1] === 'moi').map(k => nomme(S, k[2]));
+    const c = V.leurs.length ? S.P[V.leurs[0]].l : V.cl.length === 1 ? 'le choix' : 'le reste', a = liste(ajoute), q = [];
+    if (suite) q.push(dire(S, mieux ? (!suite.doux && extra(S, t) > 0 ? 'ret' : 'ava') : 'rec', mieux ? (!suite.doux && extra(S, t) > 0 ? RETOUR : AVANCE) : RECUL)); else if (DG().relation(S, t) >= .02) q.push(dire(S, 'doux', DOUX));
+    if (w.genre === 'autre') { q.push(dire(S, 'aut', AUTRE, { v: w.vise.l, c, poste: POSTE[Eng.cat(w.vise)] })); if (a) q.push(dire(S, 'aus', AUSSI, { a })); }
+    else {
+      if (garde.length) q.push(dire(S, 'gar', GARDE, { x: liste(garde), lui: garde.length > 1 ? 'eux' : 'lui', le: garde.length > 1 ? 'les' : 'le', t: garde.length > 1 ? 'ent' : 't' }));
+      const style = S.dgs[t].style; q.push(a ? dire(S, `v${style}`, VEUT[style] || VEUT.patient, { a, A: maj(a), c }) : dire(S, 'tel', TELQUEL, { c }));
+    }
+    if (rendus.length) q.push(dire(S, 'ren', RENDS, { x: liste(rendus) }));
+    S.pourparlers = { ...jourde(S), t, js: [...new Set([...(suite ? suite.js : []), ...T.leurs, ...V.leurs])], cs: [...new Set([...(suite ? suite.cs : []), ...T.cl])], ratio: Math.max(x.ratio, suite ? suite.ratio : 0), baisses, doux: !!(mieux || suite?.doux), envoye: copie(T), V: copie(V), w: { genre: w.genre, ...(w.vise ? { vise: w.vise.i } : {}) } };
+    return S.contre = { ...jourde(S), t, T: V, envoye: copie(T), genre: w.genre, q: q.join(' '), l, baisses, blesses: [...V.miens, ...V.leurs].filter(i => S.P[i].inj) };
+  }
+  // La même version, écrite comme une offre reçue : le DG adjoint sait la lire. Même version, même avis
+  const enOffre = c => ({ de: c.t, contre: true, id: `co${cle(c.T)}`, lot: { miens: c.T.miens, leurs: c.T.leurs, cm: c.T.cm, cl: c.T.cl } });
+  return { repondre, enOffre, active, ferme, memes, ecarts, extra, JOURS };
+})();
+if (typeof module !== 'undefined') module.exports = ContreOffre;
