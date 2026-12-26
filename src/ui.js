@@ -126,7 +126,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.36.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.36.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.36.0', ['Les droits de tes espoirs : dans la table d’échange, l’onglet Espoirs permet d’offrir ou d’obtenir les droits d’un joueur repêché', 'Un espoir peut hésiter : oublié, bloqué ou inquiet, il peut refuser de signer. Trouve les bons mots, ou échange ses droits', 'Les universitaires libres : en fin de saison, des joueurs jamais repêchés choisissent leur club. Fais ton offre avant les autres', 'Des bonis selon les chiffres : buts, passes, points ou victoires : les bonis d’une recrue se gagnent sur la glace. Suis-les dans sa fiche']],
@@ -733,7 +733,7 @@
     const titre = { role: 'un grand rôle', gagner: 'une équipe qui gagne', contrat: 'une prolongation' }[x.type], n = (k, m) => `${k} ${m}${k > 1 ? 's' : ''}`;
     const texte = x.type === 'contrat' ? `Encore ${n(x.reste, 'match')} pour lui faire signer un contrat.` : x.type === 'gagner' ? `${n(x.tenus, 'victoire')} sur les 10 promises, encore ${n(x.reste, 'match')}.` : `${n(x.tenus, 'match')} avec un grand rôle sur les 6 qu’il faut, encore ${x.reste} à jouer.`;
     const rates = x.type === 'contrat' ? 0 : x.joues - x.tenus, bons = x.type === 'contrat' ? x.joues : x.tenus;
-    return `<div class="gage9"><b>Ta promesse : ${titre}</b><span>${texte}</span><div class="pas9">${Array.from({ length: x.total }, (_, k) => `<i class="${k < bons ? 'oui' : k < bons + rates ? 'non' : ''}"></i>`).join('')}</div></div>`;
+    return `<div class="gage9"><b>Ta promesse : ${titre}</b><span>${texte}</span><div class="promesse9">${Array.from({ length: x.total }, (_, k) => `<i class="${k < bons ? 'oui' : k < bons + rates ? 'non' : ''}"></i>`).join('')}</div></div>`;
   }
   function discussion(i, r) {
     const p = P(i), attente = Vestiaire.attenteDG(S, p), s = r ? r.sujet : Vestiaire.sujet(S, p), m = Math.round(Vestiaire.moral(p)), bouton = (a, b, note) => `<button data-a="${a}"><b>${esc(b)}</b><span>${esc(note)}</span></button>`;
@@ -3752,7 +3752,7 @@
   function demanderDefi() {
     const r = M.attente, b = r.but, club = T(M.sd[r.k].t);
     ecranReprise(true);
-    Reprise.demander($('rv'), r, { but: `But de ${nm(P(b.sh))} (${esc(club.city)}), ${M.per > 3 ? 'en prolongation' : ords(M.per) + ' période'}, ${mmss(Math.max(0, M.len() - M.t))}.`, minutes: M.minutesDefi(r.defi) }, oui => {
+    Reprise.demander($('rv'), r, { but: `But de ${nm(P(b.sh))} (${esc(club.city)}), ${M.per > 3 ? 'en prolongation' : (M.per === 1 ? '1re' : M.per + 'e') + ' période'}, ${mmss(Math.max(0, M.len() - M.t))}.`, minutes: M.minutesDefi(r.defi) }, oui => {
       M.decider(oui);
       const neuve = (M.revues || []).length > vuesR; vuesR = (M.revues || []).length; filmsVus = (M.films || []).length;
       if (neuve) return diffuser(M.revues.at(-1));
@@ -4093,7 +4093,7 @@
     completer: () => { Contrats.completer(S, S.me); save(); draw(); toast('Positions manquantes comblées.'); },
     commencer: () => { if (!Contrats.commencer(S)) return; S.pred = E.table(S).map(x => x.t); Camp.ouvrir(S); tab = 'bureau'; sub.bureau = 'auj'; undo = []; save(); draw(true); },
     libv: k => { vueLib = k; draw(); }, som: n => { vueSom = vueSom === +n ? -1 : +n; draw(); }, lib2v: () => { lib2v = !lib2v; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; versEquipe('ech'); draw(true); },
-    art: id => article(+id), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
+    art: id => article(+id), maj: () => majeurs(), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     sem: (q, a, b) => gesteSemaine(q, a, b),
     replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },

@@ -50,3 +50,16 @@ test('l’écran de mise à jour décrit la version publiée, en peu de mots', (
   assert.ok(n.points.length <= 4);
   for (const [t, d] of n.points) { assert.ok(t.length <= 32, t); assert.ok(d.length <= 120, d); }
 });
+
+test('chaque fenêtre de la file d’après-match s’ouvre par son bouton « Article suivant »', () => {
+  const src = fs.readFileSync(__dirname + '/../src/ui.js', 'utf8'), bloc = src.slice(src.indexOf('function annoncer('), src.indexOf('function annoncer(') + 900);
+  const genres = [...new Set([...bloc.matchAll(/'(\w+):/g)].map(m => m[1]))];
+  assert.ok(genres.length >= 4, 'la file a changé de forme');
+  assert.deepStrictEqual(genres.filter(g => !new RegExp(`[ ,{]${g}: (?:\\(\\)|\\w+) =>(?! \\[)`).test(src)), []);
+});
+
+test('le guide des premiers pas ne partage pas son style avec un autre élément', () => {
+  const lire = f => fs.readFileSync(__dirname + '/../src/' + f, 'utf8');
+  assert.strictEqual([...lire('ui.js').matchAll(/class="pas9[" ]/g)].length, 1);
+  assert.ok(!/\.pas9\{[^}]*display:flex/.test(lire('index.html')));
+});

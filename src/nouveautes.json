@@ -1,9 +1,4 @@
 {
-  "version": "3.36.0",
-  "points": [
-    ["Les droits de tes espoirs", "Dans la table d’échange, l’onglet Espoirs permet d’offrir ou d’obtenir les droits d’un joueur repêché."],
-    ["Un espoir peut hésiter", "Oublié, bloqué ou inquiet, il peut refuser de signer. Trouve les bons mots, ou échange ses droits."],
-    ["Les universitaires libres", "En fin de saison, des joueurs jamais repêchés choisissent leur club. Fais ton offre avant les autres."],
-    ["Des bonis selon les chiffres", "Buts, passes, points ou victoires : les bonis d’une recrue se gagnent sur la glace. Suis-les dans sa fiche."]
-  ]
+  "version": "3.36.1",
+  "points": []
 }

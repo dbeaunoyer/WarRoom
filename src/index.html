@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://dbeaunoyer.github.io/WarRoom/src/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="War Room, simulation de directeur général de hockey"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 <!-- L’avis rouge ne sort que si cette version est plus récente que celle ouverte : à changer pour les mises à jour importantes seulement -->
-<meta name="maj-importante" content="3.36.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="3.36.1"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Jeu de gestion de hockey en français : on dirige une équipe d'une ligue fictive de 32 clubs du Canada et des États-Unis. On compose les trios et les unités spéciales, on choisit les tactiques, puis on simule ou on regarde les matchs en direct sur une patinoire, avec classement, statistiques et séries. Simulateur de directeur général, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -529,7 +529,7 @@ input.retenue+small{display:block;margin-top:2px}
 .menu button.aneuf{border:2px solid var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}.menu button .badge{position:static;margin-left:auto}
 .int9{font-size:13px;font-weight:600}.int9.n3{color:#5dbb8b}.int9.n2{color:#d4a44c}.int9.n1,.int9.n0{color:#e2686d}.int9 .mut{font-weight:400}
 .pastilles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px}.pastilles button{min-height:36px;padding:0 12px;border:1px solid var(--ln);border-radius:18px;background:var(--soft);color:var(--ink);font-size:13px;cursor:pointer}.pastilles button[aria-pressed=true]{background:#2f8f5b;border-color:#2f8f5b;color:#fff}
-.eqc9{position:relative;overflow:hidden;isolation:isolate;margin-bottom:8px;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(115deg,color-mix(in srgb,var(--a) 55%,var(--soft)),var(--soft) 75%)}.eqc9:after{content:attr(data-b1);position:absolute;right:-6px;top:-8px;font-size:76px;font-weight:800;line-height:1;opacity:.08;z-index:-1;pointer-events:none}.eqc9 h3{margin:0 0 4px}
+.eqc9{position:relative;overflow:hidden;isolation:isolate;margin-bottom:8px;padding:10px 12px;border:1px solid var(--ln);border-radius:8px;background:linear-gradient(115deg,color-mix(in srgb,var(--a) 55%,var(--soft)),var(--soft) 75%)}.eqc9:after{content:attr(data-b1);position:absolute;right:4px;top:4px;font-size:40px;font-weight:800;line-height:1;opacity:.08;z-index:-1;pointer-events:none}.eqc9 h3{margin:0 0 4px}.eqc9 .dg9{padding-right:76px}.eqc9:not(:has(.dg9)):after{font-size:20px}
 .ls.infirm9 li{flex-wrap:wrap;justify-content:space-between}.ls.infirm9 li>*{white-space:normal}.ls.infirm9 li>.btn,.ls.infirm9 li>span.mut{flex-basis:100%}
 .dg9{display:flex;flex-direction:column;gap:2px;margin:2px 0 8px;font-size:13px}.dg9 span,.dg9 small{color:var(--mut)}
 .micro .row{flex-direction:column;align-items:stretch}.micro .row .btn{width:100%;height:auto;min-height:52px;white-space:normal}
@@ -695,7 +695,7 @@ button.avenir9{width:100%;text-align:left;color:var(--ink);font:inherit;border-w
 .diag9 .sol9{display:grid;gap:8px;margin:0 0 16px}.diag9 .sol9 .btn{width:100%;height:auto;min-height:52px;white-space:normal;text-align:left;padding:10px 14px}.diag9 .sol9 b,.diag9 .sol9 small{display:block}.diag9 .sol9 small{margin-top:3px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:#b9c3cc}.diag9 button.lien9{display:block;min-height:44px;margin:0;padding:0;background:none;border:0;font:inherit;font-size:14px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.lt9 p .btn{display:block;width:100%;margin:8px 0 14px}
 .vues9{display:grid;grid-template-columns:1fr 1.5fr 1fr;margin:10px 0 4px;border:1px solid var(--ln);border-radius:6px;overflow:hidden}.vues9 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:54px;padding:6px 4px;border:0;border-bottom:3px solid transparent;background:var(--soft);color:#b9c3cc;font:inherit;text-align:center;cursor:pointer}.vues9 b{font:700 16px/1.15 'IBM Plex Sans Condensed',sans-serif}.vues9 small{font-size:13px;line-height:1.2}.vues9 button[aria-pressed=true]{background:color-mix(in srgb,var(--c1) 70%,#141920);border-bottom-color:var(--or);color:#fff}
 .cause9{display:grid;gap:14px}.cause9 .textos .lui{background:#2a333c}.cause9 .textos .moi{background:color-mix(in srgb,var(--c1) 75%,#1d2730)}.cause9 .mots9 button:last-child{grid-column:auto}.cause9 .mots9 button{border-radius:2px}.rx9:has(+p.mut){margin-bottom:10px}h3:has(+.rx9){margin:14px 0 8px}.cause9 p,.cause9 h3{margin:0}.cause9 .textos{margin:0}.moral9>div{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}.moral9 small{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}.moral9 i{display:flex;height:8px;border-radius:4px;overflow:hidden;background:#232a31}.moral9 u{display:block;height:100%}.moral9 u.plus{background:#5fb98a}.moral9 u.moins{background:#e0606a}
-.souci9,.gage9{border-left:4px solid var(--red);background:var(--soft);padding:10px 14px}.souci9.bon{border-left-color:#5fb98a}.gage9{border-left-color:var(--or);margin:10px 0}.cause9 .gage9{margin:0}:is(.souci9,.gage9)>b{display:block;font:700 18px/1.2 'IBM Plex Sans Condensed',sans-serif}:is(.souci9,.gage9)>span{display:block;margin-top:3px;font-size:14px;color:#b9c3cc}.pas9{display:flex;gap:4px;margin-top:9px}.pas9 i{flex:1;height:8px;border-radius:2px;background:#2a323a}.pas9 .oui{background:var(--or)}.pas9 .non{background:#e0606a}
+.souci9,.gage9{border-left:4px solid var(--red);background:var(--soft);padding:10px 14px}.souci9.bon{border-left-color:#5fb98a}.gage9{border-left-color:var(--or);margin:10px 0}.cause9 .gage9{margin:0}:is(.souci9,.gage9)>b{display:block;font:700 18px/1.2 'IBM Plex Sans Condensed',sans-serif}:is(.souci9,.gage9)>span{display:block;margin-top:3px;font-size:14px;color:#b9c3cc}.promesse9{display:flex;gap:4px;margin-top:9px}.promesse9 i{flex:1;height:8px;border-radius:2px;background:#2a323a}.promesse9 .oui{background:var(--or)}.promesse9 .non{background:#e0606a}
 .inc9{margin:10px 0}.inc9>small{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}.inc9 button{display:block;width:100%;min-height:52px;padding:8px 12px;margin-bottom:6px;text-align:left;border:0;border-left:4px solid var(--or);border-radius:2px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer}.inc9 button b{display:block;font:700 18px/1.2 'IBM Plex Sans Condensed',sans-serif}.inc9 button span{display:block;font-size:14px;color:#b9c3cc}.inc9 p{margin:0 0 6px;font-size:14px}
 .inc9f{display:grid;gap:14px}.inc9f p,.inc9f h3,.inc9f .gage9,.inc9f .textos{margin:0}.inc9f .textos .lui{background:#2a333c}.souci9.moyen{border-left-color:var(--or)}.inc9f dl{margin:0;display:grid;gap:8px}.inc9f dl div{display:flex;justify-content:space-between;gap:14px;font-size:15px}.inc9f dt{color:#b9c3cc}.inc9f dd{margin:0;font-weight:600;text-align:right}.inc9f .bas{color:#6cc494}.inc9f .moy{color:#e6b65c}.inc9f .haut{color:#ec8287}
 .choix9{display:grid;gap:10px;padding:0 6px}.choix9 button{min-height:62px;padding:9px 14px;border:1px solid #3a444d;border-radius:3px;background:none;color:var(--ink);font:inherit;text-align:center;transform:skewX(-5deg);cursor:pointer}.choix9 button>*{display:block;transform:skewX(5deg)}.choix9 b{font:italic 700 17px/1.25 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.05em;text-transform:uppercase}.choix9 span{font-size:14px;color:#b9c3cc}.choix9 .or{background:var(--or);border-color:var(--or);color:#14181c}.choix9 .or span{color:#33280f}
@@ -1174,57 +1174,57 @@ body .micro .row>.btn{flex:none;padding-block:10px}.micro .row .ind9{justify-con
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="engine.js?v=3.36.0"></script>
-<script src="trophees.js?v=3.36.0"></script>
-<script src="coachs.js?v=3.36.0"></script>
-<script src="personnel.js?v=3.36.0"></script>
-<script src="contracts.js?v=3.36.0"></script>
-<script src="depistage.js?v=3.36.0"></script>
-<script src="draft.js?v=3.36.0"></script>
-<script src="entrevues.js?v=3.36.0"></script>
-<script src="semaine.js?v=3.36.0"></script>
-<script src="parcours.js?v=3.36.0"></script>
-<script src="espoirs.js?v=3.36.0"></script>
-<script src="farm.js?v=3.36.0"></script>
-<script src="gestion.js?v=3.36.0"></script>
-<script src="news.js?v=3.36.0"></script>
-<script src="repliques.js?v=3.36.0"></script>
-<script src="room.js?v=3.36.0"></script>
-<script src="chambre.js?v=3.36.0"></script>
-<script src="relations.js?v=3.36.0"></script>
-<script src="backstage.js?v=3.36.0"></script>
-<script src="ambiance.js?v=3.36.0"></script>
-<script src="recits.js?v=3.36.0"></script>
-<script src="pause.js?v=3.36.0"></script>
-<script src="reprise.js?v=3.36.0"></script>
-<script src="anime.js?v=3.36.0"></script>
-<script src="vie.js?v=3.36.0"></script>
-<script src="coupe.js?v=3.36.0"></script>
-<script src="retraite.js?v=3.36.0"></script>
-<script src="incertains.js?v=3.36.0"></script>
-<script src="camp.js?v=3.36.0"></script>
-<script src="reaction.js?v=3.36.0"></script>
-<script src="jugement.js?v=3.36.0"></script>
-<script src="contreoffre.js?v=3.36.0"></script>
-<script src="trade.js?v=3.36.0"></script>
-<script src="conseiller.js?v=3.36.0"></script>
-<script src="diagnostic.js?v=3.36.0"></script>
-<script src="negotiation.js?v=3.36.0"></script>
-<script src="draftroom.js?v=3.36.0"></script>
-<script src="threeway.js?v=3.36.0"></script>
-<script src="courrier.js?v=3.36.0"></script>
-<script src="discipline.js?v=3.36.0"></script>
-<script src="bilan.js?v=3.36.0"></script>
-<script src="bruit.js?v=3.36.0"></script>
-<script src="suites.js?v=3.36.0"></script>
-<script src="travail.js?v=3.36.0"></script>
-<script src="appels.js?v=3.36.0"></script>
-<script src="carriere.js?v=3.36.0"></script>
-<script src="chronique.js?v=3.36.0"></script>
-<script src="ligue.js?v=3.36.0"></script>
-<script src="nuage.js?v=3.36.0"></script>
-<script src="secours.js?v=3.36.0"></script>
-<script src="logos.js?v=3.36.0"></script>
-<script src="ui.js?v=3.36.0"></script>
+<script src="engine.js?v=3.36.1"></script>
+<script src="trophees.js?v=3.36.1"></script>
+<script src="coachs.js?v=3.36.1"></script>
+<script src="personnel.js?v=3.36.1"></script>
+<script src="contracts.js?v=3.36.1"></script>
+<script src="depistage.js?v=3.36.1"></script>
+<script src="draft.js?v=3.36.1"></script>
+<script src="entrevues.js?v=3.36.1"></script>
+<script src="semaine.js?v=3.36.1"></script>
+<script src="parcours.js?v=3.36.1"></script>
+<script src="espoirs.js?v=3.36.1"></script>
+<script src="farm.js?v=3.36.1"></script>
+<script src="gestion.js?v=3.36.1"></script>
+<script src="news.js?v=3.36.1"></script>
+<script src="repliques.js?v=3.36.1"></script>
+<script src="room.js?v=3.36.1"></script>
+<script src="chambre.js?v=3.36.1"></script>
+<script src="relations.js?v=3.36.1"></script>
+<script src="backstage.js?v=3.36.1"></script>
+<script src="ambiance.js?v=3.36.1"></script>
+<script src="recits.js?v=3.36.1"></script>
+<script src="pause.js?v=3.36.1"></script>
+<script src="reprise.js?v=3.36.1"></script>
+<script src="anime.js?v=3.36.1"></script>
+<script src="vie.js?v=3.36.1"></script>
+<script src="coupe.js?v=3.36.1"></script>
+<script src="retraite.js?v=3.36.1"></script>
+<script src="incertains.js?v=3.36.1"></script>
+<script src="camp.js?v=3.36.1"></script>
+<script src="reaction.js?v=3.36.1"></script>
+<script src="jugement.js?v=3.36.1"></script>
+<script src="contreoffre.js?v=3.36.1"></script>
+<script src="trade.js?v=3.36.1"></script>
+<script src="conseiller.js?v=3.36.1"></script>
+<script src="diagnostic.js?v=3.36.1"></script>
+<script src="negotiation.js?v=3.36.1"></script>
+<script src="draftroom.js?v=3.36.1"></script>
+<script src="threeway.js?v=3.36.1"></script>
+<script src="courrier.js?v=3.36.1"></script>
+<script src="discipline.js?v=3.36.1"></script>
+<script src="bilan.js?v=3.36.1"></script>
+<script src="bruit.js?v=3.36.1"></script>
+<script src="suites.js?v=3.36.1"></script>
+<script src="travail.js?v=3.36.1"></script>
+<script src="appels.js?v=3.36.1"></script>
+<script src="carriere.js?v=3.36.1"></script>
+<script src="chronique.js?v=3.36.1"></script>
+<script src="ligue.js?v=3.36.1"></script>
+<script src="nuage.js?v=3.36.1"></script>
+<script src="secours.js?v=3.36.1"></script>
+<script src="logos.js?v=3.36.1"></script>
+<script src="ui.js?v=3.36.1"></script>
 </body>
 </html>
