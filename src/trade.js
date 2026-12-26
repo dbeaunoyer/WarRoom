@@ -707,15 +707,18 @@ const Trade = (() => {
     const offres = new Map(chacun(() => dg(S, matchs, ph, avant.get(S.me), presents.get(S.me))));
     return { matchs, offre: offres.get(moi) };
   }
+  // Les agents qui avaient demandé du temps répondent, un jour de match ou d'entraînement
+  function agents(S) {
+    const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+    for (const r of Ng.repondre(S)) {
+      if (r.perdu) { const p = S.P[r.i]; Presse.publier(S, { genre: 'Signature', titre: `${p.l} choisit ${r.perdu}`, corps: [`${p.f} ${p.l} s’entend avec ${r.perdu}. Ton offre était aussi sur la table.`] }); } Cr.signale(S, r.i, r.ok && r.accepte ? `C’est oui. ${r.dernier}` : r.ok ? r.dernier : `L’offre ne tient plus : ${r.raison}`); S.reponses9 = (S.reponses9 || 0) + 1; }
+  }
   /* Ce qu'une journée apporte au DG dont le bureau est ouvert */
   function dg(S, matchs, ph, avant, presents) {
     V.apres(S, matchs, ph);
     (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).jour(S, matchs, ph);
-    // Les agents qui avaient demandé du temps répondent
-    const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), Rx = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
-    for (const r of Ng.repondre(S)) {
-      if (r.perdu) { const p = S.P[r.i]; Presse.publier(S, { genre: 'Signature', titre: `${p.l} choisit ${r.perdu}`, corps: [`${p.f} ${p.l} s’entend avec ${r.perdu}. Ton offre était aussi sur la table.`] }); } Cr.signale(S, r.i, r.ok && r.accepte ? `C’est oui. ${r.dernier}` : r.ok ? r.dernier : `L’offre ne tient plus : ${r.raison}`); S.reponses9 = (S.reponses9 || 0) + 1; }
-    Rx.signatures(S);
+    agents(S);
+    (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).signatures(S);
     B.apres(S, matchs, ph);
     const Ge = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js'), fait = Ge.adjoint(S);
     if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
@@ -758,6 +761,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { agents, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

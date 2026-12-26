@@ -322,7 +322,7 @@ const Negociation = (() => {
     if (!essai.ok && essai.raison !== 'refus') return essai;
     const x = delai(S, p, d, off);
     const phrase = mot(S, p, d, off);
-    (S.offresK ||= {})[i] = { jour: S.d + x.n, yr: S.yr, t: S.me, off: { ...off }, mot: phrase };
+    (S.offresK ||= {})[i] = { jour: Eng.auj(S) + x.n, yr: S.yr, t: S.me, off: { ...off }, mot: phrase };
     dire(d, 1, resume(p, off));
     dire(d, 0, `« ${phrase} »`);
     return { ok: true, differe: true, jours: x.n, mot: phrase };
@@ -344,7 +344,7 @@ const Negociation = (() => {
   function repondre(S) {
     const faites = [];
     for (const [i, x] of Object.entries(S.offresK || {})) {
-      if (x.t !== S.me || (x.yr === S.yr && jours_(S) && S.d < x.jour)) continue;
+      if (x.t !== S.me || (x.yr === S.yr && jours_(S) && Eng.auj(S) < x.jour)) continue;
       delete S.offresK[i];
       const d = dossier(S, +i); d.off = { ...x.off };
       const ville = souffle(S, +i, x.off);

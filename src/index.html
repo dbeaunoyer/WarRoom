@@ -868,11 +868,6 @@ body.tel8 .choix9 .fiche9{min-height:44px;padding:0 10px}
 .legende9{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px;font-size:12px;color:var(--ink)}
 .legende9 span{color:var(--mut)}
 .legende9 .pont9{position:static;display:inline-block;width:18px;vertical-align:middle;margin:0 2px}
-.lien-btn{position:absolute;bottom:6px;right:6px;font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;background:#ffffff1f;color:var(--ink);z-index:3}
-.lien-btn.on{background:var(--or);color:#0d1117}
-.slot.focus9{outline:2px solid #fff;outline-offset:1px}
-.slot.lie9.duo{box-shadow:0 0 0 2px #d4a24a}
-.slot.lie9.riv{box-shadow:0 0 0 2px #e0584f}
 .sb .ck{width:clamp(124px,36vw,280px)}
 .sb .ck small{white-space:pre-line;line-height:1.35;min-height:2.7em}
 /* Sur téléphone, les boutons d'une même rangée ont tous la même largeur */
@@ -1058,10 +1053,14 @@ body:has(.barre21){padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))}
 @media(max-width:899px){#app label.plan9{display:block}#app .plan9 select{display:block;width:100%;max-width:none;margin-top:4px}}
 body.tel8 #app .ol-tete b{font-size:18px;letter-spacing:.03em;white-space:nowrap}
 @media(min-width:900px){.une21 .pt21{margin-inline:0}}
-.slot:has(.bad) .lien-btn{top:30px;bottom:auto}
 /* Des réponses empilées prennent la hauteur de leur texte : le partage en largeur ne vaut que côte à côte */
 body .micro .row>.btn{flex:none;padding-block:10px}.micro .row .ind9{justify-content:center;gap:0 14px;margin-top:6px}
 #app .cran button{display:grid;place-items:center;text-align:center;padding:0}
+/* La chimie d'une unité */
+.lab:has(.ch28){align-items:center;gap:12px}.lab:has(.ch28)>span:first-child{margin-right:auto}.lab>span{white-space:nowrap}
+.ch28{background:none;border:0;padding:10px 0;margin:-10px 0;font:inherit;color:var(--mut);cursor:pointer;white-space:nowrap}.ch28 b{color:var(--k);margin-left:3px}.ch28::after{content:'›';margin-left:7px;font-size:1.15em;line-height:1}
+.ouvre28{display:block;width:100%;background:none;border:0;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.tete28{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;margin:14px 0 12px;padding:14px;border-left:3px solid var(--k);border-radius:4px;background:var(--soft)}.tete28 span{font-weight:700}.tete28 small{display:block;font-weight:400;color:var(--mut)}.tete28 b{color:var(--k);font-size:18px}.tete28 b::first-letter{text-transform:uppercase}.tete28 i{grid-column:1/-1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--k) var(--v),#2a313a var(--v))}
 </style>
 <dialog id="maj9" class="maj9" aria-labelledby="maj9-titre"></dialog>
 <dialog id="dlg"></dialog>

@@ -33,8 +33,30 @@ const Vestiaire = (() => {
   /* ---------- Chimie ---------- */
   const unites = S => { const L = S.teams[S.me].L; return [...L.F, ...L.D]; };
   const cle = u => [...u].sort((a, b) => a - b).join('-');
-  // De 0 à 100 : les matchs joués ensemble et le moral du groupe
-  const chimie = (S, u) => Math.round(borne(Math.min(20, S.chim?.[cle(u)] || 0) * 3.5 + (u.reduce((s, i) => s + moral(S.P[i]), 0) / u.length - 70) + 20 + 2 * Eng.ambiance(S, S.P[u[0]]?.t)));
+  // La chimie se bâtit à deux : chaque paire de coéquipiers garde ses matchs ensemble, même si le troisième change
+  const RODE = 20, paires = u => u.flatMap((a, x) => u.slice(x + 1).map(b => [a, b]));
+  function rodage(S) {
+    const c = S.chim ||= {};
+    // Les anciennes parties comptaient par trio complet : chaque paire du trio reçoit ces matchs
+    for (const k of Object.keys(c)) { const u = k.split('-'); if (u.length > 2) { for (const p of paires(u)) c[cle(p)] = Math.min(RODE, Math.max(c[cle(p)] || 0, c[k])); delete c[k]; } }
+    return c;
+  }
+  function roder(S, n, ok = () => true) { const c = rodage(S); for (const u of unites(S)) for (const p of paires(u)) if (p.every(ok)) c[cle(p)] = Math.min(RODE, (c[cle(p)] || 0) + n); }
+  // Ce que l'unité a joué ensemble, sur 20 : ses paires, et la plus rodée compte davantage (deux gars qui se connaissent portent le troisième)
+  const poids = l => l.length ? l.reduce((s, n) => s + n, 0) / l.length * 2 / 3 + Math.max(...l) / 3 : 0;
+  const ensemble = (S, u) => { const c = rodage(S); return poids(paires(u).map(p => Math.min(RODE, c[cle(p)] || 0))); };
+  const moralDe = (S, u) => u.reduce((s, i) => s + moral(S.P[i]), 0) / u.length;
+  // De 0 à 100 : les matchs joués ensemble, le moral du groupe et l'ambiance du club
+  const chimie = (S, u, matchs = ensemble(S, u)) => Math.round(borne(matchs * 3.5 + (moralDe(S, u) - 70) + 20 + 2 * Eng.ambiance(S, S.P[u[0]]?.t)));
+  // L'effet sur les habiletés : 40 ne change rien
+  const effetChimie = v => (v - 40) * .0004;
+  const motChimie = v => v >= 75 ? 'excellente' : v >= 55 ? 'bonne' : v >= 40 ? 'moyenne' : 'faible';
+  // D'où vient la chimie, en points de pourcentage, et ce qui arrive si quelqu'un sort
+  function detailChimie(S, u) {
+    const v = chimie(S, u), matchs = ensemble(S, u), m = moralDe(S, u), a = 2 * Eng.ambiance(S, S.P[u[0]]?.t), c = rodage(S);
+    return { v, mot: motChimie(v), effet: effetChimie(v) * 100, matchs, moral: m, parts: { depart: -.8, matchs: matchs * .14, moral: (m - 70) * .04, ambiance: a * .04 },
+      sortie: u.map(i => { const reste = u.filter(x => x !== i), g = reste.length > 1 ? Math.min(RODE, c[cle(reste)] || 0) : 0; return { i, reste, matchs: g, mot: motChimie(chimie(S, u, reste.length > 1 ? poids([g, 0, 0]) : 0)) }; }), plein: motChimie(chimie(S, u, RODE)) };
+  }
   /* ---------- Les jours sans match : pratiques et congés, réglés d'avance au calendrier ---------- */
   // c : forme, chim : matchs de rodage des trios, prep : unités spéciales ou système, risque : blessure par joueur
   const SEANCES = {
@@ -76,10 +98,11 @@ const Vestiaire = (() => {
         Presse.note(S, texte); Eng.majeur(S, 'Blessure', p.i, texte, { w: p.iw, d: p.inj });
       }
     }
-    if (x.chim) { S.chim ||= {}; for (const u of unites(S)) S.chim[cle(u)] = (S.chim[cle(u)] || 0) + x.chim; }
+    if (x.chim) roder(S, x.chim, i => !S.P[i].inj);
     if (x.prep) { club.prep ||= {}; club.prep[x.prep] = Math.min(1, preparation(club, x.prep) + .4); }
     p9.auj = d + 1;
     (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).reponses(S); // une offre au personnel : la réponse vient le lendemain, match ou pas
+    (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).agents(S);
     // Un blessé à l'entraînement est remplacé le jour même
     const Ge = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js'), fait = Ge.adjoint(S);
     if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
@@ -94,7 +117,7 @@ const Vestiaire = (() => {
   }
   function appliquer(S) {
     for (const p of S.P) if (p.chim) p.chim = 0;
-    for (const u of unites(S)) for (const i of u) S.P[i].chim = (chimie(S, u) - 40) * .0004;
+    for (const u of unites(S)) for (const i of u) S.P[i].chim = effetChimie(chimie(S, u));
   }
   const equipe = S => { const r = Eng.roster(S, S.me); return Math.round(r.reduce((s, p) => s + moral(p), 0) / r.length); };
 
@@ -477,7 +500,7 @@ const Vestiaire = (() => {
         if (moral(p) < 35 && Eng.ovr(p) >= 72 && !p.demande) { p.demande = true; Presse.publier(S, { genre: 'Vestiaire', titre: `${p.l} voudrait changer d’air`, corps: [`Selon son entourage, ${nom(p)} n’est plus heureux et aimerait être échangé.`, 'Une rencontre avec la direction pourrait encore arranger les choses.'] }); }
         else if (moral(p) >= 55) p.demande = false;
       }
-      for (const u of unites(S)) S.chim[cle(u)] = (S.chim[cle(u)] || 0) + 1;
+      roder(S, 1, i => !S.P[i].inj);
       S.promesses = S.promesses.filter(x => {
         const p = S.P[x.i];
         if (p.t !== S.me) return false;
@@ -519,6 +542,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

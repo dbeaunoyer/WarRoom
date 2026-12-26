@@ -230,6 +230,9 @@ const Personnel = (() => {
     const pris = new Set();
     for (const o of pretes) {
       const p = trouver(S, o.id); if (!p || pris.has(p.m)) continue;
+      // Ton budget a fondu entre-temps : c'est ton offre qui tombe, la personne n'a pas dit non
+      const manque = o.sal - reste(S) - libere(S, p.m);
+      if (p.t === null && manque > 0) { Cour().poste(S, `offp:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `Ton offre à ${p.nom} ne tient plus`, corps: [`Il te manque ${manque} k$ dans ton budget de personnel pour la payer.`, `${p.nom} est encore libre. Tu peux refaire une offre plus basse, ou libérer de l’argent.`], pers: p.id }); continue; }
       const r = trancher(S, o); if (r.ok) { pris.add(p.m); retirer(S, p.m); }
       Cour().poste(S, `offp:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: METIERS[p.m].n, suj: r.ok ? `${p.nom} accepte ton offre` : `${p.nom} dit non`, corps: r.ok ? [`« ${mot(p)} » C’est oui. J’arrive demain matin.`, `${o.an} an${o.an > 1 ? 's' : ''} à ${o.sal} k$ par saison.${r.remplace ? ` ${r.remplace} perd son poste.` : r.laisse ? ` Tu laisses partir ${r.laisse.nom} à ${r.laisse.ville}. Son contrat ne te coûte plus rien.` : ''}`] : [r.raison], pers: p.id });
     }
@@ -251,7 +254,9 @@ const Personnel = (() => {
     const p = trouver(S, id); if (!p || p.t !== S.me) return non('Il ne travaille plus pour toi.');
     if (p.an > 2) return non('Son contrat court encore longtemps.');
     const sal = veut(S, p, an); if (sal - p.sal > reste(S)) return non(`Il te manque ${sal - p.sal - reste(S)} k$ dans ton budget de personnel.`);
-    p.sal = sal; p.an += an; return { ok: true, nom: p.nom };
+    // Courtisé ailleurs : prolonger, c'est le garder. L'autre club se fait dire non et tes offres au même poste tombent
+    const at = attend(S), courtise = at?.id === p.id; if (courtise) { delete S.pers.att; retirer(S, p.m); }
+    p.sal = sal; p.an += an; return { ok: true, nom: p.nom, refuse: courtise ? at.ville : null };
   }
   const veutChef = S => Math.round(contratCoach(S).sal * (1.04 + Math.max(0, (S.confiance ?? 60) - 55) * .004) / 10) * 10;
   function congedier(S, id) {
