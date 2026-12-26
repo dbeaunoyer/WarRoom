@@ -290,6 +290,6 @@ const Vie = (() => {
 
   const attend = S => { const x = S.vie?.an === S.yr ? S.vie.att : null; return x && !M[x.cle].expire?.(S, x) ? { ...x, titre: M[x.cle].titre, choix: M[x.cle].choix(S, x) } : null; };
   const trophee = S => { const t = S.vie?.an === S.yr ? S.vie.tro : null; return t ? { ...t, nom: OBJETS[t.k].le, compte: Object.entries(t.n).map(([i, n]) => [+i, n]).filter(([i]) => auClub(S, i)).sort((x, y) => y[1] - x[1]) } : null; };
-  return { jour, attend, decider, laisser, accrochage, trophee, barbe, portrait, OBJETS, MOMENTS: M, ouvrir, etat, enVie };
+  return { jour, attend, decider, laisser, accrochage, trophee, barbe, portrait, OBJETS, MOMENTS: M, ouvrir, etat, enVie, dire, rapprocher };
 })();
 if (typeof module !== 'undefined') module.exports = Vie;

@@ -596,6 +596,8 @@
     if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
     else if (S && !lg && S.ete && S.ph === 'season') { Reaction.bilanEte(S); delete S.ete; save(); }
     if (S && !lg && !Camp.actif(S) && News.avantSaison(S)) save();
+    // La Coupe gagnée s'ouvre toute seule, une fois, dès que rien d'autre n'est ouvert
+    if (S && !lg && S.P && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !Coupe.remise(S)) setTimeout(() => { if (S && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !enPorte() && !document.querySelector('dialog[open]')) { S.vuCoupe = S.yr; etape34 = 1; save(); soiree34(); } }, 500);
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu && !$('maj9').open) montrerReac(); }, 450);
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
@@ -1292,11 +1294,49 @@
     ${vus > 1 ? `<ul class="ls">${tous.slice(0, vus - 1).reverse().map(ligne).join('')}</ul>` : ''}`;
   }
   function champion() {
-    const c = T(S.champ), mineW = S.champ === S.me;
-    return `<div style="margin:16px 0;background:${c.c1};color:#fff;border-radius:10px;padding:24px 16px;text-align:center"><svg viewBox="0 0 120 130" width="150" aria-hidden="true"><path d="M30 12h60l-8 34H38z" fill="#dfe5ea"/><path d="M60 12h30l-8 34H60z" fill="#aab4bd"/><path d="M30 18c-20 0-18 24 8 24M90 18c20 0 18 24-8 24" fill="none" stroke="#dfe5ea" stroke-width="5"/><path d="M50 46h20v14H50z" fill="#c3ccd3"/><path d="M36 60h48v18H36zM30 80h60v18H30zM24 100h72v22H24z" fill="#dfe5ea"/><path d="M60 60h24v18H60zM60 80h30v18H60zM60 100h36v22H60z" fill="#aab4bd"/></svg><h2 style="margin:10px 0 4px;font-size:34px">${mineW ? 'La Coupe War Room est à toi!' : `${esc(c.city)} gagne la Coupe War Room`}</h2><p style="margin:auto">${S.po[S.po.length - 1][0].w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p></div>
-    ${trophees()}
+    const c = T(S.champ), mineW = S.champ === S.me, fete = mineW && !lg && !Coupe.remise(S), f = S.po.at(-1)[0];
+    const suite = `${trophees()}
     ${Semaine.actif(S) && S.semaine?.etape !== 'fini' ? '<div class="acts"><button class="btn" data-a="sem:ouvrir">Semaine du repêchage</button></div>' : lg ? '' : '<div class="acts"><button class="btn" data-a="replay">Passer au repêchage</button></div>'}`;
+    return `<div class="champ34" style="--a:${c.c1}">${coupe34(mineW ? 150 : 120, c.nick, 'b')}<h2>${mineW ? 'La Coupe War Room est à toi !' : `${esc(c.city)} gagne la Coupe War Room`}</h2><p>${f.w.slice().sort((a, b) => b - a).join(' à ')} en finale.</p>${mineW && !lg ? `<button class="btn ${fete ? '' : 'alt'}" data-a="coupe:ouvrir">${fete ? 'Célébrer la Coupe' : 'Revoir la soirée'}</button>` : ''}</div>${fete ? '' : suite}`;
   }
+
+  /* ---------- La soirée de la Coupe : la victoire, à qui la passer, le lendemain ---------- */
+  // La Coupe dessinée, avec le nom du club gravé ; k distingue les dégradés quand deux coupes sont sur la page
+  const coupe34 = (h, nick, k) => `<svg class="coupe34" viewBox="0 0 200 210" style="height:${h}px" aria-hidden="true"><defs><linearGradient id="ag${k}" x1="0" x2="1"><stop offset="0" stop-color="#8f9ba6"/><stop offset=".22" stop-color="#f7fafc"/><stop offset=".45" stop-color="#c3ccd4"/><stop offset=".7" stop-color="#eef2f5"/><stop offset="1" stop-color="#7d8994"/></linearGradient><linearGradient id="or${k}" x1="0" x2="1"><stop offset="0" stop-color="#a87a2c"/><stop offset=".3" stop-color="#f4d58c"/><stop offset="1" stop-color="#b98634"/></linearGradient></defs><path d="M56 30C18 22 16 82 72 80M144 30c38-8 40 52-16 50" fill="none" stroke="url(#ag${k})" stroke-width="9" stroke-linecap="round"/><path d="M48 14h104c0 52-20 82-52 82S48 66 48 14z" fill="url(#ag${k})"/><ellipse cx="100" cy="14" rx="52" ry="7" fill="#5f6b76" stroke="#f7fafc" stroke-width="3"/><path d="M88 94h24l5 18H83z" fill="url(#ag${k})"/><g fill="url(#ag${k})"><rect x="66" y="112" width="68" height="24" rx="3"/><rect x="58" y="138" width="84" height="24" rx="3"/><rect x="42" y="164" width="116" height="34" rx="4"/></g><g fill="url(#or${k})"><rect x="66" y="134" width="68" height="4"/><rect x="58" y="160" width="84" height="4"/><rect x="50" y="173" width="100" height="16" rx="2"/></g><path d="M74 122h52M74 128h40M66 148h68M66 154h54" stroke="#6d7883" stroke-width="2" opacity=".75"/><text x="100" y="185" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif" font-weight="700" font-size="11" fill="#33240a" ${nick.length > 9 ? 'textLength="92" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nick.toUpperCase())} ${2026 + S.yr}</text></svg>`;
+  let etape34 = 1, choix34 = null;
+  const NOMSRONDES = ['1re ronde', '2e ronde', 'Demi-finale', 'Finale'];
+  const confettis = () => { let r = 7; const al = () => (r = r * 16807 % 2147483647) / 2147483647, c = ['#fff', '#d8a34a', 'color-mix(in srgb,var(--a) 55%,#fff)', 'color-mix(in srgb,var(--a) 80%,#fff)']; return `<div class="conf34" aria-hidden="true">${Array.from({ length: 44 }, (_, i) => `<i style="left:${(al() * 100).toFixed(1)}%;top:${(al() * 44).toFixed(1)}%;width:${(4 + al() * 4).toFixed(0)}px;height:${(9 + al() * 6).toFixed(0)}px;background:${c[i % 4]};opacity:${(.4 + al() * .5).toFixed(2)};--r:${(al() * 180).toFixed(0)}deg;animation-delay:${(al() * .7).toFixed(2)}s"></i>`).join('')}</div>`; };
+  function soiree34() {
+    const d = $('coupe34'), c = me(), fait = Coupe.remise(S); if (!Coupe.gagnee(S)) return;
+    if (etape34 === 2 && fait) etape34 = 3;
+    let haut, corps, bas;
+    if (etape34 === 1) {
+      const l = Coupe.chemin(S), v = Coupe.vedette(S);
+      haut = `<small class="sur34">${esc(c.city)} ${esc(c.nick)} · Juin ${2026 + S.yr}</small>${coupe34(190, c.nick, 's')}<h1 id="cp34-t" tabindex="-1" autofocus>Champions</h1><p class="ss34">La Coupe War Room est à toi.</p>`;
+      corps = `<h2>Le chemin</h2><ul class="ch34r">${l.map(x => `<li class="${x.der ? 'fin' : ''}"><small>${x.der ? 'Finale' : NOMSRONDES[x.ronde]}</small>${crest(T(x.t), 26)}<b>${esc(T(x.t).city)}</b><em>${x.v}\u2011${x.d}</em></li>`).join('')}</ul>${v ? `<div class="mvp34"><div class="n34">${v.n}<small>${v.mot}</small></div><div><span>Joueur par excellence des séries</span><b>${esc(full(v.p))}</b><span>${esc(v.fiche)}</span></div></div>` : ''}`;
+      bas = `<button class="btn" data-a="coupe:${fait ? 'fin' : 'aqui'}">${fait ? 'Voir le lendemain' : 'Remettre la Coupe'}</button>`;
+    } else if (etape34 === 2) {
+      const l = Coupe.candidats(S), cap = Coupe.capitaine(S); if (!l.some(x => x.i === choix34)) choix34 = l[0]?.i;
+      haut = `<small class="sur34">Sur la glace</small>${coupe34(110, c.nick, 's')}<h1 id="cp34-t" class="pt" tabindex="-1" autofocus>À qui d’abord ?</h1><p class="ss34">${esc(cap.l)}, ton capitaine, l’a soulevée. Il te demande à qui il la passe.</p>`;
+      corps = `<div class="lst34" role="group" aria-label="À qui passer la Coupe">${l.map(x => `<button data-a="coupe:choix:${x.i}" aria-pressed="${x.i === choix34}"><span class="n34">${x.n}<small>${x.mot}</small></span><span><b>${esc(full(P(x.i)))}</b><span>${esc(x.texte)}</span><i>${esc(x.effet)}</i></span></button>`).join('')}</div>`;
+      bas = `<button class="btn" data-a="coupe:donner">La passer à ${esc(P(choix34).l)}</button>`;
+    } else {
+      haut = `<small class="sur34">Le lendemain</small><h1 id="cp34-t" class="pt" tabindex="-1" autofocus>La ville est à toi</h1>`;
+      corps = `<p class="cit34">${esc(fait.scene)}</p><h2>On te parle</h2><div class="msg34">${fait.mots.map(m => `<div><small>${esc(m[0])}</small><b>${esc(m[1])}</b><p>${esc(m[2])}</p></div>`).join('')}</div><h2>Ce que ça change</h2><div class="ch34 trois">${fait.tuiles.map(t => `<div><small>${t[0]}</small><b>${t[1] > 0 ? '+' : ''}${t[1]}</b></div>`).join('')}</div><p class="eff34"><b>${esc(P(fait.i).l)} · ${esc(fait.change[0])}</b> ${esc(fait.change[1])}</p>`;
+      bas = '<button class="btn" data-a="coupe:gala">Soirée des trophées</button>';
+    }
+    d.style.setProperty('--a', c.c1);
+    d.innerHTML = `<button class="x" data-a="coupe:fermer" aria-label="Fermer">×</button><div class="fond34" aria-hidden="true">${crest(c, 430)}</div>${etape34 === 1 ? confettis() : ''}<div class="dedans34"><header>${haut}</header>${corps}</div><div class="bas34">${bas}</div>`;
+    if (!d.open) d.showModal(); d.querySelector('.dedans34').scrollTop = 0;
+  }
+  const act34 = (v, i) => {
+    if (v === 'fermer') { $('coupe34').close(); return draw(); }
+    if (v === 'gala') { $('coupe34').close(); return draw(1); }
+    if (v === 'ouvrir') etape34 = 1; else if (v === 'aqui') etape34 = 2; else if (v === 'fin') etape34 = 3;
+    else if (v === 'choix') { choix34 = +i; const y = $('coupe34').querySelector('.dedans34').scrollTop; soiree34(); $('coupe34').querySelector('.dedans34').scrollTop = y; return $('coupe34').querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); }
+    else if (v === 'donner') { if (!Coupe.remettre(S, choix34)) return; etape34 = 3; save(); }
+    soiree34();
+  };
   // Fond aux couleurs d'un club, avec son abréviation en filigrane
   const bande = (t, plus = '') => `class="bande ${plus}" style="--eqc:${T(t).c1}" data-ab="${esc(T(t).ab)}"`;
   const serie = s => `<div style="margin-bottom:18px"><div class="lab" style="color:var(--ink);font-weight:600;font-size:16px"><span>${tm(T(s.a), 1)} ${s.w[0]}</span><span>${s.w[1]} ${tm(T(s.b), 1)}</span></div><ul class="ls">${s.g.map((b, i) => `<li ${bande(b.h)}><span class="g">Match ${i + 1}</span><button class="lk" data-a="box:p:${S.po.flat().indexOf(s)}:${i}">${T(b.a).ab} ${b.s[1]}, ${T(b.h).ab} ${b.s[0]}${b.x ? ' (P)' : ''}</button></li>`).join('') || '<li>La série commence.</li>'}</ul></div>`;
@@ -3894,6 +3934,7 @@
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : versEtapes() : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } tab = t; draw(true); },
+    coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),

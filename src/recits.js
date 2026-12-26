@@ -115,6 +115,8 @@ const Recits = (() => {
     assurer(S);
     if (S.archive === S.yr) return;
     S.archive = S.yr;
+    // Coupe gagnée mais jamais remise : le capitaine a choisi tout seul
+    { const Cu = typeof Coupe !== 'undefined' ? Coupe : require('./coupe.js'); for (const t of Eng.humains(S)) Eng.chez(S, t, () => { if (S.po && S.champ === t) Cu.remettre(S, null, true); }); }
     (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).noterSaison(S);
     for (const [titre, i] of S.aw || []) (S.P[i].fil ||= []).push([annee(S), titre]);
     if (S.champ != null) for (const p of Eng.roster(S, S.champ)) { (p.fil ||= []).push([annee(S), 'Champion de la Coupe War Room']); Eng.vivre(S, p, 'coupe'); }

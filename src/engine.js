@@ -95,7 +95,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['retr', 'suivi', 'labo', 'laboFait', 'nego9', 'varies', 'unes', 'vie', 'dossiers', 'credit', 'bruits', 'dernBruit', 'dementis', 'piste', 'causes', 'rapL', 'alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage', 'revu9'];
+  const BUREAU = ['coupe', 'retr', 'suivi', 'labo', 'laboFait', 'nego9', 'varies', 'unes', 'vie', 'dossiers', 'credit', 'bruits', 'dernBruit', 'dementis', 'piste', 'causes', 'rapL', 'alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage', 'revu9'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -1401,7 +1401,7 @@ const E = (() => {
      Le caractère d'un joueur part de son tempérament, puis sa carrière le change : une coupe l'endurcit, un échange ou
      une longue blessure le fragilise. On garde ses quatre derniers événements : p.vecu = [[quoi, saison]].
      p.mef = { t, v } : ce que vaut la parole de ce club pour lui (positif : il se méfie). */
-  const VECU = { echange: -1, blessure: -1.5, coupe: 1.5, tenue: 1, brisee: -1.5 };
+  const VECU = { echange: -1, blessure: -1.5, coupe: 1.5, honneur: 1, tenue: 1, brisee: -1.5 };
   function vivre(S, p, quoi) { if (p.vecu?.some(x => x[0] === quoi && x[1] === S.yr)) return; (p.vecu ||= []).push([quoi, S.yr]); if (p.vecu.length > 4) p.vecu.shift(); }
   const nerf = p => p.a[p.p === 'G' ? 5 : 12] + (p.vecu ? Math.max(-3, Math.min(3, p.vecu.reduce((s, x) => s + (VECU[x[0]] || 0), 0))) : 0);
   function parole(S, p, tenue) {

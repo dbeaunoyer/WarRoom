@@ -146,6 +146,7 @@ const Vestiaire = (() => {
     echange: 'Son échange l’a secoué : il se protège plus qu’avant.',
     blessure: 'Sa longue blessure l’a rendu plus fragile, et pas seulement du corps.',
     coupe: 'Gagner la coupe lui a donné une assurance qu’il n’avait pas.',
+    honneur: 'Recevoir la Coupe en premier lui a donné de l’assurance.',
     tenue: 'On a tenu parole avec lui : il s’en souvient.',
     brisee: 'On a brisé une promesse avec lui : il croit moins vite ce qu’on lui dit.',
   };
