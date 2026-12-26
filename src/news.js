@@ -19,7 +19,7 @@ const News = (() => {
     const [by, media] = a.by || pick(Eng.anglophone(S) ? PRESSE_EN : PRESSE);
     S.art ||= [];
     S.nArt = (S.nArt || 0) + 1;
-    S.art.unshift({ ...a, joueurs: nommes(S, (a.corps || []).join(' ')), id: S.nArt, d: Eng.auj(S), by, media, lu: false });
+    S.art.unshift({ ...a, joueurs: nommes(S, (a.corps || []).join(' ')), id: S.nArt, d: a.d ?? Eng.auj(S), by, media, lu: false });
     S.art.length = Math.min(S.art.length, 30);
     return S.art[0];
   }
@@ -81,7 +81,8 @@ const News = (() => {
       const s = S.po.flat()[ref[1]], mien = s.w[s.a === S.me ? 0 : 1], leur = s.w[s.a === S.me ? 1 : 0];
       corps.push(mien === 4 ? `La série est réglée : ${moi.city} élimine ${eux.city} ${mien}-${leur}.` : leur === 4 ? `C’est la fin de la route : ${eux.city} remporte la série ${leur}-${mien}.` : `La série 4 de 7 est maintenant à ${mien}-${leur} du point de vue ${de(moi.city)}.`);
     }
-    return publier(S, { genre: 'Match', titre, corps, ref });
+    // S.d est déjà au prochain match : on recule jusqu'au soir de celui-ci
+    return publier(S, { genre: 'Match', titre, corps, ref, d: Math.max(0, S.d - (S.gap || 0)) });
   }
 
   /* ---------- Entre les matchs : rumeurs et dossiers ---------- */

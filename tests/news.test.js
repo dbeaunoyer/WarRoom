@@ -8,13 +8,14 @@ test('chaque match de mon équipe donne un article, sur plusieurs saisons', () =
     const S = E.newLeague(essai % 8);
     let matchs = 0;
     for (let i = 0; i < 200 && S.ph !== 'done'; i++) {
-      const avant = S.nArt || 0;
+      const avant = S.nArt || 0, soir = S.d;
       const b = News.jouer(S).find(z => z.h === S.me || z.a === S.me);
       const neufs = S.art.filter(a => a.id > avant);
       if (b) {
         matchs++;
         const cr = neufs.find(a => a.ref);
         assert.ok(cr, 'compte rendu manquant');
+        assert.strictEqual(cr.d, soir, 'daté du soir du match');
         const [type, x, y] = cr.ref;
         assert.strictEqual(type === 's' ? S.res[x].find(z => z.h === y) : S.po.flat()[x].g[y], b);
       }

@@ -35,7 +35,7 @@ Toujours par variable, jamais une nouvelle teinte.
 - Titres, chiffres, boutons, noms en évidence : `IBM Plex Sans Condensed`, gras 700.
 - Texte courant : `IBM Plex Sans`.
 - Sur téléphone, titres de section, onglets et boutons d'action en italique et en majuscules. Surtitres en petites majuscules espacées (`letter-spacing` de .08em à .18em).
-- Texte à lire : 14 px au minimum. Étiquettes de tuile : 9 px au minimum, toujours courtes.
+- Texte à lire : 14 px au minimum. Étiquettes : 12 px, 11 px au minimum quand la place manque.
 
 ## Formes
 - Coins de 3 à 8 px. Trait doré de 3 px sous un en-tête, une tuile ou l'onglet actif.
