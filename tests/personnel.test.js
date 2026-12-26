@@ -149,3 +149,17 @@ test('un adjoint courtisé ailleurs : engager son remplaçant le laisse partir s
   { const { S, v, l } = cas(); S.pers.bud += 5000; Pe.offrir(S, l[0].id, 2, l[0].sal * 2); assert.match(Pe.repondre(S, 'hausse').mot, /est retirée/); lendemain(S); assert.strictEqual(Pe.de(S, 'att'), v); }
   { const { S, l } = cas(); delete S.pers.att; S.pers.bud = 90000; for (const p of l) Pe.offrir(S, p.id, 2, p.sal * 2); lendemain(S); assert.ok((S.indemnites || []).filter(x => l.some(p => p.id === x.pid)).length === 0, 'pas deux personnes engagées puis congédiées'); assert.strictEqual((S.pers.off || []).length, 0); }
 });
+
+test('fin de saison : les contrats qui tombent restent à régler tant que tu n’as pas tranché', () => {
+  const S = partie(), l = Pe.equipe(S), c = Pe.contratCoach(S); S.pers.bud = 20000;
+  l.forEach((p, n) => { p.an = n < 2 ? 1 : 3; }); c.an = 1; if (S.dep) S.dep.auto = true;
+  assert.strictEqual(Pe.finsEte(S).length, 0, 'pas pendant la saison');
+  S.ph = 'playoffs'; S.po = [[{ a: S.me, b: (S.me + 1) % 32, w: [1, 2] }]];
+  assert.strictEqual(Pe.finsEte(S).length, 0, 'pas pendant mes séries');
+  S.po[0][0].w = [1, 4]; assert.strictEqual(Pe.finsEte(S).length, 3);
+  S.ph = 'done'; assert.ok(Pe.finsEte(S)[0].chef);
+  assert.ok(Pe.prolonger(S, l[0].id).ok); assert.ok(Pe.prolonger(S, 'chef').ok);
+  assert.deepStrictEqual(Pe.finsEte(S).map(x => x.id), [l[1].id]);
+  S.pers.laisse = S.yr; assert.strictEqual(Pe.finsEte(S).length, 0);
+  S.yr++; assert.strictEqual(Pe.finsEte(S).length, 1, 'le choix ne vaut que pour cet été');
+});

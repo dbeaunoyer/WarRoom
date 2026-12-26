@@ -8,7 +8,7 @@ const N = require('../src/negotiation.js');
 const T = require('../src/trade.js');
 
 // Les deux courriels ont plusieurs titres
-const RETRAIT = /^(Offre retirée|Je passe à autre chose|On oublie ça|Mon offre est tombée|Je dois retirer mon offre|Ça ne tient plus)$/, RELANCE = /^(Toujours intéressé \?|Mon offre t’attend|Des nouvelles \?|On fait quoi avec mon offre \?|Un oui ou un non \?)$/;
+const RETRAIT = /^(Offre retirée|Je passe à autre chose|On oublie ça|Mon offre est tombée|Je dois retirer mon offre|Ça ne tient plus)$/;
 
 test('en saison, la réponse à une offre arrive après le délai annoncé, avec un article', () => {
   const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
@@ -68,8 +68,10 @@ test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le
   assert.ok(!S.offres.some(x => x.id === o.id));
   // Si le joueur visé a changé d’équipe, ou si une pièce de l’offre a changé de main (joueur ou choix), l’offre tombe sans message : ce cas ne se teste pas ici
   if (S.P[o.donne].t !== o.de || S.P[o.veut].t !== S.me || !T.ouvert(S) || !T.valide(S, o)) return;
-  const mails = S.mail.filter(m => RETRAIT.test(m.suj) || RELANCE.test(m.suj)).map(m => m.suj);
-  assert.ok(mails.some(m => RELANCE.test(m)) && mails.some(m => RETRAIT.test(m)), mails.join(' ; '));
+  // Le rappel et le retrait s’ajoutent au courriel de l’offre : une conversation, pas trois courriels
+  const fil = S.mail.filter(m => m.offre === o.id);
+  assert.strictEqual(fil.length, 1, fil.map(m => m.suj).join(' ; '));
+  assert.match(fil[0].suj, RETRAIT); assert.ok(fil[0].corps.length >= 2, fil[0].corps.join(' | '));
   assert.ok(Ca.relation(S, o.de) < avant, `${avant} → ${Ca.relation(S, o.de)}`);
 });
 

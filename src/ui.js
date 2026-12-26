@@ -1153,6 +1153,7 @@
       if (S.mondial?.an === S.yr && S.d <= Pause.MONDIAL.at(-1) + 7) add('Mondial junior', S.mondial.podium ? 'Le tournoi est terminé.' : 'Tes espoirs sont sur la glace.', 'mondial', 'Voir', 0, 1);
       if (S.etoiles?.an === S.yr && S.d <= Pause.ETOILES + 10) add('Étoiles et mi-saison', 'Les gagnants et ta note.', 'etoiles', 'Voir', 0, 1);
     }
+    { const f = Pe.finsEte(S), n = f.length; if (n) add(`${n} contrat${n > 1 ? 's' : ''} du personnel à régler`, `${f.slice(0, 2).map(x => esc(x.nom)).join(', ')}${n > 2 ? ` et ${n - 2} autre${n > 3 ? 's' : ''}` : ''} : ${n > 1 ? 'ils partent' : 'départ'} cet été sans prolongation.`, 'finsete', 'Régler', 1); }
     if (nbOffres()) add(`${nbOffres()} offre${nbOffres() > 1 ? 's' : ''} d’échange`, 'Une réponse est attendue.', 'offres', 'Répondre', 1);
     const entrevues = (S.mail || []).filter(m => m.entrevue != null && m.etat === 'recu');
     if (entrevues.length) add(`${entrevues.length} demande${entrevues.length > 1 ? 's' : ''} d’entrevue`, 'Les journalistes n’attendront pas longtemps.', 'tab:mail', 'Répondre');
@@ -1646,6 +1647,12 @@
   function finsP() {
     const c = Pe.contratCoach(S), l = [...(c.an === 1 ? [[Entraineurs.coach(S).nom, 'Entraîneur-chef', `chefp:${S.bancs[S.me]}`]] : []), ...Pe.equipe(S).filter(p => p.an === 1).map(p => [p.nom, Pe.METIERS[p.m].n, `staff:${p.id}`])];
     return l.length ? `<div class="mots9 liste9">${l.map(([n, q, a]) => `<button data-a="${a}"><div><b>${esc(n)}</b><span>${esc(q)}</span></div></button>`).join('')}</div>` : '<p class="mut">Tout le monde est prolongé.</p>';
+  }
+  // Ta saison est finie : qui part cet été si tu ne fais rien ? Prolonger se fait dans sa fiche
+  function finsEte33() {
+    const l = Pe.finsEte(S), n = l.length; if (!n) { if (dlg.open) dlg.close(); return draw(); }
+    fenetre('Contrats qui achèvent', `<div class="ch9"><p class="mut">Sans prolongation, ${n > 1 ? 'ces personnes partent' : 'cette personne part'} après le repêchage. Touche un nom pour voir sa fiche et prolonger.</p>${chiffres34([['À décider', n], ['Budget libre', k$(Pe.reste(S))]])}<div class="mots9 liste9" style="margin-top:12px">${l.map(x => `<button data-a="${x.chef ? `chefp:${S.bancs[S.me]}` : x.dep ? `scout:${x.id}` : `staff:${x.id}`}"><div><b>${esc(x.nom)}</b><span>${esc(x.poste)} · cote ${x.cote} · demande ${k$(x.veut)}</span></div></button>`).join('')}</div></div>`);
+    dlg.classList.add('pers34'); barre34([['close', 'Plus tard'], ['finslaisse', n > 1 ? 'Les laisser partir' : 'Laisser partir']]); dlg.querySelector('.barre-f .btn').classList.add('alt');
   }
   // La carte d'une personne dans un courriel
   function carteP(m) {
@@ -3930,6 +3937,7 @@
     plafser: () => { undo.push(JSON.stringify(me().L)); const L = E.gameLines(S, S.me); for (const k of Object.keys(L)) if (me().L[k]) me().L[k] = JSON.parse(JSON.stringify(L[k])); save(); draw(); toast('Alignement ajusté sous le plafond des séries.'); },
     persvue: v => { vuePers = v; draw(); }, persgrp: g => { groupeP = g; posteP = ''; draw(); }, persposte: m => { posteP = m; draw(); },
     perscherche: m => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; vuePers = 'lib'; posteP = m; groupeP = SOUTIEN.includes(m) ? 'sou' : 'ent'; draw(true); },
+    finsete: () => finsEte33(), finslaisse: () => { S.pers.laisse = S.yr; dlg.close(); save(); draw(); toast('C’est noté : ils partent cet été.'); },
     staff: id => { armeP = null; const ct = parleContrat(); ficheP(+id); if (ct) versContrat(); }, chefp: i => { armeP = null; armeCoach = null; if (!dlg.open) ongletP = parleContrat() || /pour de bon/.test((courriel26()?.corps || []).join(' ')) ? 'ct' : 'ap'; ficheChef(+i); },
     persong: k => { ongletP = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `persong:${k}`)); },
     persoff: (c, d) => { const p = Pe.trouver(S, offreP.id); if (c === 'an') { const r = offreP.sal / Pe.veut(S, p, offreP.an); offreP.an = Math.max(1, Math.min(4, offreP.an + +d)); offreP.sal = Math.round(Pe.veut(S, p, offreP.an) * r / 10) * 10; } else { const b = Pe.veut(S, p, offreP.an); offreP.sal = Math.max(Math.round(b * .7 / 10) * 10, Math.min(Math.round(b * 1.3 / 10) * 10, offreP.sal + +d)); } ficheP(p.id); },

@@ -436,6 +436,15 @@ const Personnel = (() => {
     Cour().poste(S, `fin:${S.yr}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Des contrats du personnel achèvent', corps: [`Sans prolongation, ils partent cet été : ${[...(c.an === 1 ? [`${K().coach(S).nom} (entraîneur-chef)`] : []), ...l.map(p => `${p.nom} (${METIERS[p.m].n.toLowerCase()})`)].join(', ')}.`, 'Tout se règle dans Équipe, Personnel.'] });
   }
 
+  // Dernier rappel, une fois ta saison finie : les contrats qui tombent avant l'été, tant que tu n'as pas tranché
+  function finsEte(S) {
+    if (!S.pers || S.pers.laisse === S.yr || !(['done', 'repechage'].includes(S.ph) || (S.ph === 'playoffs' && !(typeof Vie !== 'undefined' ? Vie : require('./vie.js')).enVie(S)))) return [];
+    const c = contratCoach(S), Dp = typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
+    return [...(c.an === 1 && !S.pers.interim ? [{ chef: true, nom: K().coach(S).nom, poste: 'Entraîneur-chef', cote: K().cote(K().coach(S)), veut: veutChef(S) }] : []),
+      ...equipe(S).filter(p => p.an === 1).map(p => ({ id: p.id, nom: p.nom, poste: METIERS[p.m].n, cote: cote(p), veut: veut(S, p, 2) })),
+      ...(S.dep && !S.dep.auto && S.scouts.length > 4 ? S.scouts.filter(s => depisteur(S, s).an === 1).map(s => ({ id: s.id, dep: true, nom: s.nom, poste: 'Dépisteur', cote: cote(depisteur(S, s)), veut: Dp.veut(s) })) : [])];
+  }
+
   /* ---------- L'été ---------- */
   const Fin = () => typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js');
   function intersaison(S) {
@@ -473,6 +482,6 @@ const Personnel = (() => {
     return { id: s.id, nom: s.nom, m: 'dep', a: s.a, age: s.age, an: s.an, sal: s.salaire, s };
   }
 
-  return { partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, traitCourt, effetTrait, climat, franc, ETUDES, jet, depisteur, suivre };
+  return { finsEte, partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, traitCourt, effetTrait, climat, franc, ETUDES, jet, depisteur, suivre };
 })();
 if (typeof module !== 'undefined') module.exports = Personnel;
