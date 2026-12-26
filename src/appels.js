@@ -47,7 +47,7 @@ const Appels = (() => {
   // La liste de contacts d'un onglet : qui c'est, où on en est, et comment le joindre
   function contacts(S, groupe) {
     const T = Tr();
-    if (groupe === 'dg') return S.teams.filter(t => !Eng.humain(S, t.id)).map(t => ({ cle: t.id, nom: Ca().nomDG(t.id), ab: t.ab, sous: `${t.city} · ${Ca().LIEN(Ca().relation(S, t.id)).toLowerCase()} · ${T.SITUATIONS[T.situation(S, t.id)].toLowerCase()}`, tel: true }));
+    if (groupe === 'dg') return S.teams.filter(t => !Eng.humain(S, t.id)).map(t => ({ cle: t.id, nom: Ca().nomDG(t.id, S), ab: t.ab, sous: `${t.city} · ${Ca().LIEN(Ca().relation(S, t.id)).toLowerCase()} · ${T.SITUATIONS[T.situation(S, t.id)].toLowerCase()}`, tel: true }));
     if (groupe === 'joueurs') return Eng.roster(S, S.me).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).map(p => ({ cle: p.i, nom: nom(p), ab: sigle(nom(p)), sous: `${p.p} · ${p.demande ? 'veut partir' : p.inj ? 'blessé' : `moral ${Math.round(Vs().moral(p))}`}`, tel: true, sms: true }));
     if (groupe === 'agents') return Eng.roster(S, S.me).filter(p => p.k && p.k.an <= 1 && !p.k.prol).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).map(p => { const g = Ng().agent(p); return { cle: p.i, nom: g.nom, ab: sigle(g.nom), sous: `Agent de ${nom(p)} · ${Ng().climat(Ng().relation(S, g.nom))}`, sms: true, tel: true }; });
     return medias(S).map(([n, m], k) => ({ cle: k, nom: n, ab: sigle(n), sous: `${m} · ${Cr().climatPresse(Cr().relationPresse(S, n))}`, tel: true }));
@@ -85,7 +85,7 @@ const Appels = (() => {
     const c = S.conv = { type, cle, mode, lignes: [], choix: [], fini: false };
     if (type === 'dg') {
       const t = S.teams[cle];
-      c.nom = Ca().nomDG(cle); c.sous = `${t.city} ${t.nick}`; c.ab = t.ab;
+      c.nom = Ca().nomDG(cle, S); c.sous = `${t.city} ${t.nick}`; c.ab = t.ab;
       const o = offre != null ? (S.offres || []).find(x => x.id === offre) : null;
       if (o) {
         c.offre = o.id; c.entrant = true;

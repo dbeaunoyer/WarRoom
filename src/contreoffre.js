@@ -218,7 +218,7 @@ const ContreOffre = (() => {
     const Tx = Tr(), t = T.t, base = { ...jourde(S), t, envoye: copie(T), blesses: [] };
     if (!(T.leurs.length + T.cl.length)) return { raison: 'Choisis d’abord ce que tu veux recevoir.' };
     const fermee = Tx.fermeture(S); if (fermee) return { raison: fermee };
-    const porte = ferme(S, t, T.leurs, T.cl); if (porte) return { raison: `${DG().nomDG(t)} ne veut plus en parler avant le ${DG().dateDe(S, porte.jusqua)}.` };
+    const porte = ferme(S, t, T.leurs, T.cl); if (porte) return { raison: `${DG().nomDG(t, S)} ne veut plus en parler avant le ${DG().dateDe(S, porte.jusqua)}.` };
     const tous = T.leurs.map(i => S.P[i]), prise = tous.find(p => !p.k?.an || !Tx.echangeable(S, p)); if (prise) return { raison: `${prise.l} ne peut pas être échangé pour l’instant.` };
     const clause = tous.find(p => Tx.refuseClause(S, p, S.me)); if (clause) return { raison: `${clause.l} refuse de lever sa clause pour venir chez toi.` };
     const complet = T.miens.length + T.cm.length, x = complet ? Tx.evaluer(S, T) : null;

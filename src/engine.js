@@ -1280,13 +1280,26 @@ const E = (() => {
     for (const p of S.P) {
       const c = p.t === -4 ? p.ferme : p.t; if (!(c >= 0)) continue;
       if (p.dc !== undefined && p.dc !== c) p.ex = { t: p.dc, yr: S.yr, d: S.d, n: 0, c: p.troc ? 'echange' : 'parti', h: p.demande || p.trahi !== undefined ? 'fache' : p.troc && (p.moral ?? 70) >= 60 ? 'blesse' : 'neutre' };
+      if (p.ex?.h === 'blesse' && p.ex.d === S.d && p.ex.yr === S.yr) vivre(S, p, 'echange');
       p.dc = c; delete p.troc;
     }
   }
+  /* ---------- Ce qu'il vit ----------
+     Le caractère d'un joueur part de son tempérament, puis sa carrière le change : une coupe l'endurcit, un échange ou
+     une longue blessure le fragilise. On garde ses quatre derniers événements : p.vecu = [[quoi, saison]].
+     p.mef = { t, v } : ce que vaut la parole de ce club pour lui (positif : il se méfie). */
+  const VECU = { echange: -1, blessure: -1.5, coupe: 1.5, tenue: 1, brisee: -1.5 };
+  function vivre(S, p, quoi) { if (p.vecu?.some(x => x[0] === quoi && x[1] === S.yr)) return; (p.vecu ||= []).push([quoi, S.yr]); if (p.vecu.length > 4) p.vecu.shift(); }
+  const nerf = p => p.a[p.p === 'G' ? 5 : 12] + (p.vecu ? Math.max(-3, Math.min(3, p.vecu.reduce((s, x) => s + (VECU[x[0]] || 0), 0))) : 0);
+  function parole(S, p, tenue) {
+    vivre(S, p, tenue ? 'tenue' : 'brisee');
+    const v = p.mef?.t === S.me ? p.mef.v : 0; p.mef = { t: S.me, v: Math.max(-2, Math.min(3, v + (tenue ? -1 : 2))) };
+  }
+  const mefiance = (p, t) => p.mef?.t === t ? p.mef.v : 0;
   const retourne = (S, p, t) => !!p.ex && p.ex.t === t && p.ex.n < 2 && p.ex.yr >= S.yr - 1 && p.t >= 0 && p.t !== t;
   // Ce que ça change à son jeu : le compétiteur veut le montrer, le sensible est pris par l'émotion
   function elanRetour(p, salue) {
-    const c = p.a[p.p === 'G' ? 5 : 12], fort = c >= 13, doux = c <= 9;
+    const c = nerf(p), fort = c >= 13, doux = c <= 9;
     if (salue) return doux ? .96 : 1;
     if (p.ex.h === 'neutre') return 1.01;
     return fort ? 1.06 : doux ? (p.ex.h === 'fache' ? .95 : .97) : 1.03;
@@ -1442,7 +1455,7 @@ const E = (() => {
     (m.clous || []).forEach(i => { const p = S.P[i]; p.moral = Math.max(0, (p.moral ?? 70) - 5); news(S, `${p.f} ${p.l} a regardé la troisième période du banc.`); });
     // Le gardien d'urgence a joué : toute la ligue en parle
     for (const [i, t] of m.urgences || []) { const p = S.P[i], x = m.sd.find(s => s.t === t).b[i], ab = S.teams[t].city; news(S, `${p.f} ${p.l}, ${p.metier} et gardien d’urgence de ${ab}, a joué dans la grande ligue : ${x[4] - x[5]} arrêts sur ${x[4]} tirs.`); }
-    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; if (p.t >= 0) Pers_().noter(S, p.t, 'bl'); p.inj = d; p.iw = w; delete p.soin; delete p.risque; delete p.joue; delete p.rechute; (p.hb ||= []).unshift({ yr: S.yr, d: S.d, iw: w, j: d }); p.hb.length = Math.min(p.hb.length, 8); if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
+    (m.inj || []).forEach(([i, d, w, per, t]) => { const p = S.P[i]; if (p.t >= 0) Pers_().noter(S, p.t, 'bl'); p.inj = d; p.iw = w; delete p.soin; delete p.risque; delete p.joue; delete p.rechute; (p.hb ||= []).unshift({ yr: S.yr, d: S.d, iw: w, j: d }); p.hb.length = Math.min(p.hb.length, 8); if (d >= 60) vivre(S, p, 'blessure'); if (d >= 20) (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Blessure (${w}), environ ${duree(d)}`]); chez(S, p.t, () => { news(S, `${p.f} ${p.l} blessé (${w}), absent environ ${duree(d)}.`); majeur(S, 'Blessure', i, `${w[0].toUpperCase() + w.slice(1)}. Absent environ ${duree(d)}.`, { w, d, per, t }, d < 14 && ovr(p) < 80); }); });
     if (m.po) eprouver(S, m);
     (m.exp || []).forEach(([i, x]) => { const p = S.P[i], j = Discipline_().juger(S, p, x), w = x.w, matchs = j.n; if (matchs) { p.sus = matchs; if (humain(S, p.t)) chez(S, p.t, () => Discipline_().annoncer(S, p, x, j)); } chez(S, p.t, () => {
       const suite = matchs ? `Suspendu ${matchs} match${matchs > 1 ? 's' : ''}.` : `Aucune suspension, amende de ${pick([2000, 3500, 5000])} $.`;
@@ -1554,7 +1567,7 @@ const E = (() => {
   const vide = (n) => v => Array.isArray(v) && v.length === n && v.every(x => x === 0);
   const OMIS = [['s', vide(15), () => sStat()], ['s', vide(8), () => gStat()], ['q', vide(15), () => sStat()], ['q', vide(8), () => gStat()], ['inj', v => v === 0, () => 0], ['c', v => v === 100, () => 100],
     ['chim', v => v === 0, () => 0], ['graveAn', v => v === false, () => false], ['rechute', v => v === false, () => false], ['demande', v => v === false, () => false], ['courbe', v => v === 'normale', () => 'normale']];
-  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'nt', 'grippe', 'conge', 'jf', 'jm', 'jeq', 'jbl', 'vie']; // sans objet à la retraite
+  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'nt', 'grippe', 'conge', 'jf', 'jm', 'jeq', 'jbl', 'vie', 'vecu', 'mef']; // sans objet à la retraite
   const matchsVie = p => Math.max(p.mj || 0, (p.car || []).reduce((t, c) => t + (c.s?.[0] || 0), p.s?.[0] || 0));
   // Moins de 200 matchs et aucun chandail en vue : la retraite n'en garde que le nom
   const fantome = (p, S) => p.t === -2 && matchsVie(p) < 200 && !S.candidats?.includes(p.i) && !S.chandails?.some(x => x.i === p.i);
@@ -1602,6 +1615,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

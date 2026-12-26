@@ -78,15 +78,20 @@ const Trade = (() => {
     return trop > 0 ? trop / 1000 * Math.min(4, p.k.an) * .5 : 0;
   }
   /* La relève qu'un club protège : ses deux meilleurs espoirs de 22 ans et moins, un seul s'il vise la coupe */
-  const intouchables = (S, t) => S.P.filter(p => (p.t === t || (p.t === -4 && p.ferme === t)) && p.age <= 22 && (p.pot || 0) >= 84).sort((a, b) => b.pot - a.pot || a.i - b.i).slice(0, DG().planDe(S, t) === 'course' ? 1 : 2);
+  const intouchables = (S, t) => S.P.filter(p => (p.t === t || (p.t === -4 && p.ferme === t)) && p.age <= 22 && (p.pot || 0) >= 78).map(p => [p, DG().potVu(S, t, p)]).filter(x => x[1] >= 84).sort((a, b) => b[1] - a[1] || a[0].i - b[0].i).map(x => x[0]).slice(0, DG().planDe(S, t) === 'course' ? 1 : 2);
   // Un long contrat lourd, quand l'argent des prochaines années est déjà promis
   const pese2 = (S, t, p) => p.k?.an >= 3 && C.coup(p) > 3000 ? C.serre(S, t) : 0;
   /* La valeur d'un joueur aux yeux d'un club : recoit = il l'obtiendrait, sinon il le céderait */
   function vuPar(S, t, p, recoit) {
     let m = 1; const motifs = [];
     if (!S.teams[t] || Eng.humain(S, t)) return { m, motifs };
-    const sit = situation(S, t), u = urgence(S, t), location = S.ph === 'season' && p.k?.an === 1 && !p.k.prol, proche = S.ph === 'season' ? Math.min(1, S.r / limite(S)) : 0, note = Eng.ovr(p);
+    const sit = situation(S, t), u = urgence(S, t), location = S.ph === 'season' && p.k?.an === 1 && !p.k.prol, proche = S.ph === 'season' ? Math.min(1, S.r / limite(S)) : 0, note = Eng.ovr(p), vu = DG().potVu(S, t, p);
     const pese = (x, texte) => { m *= x; if (texte) motifs.push({ x, texte }); };
+    // L'opinion de ses dépisteurs, qui n'est pas toujours la bonne
+    if (p.age < 28 && p.pot) {
+      const marge = x => 1 + Math.max(0, x - note) * .02, r = marge(vu) / marge(p.pot);
+      pese(r, r >= 1.05 ? (recoit ? `Nos dépisteurs adorent ${p.l} : ils le voient plus haut que bien du monde.` : `Chez nous, on est convaincus que ${p.l} va devenir bien meilleur.`) : r <= .95 && recoit ? `Nos dépisteurs ne croient pas beaucoup en ${p.l}.` : '');
+    }
     if (recoit) {
       if (sit === 'acheteur' && location && note >= 70) pese(1 + .18 * proche, 'Une location comme lui nous aide à gagner maintenant.');
       if (sit === 'acheteur' && Eng.cat(p) === besoin(S, t).c) pese(1.08, `Il comble notre besoin : il nous faut ${besoin(S, t).quoi}.`);
@@ -98,8 +103,8 @@ const Trade = (() => {
     } else {
       if (sit === 'vendeur' && location && p.age >= 27) pese(S.dl?.yr === S.yr && S.dl.h >= 13 ? .76 : .86);
       if (sit === 'vendeur' && p.age >= 31) pese(.9);
-      if (p.age <= 22 && (p.pot || 0) >= 84 && intouchables(S, t).includes(p)) pese(1.18, `${p.l} est l’avenir du club : il ne bouge pas, sauf pour une offre folle.`);
-      else if (sit === 'vendeur' && p.age <= 24 && (p.pot || 0) - note >= 5) pese(1.15, 'On ne cède pas notre relève.');
+      if (p.age <= 22 && vu >= 84 && intouchables(S, t).includes(p)) pese(1.18, `${p.l} est l’avenir du club : il ne bouge pas, sauf pour une offre folle.`);
+      else if (sit === 'vendeur' && p.age <= 24 && vu - note >= 5) pese(1.15, 'On ne cède pas notre relève.');
       if (sit === 'acheteur' && location && note >= 72) pese(1.15, 'On veut gagner cette année : on ne s’affaiblit pas.');
       if (sit === 'acheteur' && p.age >= 28 && note >= 78) pese(1.08, 'Il fait partie de notre noyau.');
       if (u.plafond && p.k?.an && C.coup(p) > 3000) pese(.9);
@@ -434,7 +439,7 @@ const Trade = (() => {
     }
     if ((leurs.length && apres < 0) || (miens.length && eux < 0)) return non('L’échange ferait dépasser le plafond salarial.');
     const porte = T.entente || Eng.humain(S, de) ? null : Co().ferme(S, de, T.leurs, T.cl);
-    if (porte) return non(`${DG().nomDG(de)} ne veut plus parler de ${porte.i !== undefined ? S.P[porte.i].l : 'ce choix'} avant le ${DG().dateDe(S, porte.jusqua)}.`);
+    if (porte) return non(`${DG().nomDG(de, S)} ne veut plus parler de ${porte.i !== undefined ? S.P[porte.i].l : 'ce choix'} avant le ${DG().dateDe(S, porte.jusqua)}.`);
     const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);
     const perso = humeurContexte(S, de, cible); seuil += perso.x;
     const deja = Eng.humain(S, de) ? null : DG().souvenir(S, de, T.leurs, T.cl, offert); if (deja) seuil += deja.x;
@@ -472,7 +477,7 @@ const Trade = (() => {
       const vexe = x.ratio < .6 && !Eng.humain(S, T.t) && DG().insulte(S, T.t);
       if (!Eng.humain(S, T.t)) DG().retenir(S, T.t, T.leurs, T.cl, x.offert);
       if (vexe) Eng.noterDg(S, -2, 'Offres jugées insultantes');
-      return { reponse: 'non', raison: vexe ? `${DG().nomDG(T.t)} trouve ton offre insultante. Il s’en souviendra.` : x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
+      return { reponse: 'non', raison: vexe ? `${DG().nomDG(T.t, S)} trouve ton offre insultante. Il s’en souviendra.` : x.ratio < .7 ? 'On est trop loin du compte.' : 'Pas à ce prix-là.' };
     }
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
     Eng.noterDg(S, 1, 'Échanges conclus');
@@ -569,7 +574,7 @@ const Trade = (() => {
     if (p.t !== S.me || !p.k?.an) return { ok: false, raison: 'Ce joueur ne peut pas être échangé.' };
     if (l.length >= MAX_BLOC) return { ok: false, raison: `${MAX_BLOC} joueurs au plus sur le bloc.` };
     S.bloc = [...l, i];
-    if (p.assure === S.yr) { delete p.assure; p.trahi = S.yr; p.moral = Math.max(0, V.moral(p) - 12); Eng.noterDg(S, -4, 'Parole reprise à un joueur'); }
+    if (p.assure === S.yr) { delete p.assure; p.trahi = S.yr; Eng.parole(S, p, false); p.moral = Math.max(0, V.moral(p) - 12); Eng.noterDg(S, -4, 'Parole reprise à un joueur'); }
     if (!p.demande && p.blocAn !== S.yr) { p.blocAn = S.yr; p.moral = Math.max(0, V.moral(p) - 7); }
     Presse.note(S, `${nom(p)} est disponible : ton club écoute les offres.`);
     // À la saison morte, le calendrier n'avance pas : les clubs appellent tout de suite

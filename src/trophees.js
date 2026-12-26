@@ -64,7 +64,7 @@ const Trophees = (() => {
     const force = S.teams.map(t => [Eng.teamOvr(S, t.id).all, t.id]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
     const note = x => x.pts + rondes(x.t) * 8 + (force.indexOf(x.t) - T.indexOf(x));
     const dg = top(T, note).t;
-    clubs.push(['Trophée du DG', dg === S.me ? 'Toi' : (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).nomDG(dg), `${S.teams[dg].city}, ${T.find(x => x.t === dg).pts} points`, 'DG de l’année', dg]);
+    clubs.push(['Trophée du DG', dg === S.me ? 'Toi' : (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).nomDG(dg, S), `${S.teams[dg].city}, ${T.find(x => x.t === dg).pts} points`, 'DG de l’année', dg]);
     S.awc = [...clubs, ...(S.awc || [])];
     return p;
   }

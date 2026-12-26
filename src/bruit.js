@@ -80,7 +80,7 @@ const Bruit = (() => {
     if (n === 1) {
       if (R() > .6) return 'Ton adjoint a fait le tour. Personne ne parle.';
       Ca().toucher(S, b.t, .02); S.bruits.push({ yr: S.yr, c: 'dette', t: b.t, fin: S.d + 30 });
-      return `Ça vient de ${ville(S, b.t)}. ${Ca().nomDG(b.t)} sait que tu sais : pendant un mois, il te demandera un peu moins.`;
+      return `Ça vient de ${ville(S, b.t)}. ${Ca().nomDG(b.t, S)} sait que tu sais : pendant un mois, il te demandera un peu moins.`;
     }
     return 'Tu ne réponds pas. Ça va passer.';
   }

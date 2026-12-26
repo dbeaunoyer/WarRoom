@@ -64,6 +64,16 @@ const Personnel = (() => {
   const TRAITS = [['Ambition', 'veut monter, et ne s’en cache pas'], ['Fidélité', 'aime rester à la même place'], ['Franchise', 'dit ce qu’il faut entendre'], ['Calme', 'ne hausse jamais le ton'], ['Exigence', 'refait tout jusqu’à ce que ce soit parfait']];
   const trait = p => TRAITS[Math.floor(jet(p.id, 7) * TRAITS.length)];
 
+  // Ce que chaque caractère change, dit tel quel dans sa fiche
+  const EFFET_TRAIT = {
+    Ambition: 'Il demande un peu plus, et les autres clubs l’appellent vite pour un meilleur poste.',
+    Fidélité: 'Il demande un peu moins, et refuse presque toujours de parler aux autres clubs.',
+    Franchise: 'Quand quelque chose cloche, il te l’écrit, même si tu ne veux pas l’entendre.',
+    Calme: 'Tes joueurs prennent mieux les défaites.',
+    Exigence: 'Tes jeunes progressent plus vite, mais il use le moral des 32 ans et plus.',
+  };
+  const BANC_GYM = ['ent', 'per'];
+  const effetTrait = p => { const t = trait(p)[0], x = t === 'Exigence' && !BANC_GYM.includes(METIERS[p.m].dep) ? 'Il refait son travail jusqu’à ce que ce soit parfait.' : EFFET_TRAIT[t]; return p.g === 'f' ? x.replace(/^Il /, 'Elle ').replace(' il ', ' elle ') : x; };
   const cote = p => Math.round(40 + (p.a[0] + p.a[1]) / 2 * 3);
   const salaire = (m, a, age) => Math.round(METIERS[m].sal * borne(.45 + ((a[0] + a[1]) / 2 - 7) * .11 + (age > 55 ? .08 : age < 36 ? -.1 : 0), .4, 1.75) / 10) * 10;
   function creer(S, m, t, vise = 12) {
@@ -200,7 +210,7 @@ const Personnel = (() => {
   function reagir(S, p) { const v = METIERS[p.m].dep === 'ent' ? affinite(S, p) : 0; if (v) S.pers.hum = { v, fin: S.d + 30, an: S.yr }; return v; }
 
   /* ---------- Engager, prolonger, congédier ---------- */
-  const veut = (S, p, an = 2) => Math.round(Math.max(p.sal, salaire(p.m, p.a, p.age)) * (p.t === S.me ? 1.05 : 1) * (trait(p)[0] === 'Fidélité' ? .95 : 1) * (an >= 3 ? .97 : an === 1 ? 1.05 : 1) / 10) * 10;
+  const veut = (S, p, an = 2) => Math.round(Math.max(p.sal, salaire(p.m, p.a, p.age)) * (p.t === S.me ? 1.05 : 1) * ({ Fidélité: .95, Ambition: 1.06 }[trait(p)[0]] || 1) * (an >= 3 ? .97 : an === 1 ? 1.05 : 1) / 10) * 10;
   const interet = (S, p) => { const x = jet(p.id + S.yr * 17, 13), c = cote(p); return c >= 80 ? 2 + (x > .5 ? 1 : 0) : c >= 74 ? (x > .4 ? 1 : 0) : 0; };
   /* L'offre part, la réponse arrive le lendemain par courriel (tout de suite l'été). On peut offrir moins : le risque monte. */
   const offreA = (S, id) => (S.pers.off || []).find(o => o.id === +id);
@@ -311,6 +321,27 @@ const Personnel = (() => {
     return out;
   }
 
+  /* ---------- Leur caractère, tous les jours ----------
+     calme : part de la pression d'une défaite qui atteint les joueurs ; dur : ce que l'exigence coûte aux vétérans, par match */
+  const proches = (S, t, nom) => equipe(S, t).filter(p => trait(p)[0] === nom && (nom !== 'Exigence' || BANC_GYM.includes(METIERS[p.m].dep))).length;
+  const climat = S => S.pers ? { calme: 1 - .1 * Math.min(2, proches(S, S.me, 'Calme')), dur: .12 * Math.min(2, proches(S, S.me, 'Exigence')) } : { calme: 1, dur: 0 };
+  // La franchise : une vérité que les faits confirment, pas plus d'une fois aux deux mois
+  function franc(S) {
+    const x = S.pers, mois = Math.floor(S.r / 9), l = equipe(S).filter(p => trait(p)[0] === 'Franchise'); if (!l.length || mois < 1 || mois % 2 !== 1) return;
+    const L = S.teams[S.me].L, eff = Eng.roster(S, S.me), dans = new Set([...L.F.flat(), ...L.D.flat()]), table = Eng.table(S), rang = table.findIndex(z => z.t === S.me) + 1, z = table[rang - 1];
+    const assis = eff.filter(p => p.p !== 'G' && !dans.has(p.i) && !p.inj && !p.sus).map(p => { const w = eff.filter(q => dans.has(q.i) && Eng.cat(q) === Eng.cat(p)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0]; return { p, w, d: w ? Eng.ovr(p) - Eng.ovr(w) : 0 }; }).sort((a, b) => b.d - a.d)[0];
+    const age = eff.reduce((s, p) => s + p.age, 0) / (eff.length || 1), triste = eff.filter(p => (p.moral ?? 70) < 45 && Eng.ovr(p) >= 72).sort((a, b) => (a.moral ?? 70) - (b.moral ?? 70))[0], qui = parmi(S, l), bas = rang > S.teams.length * .6;
+    const faits = [
+      assis?.d >= 2 && ['bon', `${assis.p.l} regarde les matchs d’en haut`, [`${assis.p.l} vaut mieux que ${assis.w.l}, et c’est ${assis.w.l} qui joue. Je ne comprends pas, et le vestiaire non plus.`, 'Je te le dis à toi plutôt qu’aux journalistes.'], assis.p.i],
+      triste && ['moral', `Tu es en train de perdre ${triste.l}`, [`${triste.l} arrive le dernier et part le premier. Ça fait un bout que personne ne lui a parlé.`, 'C’est ton travail, pas le mien. Mais je le vois tous les jours.'], triste.i],
+      bas && age >= 28.5 && ['age', 'On est trop vieux pour être aussi loin', [`${rang}e, avec une moyenne d’âge de ${age.toFixed(1).replace('.', ',')} ans. On ne gagne pas aujourd’hui, et on ne prépare pas demain.`, 'Il va falloir choisir un des deux.']],
+      bas && ['rang', 'Arrêtons de nous raconter des histoires', [`${z.w}-${z.l}-${z.o}. Ce n’est pas de la malchance, c’est ce qu’on vaut en ce moment.`, 'Si tu penses que ça va se replacer tout seul, on n’est pas d’accord.']]
+    ].filter(Boolean).filter(f => (x.francs || []).at(-1) !== f[0]);
+    const f = faits[0]; if (!f) return;
+    x.francs = [...(x.francs || []), f[0]].slice(-2);
+    Cour().avis(S, `franc:${S.yr}:${mois}`, f[1], f[2], f[3], { de: qui.nom, role: METIERS[qui.m].n, pers: qui.id });
+  }
+
   /* ---------- Jour après jour ---------- */
   const accordF = (p, m, f) => p.g === 'f' ? f : m;
   function jour(S, matchs, ph) {
@@ -331,6 +362,7 @@ const Personnel = (() => {
     combler(S);
     convoiter(S);
     rappels(S);
+    franc(S);
     if (S.dep) { S.scouts.forEach(s => depisteur(S, s)); Dep().mois(S); }
   }
   // Un autre club remercie quelqu'un : un courriel pour les adjoints, une brève pour les autres
@@ -376,8 +408,8 @@ const Personnel = (() => {
   // L'ambition : un club sans coach demande la permission de parler à ton adjoint
   function convoiter(S) {
     const x = S.pers; if (x.att || S.r < 20 || S.r > 70 || x.conv === S.yr) return;
-    const p = aptes(S).filter(z => coteChef(z) >= 72 && x.refus?.[z.id] !== S.yr).sort((a, b) => coteChef(b) - coteChef(a))[0];
-    if (!p || hasard(S) > .3) return;
+    const seuil = { Ambition: 65, Fidélité: 84 }, p = aptes(S).filter(z => coteChef(z) >= (seuil[trait(z)[0]] || 72) && x.refus?.[z.id] !== S.yr).sort((a, b) => (trait(b)[0] === 'Ambition') - (trait(a)[0] === 'Ambition') || coteChef(b) - coteChef(a))[0];
+    if (!p || hasard(S) > (trait(p)[0] === 'Ambition' ? .5 : .3)) return;
     const t = parmi(S, Eng.table(S).slice(-10).map(z => z.t).filter(z => !Eng.humain(S, z))); if (t === undefined) return;
     x.conv = S.yr; x.att = { id: p.id, t, d: S.d };
     Cour().poste(S, `conv:${S.yr}:${p.id}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `${S.teams[t].city} veut parler à ${p.nom}`, corps: [`${S.teams[t].city} cherche un entraîneur-chef et demande la permission de rencontrer ${p.nom}.`, 'Ta réponse est attendue d’ici quelques jours. Sans réponse, la règle non écrite veut qu’on laisse partir.'], pers: p.id });
@@ -392,7 +424,7 @@ const Personnel = (() => {
     }
     const garde = () => { const l = retirer(S, p.m); return l.length ? ` Ton offre à ${l.join(' et à ')} est retirée.` : ''; };
     if (quoi === 'hausse') { const h = Math.round(p.sal * .25 / 10) * 10; if (h > reste(S)) { S.pers.att = { id: p.id, t: a.t, d: a.d }; return non(`Il te manque ${h - reste(S)} k$ pour cette hausse.`); } p.sal += h; p.an = Math.max(p.an, 3); return { ok: true, titre: 'Contrat bonifié', mot: `${p.nom} reste, avec ${h} k$ de plus et un contrat de 3 ans.${garde()}` }; }
-    (S.pers.refus ||= {})[p.id] = S.yr; p.a = p.a.map(n => Math.max(5, n - 1)); p.rancune = S.yr;
+    (S.pers.refus ||= {})[p.id] = S.yr; p.a = p.a.map(n => Math.max(5, n - (trait(p)[0] === 'Ambition' ? 2 : 1))); p.rancune = S.yr;
     return { ok: true, titre: 'Permission refusée', mot: `${p.nom} reste, mais ${accordF(p, 'il', 'elle')} l’a mal pris. Son travail s’en ressent.${garde()}` };
   }
   function rappels(S) {
@@ -408,6 +440,8 @@ const Personnel = (() => {
     // La progression : jeunes défenseurs et gardiens de tous les clubs
     for (const t of S.teams) { const jd = eff(S, t.id, 'def', 1), tec = eff(S, t.id, 'gar', 0);
       for (const p of Eng.roster(S, t.id)) { const d = p.p === 'G' ? tec : p.p === 'D' && p.age <= 23 ? jd : 0; if (d && R() < Math.abs(d) * .03) { const n = Math.floor(R() * 5); if (d > 0 ? Eng.ovr(p) < (p.pot || 0) || p.p === 'G' && Eng.ovr(p) < 88 : Eng.ovr(p) > 60) p.a[n] = borne(p.a[n] + Math.sign(d), 1, 20); } } }
+    // L'exigence : les jeunes de 23 ans et moins qui ont encore de la marge
+    for (const t of S.teams) { const n = Math.min(2, proches(S, t.id, 'Exigence')); if (n) for (const p of Eng.roster(S, t.id)) if (p.age <= 23 && Eng.ovr(p) < Math.min(85, p.pot || 0) && R() < n * .12) { const k = Math.floor(R() * p.a.length); p.a[k] = Math.min(20, p.a[k] + 1); } }
     for (const p of [...x.l]) {
       p.age++;
       if (p.pot && p.age <= 42 && R() < .45) { const k = R() < .5 ? 0 : 1; if (p.a[k] < p.pot) p.a[k]++; } else if (p.age >= 60 && R() < .35) { const k = R() < .5 ? 0 : 1; p.a[k] = Math.max(5, p.a[k] - 1); }
@@ -436,6 +470,6 @@ const Personnel = (() => {
     return { id: s.id, nom: s.nom, m: 'dep', a: s.a, age: s.age, an: s.an, sal: s.salaire, s };
   }
 
-  return { partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, ETUDES, jet, depisteur, suivre };
+  return { partant, libere, reponses: S => { if (S.pers) reponses(S); }, gang, offrir, offreA, chance, reserve, arriver, METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, departChef, engagerChef, interim, confirmer, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, effetTrait, climat, franc, ETUDES, jet, depisteur, suivre };
 })();
 if (typeof module !== 'undefined') module.exports = Personnel;

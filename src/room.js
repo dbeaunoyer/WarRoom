@@ -133,7 +133,7 @@ const Vestiaire = (() => {
   /* ---------- Rencontres ---------- */
   const peutRencontrer = (S, p) => p.t === S.me && (p.vuDG === undefined || S.d - p.vuDG >= 10 || S.d < p.vuDG);
   // Le caractère découle des attributs et de l'âge ; il décide de ce qui porte
-  const caractere = p => { const c = p.a[p.p === 'G' ? 5 : 12]; return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
+  const caractere = p => { const c = Eng.nerf(p); return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
   const PORTRAITS = {
     competiteur: 'Compétiteur orgueilleux : il carbure aux défis, les fleurs le touchent peu.',
     sensible: 'Sensible : il a besoin de se sentir appuyé et se braque sous la pression.',
@@ -141,6 +141,15 @@ const Vestiaire = (() => {
     jeune: 'Jeune et impressionnable : un bon mot compte beaucoup.',
     egal: 'D’humeur égale : il prend les choses comme elles viennent.',
   };
+  // Ce qu'il a vécu en dernier, en une phrase de plus
+  const MARQUE = {
+    echange: 'Son échange l’a secoué : il se protège plus qu’avant.',
+    blessure: 'Sa longue blessure l’a rendu plus fragile, et pas seulement du corps.',
+    coupe: 'Gagner la coupe lui a donné une assurance qu’il n’avait pas.',
+    tenue: 'On a tenu parole avec lui : il s’en souvient.',
+    brisee: 'On a brisé une promesse avec lui : il croit moins vite ce qu’on lui dit.',
+  };
+  const portrait = p => `${PORTRAITS[caractere(p)]}${p.vecu?.length ? ` ${MARQUE[p.vecu.at(-1)[0]]}` : ''}`;
   const EFFETS = {
     ecoute: { competiteur: 4, sensible: 11, veteran: 9, jeune: 7, egal: 7 },
     confiance: { competiteur: 3, sensible: 13, veteran: 4, jeune: 11, egal: 6 },
@@ -252,7 +261,7 @@ const Vestiaire = (() => {
       [reponse, d] = REACTION[sujet][c];
       if (sujet === 'echange') {
         p.blocAn = S.yr;
-        if (p.assure === S.yr) { d -= 10; p.trahi = S.yr; reponse = 'Tu m’avais dit que je bougeais pas. ' + reponse; delete p.assure; }
+        if (p.assure === S.yr) { d -= 10; p.trahi = S.yr; Eng.parole(S, p, false); reponse = 'Tu m’avais dit que je bougeais pas. ' + reponse; delete p.assure; }
         if (moral(p) + d < 40) { p.demande = true; note = 'Il demande à partir.'; }
       } else { if (p.assure === S.yr) d = 0; p.assure = S.yr; note = 'Il va s’en souvenir si tu l’annonces disponible.'; }
     }
@@ -294,11 +303,11 @@ const Vestiaire = (() => {
   const GAGE = { promesse: 'role', renfort: 'gagner', prolonger: 'contrat' };
   function effetDe(S, p, k) {
     const c = caractere(p);
-    if (GAGE[k]) return { role: 12, gagner: 9, contrat: 10 }[GAGE[k]] - (p.trahi === S.yr ? 8 : 0);
+    if (GAGE[k]) return { role: 12, gagner: 9, contrat: 10 }[GAGE[k]] - (p.trahi === S.yr ? 8 : 0) - Eng.mefiance(p, S.me) * 2;
     if (k === 'franc') return FRANC[c];
     if (k === 'reste') return p.assure === S.yr ? 0 : REACTION.reste[c][1];
     if (k === 'echange') return p.demande ? 3 : REACTION.echange[c][1] - (p.assure === S.yr ? 10 : 0);
-    return EFFETS[k][c] - (k === 'felicite' && !(p.fo > 0) ? 4 : 0);
+    return EFFETS[k][c] - (k === 'confiance' ? Eng.mefiance(p, S.me) * 2 : 0) - (k === 'felicite' && !(p.fo > 0) ? 4 : 0);
   }
   // Tes réponses possibles, avec ce qu'on peut deviner de leur effet
   const reponses = (S, p) => OFFRES[sujet(S, p).cle].map(k => { const d = effetDe(S, p, k); return { k, b: REPLIQUES[k], note: k === 'promesse' ? 'Une promesse : 8 matchs pour la tenir' : k === 'renfort' ? 'Une promesse : 10 victoires en 20 matchs' : k === 'prolonger' ? 'Une promesse : 15 matchs pour signer' : k === 'echange' ? p.demande ? 'C’est ce qu’il demande' : 'Il va s’en souvenir' : k === 'reste' && d > 0 ? 'Il va s’en souvenir si tu l’échanges' : d >= 7 ? 'Avec lui, ça devrait porter' : d > 0 ? 'Un petit effet, sans danger' : d === 0 ? 'Ça ne changera pas grand-chose' : 'Il risque de mal le prendre' }; });
@@ -491,9 +500,9 @@ const Vestiaire = (() => {
       const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k];
       const L = S.teams[S.me].L, habilles = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), veut = attentes(S), role = grandRole(S);
       const pression = gagne ? 1 : MARCHES[S.me].f;
-      const meneur = meneurs(S);
+      const meneur = meneurs(S), gens = (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).climat(S);
       for (const p of Eng.roster(S, S.me)) {
-        let m = moral(p) + (gagne ? 1.1 : -pression) + (70 - moral(p)) * .03 + meneur;
+        let m = moral(p) + (gagne ? 1.1 : -pression * gens.calme) - (p.age >= 32 ? gens.dur : 0) + (70 - moral(p)) * .03 + meneur;
         if (!habilles.has(p.i) && !p.inj) m -= Eng.ovr(p) >= 68 ? 1.8 : .4;
         else if (veut.has(p.i) && !role.has(p.i) && !p.inj) m -= 1.2;
         p.moral = borne(m);
@@ -510,7 +519,7 @@ const Vestiaire = (() => {
         const signe = x.type === 'contrat' && (p.k?.prol || p.k?.an > 1);
         if (x.reste > 0 && !signe) return true;
         const tenue = x.type === 'contrat' ? signe : x.type === 'gagner' ? x.tenus >= 10 : x.tenus >= 6;
-        if (!tenue) p.trahi = S.yr;
+        Eng.parole(S, p, tenue); if (!tenue) p.trahi = S.yr;
         if (!tenue && x.type !== undefined) p.demande = true;
         p.moral = borne(moral(p) + (tenue ? 8 : -25));
         Eng.noterDg(S, tenue ? 3 : -8, tenue ? 'Promesse tenue' : 'Promesse brisée');
@@ -542,6 +551,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { indice, roles, viser, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, portrait, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

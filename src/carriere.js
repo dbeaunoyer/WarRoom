@@ -18,7 +18,9 @@ const Carriere = (() => {
     prudent: ['Comptable', 'Il fuit les gros contrats.'],
   };
   const DGS = ['Marc Levasseur', 'Doug Harmon', 'Sylvie Arsenault', 'Pete Kowalski', 'Lars Nyberg', 'Gilles Thériault', 'Ron Whitaker', 'Dana Sutherland', 'Éric Vaillancourt', 'Mike Brannigan', 'Jarmo Lehtinen', 'Claude Boisvert', 'Steve Ostrowski', 'Kevin Marsh', 'Patrice Lavigne', 'Tom Gallagher', 'Anders Holm', 'Julie Corriveau', 'Brad Ellison', 'Réjean Fortier', 'Scott Penwarden', 'Viktor Sedlak', 'Alain Desrosiers', 'Craig Dunham', 'Nancy Bélair', 'Jim Rourke', 'Mathias Keller', 'Yvon Marcotte', 'Greg Lindahl', 'Sam Petrakis', 'Luc Charbonneau', 'Wade Forsyth'];
-  const nomDG = t => DGS[t % DGS.length];
+  // Ceux qui attendent leur chance : un club qui change de DG pige ici, ou ramène un ancien congédié ailleurs
+  const RELEVE = ['Benoît Lacasse', 'Harvey Stroud', 'Ingrid Solberg', 'Denis Gauvreau', 'Trevor Hallman', 'Pavel Hruska', 'Chantal Morissette', 'Glenn Abernathy', 'Rolf Ekdahl', 'Martin Quesnel', 'Curtis Yarrow', 'Hélène Dansereau', 'Warren Tuckett', 'Juha Rantala', 'Serge Bellefleur', 'Neil Cranston', 'Tomas Zelenka', 'Francine Lussier', 'Barry Whitlock', 'Mikko Saarela', 'Roland Pinsonneault', 'Dean Castellan', 'Karen Oakes', 'Stéphane Guertin', 'Phil Rademaker', 'Emil Strand', 'Jocelyn Barrette', 'Ted Molnar', 'Laurent Chicoine', 'Audrey Kimball'];
+  const nomDG = (t, S) => S?.dgs?.[t]?.nom || DGS[t % DGS.length];
   function assurer(S) {
     if (!S.dgs) { const styles = Object.keys(STYLES), l = S.teams.map((t, i) => styles[i % styles.length]).sort(() => R() - .5); S.dgs = l.map(style => ({ style, rancune: 0 })); }
     S.journal ||= []; S.hostiles ||= [];
@@ -39,6 +41,23 @@ const Carriere = (() => {
     });
     return changes;
   }
+  /* ---------- Son jugement ----------
+     Un DG ne connaît pas le vrai potentiel d'un jeune : il a l'opinion de ses dépisteurs. Toujours la même pour le même DG,
+     donc redemander ne change rien. Il connaît mieux ses propres joueurs, et un bâtisseur a l'œil plus juste. */
+  const alea = t => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; h = Math.imul(h, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  const opinions = new Map();
+  function erreur(S, t, p) {
+    const cle = `${S.gid || ''}:${nomDG(t, S)}:${p.i}`; let x = opinions.get(cle);
+    if (x === undefined) { if (opinions.size > 30000) opinions.clear(); x = Math.max(-2, Math.min(2, Math.sqrt(-2 * Math.log(Math.max(1e-9, alea(cle + 'a')))) * Math.cos(2 * Math.PI * alea(cle + 'b')))); opinions.set(cle, x); }
+    return x;
+  }
+  function potVu(S, t, p) {
+    const vrai = p.pot || 0, note = Eng.ovr(p), flou = p.age <= 20 ? 4.5 : p.age <= 22 ? 3.5 : p.age <= 24 ? 2.5 : p.age <= 26 ? 1.5 : 0;
+    if (!vrai || !flou || !S.dgs?.[t] || Eng.humain(S, t)) return vrai;
+    const sien = p.t === t || (p.t === -4 && p.ferme === t);
+    return Math.max(note, Math.min(97, vrai + erreur(S, t, p) * flou * (sien ? .6 : 1) * ({ batisseur: .8, impulsif: 1.25 }[S.dgs[t].style] || 1)));
+  }
+
   const planDe = (S, t) => { assurer(S); if (!S.dgs[t].plan) planifier(S); return S.dgs[t].plan; };
   // Ce que le plan change au prix exigé : un bâtisseur d'avenir n'achète pas les mêmes choses
   function selonPlan(S, t, mien, choix) {
@@ -132,7 +151,7 @@ const Carriere = (() => {
         if (x.yr !== S.yr || S.d - x.d > 30 || p.t !== t) return false;
         if (!(p.inj >= 14)) return true;
         g.rancune = Math.min(.18, g.rancune + .05); fait(S, g, `${nom(p)} s’est blessé peu après l’échange.`);
-        Presse.note(S, `${nomDG(t)} (${ville(S, t)}) digère mal la blessure de ${nom(p)}, obtenu de toi.`);
+        Presse.note(S, `${nomDG(t, S)} (${ville(S, t)}) digère mal la blessure de ${nom(p)}, obtenu de toi.`);
         return false;
       });
     }
@@ -143,7 +162,7 @@ const Carriere = (() => {
     const g = S.dgs[o.de];
     if (!Eng.humain(S, o.de)) {
       if (recu > donne * 1.18) { g.rancune = Math.min(.18, g.rancune + .07); g.bon = 0; fait(S, g, 'Il s’est fait avoir dans un échange avec toi.'); noterNego(S, -4, `Échange à sens unique avec ${ville(S, o.de)}`); Presse.note(S, `Le DG de ${ville(S, o.de)} a l’impression de s’être fait avoir. Il s’en souviendra.`); }
-      else if (donne > recu * 1.05) { g.bon = Math.min(.1, (g.bon || 0) + Math.min(.08, (donne / recu - 1) * .5)); g.rancune = Math.max(0, g.rancune - .04); fait(S, g, 'Tu lui as fait un beau cadeau.'); noterNego(S, 5, `Échange généreux avec ${ville(S, o.de)}`); Presse.note(S, `${nomDG(o.de)} (${ville(S, o.de)}) n’oubliera pas que tu as été généreux.`); }
+      else if (donne > recu * 1.05) { g.bon = Math.min(.1, (g.bon || 0) + Math.min(.08, (donne / recu - 1) * .5)); g.rancune = Math.max(0, g.rancune - .04); fait(S, g, 'Tu lui as fait un beau cadeau.'); noterNego(S, 5, `Échange généreux avec ${ville(S, o.de)}`); Presse.note(S, `${nomDG(o.de, S)} (${ville(S, o.de)}) n’oubliera pas que tu as été généreux.`); }
       else { g.bon = Math.max(0, Math.min(.1, (g.bon || 0) + (recu > donne ? -(recu / donne - 1) || 0 : .02))); fait(S, g, 'Échange équitable entre vous.'); noterNego(S, 4, `Échange équitable avec ${ville(S, o.de)}`); }
       (g.envoyes ||= []).push(...(envoyes || [o.veut]).filter(i => i != null && !S.P[i].inj).map(i => ({ i, d: S.d, yr: S.yr })));
     }
@@ -220,15 +239,50 @@ const Carriere = (() => {
     }
   }
 
+  /* ---------- Un DG perd son emploi ----------
+     Le rang final de chaque saison entre au dossier. Deux mauvaises saisons de suite, et le propriétaire peut trancher. */
+  function noterSaison(S) { assurer(S); Eng.table(S).forEach((x, n) => { const g = S.dgs[x.t]; g.rangs = [...(g.rangs || []), n + 1].slice(-3); }); }
+  function risque(S, t) {
+    const g = S.dgs[t], n = S.teams.length, r = g.rangs || [], der = r.at(-1); let suite = 0; while (suite < r.length && r[r.length - 1 - suite] >= n - 9) suite++;
+    if (!der || der < n - 9) return 0;
+    if (suite < 2) return g.plan === 'course' && der > n - 5 ? .2 : 0; // il promettait la coupe et finit dans la cave
+    return .3 + (suite > 2 ? .25 : 0) + (der > n - 4 ? .15 : 0) - (g.plan === 'reconstruction' && suite === 2 ? .15 : 0);
+  }
+  function changerDG(S) {
+    const l = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t)).map(t => ({ t, x: risque(S, t) })).filter(o => o.x > 0 && R() < o.x).sort((a, b) => b.x - a.x).slice(0, 4), faits = [];
+    for (const { t } of l) {
+      const g = S.dgs[t], ancien = nomDG(t, S), libres = S.dgLibres ||= [], pris = new Set([...S.teams.map(x => nomDG(x.id, S)), ...libres.map(x => x.nom)]);
+      const neufs = RELEVE.concat(DGS).filter(n => !pris.has(n)), prets = libres.filter(x => x.yr !== S.yr), retour = prets.length && (R() < .3 || !neufs.length) ? prets[Math.floor(R() * prets.length)] : null;
+      if (retour) libres.splice(libres.indexOf(retour), 1);
+      const styles = Object.keys(STYLES).filter(s => s !== g.style), nom = retour?.nom || neufs[Math.floor(R() * neufs.length)] || ancien;
+      S.dgs[t] = { style: retour && retour.style !== g.style ? retour.style : styles[Math.floor(R() * styles.length)], rancune: 0, nom, arr: S.yr };
+      libres.push({ nom: ancien, style: g.style, de: S.teams[t].city, yr: S.yr }); if (libres.length > 6) libres.shift();
+      faits.push({ t, ancien, nom, retour: retour?.de, rang: g.rangs.at(-1) });
+    }
+    return faits;
+  }
+  const PRESENTE = ['« Je n’ai rien contre toi, et rien pour toi. On part de zéro. »', '« Ce que mon prédécesseur pensait de toi, ça le regarde. Appelle-moi quand tu veux. »', '« J’arrive avec mes idées. Certains joueurs vont redevenir disponibles, d’autres non. »', '« Laisse-moi deux semaines pour lire mes dossiers, puis on se parle. »'];
+  function annoncerDG(S, l) {
+    if (!l.length) return;
+    for (const x of l) {
+      const club = S.teams[x.t].city, [style, texte] = STYLES[S.dgs[x.t].style];
+      Presse.publier(S, { genre: 'Direction', titre: `${club} : ${x.nom} remplace ${x.ancien}`, corps: [`${x.ancien} paie pour une saison terminée au ${x.rang}e rang. ${x.nom} devient directeur général${x.retour ? `, après son passage à ${x.retour}` : ''}.`, `${style}. ${texte} Son plan : ${PLANS[S.dgs[x.t].plan || 'equilibre'][0].toLowerCase()}.`] });
+    }
+    const Co = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js'), un = l[0], club = S.teams[un.t].city;
+    for (const t of Eng.humains(S)) Eng.chez(S, t, () => Co.avis(S, `dgneuf:${S.yr}`, l.length > 1 ? `${l.length} clubs changent de DG` : `Nouveau DG à ${club}`, [...l.map(x => `${S.teams[x.t].city} : ${x.nom} remplace ${x.ancien}. ${STYLES[S.dgs[x.t].style][1]}`), 'Nouveau DG, nouvelle opinion sur les joueurs. Un refus de l’an passé peut devenir un oui, et les vieilles rancunes partent avec l’ancien.', `${un.nom} t’a laissé un mot : ${PRESENTE[Math.floor(alea(`${S.gid || ''}${S.yr}${un.nom}`) * PRESENTE.length)]}`]));
+  }
+
   function intersaison(S) {
     assurer(S);
+    const neufs = changerDG(S);
     S.dgs.forEach(g => { g.rancune = Math.max(0, g.rancune - .02); g.bon = Math.max(0, (g.bon || 0) - .02); g.envoyes = []; });
     courbes(S); viser(S);
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).annuel(S));
     // Les clubs qui changent de cap l'annoncent
-    for (const c of planifier(S).filter(c => c.t !== S.me && c.plan !== 'equilibre').slice(0, 3)) {
+    const plans = planifier(S); annoncerDG(S, neufs);
+    for (const c of plans.filter(c => c.t !== S.me && c.plan !== 'equilibre').slice(0, 3)) {
       const club = S.teams[c.t].city, rebatit = c.plan === 'reconstruction';
-      Presse.publier(S, { genre: 'Dossier', titre: rebatit ? `${club} repart à neuf` : `${club} veut gagner maintenant`, corps: [rebatit ? `${nomDG(c.t)} confirme une reconstruction : les vétérans sont disponibles et les choix au repêchage, précieux.` : `${nomDG(c.t)} ne s’en cache plus : l’heure est venue de viser la coupe, quitte à sacrifier des choix.`] });
+      Presse.publier(S, { genre: 'Dossier', titre: rebatit ? `${club} repart à neuf` : `${club} veut gagner maintenant`, corps: [rebatit ? `${nomDG(c.t, S)} confirme une reconstruction : les vétérans sont disponibles et les choix au repêchage, précieux.` : `${nomDG(c.t, S)} ne s’en cache plus : l’heure est venue de viser la coupe, quitte à sacrifier des choix.`] });
     }
   }
 
@@ -260,6 +314,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

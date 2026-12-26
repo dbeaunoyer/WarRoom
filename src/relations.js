@@ -28,7 +28,7 @@ const Relations = (() => {
     const x = autour(S, p, t); let f = x.amis.length > 1 ? .94 : x.amis.length ? .96 : 1;
     if (x.rivaux.length) f *= 1.1;
     if (t === S.me && p.t === S.me) { const v = rapport(S, p); if (v !== null) f *= v <= BAS ? 1.06 : v >= HAUT ? .98 : 1; }
-    return f;
+    return f * (1 + Eng.mefiance(p, t) * .03);
   }
   // Un joueur libre ne vient pas jouer avec un ennemi
   function refus(S, p, t) {
@@ -45,6 +45,8 @@ const Relations = (() => {
     else if (sien && x.partants.length) out.push([true, `${x.partants[0].l}, son grand ami, n’a pas de contrat pour l’an prochain. Prolonge-le d’abord et le prix baissera.`, .01]);
     if (x.rivaux.length) out.push([true, `Il ne s’entend pas avec ${noms(x.rivaux)}. ${refus(S, p, t) ? 'Il ne signera pas.' : 'Il demande plus.'}`, .1]);
     if (sien && t === S.me) { const v = rapport(S, p); if (v !== null && v <= BAS) out.push([true, `Il est brouillé avec ${K().coach(S).nom}. Il demande plus pour rester.`, .06]); else if (v !== null && v >= HAUT) out.push([false, `Il s’entend bien avec ${K().coach(S).nom}.`, .02]); }
+    const m = Eng.mefiance(p, t);
+    if (m > 0) out.push([true, 'Il n’a pas oublié une parole brisée ici. Il demande plus.', m * .03]); else if (m < 0) out.push([false, 'Ta parole vaut quelque chose pour lui. Il demande un peu moins.', -m * .03]);
     return out;
   }
 
