@@ -47,5 +47,5 @@ test('les phrases ne se répètent pas d’une conversation à l’autre', () =>
   console.log(`${siens.length} conversations : ${new Set(siens).size}, ${new Set(dits).size}, ${new Set(echos).size} phrases`);
   assert.strictEqual(pareil(siens) + pareil(dits) + pareil(echos), 0);
   const tour1 = new Set(siens.slice(0, 22)).size;
-  assert.ok(new Set(siens).size > siens.length * .55); assert.ok(tour1 >= 18, tour1 + ' phrases différentes sur les 22 premières');
+  assert.ok(new Set(siens).size > siens.length * .55); assert.ok(tour1 >= 20, tour1 + ' phrases différentes sur les 22 premières');
 });
