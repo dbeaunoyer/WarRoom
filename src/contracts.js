@@ -137,6 +137,44 @@ const Contrats = (() => {
   const libre = (S, p) => p.t === -1;
   const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0;
 
+  /* ---------- Le salaire d'une année à l'autre ----------
+     k.par : ce que chaque saison du contrat paie, dans l'ordre. Absent : toutes pareilles. Le plafond compte toujours la moyenne. */
+  const paie = k => k.par ? k.par.slice(-k.an) : Array(Math.max(0, k.an)).fill(k.sal);
+  const somme = l => l.reduce((a, b) => a + b, 0);
+  const SENS = { egal: 0, tot: 1, tard: -1 };
+  // De -1 (l'argent arrive tard) à 1 (l'argent arrive tôt), selon la première moitié du contrat
+  function pente(par) { if (!par || par.length < 2) return 0; const m = Math.floor(par.length / 2); return borne((somme(par.slice(0, m)) / m / (somme(par) / par.length) - 1) / .1, -1, 1); }
+  /* Les règles de la ligue. Décroissant : 20 % du premier salaire d'une année à l'autre, jamais sous 71 % de la meilleure.
+     Croissant : la hausse reste sous le premier salaire (ou le deuxième, le plus bas), la baisse sous la moitié. */
+  function verifierPar(S, par, debut = 0, sb = 0) {
+    const non = raison => ({ ok: false, raison }), haut = Math.max(...par), bas = Math.min(...par);
+    if (haut === bas) return { ok: true, sens: 0 };
+    if (haut > maximum(S.yr, S)) return non('Aucune saison au-dessus de 20 % du plafond.');
+    if (par.some((x, n) => x < minimum(S.yr + debut + n))) return non('Une saison passe sous le salaire minimum.');
+    if (bas < sb) return non('Le boni à la signature dépasse le salaire d’une saison.');
+    const m = Math.floor(par.length / 2), tot = somme(par.slice(0, m)) / m >= somme(par) / par.length;
+    if (tot) {
+      if (bas < haut * .71) return non('Aucune saison sous 71 % de la meilleure.');
+      if (par.some((x, n) => n && Math.abs(x - par[n - 1]) > par[0] * .2)) return non('Pas plus de 20 % du premier salaire d’écart entre deux saisons.');
+      return { ok: true, sens: 1, bas };
+    }
+    const base = Math.min(par[0], par[1]);
+    if (par[1] - par[0] > par[0]) return non('La deuxième saison ne peut pas dépasser le double de la première.');
+    if (par.some((x, n) => n > 1 && x - par[n - 1] > base)) return non('La hausse d’une saison à l’autre est trop forte.');
+    if (par.some((x, n) => n && par[n - 1] - x > base * .5)) return non('La baisse d’une saison à l’autre est trop forte.');
+    return { ok: true, sens: -1, base };
+  }
+  // Une répartition toute faite, en ligne droite, au total exact. Rien à répartir : null
+  function repartir(S, sal, an, quoi, debut = 0, sb = 0) {
+    if (an < 2 || !SENS[quoi]) return null;
+    for (let f = SENS[quoi] > 0 ? 1 - Math.max(.71, 1 - .2 * (an - 1)) : .4; f > .03; f -= .01) {
+      const un = SENS[quoi] > 0 ? sal * 2 / (2 - f) : sal * (2 - 2 * f) / (2 - f), der = SENS[quoi] > 0 ? un * (1 - f) : un / (1 - f);
+      const par = Array.from({ length: an }, (_, n) => Math.round((un + (der - un) * n / (an - 1)) / 10) * 10); par[Math.floor(an / 2)] += sal * an - somme(par);
+      if (verifierPar(S, par, debut, sb).ok) return par;
+    }
+    return null;
+  }
+
   /* Offre de contrat : prolongation, signature d'un joueur dont le contrat est fini, ou agent libre. */
   // Les bonis de performance sont réservés aux contrats d'un an des 35 ans et plus ou d'un retour de blessure grave
   const bonisPermis = (p, an) => an === 1 && (p.age >= 35 || !!p.grave || !!p.graveAn);
@@ -162,7 +200,9 @@ const Contrats = (() => {
     const sien = prolongeable(S, p) || enSuspens(S, p);
     if (!sien && !libre(S, p)) return non('Ce joueur n’est pas disponible.');
     const mauvais = libre(S, p) && Rel().refus(S, p, S.me); if (mauvais) return non(mauvais);
-    sal = arrondi(sal);
+    const par = nego?.par?.length === an && an > 1 ? nego.par : null;
+    sal = par ? Math.round(somme(par) / an) : arrondi(sal);
+    if (par) { const x = verifierPar(S, par, prolongeable(S, p) ? 1 : 0, Math.round(sal * (nego.sb || 0) / 100)); if (!x.ok) return non(x.raison); }
     if (sal < minimum(S.yr)) return non('Sous le salaire minimum.');
     if (sal > maximum(S.yr, S)) return non('Au-dessus du maximum de 20 % du plafond.');
     if (an < 1 || an > (sien ? 7 : 6)) return non(`Durée maximale : ${sien ? 7 : 6} ans.`);
@@ -184,10 +224,11 @@ const Contrats = (() => {
     else if (sal < veut) return non(sal < veut * .8 ? 'L’agent trouve l’offre insultante.' : 'L’agent veut un peu plus.');
     // Le 1er juillet, un joueur convoité répond à l'heure suivante, après avoir comparé
     if (!nego?.decision && enJuillet(S) && libre(S, p) && (S.ligue || S.jf.rivaux[i]?.length)) {
-      (S.jf.offres[i] ||= {})[S.me] = { sal, an, cl: cl || null, bonis, sb: nego?.sb || 0, v2, role: nego?.role || 0 };
+      (S.jf.offres[i] ||= {})[S.me] = { sal, an, cl: cl || null, bonis, sb: nego?.sb || 0, v2, role: nego?.role || 0, ...(par ? { par } : {}) };
       return { ok: true, attente: true };
     }
     const k = contrat(S, p, sal, an, cl);
+    if (par && Math.max(...par) !== Math.min(...par)) { k.sal = sal; k.par = [...par]; }
     if (nego?.sb) k.sb = arrondi(k.sal * nego.sb / 100);
     if (bonis) k.bonis = bonis;
     if (v2) k.v2 = SAL_2V;
@@ -268,7 +309,7 @@ const Contrats = (() => {
     let gagnant = null;
     for (const c of choix.sort((a, b) => b.n - a.n)) {
       if (!c.dg) { gagnant = c; signerRival(S, i, c); break; }
-      const r = Eng.chez(S, c.t, () => offrir(S, i, c.sal, c.an, c.cl, c.bonis, { accepte: true, sb: c.sb, decision: true }, c.v2));
+      const r = Eng.chez(S, c.t, () => offrir(S, i, c.sal, c.an, c.cl, c.bonis, { accepte: true, sb: c.sb, par: c.par, decision: true }, c.v2));
       if (!r.ok) { noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} : ton offre tombe. ${r.raison}`); continue; }
       gagnant = c;
       if (c.role) Eng.chez(S, c.t, () => (S.promesses ||= []).push({ i, reste: 8, tenus: 0 }));
@@ -305,7 +346,7 @@ const Contrats = (() => {
   /* ---------- Rachat ---------- */
   // Un tiers du salaire restant avant 26 ans, sinon deux tiers, étalé sur le double des années
   // Les bonis à la signature (k.sb par saison) sont protégés : payés en entier, aux années prévues
-  function rachat(S, p) { const part = p.age < 26 ? 1 / 3 : 2 / 3, an = p.k.an * 2, sb = Math.round((p.k.sb || 0) * (100 - retenu(p)) / 100); return { an, montant: Math.round((coup(p) - sb) * p.k.an * part / an), ...(sb ? { sb } : {}) }; }
+  function rachat(S, p) { const part = p.age < 26 ? 1 / 3 : 2 / 3, an = p.k.an * 2, sb = Math.round((p.k.sb || 0) * (100 - retenu(p)) / 100); return { an, montant: Math.round((somme(paie(p.k)) * (100 - retenu(p)) / 100 - sb * p.k.an) * part / an), ...(sb ? { sb } : {}) }; }
   function racheter(S, i) {
     const p = S.P[i];
     if (S.ph !== 'intersaison' || p.t !== S.me || p.k.an < 1) return { ok: false, raison: 'Les rachats se font à l’entre-saison.' };
@@ -411,7 +452,7 @@ const Contrats = (() => {
       // Au club-école, plus le rôle est grand, plus un jeune progresse
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 15 && p.pot > Eng.ovr(p) && R() < ({ vedette: .75, regulier: .55, reserve: .3 }[role.get(p.i)] || .5) + (S.coach !== undefined && p.ferme === S.me ? .08 : 0)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
-      p.ancien = p.k.sal;
+      p.ancien = p.k.par ? p.k.par.at(-1) : p.k.sal; // la dernière saison fixe l'offre qualificative
       delete p.rfaAn; if (p.t >= 0 && !Eng.humain(S, p.t) && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;
       // Contrat d'entrée d'un joueur de 18 ou 19 ans : sous 10 matchs, il glisse d'un an
       if (p.k.an > 0 && !glisse) p.k.an--;
@@ -546,6 +587,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

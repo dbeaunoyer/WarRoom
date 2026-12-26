@@ -151,6 +151,21 @@ const Negociation = (() => {
     }
     return d;
   }
+  /* ---------- La répartition année par année ---------- */
+  const debutK = (S, p) => C.prolongeable(S, p) ? 1 : 0, boniK = o => Math.round(o.sal * o.sb / 100);
+  // Après un changement de salaire, de durée ou de boni : la répartition suit, ou redevient égale
+  function ajusterPar(S, i) {
+    const p = S.P[i], o = dossier(S, i).off; if (!o.rep || o.rep === 'egal') { o.par = null; return; }
+    if (o.rep === 'perso' && o.par?.length === o.an) { const e = o.sal - Math.round(o.par.reduce((a, b) => a + b, 0) / o.an), x = o.par.map(v => v + e); if (C.verifierPar(S, x, debutK(S, p), boniK(o)).ok) { o.par = x; return; } }
+    o.par = o.rep === 'perso' ? null : C.repartir(S, o.sal, o.an, o.rep, debutK(S, p), boniK(o)); if (!o.par) o.rep = 'egal';
+  }
+  function repartition(S, i, quoi) { const o = dossier(S, i).off; if (o.rep === 'perso') o.sal = arrondi(o.sal); o.rep = quoi; ajusterPar(S, i); return o.rep === quoi; }
+  // Une saison à la fois : null si les règles le refusent
+  function bouger(S, i, n, delta) {
+    const p = S.P[i], o = dossier(S, i).off, par = o.par ? [...o.par] : Array(o.an).fill(o.sal); par[n] += delta;
+    const x = C.verifierPar(S, par, debutK(S, p), boniK(o)); return x.ok ? par : null;
+  }
+  function saison(S, i, n, delta) { const o = dossier(S, i).off, par = bouger(S, i, n, delta); if (!par) return false; o.par = par; o.rep = 'perso'; o.sal = Math.round(par.reduce((a, b) => a + b, 0) / o.an); if (par.every(v => v === par[0])) { o.par = null; o.rep = 'egal'; } return true; }
   const marge = d => [.08, .055, .035, .025][Math.min(d.tours, 3)];
 
   const E_ = typeof E !== 'undefined' ? E : require('./engine.js');
@@ -168,6 +183,7 @@ const Negociation = (() => {
     let f = 1;
     if (p.t === S.me) f *= 1 - (tr.rester - 55) / 100 * .1;
     f *= 1 - borne(off.sb, 0, 60) / 60 * (tr.argent / 100) * .05;
+    f *= 1 - C.pente(off.par) * .02; // l'argent qui arrive tôt vaut un peu plus
     const manque = attendu(S, p) - off.role;
     f *= 1 + manque * (tr.role / 100) * (manque > 0 ? .06 : .03);
     const g = agent(p);
@@ -189,7 +205,7 @@ const Negociation = (() => {
   const TIENT = 30;
   const contreOffre = (S, d) => d.contre && S.d >= d.contre.j && S.d - d.contre.j <= TIENT ? d.contre : null;
   function demandes(S, p, d) { const c = contreOffre(S, d); if (!c) return voulu(S, p, d); const { an, sal, sb, cl, role } = c; return { an, sal, sb, cl, role, bonis: 0 }; }
-  function parole(S, p, d, off) { const c = contreOffre(S, d); return !!c && !manques(c, off).length && off.an === c.an && (off.bonis || 0) >= (c.bonis || 0); }
+  function parole(S, p, d, off) { const c = contreOffre(S, d); return !!c && !manques(c, off).length && off.an === c.an && (off.bonis || 0) >= (c.bonis || 0) && C.pente(off.par) >= (c.pente || 0) - .01; }
   const seuil = (S, p, d, off) => arrondi(Math.min(C.maximum(S.yr, S), exige(S, p, off) * (1 + marge(d) * .4)));
 
   /* Un joueur ne coche pas une liste : il juge l'ensemble. Il peut signer un peu sous son seuil,
@@ -220,7 +236,7 @@ const Negociation = (() => {
     const s = seuil(S, p, d, off), dem = demandes(S, p, d), liste = manques(dem, off);
     // Il tient parole : sa propre contre-offre, acceptée telle quelle, est toujours un oui
     const accepte = (parole(S, p, d, off) || off.sal >= plancher(S, p, d, off)) && off.an >= 1 && off.an <= max;
-    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte, sb: off.sb, role: off.role }, !!off.v2);
+    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte, sb: off.sb, role: off.role, par: off.par }, !!off.v2);
     if (essai.attente) {
       dire(d, 1, resume(p, off));
       dire(d, 0, '« Bien reçu. D’autres clubs sont sur lui : je te reviens à l’heure suivante. »');
@@ -255,7 +271,7 @@ const Negociation = (() => {
     if (annees(S, p, off.an) > 1) points.push(off.an < v.an ? `à ${ans(off.an)}, le prix monte` : `${ans(off.an)}, c’est long pour lui`);
     else if (off.an <= v.an && off.an < max && p.age >= 29) points.push('une année de plus aiderait');
     const contre = arrondi(borne(exige(S, p, off) * (1 + marge(d)), C.minimum(S.yr), C.maximum(S.yr, S)));
-    d.contre = { an: off.an, sal: contre, sb: off.sb, cl: off.cl || '', role: off.role, bonis: off.bonis || 0, j: S.d };
+    d.contre = { an: off.an, sal: contre, sb: off.sb, cl: off.cl || '', role: off.role, bonis: off.bonis || 0, pente: C.pente(off.par), j: S.d };
     const fort = evaluation(S, p).args.find(a => a.pour);
     const phrase = points.length ? points.join(', et ') : 'il manque encore un peu';
     dire(d, 0, `« ${phrase[0].toUpperCase() + phrase.slice(1)}. Avec vos conditions, il faudrait ${M(contre)}.${d.patience <= 2 ? ' Et ma patience a des limites.' : ''}${fort && d.tours === 1 ? ` N’oubliez pas ceci. ${fort.texte}` : ''} »`);
@@ -302,7 +318,7 @@ const Negociation = (() => {
     if (!jours_(S) || pari(S, p)) return proposer(S, i);
     if (attente(S, i)) return { ok: false, raison: 'Une offre attend déjà sa réponse.' };
     if (bloque(S, p, d)) return proposer(S, i);
-    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte: false }, !!off.v2);
+    const essai = C.offrir(S, i, off.sal, off.an, off.cl || null, C.bonisPermis(p, off.an) ? off.bonis : 0, { accepte: false, sb: off.sb, par: off.par }, !!off.v2);
     if (!essai.ok && essai.raison !== 'refus') return essai;
     const x = delai(S, p, d, off);
     const phrase = mot(S, p, d, off);
@@ -343,7 +359,7 @@ const Negociation = (() => {
     }
     return faites;
   }
-  const resume = (p, o) => `« ${ans(o.an)} à ${M(o.sal)}${o.sb ? `, ${o.sb} % en bonis à la signature` : ''}${o.cl ? `, clause de ${NOMS_CLAUSES[o.cl]}` : ''}${o.role ? `, ${o.role === 2 ? (p.p === 'D' ? 'première paire' : 'premier trio') : 'un rôle important'} promis` : ''}. »`;
+  const resume = (p, o) => `« ${ans(o.an)} à ${M(o.sal)}${o.par ? C.pente(o.par) > 0 ? ', payé plus tôt' : C.pente(o.par) < 0 ? ', payé plus tard' : ', réparti à ta façon' : ''}${o.sb ? `, ${o.sb} % en bonis à la signature` : ''}${o.cl ? `, clause de ${NOMS_CLAUSES[o.cl]}` : ''}${o.role ? `, ${o.role === 2 ? (p.p === 'D' ? 'première paire' : 'premier trio') : 'un rôle important'} promis` : ''}. »`;
 
   function rompre(S, i) {
     const p = S.P[i], d = dossier(S, i);
@@ -364,12 +380,12 @@ const Negociation = (() => {
   // L'avis de l'adjoint : une estimation, pas la vérité exacte
   function avis(S, i) {
     const p = S.P[i], d = dossier(S, i), an = Math.min(C.dureeMax(S, p), C.dureeVoulue(p));
-    const idee = { ...d.off, an, role: attendu(S, p) };
+    const idee = { ...d.off, an, par: null, role: attendu(S, p) };
     const cible = arrondi(borne(seuil(S, p, d, idee) * (1 + (alea(p, 'adjoint') - .5) * .06), C.minimum(S.yr), C.maximum(S.yr, S)));
     const r = d.off.sal / (plancher(S, p, d, d.off) || 1);
     return { an, cible, role: idee.role, chance: r >= 1.01 || parole(S, p, d, d.off) ? 'élevées' : r >= .97 ? 'partagées' : r >= .9 ? 'faibles' : 'à peu près nulles' };
   }
 
-  return { evaluation, production, pari, PARI, PRIORITES, priorite, rangClub, AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, demandes, contreOffre, proposer, delai, risque, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
+  return { evaluation, production, pari, PARI, PRIORITES, priorite, rangClub, AGENTS, relation, climat, ROLES, CLAUSES, NOMS_CLAUSES, PATIENCE, agent, traits, attendu, dossier, exige, annees, seuil, plancher, voulu, demandes, contreOffre, ajusterPar, repartition, bouger, saison, proposer, delai, risque, envoyer, attente, retirerOffre, repondre, rompre, bloque, comparables, engage, avis };
 })();
 if (typeof module !== 'undefined') module.exports = Negociation;
