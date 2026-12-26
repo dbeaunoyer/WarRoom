@@ -50,7 +50,7 @@ const Contrats = (() => {
   // Matchs joués dans la LNH ; estimés pour les joueurs sans historique
   const mj = p => p.mj ?? Math.max(0, (p.sais || 0) - 1) * (Eng.ovr(p) >= 68 ? 60 : 10);
   // Il a déjà fait une saison complète avec un grand club : 60 matchs d'un coup, ou 82 en tout (la moitié pour un gardien)
-  const saisonPro = p => { const k = p.p === 'G' ? .5 : 1; return (p.car || []).some(c => c.s?.[0] >= 60 * k) || mj(p) + (p.t >= 0 && p.s?.[0] || 0) >= 82 * k; };
+  const saisonPro = p => { const k = p.p === 'G' ? .5 : 1, ici = p.s?.[0] || 0; return ici >= 60 * k || (p.car || []).some(c => c.s?.[0] >= 60 * k) || mj(p) + ici >= 82 * k; };
   const groupe6 = p => p.age >= 25 && (p.sais || 0) >= 3 && mj(p) < (p.p === 'G' ? 28 : 80);
   const autonome = p => p.age >= 27 || (p.sais || 0) - (p.xr || 0) >= 7 || groupe6(p);
   const statut = p => autonome(p) ? 'UFA' : 'RFA';
