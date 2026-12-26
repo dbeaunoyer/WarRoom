@@ -124,7 +124,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.25.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.25.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.25.0', ['Équipe, Personnel : neuf postes à gérer, de l’entraîneur-chef au gérant de l’équipement. Chacun a deux habiletés, un salaire, un contrat et un effet écrit noir sur blanc', 'Un bassin d’agents libres par département, avec ce qu’il te resterait à chaque nom. Un appel ou une entrevue précise leur cote', 'Congédier coûte le reste du contrat, jamais sous le plafond des joueurs. Un adjoint peut prendre le banc par intérim', 'Un courriel t’avise quand un entraîneur ou un adjoint se libère ailleurs, ou quand un de tes anciens retrouve un emploi', 'Dépisteurs : même présentation, avec un contrat à durée, un carnet d’adresses et leurs études', 'Négociation : répartis le salaire année par année. Le plafond compte la moyenne', 'Plafond des séries : les 20 joueurs en uniforme doivent entrer sous le plafond', 'Gardien d’urgence : un par club, avec un vrai métier la semaine, si deux gardiens tombent', 'Blessés à long terme : l’espace libéré s’arrête au salaire moyen de la ligue, sauf pour une saison terminée. Tes blessés déjà placés gardent l’ancienne règle', 'Une deuxième équipe peut retenir du salaire après 75 jours de saison, et les offres hostiles suivent les paliers de 2026', 'Fenêtres : les titres de section ont partout le même style, plus faciles à repérer']],
@@ -3949,9 +3949,10 @@
   /* L'écran de mise à jour : ce qui change (nouveautes.json, lu dans la nouvelle version), d'abord avec la progression, puis avec « Continuer » une fois le jeu rechargé */
   async function ecranMaj(v, pret, avant = '') {
     let n = null; try { n = await (await fetch(`nouveautes.json?v=${v}`, { cache: 'no-store' })).json(); } catch { }
-    const points = n?.version === v && Array.isArray(n.points) ? n.points.slice(0, 4) : pret ? NOUVEAUTES[0][1].slice(0, 3).map(x => [x, '']) : [], d = $('maj9');
+    const points = n?.version === v && Array.isArray(n.points) ? n.points.slice(0, 4) : pret && NOUVEAUTES[0][0] === v ? NOUVEAUTES[0][1].slice(0, 3).map(x => [x, '']) : [], d = $('maj9');
     // Les versions sautées depuis sa dernière visite, l'essentiel de chacune
     const sautees = pret && avant ? NOUVEAUTES.filter(([x]) => rang(x) > rang(avant) && rang(x) < rang(v)) : [], ns = sautees.length;
+    if (pret && !points.length && !ns) return; // une correction sans note : on rentre tout de suite dans la partie
     if (S) d.style.setProperty('--m1', me().c1);
     d.innerHTML = `<div class="haut"><img src="icone-192.png" alt="" width="58" height="58"><small>${pret ? 'Mise à jour installée' : 'Mise à jour en cours'}</small><h1 id="maj9-titre" tabindex="-1" autofocus>Version ${esc(v)}</h1></div><div class="rayure"></div>
       <ul>${points.map((x, i) => `<li><i>${i + 1}</i><b>${esc(x[0])}</b>${x[1] ? `<span>${esc(x[1])}</span>` : ''}</li>`).join('')}${ns ? `<li class="rate9"><details><summary>Tu as aussi manqué ${ns} version${ns > 1 ? 's' : ''}</summary>${sautees.slice(0, 8).map(([x, l]) => `<div><b>Version ${x}</b>${l.slice(0, 2).map(t => `<span>${t}</span>`).join('')}</div>`).join('')}<p>Tout le détail est dans Réglages, Nouveautés.</p></details></li>` : ''}</ul>

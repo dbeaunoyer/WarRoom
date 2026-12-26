@@ -27,8 +27,9 @@ test('tous les scripts du jeu se lisent sans erreur de syntaxe', () => {
 });
 
 test('le journal des nouveautés commence par la version publiée', () => {
-  const v = require('../package.json').version;
-  assert.ok(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`const NOUVEAUTES = [\n    ['${v}', [`));
+  const v = require('../package.json').version, muette = !JSON.parse(fs.readFileSync(__dirname + '/../src/nouveautes.json', 'utf8')).points.length;
+  // Une correction peut sortir sans note : alors elle n'est ni à l'écran de mise à jour, ni au journal
+  assert.strictEqual(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`const NOUVEAUTES = [\n    ['${v}', [`), !muette);
 });
 
 test('aucune fonction de l’interface n’est déclarée deux fois au même niveau', () => {
@@ -46,6 +47,6 @@ test('aucune action de l’interface n’est définie deux fois', () => {
 test('l’écran de mise à jour décrit la version publiée, en peu de mots', () => {
   const n = JSON.parse(fs.readFileSync(__dirname + '/../src/nouveautes.json', 'utf8'));
   assert.equal(n.version, require('../package.json').version);
-  assert.ok(n.points.length >= 1 && n.points.length <= 4);
+  assert.ok(n.points.length <= 4);
   for (const [t, d] of n.points) { assert.ok(t.length <= 32, t); assert.ok(d.length <= 120, d); }
 });
