@@ -18,7 +18,7 @@ test('une soirée de match se tient et reste stable', () => {
   assert.deepStrictEqual(A.gradins(S), A.gradins(S));
 });
 
-test('les recruteurs viennent pour un joueur à toi, avec une raison, puis rapportent', () => {
+test('les recruteurs viennent pour un joueur à toi, avec une raison, sans rien afficher', () => {
   const S = D.assurer(C.assurer(E.newLeague(1)));
   let vus = 0, notes = 0;
   for (let i = 0; i < 90 && S.ph === 'season'; i++) {
@@ -26,6 +26,6 @@ test('les recruteurs viennent pour un joueur à toi, avec une raison, puis rappo
     Trade.jouer(S);
   }
   notes = S.news.filter(n => n[1].startsWith('Le recruteur')).length;
-  assert.ok(vus > 0 && notes >= 0, String(vus));
+  assert.ok(vus > 0 && notes === 0, String(vus));
   assert.ok(S.r < 40 || !A.gradins(S).length);
 });

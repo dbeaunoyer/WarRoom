@@ -58,15 +58,13 @@ const Ambiance = (() => {
     const vus = new Set();
     return pistes.filter(x => R() < x.chance && !vus.has(x.t) && !vus.has('j' + x.joueur) && vus.add(x.t) && vus.add('j' + x.joueur)).slice(0, 2).map(({ t, joueur, raison }) => ({ t, joueur, raison, avant: [...S.P[joueur].s] }));
   }
-  /* Après le match : le dépisteur rend son verdict. Retourne les offres à tenter. */
+  /* Après le match : une bonne soirée devant un dépisteur peut mener à une offre. Rien ne s'affiche. */
   function apres(S, presents) {
     const R = soir(S, 23), offres = [];
     for (const x of presents) {
       const p = S.P[x.joueur], joue = p.s[0] > x.avant[0];
       if (!joue) continue;
       const fort = p.p === 'G' ? p.s[1] > x.avant[1] : Eng.pts(p.s) > Eng.pts(x.avant);
-      const bilan = p.p === 'G' ? (fort ? 'une victoire' : 'une soirée difficile') : fort ? `${Eng.pts(p.s) - Eng.pts(x.avant)} point${Eng.pts(p.s) - Eng.pts(x.avant) > 1 ? 's' : ''}` : 'aucun point';
-      S.news.unshift([S.d, `Le recruteur de ${S.teams[x.t].city} a vu ${nom(p)} : ${bilan}.`]);
       if (R() < (fort ? .45 : .08)) offres.push({ joueur: p.i, equipe: x.t });
     }
     return offres;
@@ -89,7 +87,6 @@ const Ambiance = (() => {
     if (meneur?.[k][0] >= 5) dire(3, [`${meneur.l} est en mission cette année. Payez cet homme.`, `Sans ${meneur.l} on serait où? Je veux pas le savoir.`]);
     const blesse = joueurs.filter(p => p.inj).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
     if (blesse) dire(3.5, [`${blesse.l} blessé (${blesse.iw})… l’infirmerie va finir par avoir son propre trio.`, `Prompt rétablissement à ${blesse.l}. On a besoin de toi.`]);
-    for (const x of gradins(S)) dire(4.5, [`Vu le recruteur de ${S.teams[x.t].city} à l’aréna avec son calepin. Touchez pas à ${S.P[x.joueur].l}!`, `Dépisteur de ${S.teams[x.t].city} dans les gradins… ça sent l’échange pour ${S.P[x.joueur].l} 👀`]);
     const trade = (S.art || []).find(a => a.genre === 'Transaction' && a.id > (S.nArt || 0) - 5);
     if (trade) dire(5.5, [`« ${trade.titre} » J’attends de voir avant de chialer. Ou pas.`, `Le DG a bougé! Enfin! Bon ou mauvais, on s’en reparle en avril.`]);
     const g = prochain(S);
