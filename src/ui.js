@@ -1004,8 +1004,9 @@
   function serieGagnee() {
     if (S.ph !== 'playoffs' || !S.po || E.myGame(S)) return null;
     const sr = S.po.at(-1).find(s => (s.a === S.me || s.b === S.me) && gagnees(s, S.me) === 4); if (!sr) return null;
-    const autre = sr.a === S.me ? sr.b : sr.a;
-    return { sr, jeu: ['Série gagnée', `4-${gagnees(sr, autre)} contre ${esc(T(autre).city)}. Tu attends ton prochain adversaire.`] };
+    // Le vainqueur de la série voisine dans le tableau sera l'adversaire
+    const autre = sr.a === S.me ? sr.b : sr.a, l = S.po.at(-1), v = l[l.indexOf(sr) ^ 1], g = v && Math.max(...v.w) === 4 ? (v.w[0] === 4 ? v.a : v.b) : null;
+    return { sr, v, g, jeu: ['Série gagnée', `4-${gagnees(sr, autre)} contre ${esc(T(autre).city)}. Tu attends ton prochain adversaire.`] };
   }
   function carteFin(x) {
     return `<section class="affiche po9 fini9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div class="enjeu9"><b>${x.titre}</b><span>${x.texte}</span>${x.sr ? resultatsSerie(x.sr) : ''}${boutonArbre()}</div><div class="go3">${tuile('sim:end', 'Terminer les séries', 'et passer à l’entre-saison', 'prim')}<h4>Ou suivre les autres</h4>${tuile('sim:1', 'Une journée', 'les matchs de ce soir')}${tuile('sim:7', 'Une semaine', '7 jours')}</div></section>`;
@@ -1189,12 +1190,14 @@
   let telOnglet = 'face';
   function affichePC(TB) {
     if (saisonFinie()) return affiche(TB);
-    const g = E.myGame(S), libre = jourLibre(), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
-    const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
-    const bb = S.ph === 'season' && S.gap === 1 && S.r > 0, att33 = serieGagnee(), jeu = att33 ? att33.jeu : sr ? enjeu(sr) : null;
+    const g = E.myGame(S), att33 = serieGagnee(), libre = jourLibre(), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
+    const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : att33 ? [S.me, att33.g] : [f.h, f.a], chez = !!att33 || f.h === x;
+    // L'autre série n'est pas finie : les deux clubs possibles, jamais le match de quelqu'un d'autre
+    const venir = () => `<div class="pc8-eq" style="--l:${longNom}"><small>Adversaire</small><b>À venir</b><em>${att33.v ? `${esc(T(att33.v.a).city)} ou ${esc(T(att33.v.b).city)}` : ''}</em></div>`;
+    const bb = S.ph === 'season' && S.gap === 1 && S.r > 0, jeu = att33 ? att33.jeu : sr ? enjeu(sr) : null;
     // Le nom le plus long des deux clubs fixe la taille : chacun sur une ligne, et les deux pareils
-    const longNom = Math.max(T(x).nick.length, T(y).nick.length);
-    const eq = t => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<em>${z.w}-${z.l}-${z.o} · ${z.pts} pts</em>${forme(t)}`}</div>`; };
+    const longNom = Math.max(T(x).nick.length, y === null ? 7 : T(y).nick.length);
+    const eq = t => { const k = TB.findIndex(z => z.t === t), z = TB[k]; if (att33) return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b><em>${t === S.me ? 'Qualifié' : 'Ton adversaire'}</em></div>`; return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<em>${z.w}-${z.l}-${z.o} · ${z.pts} pts</em>${forme(t)}`}</div>`; };
     const sim = (a, n) => `<button data-a="${a}">${n}</button>`;
     // Entre deux matchs : la séance du jour prend la place du « Jouer le match »
     let haut = `${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}`;
@@ -1205,9 +1208,9 @@
       geste = `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
       <button class="pc8-go" data-a="sim:jour">Simuler aujourd’hui</button><div class="pc8-sims">${sim('sim:match', 'Prochain match')}`;
     }
-    return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">${eq(x)}
+    return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${y === null ? '#2b333c' : T(y).c1}" data-a1="${esc(T(x).ab)}"${y === null ? '' : ` data-b1="${esc(T(y).ab)}"`}>${eq(x)}
       <div class="pc8-centre"><small>${haut}</small><div class="pc8-vs">${chez ? 'VS' : '@'}</div>
-      ${geste}${sim('sim:7', 'Semaine')}${sim('sim:ev', 'Événement')}${sim('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries')}</div></div>${eq(y)}</section>`;
+      ${geste}${sim('sim:7', 'Semaine')}${sim('sim:ev', 'Événement')}${sim('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries')}</div></div>${y === null ? venir() : eq(y)}</section>`;
   }
   function faceAFace(TB) {
     const g = E.myGame(S); if (!g) return '';
