@@ -1493,11 +1493,16 @@
     const n = Entraineurs.notes(k), tri = Entraineurs.HABILETES.map(([c, nom]) => [nom, n[c]]).sort((a, b) => b[1] - a[1]);
     const chef = rang(`chefp:${S.bancs[S.me]}`, S.pers.interim ? 'Entraîneur-chef par intérim' : 'Entraîneur-chef', k.nom, barre25(...tri[0]) + barre25(...tri.at(-1)), c.sal, c.an, Entraineurs.cote(k));
     const de = m => { const p = Pe.de(S, m), x = Pe.METIERS[m]; return p ? rang(`staff:${p.id}`, x.n, p.nom, barres25(p), p.sal, p.an, Pe.cote(p)) : `<li class="v25"><div><small>${x.n}</small><strong>Poste libre</strong><span>${x.vide}</span></div><button class="btn" data-a="perscherche:${m}">Engager</button></li>`; };
-    return `${tete}<h2>Entraîneurs</h2><ul class="p25">${chef}${['att', 'def', 'gar', 'vid'].map(de).join('')}</ul><h2>Médical et performance</h2><ul class="p25">${['med', 'phy'].map(de).join('')}</ul><h2>Équipement et analytique</h2><ul class="p25">${['equ', 'ana'].map(de).join('')}</ul>${gardienU()}`;
+    return `${tete}<h2>Entraîneurs</h2><ul class="p25">${chef}${['att', 'def', 'gar', 'vid'].map(de).join('')}</ul><h2>Médical et performance</h2><ul class="p25">${['med', 'phy'].map(de).join('')}</ul><h2>Équipement et analytique</h2><ul class="p25">${['equ', 'ana'].map(de).join('')}</ul>${carteDep()}${gardienU()}`;
+  }
+  // Les dépisteurs ont leur propre écran et leur propre budget : ici, le résumé et le chemin
+  function carteDep() {
+    const l = Depistage.assurer(S).scouts.map(s => Pe.depisteur(S, s)), moy = k => Math.round(l.reduce((n, s) => n + s.a[k], 0) / (l.length || 1)), fin = l.filter(s => s.an === 1).length;
+    return `<h2>Dépistage</h2><ul class="p25"><li><button data-a="voirdep"><div class="t25">${cote25(Math.round(l.reduce((n, s) => n + Pe.cote(s), 0) / (l.length || 1)))}<div><small>${l.length} sur ${Depistage.MAX}</small><strong>Dépisteurs</strong></div><em>${k$(l.reduce((n, s) => n + s.sal, 0))}<small>budget à part</small></em></div>${barre25('Œil, en moyenne', moy(0))}${barre25('Carnet d’adresses', moy(1))}<div class="f25"><span class="${fin && !S.dep.auto ? 'ch' : ''}">${fin && !S.dep.auto ? `${fin} en dernière année` : `${k$(Depistage.reste(S))} encore libres`}</span><b>Voir l’équipe ›</b></div></button></li></ul>`;
   }
   // Le gardien d'urgence : pas un employé, mais il a son casier
   function gardienU() {
-    const u = S.P.find(p => p.ebug === S.me) || (lg ? null : E.urgenceG(S, S.me)); if (!u) return '';
+    let u = S.P.find(p => p.ebug === S.me); if (!u && !lg) { u = E.urgenceG(S, S.me); if (u) save(); } if (!u) return ''; // gardé tout de suite : le même au prochain démarrage
     return `<h2>Gardien d’urgence</h2><ul class="p25"><li class="u25"><div class="t25"><div><small>Numéro 00</small><strong>${full(u)}</strong></div><em>${u.age} ans</em></div><p>${esc(u.metier.charAt(0).toUpperCase() + u.metier.slice(1))} la semaine. S’habille seulement si deux de tes gardiens ne peuvent pas.${u.s[0] ? ` ${u.s[0]} match${u.s[0] > 1 ? 's' : ''} dans la grande ligue.` : ''}</p></li></ul>`;
   }
   const choixAtt = a => `<div class="tons"><button class="btn alt" data-a="persatt:partir">Le laisser partir</button><button class="btn alt" data-a="persatt:hausse">Bonifier son contrat (+${k$(Math.round(a.p.sal * .25 / 10) * 10)})</button><button class="btn alt" data-a="persatt:refus">Refuser la permission</button></div>`;
@@ -3776,7 +3781,7 @@
     signaler: () => signaler(), sigenvoi: () => envoyerRapport(), sigcopie: () => copierRapport(),
     effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(() => toast('Ta sauvegarde en ligne est effacée.')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
-    depvue: v => { if (dlg.open) dlg.close(); vueDep = v; draw(true); }, depprol: id => { if (armeP !== `d${id}`) { armeP = `d${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y; return; } armeP = null; const r = Depistage.prolonger(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); fenetreScout(+id); toast(`${r.nom} prolonge de 2 ans.`); },
+    voirdep: () => { sub.equipe = 'dep'; sub.dep = 'dep'; vueDep = 'eq'; draw(true); }, depvue: v => { if (dlg.open) dlg.close(); vueDep = v; draw(true); }, depprol: id => { if (armeP !== `d${id}`) { armeP = `d${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y; return; } armeP = null; const r = Depistage.prolonger(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); fenetreScout(+id); toast(`${r.nom} prolonge de 2 ans.`); },
     virer: id => { if (S.pers && armeP !== `v${id}`) { armeP = `v${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y + 60; return; } armeP = null; const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast('Dépisteur congédié.'); },
     embdep: id => { const r = Depistage.embaucher(S, +id); if (!r.ok) return toast(r.raison); if (dlg.open) dlg.close(); vueDep = 'eq'; save(); draw(); toast('Dépisteur embauché. Envoie-le quelque part.'); },
     scout: id => fenetreScout(+id), adjdep: () => { refusDep = new Set(); refusDep.montre = true; draw(); }, adjnon: () => { refusDep = new Set(); draw(); },
