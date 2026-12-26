@@ -27,8 +27,31 @@ const Depistage = (() => {
   const distance = (a, b) => { const rad = x => x * Math.PI / 180, x = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lon - a.lon) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
   const trajet = (S, s, i) => {
     const de = s.ville === null ? S.teams[S.me] : LIEUX[s.ville], km = Math.round(distance(de, LIEUX[i]) / 10) * 10;
-    return { km, jours: km < 800 ? 1 : km < 3000 ? 3 : km < 7000 ? 5 : 7, cout: Math.round(4 + km * .009) };
+    return { km, jours: km < 800 ? 1 : km < 3000 ? 3 : km < 7000 ? 5 : 7, cout: Math.round((4 + km * .009) * (S.pers ? 1 - .03 * (carnet(S, s)[1] - 12) : 1)) };
   };
+
+  /* Deux habiletés comme le reste du personnel : l'œil et le carnet d'adresses (des voyages moins chers), et un contrat. */
+  const Pers = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
+  const carnet = (S, s) => Pers().depisteur(S, s).a;
+  const PRENOMS = ['Rosaire', 'Doug', 'Pekka', 'Marcel', 'Ken', 'Anders', 'Nancy', 'Walt', 'Jari', 'Gaston', 'Irina', 'Phil', 'Urs', 'Denise', 'Tobias', 'Ray', 'Lorraine', 'Bertrand', 'Kjell', 'Monique'], FAMILLES = ['Pronovost', 'Ellsworth', 'Mäkelä', 'Gervais', 'Sorensen', 'Lindgren', 'Hradec', 'Thibodeau', 'Brisbois', 'Virtala', 'Plourde', 'Sorokin', 'McCready', 'Keller', 'Carrière', 'Åström', 'Kuchar', 'Zeman', 'Loiselle', 'Trudgeon'];
+  function garnir(S) { const pris = new Set([...S.scouts, ...S.libresDep].map(s => s.nom)); for (let g = 0; S.libresDep.length < 10 && g < 200; g++) { const nom = `${pick(PRENOMS)} ${pick(FAMILLES)}`; if (pris.has(nom)) continue; pris.add(nom); const id = 1 + Math.max(...S.scouts.map(s => s.id), ...S.libresDep.map(s => s.id), ...(S.dep.dette || []).map(x => x.id)); S.libresDep.push(creer(nom, id, Math.round((.75 + R() * .55) * 20) / 20, pick(PAYS_DEP)[1])); } }
+  const dette = S => (S.dep.dette || []).reduce((s, x) => s + x.sal, 0);
+  const veut = s => Math.round(Math.max(s.salaire, (90 + (s.oeil - .8) * 480)) * 1.06 / 5) * 5;
+  // Une saison de moins à chacun. Confié à l'adjoint : il renouvelle lui-même. Sinon, un contrat fini, c'est un départ.
+  function contrats(S) {
+    const partis = []; for (const s of [...S.scouts]) { Pers().depisteur(S, s); if (--s.an > 0) continue; if (S.dep.auto || S.scouts.length <= 4) { s.salaire = veut(s); s.an = 2; } else { S.scouts.splice(S.scouts.indexOf(s), 1); S.libresDep.push({ ...s, ville: null, tour: false, an: 2, dit: true }); partis.push(s.nom); } }
+    S.dep.dette = (S.dep.dette || []).map(x => ({ ...x, an: x.an - 1 })).filter(x => x.an > 0);
+    if (S.libresDep.length > 14) S.libresDep.splice(0, S.libresDep.length - 14);
+    if (partis.length) Courr().poste(S, `depfin:${S.yr}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Des dépisteurs sont partis', corps: [`Fin de contrat pour ${partis.join(', ')}.`, 'Ils sont encore libres : Équipe, Relève, Dépistage, Dépisteurs.'] });
+  }
+  const Courr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+  function prolonger(S, id, an = 2) { const s = assurer(S).scouts.find(x => x.id === id); if (!s) return non('Il ne travaille plus pour toi.'); if (s.an > 2) return non('Son contrat court encore longtemps.'); const v = veut(s), plus = v - s.salaire; if (plus > reste(S)) return non(`Il te manque ${plus - reste(S)} k$ dans ton budget de dépistage.`); S.dep.depense += plus; s.salaire = v; s.an += an; return { ok: true, nom: s.nom }; }
+  // Une fois par mois : un ancien se place ailleurs, le bassin se regarnit
+  function mois(S) {
+    garnir(S); const l = S.libresDep.filter(s => s.dit); if (!l.length || R() > .4) return;
+    const s = pick(l), t = pick(S.teams.filter(t => t.id !== S.me)), d = (S.dep.dette || []).find(x => x.id === s.id); S.libresDep.splice(S.libresDep.indexOf(s), 1); S.dep.dette = (S.dep.dette || []).filter(x => x !== d);
+    Courr().poste(S, `depeng:${S.yr}:${s.id}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `${s.nom} s’en va à ${t.city}`, corps: [`${s.nom}, ton ancien dépisteur, travaille maintenant pour ${t.city}.`, d ? `Tu n’auras plus à lui verser ses ${d.sal} k$ l’an prochain.` : 'Un nom de moins sur la liste.'] }); garnir(S);
+  }
 
   // La cellule de départ : dix dépisteurs répartis, chacun avec son pays fort et sa première ville
   const CELLULE = [['Québec', 0, 1.05], ['Canada anglais', 3, 1], ['Finlande', 11, .95], ['Canada anglais', 4, .95], ['États-Unis', 6, 1], ['Suède', 9, 1], ['Tchéquie', 13, .95], ['Russie', 18, .9], ['États-Unis', 7, .9], ['Suisse', 16, .9]];
@@ -49,7 +72,7 @@ const Depistage = (() => {
       }
     }
     // Une nouvelle saison : le budget repart, les salaires d'abord
-    if (S.dep.yr !== S.yr) { S.dep = { budget: BUDGET, depense: S.scouts.reduce((n, s) => n + s.salaire, 0), yr: S.yr, dix: true, auto: S.dep.auto }; S.scouts.forEach(s => s.arrive = 0); }
+    if (S.dep.yr !== S.yr) { if (S.pers) contrats(S); S.dep = { budget: BUDGET, depense: S.scouts.reduce((n, s) => n + s.salaire, 0) + dette(S), yr: S.yr, dix: true, auto: S.dep.auto, dette: S.dep.dette }; garnir(S); S.scouts.forEach(s => s.arrive = 0); }
     return S;
   }
   const reste = S => assurer(S).dep.budget - S.dep.depense;
@@ -70,7 +93,7 @@ const Depistage = (() => {
     if (S.scouts.length >= MAX) return non(`Maximum de ${MAX} dépisteurs.`);
     if (S.libresDep[k].salaire > reste(S)) return non('Le budget de dépistage ne permet pas ce salaire.');
     const [s] = S.libresDep.splice(k, 1);
-    S.dep.depense += s.salaire; s.ville = null; S.scouts.push(s);
+    S.dep.depense += s.salaire; s.ville = null; delete s.dit; Pers().depisteur(S, s); s.an = Math.max(1, s.an); S.dep.dette = (S.dep.dette || []).filter(x => x.id !== s.id); S.scouts.push(s);
     return { ok: true };
   }
   // Son salaire de l'année reste payé
@@ -78,7 +101,8 @@ const Depistage = (() => {
     const k = assurer(S).scouts.findIndex(x => x.id === id);
     if (k < 0 || S.scouts.length <= 1) return non('Il faut garder au moins un dépisteur.');
     const [s] = S.scouts.splice(k, 1);
-    S.libresDep.push({ ...s, ville: null, tour: false });
+    Pers().depisteur(S, s); if (s.an > 1) (S.dep.dette ||= []).push({ id: s.id, nom: s.nom, sal: s.salaire, an: s.an });
+    S.libresDep.push({ ...s, ville: null, tour: false, an: 2, dit: true });
     return { ok: true };
   }
   // La tournée : il fait le tour des villes du pays où il se trouve
@@ -133,6 +157,6 @@ const Depistage = (() => {
     return lieu => Math.min(3.2, gains[lieu]);
   }
 
-  return { MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, gerer, embaucher, congedier, tournee, present, journee };
+  return { prolonger, veut, dette, mois, garnir, MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, gerer, embaucher, congedier, tournee, present, journee };
 })();
 if (typeof module !== 'undefined') module.exports = Depistage;

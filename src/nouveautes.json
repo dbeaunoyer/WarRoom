@@ -1,21 +1,21 @@
 {
-  "version": "3.24.0",
+  "version": "3.25.0",
   "points": [
     [
-      "La vie de vestiaire",
-      "Souper des recrues, voyage des pères, retraite d’équipe : tu choisis, et tu vois le lendemain."
+      "Ton personnel",
+      "Neuf postes à combler, des agents libres par département et un budget à respecter."
     ],
     [
-      "Accrochage en pratique",
-      "Deux coéquipiers se battent à l’entraînement. Laisser faire, les asseoir ensemble ou payer la pizza ?"
+      "Congédier a un prix",
+      "Tu paies le contrat jusqu’au bout, et un adjoint prend le banc par intérim."
     ],
     [
-      "Le trophée et les barbes",
-      "Un objet passe de main en main après chaque victoire, et plus personne ne se rase en séries."
+      "Le salaire année par année",
+      "Plus d’argent au début ou à la fin : tu répartis, le plafond compte la moyenne."
     ],
     [
-      "Les premières fois",
-      "Premier match, premier but, surnom et superstitions : la fiche raconte le joueur."
+      "Les règles des séries",
+      "Vingt joueurs en uniforme sous le plafond, et un gardien d’urgence qui est comptable."
     ]
   ]
 }
