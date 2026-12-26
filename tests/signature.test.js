@@ -7,6 +7,9 @@ const V = require('../src/room.js');
 const N = require('../src/negotiation.js');
 const T = require('../src/trade.js');
 
+// Les deux courriels ont plusieurs titres
+const RETRAIT = /^(Offre retirée|Je passe à autre chose|On oublie ça|Mon offre est tombée|Je dois retirer mon offre|Ça ne tient plus)$/, RELANCE = /^(Toujours intéressé \?|Mon offre t’attend|Des nouvelles \?|On fait quoi avec mon offre \?|Un oui ou un non \?)$/;
+
 test('en saison, la réponse à une offre arrive après le délai annoncé, avec un article', () => {
   const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S);
   const p = E.roster(S, S.me).filter(x => x.k?.an === 1 && !x.k.prol).sort((a, b) => E.ovr(b) - E.ovr(a)).at(-1);
@@ -65,8 +68,8 @@ test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le
   assert.ok(!S.offres.some(x => x.id === o.id));
   // Si le joueur visé a changé d’équipe, ou si une pièce de l’offre a changé de main (joueur ou choix), l’offre tombe sans message : ce cas ne se teste pas ici
   if (S.P[o.donne].t !== o.de || S.P[o.veut].t !== S.me || !T.ouvert(S) || !T.valide(S, o)) return;
-  const mails = S.mail.filter(m => m.suj === 'Offre retirée' || m.suj === 'Toujours intéressé?').map(m => m.suj);
-  assert.ok(mails.includes('Toujours intéressé?') && mails.includes('Offre retirée'), mails.join(' ; '));
+  const mails = S.mail.filter(m => RETRAIT.test(m.suj) || RELANCE.test(m.suj)).map(m => m.suj);
+  assert.ok(mails.some(m => RELANCE.test(m)) && mails.some(m => RETRAIT.test(m)), mails.join(' ; '));
   assert.ok(Ca.relation(S, o.de) < avant, `${avant} → ${Ca.relation(S, o.de)}`);
 });
 

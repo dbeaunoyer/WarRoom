@@ -111,7 +111,7 @@ const Chronique = (() => {
     const moi = Eng.roster(S, S.me).filter(p => !p.inj), habilles = new Set([...S.teams[S.me].L.F.flat(), ...S.teams[S.me].L.D.flat()]), haut = new Set([...S.teams[S.me].L.F.slice(0, 2).flat(), ...S.teams[S.me].L.D.slice(0, 2).flat()]);
     const out = [];
     for (const p of moi) {
-      if (p.p !== 'G' && Eng.ovr(p) >= 72 && !haut.has(p.i)) out.push({ type: 'minutes', p, suj: 'Mon temps de glace', texte: habilles.has(p.i) ? 'Je joue peu ces temps-ci. C’est quoi mon rôle ?' : 'Je regarde les matchs des estrades. J’ai fait quoi de travers ?', poids: Eng.ovr(p) - 70 });
+      if (p.p !== 'G' && Eng.ovr(p) >= 72 && !haut.has(p.i)) out.push({ type: 'minutes', p, suj: ['Mon temps de glace', 'Mon rôle dans l’équipe', 'Je voudrais jouer plus'][(p.i + S.d) % 3], texte: habilles.has(p.i) ? ['Je joue peu ces temps-ci. C’est quoi mon rôle ?', 'Quelques présences par match, c’est difficile pour garder le rythme. Qu’est-ce que tu attends de moi ?', 'Je pense être capable d’en faire plus. Est-ce que tu le vois aussi ?'][(p.i + S.d) % 3] : ['Je regarde les matchs des estrades. J’ai fait quoi de travers ?', 'Un autre match en complet. Dis-moi ce que je dois améliorer.', 'Je m’entraîne fort, mais je ne joue pas. Est-ce que j’ai encore une place ici ?'][(p.i + S.d) % 3], poids: Eng.ovr(p) - 70 });
       if ((S.offres || []).some(o => o.veut === p.i)) out.push({ type: 'rumeur', p, suj: 'J’ai lu mon nom', texte: 'Mon nom circule. Est-ce que je suis sur le marché ?', poids: 20 });
       if (p.k?.an === 1 && !p.k.prol && S.r >= 25 && Eng.ovr(p) >= 76) out.push({ type: 'contrat', p, suj: 'Mon avenir ici', texte: 'Mon contrat finit cette année. Est-ce que tu veux me garder ?', poids: Eng.ovr(p) - 68 });
     }
@@ -184,9 +184,9 @@ const Chronique = (() => {
       const paie = p.k ? C.coup(p) : 0;
       if (p.s[0] < 14) continue;
       const x = recents(S, p, 14), argent = paie >= 3000 ? `, à ${(paie / 1000).toLocaleString('fr-CA')} M$` : '';
-      if (x.pts <= 4 && (Eng.ovr(p) >= 76 || paie >= 4000)) out.push({ cle: `creux:${p.i}`, poids: 3 + paie / 4000, p, type: 'creux', suj: `${p.l} en panne`, fait: `${nom(p)} : ${x.pts} point${x.pts > 1 ? 's' : ''} à ses ${x.pj} derniers matchs${argent}.`, q: 'Qu’est-ce que tu en dis ?' });
+      if (x.pts <= 4 && (Eng.ovr(p) >= 76 || paie >= 4000)) out.push({ cle: `creux:${p.i}`, poids: 3 + paie / 4000, p, type: 'creux', suj: [`${p.l} en panne`, `${p.l} cherche ses points`, `Que se passe-t-il avec ${p.l} ?`][(p.i + S.d) % 3], fait: `${nom(p)} : ${x.pts} point${x.pts > 1 ? 's' : ''} à ses ${x.pj} derniers matchs${argent}.`, q: ['Qu’est-ce que tu en dis ?', 'Tu es inquiet ?', 'Est-ce que sa place est menacée ?'][(p.i + S.d) % 3] });
       const y = recents(S, p, 7);
-      if (y.pts >= 9) out.push({ cle: `feu:${p.i}`, poids: 3, p, type: 'feu', suj: `${p.l} est en feu`, fait: `${nom(p)} : ${y.pts} points, dont ${y.b} buts, à ses ${y.pj} derniers matchs${p.age <= 22 ? `. Il a ${p.age} ans` : ''}.`, q: 'Jusqu’où peut-il aller ?' });
+      if (y.pts >= 9) out.push({ cle: `feu:${p.i}`, poids: 3, p, type: 'feu', suj: [`${p.l} est en feu`, `Rien n’arrête ${p.l}`, `La séquence de ${p.l}`.replace(/de (?=[AEIOUYÉÈÊÎÔ])/, 'd’')][(p.i + S.d) % 3], fait: `${nom(p)} : ${y.pts} points, ${y.b ? `dont ${y.b} but${y.b > 1 ? 's' : ''}` : 'toutes des passes'}, à ses ${y.pj} derniers matchs${p.age <= 22 ? `. Il a ${p.age} ans` : ''}.`, q: ['Jusqu’où peut-il aller ?', 'Qu’est-ce qui a changé dans son jeu ?', 'Tu t’attendais à ça de lui ?'][(p.i + S.d) % 3] });
     }
     for (const p of moi.filter(p => p.p === 'G' && p.s[4] >= 300)) {
       const sv = Eng.sv(p.s), txt = sv.toFixed(3).replace('0.', ',');

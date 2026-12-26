@@ -9,6 +9,9 @@ const G = require('../src/gestion.js');
 const partie = i => { const S = D.assurer(F.assurer(C.assurer(E.newLeague(i)))); G.assurer(S); return S; };
 const entraineur = S => S.P[S.teams[S.me].L.F[0][0]];
 
+// Les deux courriels ont plusieurs titres
+const RETRAIT = /^(Offre retirée|Je passe à autre chose|On oublie ça|Mon offre est tombée|Je dois retirer mon offre|Ça ne tient plus)$/;
+
 test('liste des blessés à long terme : l’allègement vient du placement, le retour exige de la place', () => {
   const S = partie(0), p = entraineur(S), avant = C.espace(S, S.me);
   p.inj = 10; assert.ok(!G.placer(S, p.i).ok);
@@ -75,8 +78,8 @@ test('ballottage : l’alerte vient seulement si le joueur est meilleur que mon 
 test('un courriel d’offre garde ce que l’offre contenait, même une fois tombée', () => {
   const Courrier = require('../src/courrier.js'), Trade = require('../src/trade.js'), Draft = require('../src/draft.js');
   const S = Draft.assurer(C.assurer(E.newLeague(2)));
-  for (let n = 0; n < 60 && !(S.mail || []).some(m => m.suj === 'Offre retirée'); n++) { Trade.jouer(S); Courrier.relever(S); }
+  for (let n = 0; n < 60 && !(S.mail || []).some(m => RETRAIT.test(m.suj)); n++) { Trade.jouer(S); Courrier.relever(S); }
   const l = S.mail.filter(m => m.offre != null);
-  assert.ok(l.some(m => m.suj === 'Offre retirée'));
+  assert.ok(l.some(m => RETRAIT.test(m.suj)));
   assert.ok(l.every(m => m.termes && m.termes.toi && m.termes.eux && m.eq != null));
 });

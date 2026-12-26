@@ -177,7 +177,7 @@ const Parcours = (() => {
   const de = v => /^[AEIOUYÉÖ]/.test(v) ? `d’${v}` : `de ${v}`;
   function noter(S, p, titre, texte, gros) {
     (p.jf ||= []).unshift([saisonDe(S), Eng.auj(S), titre, texte]); p.jf.length = Math.min(p.jf.length, GARDE);
-    if (gros) Eng.chez(S, p.droits, () => Cour().avis(S, `jr:${S.yr}:${S.d}:${p.i}`, `${p.f} ${p.l} : ${titre[0].toLowerCase()}${titre.slice(1)}`, [texte, 'Tu peux suivre sa saison dans son dossier.'], p.i));
+    if (gros) Eng.chez(S, p.droits, () => Cour().avis(S, `jr:${S.yr}:${S.d}:${p.i}`, `${p.f} ${p.l} : ${titre[0].toLowerCase()}${titre.slice(1)}`, [texte], p.i));
   }
   // Seulement sa dernière saison suivie
   const fil = p => (p.jf || []).filter(x => x[0] === p.jf[0][0]);

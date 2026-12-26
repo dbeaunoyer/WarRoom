@@ -432,9 +432,11 @@ const Courrier = (() => {
   function adjoint(S, fait) {
     assurer(S);
     const nom = i => `${S.P[i].f} ${S.P[i].l}`;
+    const N = typeof News !== 'undefined' ? News : require('./news.js'), premier = fait.lignes[0], qui = premier ? S.P[premier.i].l : '', n = fait.lignes.length;
+    const suj = !premier ? 'Liste à long terme' : n > 1 ? N.varie(S, 'adjN', [`${qui} et ${n - 1} autre${n > 2 ? 's' : ''} : remplacés`, `${n} absents, ${n} solutions`, 'L’alignement est complet']) : premier.par == null ? `${qui} absent : un dépannage` : N.varie(S, 'adj1', [`${S.P[premier.par].l} prend la place de ${qui}`.replace(/de (?=[AEIOUYÉÈÊÎÔ])/, 'd’'), `${qui} absent : ${S.P[premier.par].l} joue`, `${S.P[premier.par].l} entre dans l’alignement`]);
     const corps = fait.lignes.map(x => x.par == null ? `${nom(x.i)} : un joueur du club-école dépanne le temps d’un match.${fait.raison ? ` ${fait.raison}` : ''}` : `${nom(x.i)} → ${nom(x.par)}${fait.rappels.includes(x.par) ? ' (rappelé)' : ''}.`);
     if (fait.ltir.length) corps.push(`Sur la liste à long terme : ${fait.ltir.map(nom).join(', ')}.`);
-    return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Blessures : c’est réglé', corps });
+    return poste(S, `adj:${S.yr}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps });
   }
 
   // Ce que contient une offre, en mots : le courriel le garde même quand l'offre n'existe plus

@@ -737,7 +737,7 @@ const Trade = (() => {
       S.nIA = (S.nIA || 0) + 1;
       if (Math.max(Eng.ovr(pa), pb ? Eng.ovr(pb) : 0) >= 72) {
         const club = t => S.teams[t].city, contre = pb ? nom(pb) : `un ${D.nomChoix(S, choix).replace('Choix', 'choix')}`;
-        Presse.publier(S, { genre: 'Transaction', titre: Presse.varie(S, 'iaT', [`${club(b)} obtient ${pa.l} de ${club(a)}`, `${pa.l} passe de ${club(a)} à ${club(b)}`, `${club(b)} frappe : ${pa.l} s’amène`, `${club(a)} laisse partir ${pa.l}`, `Transaction : ${pa.l} prend la route de ${club(b)}`, `${club(b)} se renforce avec ${pa.l}`]), corps: [Presse.varie(S, 'iaA', [`${club(a)} cède ${nom(pa)} à ${club(b)} en retour de ${contre}.`, `${nom(pa)} portera désormais les couleurs de ${club(b)}. ${club(a)} obtient ${contre}.`, `L’entente est conclue : ${club(b)} reçoit ${nom(pa)} et envoie ${contre} à ${club(a)}.`]), Presse.varie(S, 'iaB', ['Le temps dira qui sort gagnant de l’échange.', 'Les deux clubs disent avoir comblé un besoin.', 'La décision a pris plusieurs observateurs par surprise.', 'La rumeur courait depuis quelques jours.', 'On s’attend à le voir en uniforme dès le prochain match.'])] });
+        Presse.publier(S, { genre: 'Transaction', titre: Presse.varie(S, 'iaT', [`${club(b)} obtient ${pa.l} de ${club(a)}`, `${pa.l} passe de ${club(a)} à ${club(b)}`, `${club(b)} frappe : ${pa.l} s’amène`, `${club(a)} laisse partir ${pa.l}`, `Transaction : ${pa.l} prend la route de ${club(b)}`, `${club(b)} se renforce avec ${pa.l}`]), corps: [Presse.varie(S, 'iaA', [`${club(a)} cède ${nom(pa)} à ${club(b)} en retour de ${contre}.`, `${nom(pa)} portera désormais les couleurs de ${club(b)}. ${club(a)} obtient ${contre}.`, `L’entente est conclue : ${club(b)} reçoit ${nom(pa)} et envoie ${contre} à ${club(a)}.`, `${club(b)} a trouvé son homme : ${nom(pa)}. En échange, ${club(a)} reçoit ${contre}.`, `${club(a)} se départit de ${nom(pa)}. ${club(b)} paie avec ${contre}.`]), Presse.varie(S, 'iaB', ['Le temps dira qui sort gagnant de l’échange.', 'Les deux clubs disent avoir comblé un besoin.', 'La décision a pris plusieurs observateurs par surprise.', 'La rumeur courait depuis quelques jours.', 'Les discussions auraient duré plusieurs jours.', 'Chacun y voit une façon de rééquilibrer son alignement.', 'Un changement d’air pour tout le monde.', 'Les deux directions se connaissent bien.', 'On s’attend à le voir en uniforme dès le prochain match.'])] });
       }
       return { a, b, pa, pb, choix };
     }
@@ -799,12 +799,12 @@ const Trade = (() => {
     if (ouvert(S)) for (const o of offres(S)) {
       if (Eng.humain(S, o.de)) continue;
       // Une offre relancée qui ne tient plus : le DG le dit, sans rancune
-      if (!valide(S, o)) { if (o.relance) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).dg(S, o.de, 'Offre retirée', 'Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.', o.id); continue; }
+      if (!valide(S, o)) { if (o.relance) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).dg(S, o.de, Presse.varie(S, 'retS', ['Offre retirée', 'Je dois retirer mon offre', 'Ça ne tient plus']), Presse.varie(S, 'retC', ['Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.', 'J’ai bougé ailleurs entre-temps. Mon offre n’est plus possible.', 'Mon alignement a changé, et mon offre tombe avec. Garde mon numéro.']), o.id); continue; }
       const retrait = o.fin <= S.d;
       if (!retrait && (o.relance || o.fin - S.d > 5)) continue;
       o.relance = true;
       const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
-      Cr.dg(S, o.de, retrait ? 'Offre retirée' : 'Toujours intéressé?', DG().silence(S, o, retrait), o.id);
+      Cr.dg(S, o.de, retrait ? Presse.varie(S, 'silR', ['Offre retirée', 'Je passe à autre chose', 'On oublie ça', 'Mon offre est tombée']) : Presse.varie(S, 'silS', ['Toujours intéressé ?', 'Mon offre t’attend', 'Des nouvelles ?', 'On fait quoi avec mon offre ?', 'Un oui ou un non ?']), DG().silence(S, o, retrait), o.id);
     }
     S.offres = offres(S).filter(o => ouvert(S) && o.fin > S.d && valide(S, o));
     if (!ouvert(S)) return null;
