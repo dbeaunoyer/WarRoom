@@ -806,12 +806,12 @@ const Trade = (() => {
     if (ouvert(S)) for (const o of offres(S)) {
       if (Eng.humain(S, o.de)) continue;
       // Une offre relancée qui ne tient plus : le DG le dit, sans rancune
-      if (!valide(S, o)) { if (o.relance) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).dg(S, o.de, Presse.varie(S, 'retS', ['Offre retirée', 'Je dois retirer mon offre', 'Ça ne tient plus']), Presse.varie(S, 'retC', ['Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.', 'J’ai bougé ailleurs entre-temps. Mon offre n’est plus possible.', 'Mon alignement a changé, et mon offre tombe avec. Garde mon numéro.']), o.id); continue; }
+      if (!valide(S, o)) { if (o.relance) { const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js'), suj = Presse.varie(S, 'retS', ['Offre retirée', 'Je dois retirer mon offre', 'Ça ne tient plus']), mot = Presse.varie(S, 'retC', ['Ma situation a changé de mon côté : mon offre ne tient plus. On s’en reparle.', 'J’ai bougé ailleurs entre-temps. Mon offre n’est plus possible.', 'Mon alignement a changé, et mon offre tombe avec. Garde mon numéro.']); Cr.suivre(S, o.id, suj, mot) || Cr.dg(S, o.de, suj, mot, o.id); } continue; }
       const retrait = o.fin <= S.d;
       if (!retrait && (o.relance || o.fin - S.d > 5)) continue;
       o.relance = true;
-      const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
-      Cr.dg(S, o.de, retrait ? Presse.varie(S, 'silR', ['Offre retirée', 'Je passe à autre chose', 'On oublie ça', 'Mon offre est tombée']) : Presse.varie(S, 'silS', ['Toujours intéressé ?', 'Mon offre t’attend', 'Des nouvelles ?', 'On fait quoi avec mon offre ?', 'Un oui ou un non ?']), DG().silence(S, o, retrait), o.id);
+      const Cr = typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js'), ecrire = (suj, texte) => Cr.suivre(S, o.id, suj, texte) || Cr.dg(S, o.de, suj, texte, o.id);
+      ecrire(retrait ? Presse.varie(S, 'silR', ['Offre retirée', 'Je passe à autre chose', 'On oublie ça', 'Mon offre est tombée']) : Presse.varie(S, 'silS', ['Toujours intéressé ?', 'Mon offre t’attend', 'Des nouvelles ?', 'On fait quoi avec mon offre ?', 'Un oui ou un non ?']), DG().silence(S, o, retrait));
     }
     S.offres = offres(S).filter(o => ouvert(S) && o.fin > S.d && valide(S, o));
     if (!ouvert(S)) return null;

@@ -132,9 +132,9 @@ const Carriere = (() => {
   }
   /* Une offre restée sans réponse : un rappel, puis il la retire. La rancune s'efface avec les mois. */
   const RAPPELS = ['Toujours là? Mon offre pour {p} attend une réponse.', 'Je relance, au cas où mon message se serait perdu : {p}, oui ou non?', 'Il me reste quelques jours à tenir cette offre pour {p}. Après, je regarde ailleurs.',
-    'Un petit signe de vie? J’ai d’autres dossiers qui avancent pendant que tu réfléchis à {p}.', 'Mon propriétaire me demande où on en est pour {p}. Je n’ai rien à lui dire.'];
+    'Un petit signe de vie? J’ai d’autres dossiers qui avancent pendant que tu réfléchis à {p}.', 'Mon propriétaire me demande où on en est pour {p}. Je n’ai rien à lui dire.', 'J’ai regardé mon téléphone toute la fin de semaine. Rien. On parle de {p} ou pas ?', 'Je ne veux pas insister, mais j’insiste : {p}, ça t’intéresse ?', 'Dis-moi au moins si je perds mon temps avec {p}.', 'Mon offre pour {p} a encore quelques jours devant elle. Moi, j’ai un autre appel à faire.'];
   const RETRAITS = ['Écoute, tu ne m’es pas revenu, donc je retire l’offre pour {p}.', 'J’ai compris le message : le silence, c’est un non. L’offre pour {p} ne tient plus.', 'Douze jours sans nouvelles. La prochaine fois, un simple « non merci » ferait l’affaire. Offre retirée.',
-    'J’ai passé à autre chose. N’attends plus rien de moi pour {p}.', 'Mes dépisteurs ont eu le temps de faire le tour de la ligue pendant que j’attendais. Offre pour {p} retirée.', 'Tu dois être très occupé. Moi aussi. L’offre pour {p} est morte.'];
+    'J’ai passé à autre chose. N’attends plus rien de moi pour {p}.', 'Mes dépisteurs ont eu le temps de faire le tour de la ligue pendant que j’attendais. Offre pour {p} retirée.', 'Tu dois être très occupé. Moi aussi. L’offre pour {p} est morte.', 'J’ai trouvé un autre partenaire de danse. Oublie {p}.', 'Je reprends mon offre pour {p}. Sans rancune, ou presque.', 'C’était une bonne offre pour {p}. Je vais la faire à quelqu’un qui répond.'];
   function silence(S, o, retrait) {
     const g = assurer(S).dgs[o.de], cible = o.veut != null ? nom(S.P[o.veut]) : 'ton choix au repêchage', l = retrait ? RETRAITS : RAPPELS;
     g.tour = (g.tour || 0) + 1;

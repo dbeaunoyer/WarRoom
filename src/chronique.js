@@ -192,7 +192,7 @@ const Chronique = (() => {
       const paie = p.k ? C.coup(p) : 0;
       if (p.s[0] < 14) continue;
       const x = recents(S, p, 14), argent = paie >= 3000 ? `, à ${(paie / 1000).toLocaleString('fr-CA')} M$` : '';
-      if (x.pts <= 4 && (Eng.ovr(p) >= 76 || paie >= 4000)) out.push({ cle: `creux:${p.i}`, poids: 3 + paie / 4000, p, type: 'creux', suj: [`${p.l} en panne`, `${p.l} cherche ses points`, `Que se passe-t-il avec ${p.l} ?`][(p.i + S.d) % 3], fait: `${nom(p)} : ${x.pts} point${x.pts > 1 ? 's' : ''} à ses ${x.pj} derniers matchs${argent}.`, q: ['Qu’est-ce que tu en dis ?', 'Tu es inquiet ?', 'Est-ce que sa place est menacée ?'][(p.i + S.d) % 3] });
+      if (x.pts <= 4 && (Eng.ovr(p) >= 76 || paie >= 4000)) out.push({ cle: `creux:${p.i}`, poids: 3 + paie / 4000, p, type: 'creux', suj: [`${p.l} en panne`, `${p.l} cherche ses points`, `Que se passe-t-il avec ${p.l} ?`, `Le silence de ${p.l}`.replace(/de (?=[AEIOUYÉÈÊÎÔ])/, 'd’'), `${p.l} serre son bâton`][(p.i + S.d) % 5], fait: `${nom(p)} : ${x.pts} point${x.pts > 1 ? 's' : ''} à ses ${x.pj} derniers matchs${argent}.`, q: ['Qu’est-ce que tu en dis ?', 'Tu es inquiet ?', 'Est-ce que sa place est menacée ?', 'Lui as-tu parlé ?', 'C’est dans la tête ou dans les jambes ?', 'Combien de temps lui donnes-tu ?', 'Le changerais-tu de trio ?'][(p.i + S.d) % 7] });
       const y = recents(S, p, 7);
       if (y.pts >= 9) out.push({ cle: `feu:${p.i}`, poids: 3, p, type: 'feu', suj: [`${p.l} est en feu`, `Rien n’arrête ${p.l}`, `La séquence de ${p.l}`.replace(/de (?=[AEIOUYÉÈÊÎÔ])/, 'd’')][(p.i + S.d) % 3], fait: `${nom(p)} : ${y.pts} points, ${y.b ? `dont ${y.b} but${y.b > 1 ? 's' : ''}` : 'toutes des passes'}, à ses ${y.pj} derniers matchs${p.age <= 22 ? `. Il a ${p.age} ans` : ''}.`, q: ['Jusqu’où peut-il aller ?', 'Qu’est-ce qui a changé dans son jeu ?', 'Tu t’attendais à ça de lui ?'][(p.i + S.d) % 3] });
     }
@@ -205,7 +205,7 @@ const Chronique = (() => {
     const liste = meneurs(S, 11).find(x => x.k === 'pts').l;
     liste.slice(0, 5).forEach((x, k) => {
       const p = S.P[x.i], devant = liste[k - 1];
-      if (devant && p.t === S.me && p.p !== 'G' && devant.pts - x.pts <= 6 && x.saisons) out.push({ cle: `palier:${p.i}:${k}`, poids: 2, p, type: null, suj: `${p.l} près d’un palier`, fait: `${nom(p)} a ${x.pts} points dans l’uniforme du club, à ${devant.pts - x.pts + 1} de dépasser ${nom(S.P[devant.i])} au ${k}${k === 1 ? 'er' : 'e'} rang de tous les temps.`, q: '' });
+      if (devant && p.t === S.me && p.p !== 'G' && devant.pts - x.pts <= 6 && x.saisons) out.push({ cle: `palier:${p.i}:${k}`, poids: 2, p, type: null, suj: [`${p.l} près d’un palier`, `${p.l} dans les livres du club`, `Encore ${devant.pts - x.pts + 1} pour ${p.l}`][(p.i + S.d) % 3], fait: [`${nom(p)} a ${x.pts} points dans l’uniforme du club, à ${devant.pts - x.pts + 1} de dépasser ${nom(S.P[devant.i])} au ${k}${k === 1 ? 'er' : 'e'} rang de tous les temps.`, `Plus que ${devant.pts - x.pts + 1} point${devant.pts - x.pts ? 's' : ''}, et ${nom(p)} (${x.pts}) passe devant ${nom(S.P[devant.i])} au ${k}${k === 1 ? 'er' : 'e'} rang de l’histoire du club.`, `${nom(S.P[devant.i])} tient le ${k}${k === 1 ? 'er' : 'e'} rang des pointeurs du club depuis longtemps. ${nom(p)}, avec ${x.pts} points, est à ${devant.pts - x.pts + 1} de le lui prendre.`][(p.i + S.d) % 3], q: '' });
     });
     // Un ancien revient
     const g = Eng.myGame(S);

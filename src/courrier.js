@@ -96,7 +96,7 @@ const Courrier = (() => {
   function textes(S) {
     const c = S.courrier, an = S.yr, rythme = [28, 18, 12][S.dose ?? 1];
     if (S.ph !== 'season' || !S.r) return;
-    if (S.d - (c.joueur9 ?? -99) >= rythme) {
+    if (!plein(S) && S.d - (c.joueur9 ?? -99) >= rythme) {
       const x = choisirTexte(S, DES_JOUEURS, si => auteur(S, si), 'vuJ');
       if (x) {
         c.joueur9 = S.d;
@@ -104,7 +104,7 @@ const Courrier = (() => {
         poste(S, `joueur:${an}:${S.d}`, { dos: 'direction', de: nom(p), role: 'Joueur', joueur: p.i, pour: p.i, options, suj, corps });
       }
     }
-    if (S.d - (c.coach9 ?? -99) >= rythme + 5) {
+    if (!plein(S) && S.d - (c.coach9 ?? -99) >= rythme + 5) {
       const a = actualite(S), x = choisirTexte(S, DU_COACH, si => ['jeune', 'veteran'].includes(si) ? auteur(S, si) : a[si], 'vuC');
       if (x) {
         c.coach9 = S.d;
@@ -124,29 +124,56 @@ const Courrier = (() => {
   }
   const eff = S => Eng.roster(S, S.me);
 
+  /* ---------- Le rythme : trois nouveaux messages par jour, puis ce qui peut attendre passe au lendemain ---------- */
+  const PAR_JOUR = 3, PATIENTS = /^(pers|eng|chef|chefe|depeng|tuyau|dev|dep|plafd|jr|reval|coach|chrono|palier):/;
+  const duJour = S => { const j = Eng.auj(S); let n = 0; for (const m of S.mail) { if (m.yr !== S.yr || m.d !== j) break; n++; } return n; };
+  const plein = S => S.ph === 'season' && duJour(S) >= PAR_JOUR;
+  // Ce qui attendait sort dans l'ordre, au plus une semaine plus tard ; hors saison, tout sort d'un coup
+  function livrer(S) {
+    const f = S.courrier.file; if (!f) return;
+    while (f.length && (f[0].yr !== S.yr || S.ph !== 'season' || !plein(S) || S.d - f[0].d >= 7)) { const x = f.shift(); if (x.yr === S.yr) deposer(S, x.m); }
+    if (!f.length) delete S.courrier.file;
+  }
   function poste(S, cle, m) {
     const c = S.courrier;
     if (c.vu[cle]) return null;
-    c.vu[cle] = 1; c.n++;
+    c.vu[cle] = 1;
+    if (PATIENTS.test(cle) && S.ph === 'season' && (c.file?.length || plein(S))) { (c.file ||= []).push({ yr: S.yr, d: S.d, m }); return null; }
+    return deposer(S, m);
+  }
+  function deposer(S, m) {
+    const c = S.courrier; c.n++;
     const msg = { id: c.n, d: Eng.auj(S), yr: S.yr, lu: false, drap: false, etat: 'recu', ...m };
     S.mail.unshift(msg);
     if (S.mail.length > MAX) S.mail.length = MAX;
     return msg;
   }
 
+  // Un DG qui relance ou retire son offre répond dans la même conversation, qui remonte en haut de la boîte
+  function suivre(S, offre, suj, texte) {
+    const k = S.mail.findIndex(m => m.offre === offre && m.yr === S.yr); if (k < 0) return null;
+    const [m] = S.mail.splice(k, 1); m.suj = suj; m.d = Eng.auj(S); m.lu = false; m.corps = [...m.corps, `« ${texte} »`]; S.mail.unshift(m);
+    return m;
+  }
+
   // Chaque genre de message fait le tour de ses formules avant d'en reprendre une
   const tour = (S, genre, liste) => { const r = S.courrier.rot ||= {}; return liste[(r[genre] = (r[genre] ?? -1) + 1) % liste.length]; };
   // Le mot de la médecin suit la gravité
   const MEDECIN_DIT = {
-    court: [['Rien d’alarmant.', 'On le réévalue chaque matin.'], ['C’est mineur, mais je ne précipite rien.', 'Glace, repos, puis on patine.'], ['Il voulait retourner au jeu. J’ai dit non.', 'Quelques jours et ça devrait aller.'], ['Les examens sont rassurants.', 'Tu devrais le revoir bientôt.']],
-    moyen: [['L’imagerie a confirmé ce qu’on craignait.', 'Je te tiens au courant de sa réadaptation.'], ['Il va manquer un bon bout.', 'Le plan de retour est déjà sur papier.'], ['Je préfère une semaine de trop qu’une rechute.', 'Prévois ton alignement sans lui.'], ['Il prend bien la nouvelle.', 'La réadaptation commence cette semaine.']],
-    long: [['C’est sérieux, je ne vais pas l’enrober.', 'On parle de mois, pas de semaines.'], ['J’ai demandé un second avis. Il dit la même chose.', 'La liste des blessés à long terme s’impose.'], ['Le moral compte autant que la guérison. Passe le voir.', 'Je t’enverrai un suivi aux étapes importantes.'], ['Sa saison est compromise.', 'On ne fixe pas de date de retour pour l’instant.']],
+    court: [['Rien d’alarmant.', 'On le réévalue chaque matin.'], ['C’est mineur, mais je ne précipite rien.', 'Glace, repos, puis on patine.'], ['Il voulait retourner au jeu. J’ai dit non.', 'Quelques jours et ça devrait aller.'], ['Les examens sont rassurants.', 'Tu devrais le revoir bientôt.'], ['Il boite plus qu’il ne l’avoue.', 'Je le garde loin de la patinoire le temps qu’il faut.'], ['L’enflure descend déjà.', 'S’il dort bien et qu’il m’écoute, ça ira vite.'], ['Rien de déchiré, rien de cassé.', 'Il est de mauvaise humeur. C’est bon signe.'], ['J’ai vu bien pire cette semaine.', 'Il fera du vélo en attendant.'], ['Il m’a demandé trois fois s’il jouait demain.', 'Trois fois non.']],
+    moyen: [['L’imagerie a confirmé ce qu’on craignait.', 'Je te tiens au courant de sa réadaptation.'], ['Il va manquer un bon bout.', 'Le plan de retour est déjà sur papier.'], ['Je préfère une semaine de trop qu’une rechute.', 'Prévois ton alignement sans lui.'], ['Il prend bien la nouvelle.', 'La réadaptation commence cette semaine.'], ['Pas de chirurgie, et c’est la bonne nouvelle.', 'La mauvaise : il n’y a pas de raccourci.'], ['Il va rester avec l’équipe pendant sa réadaptation.', 'Ça garde la tête occupée.'], ['On réévalue à la mi-parcours.', 'D’ici là, ne me demande pas de date précise.'], ['Il a déjà eu ça au même endroit.', 'Cette fois, on le guérit au complet.'], ['Je l’ai trouvé au gymnase une heure après l’examen.', 'Je l’ai renvoyé chez lui.']],
+    long: [['C’est sérieux, je ne vais pas l’enrober.', 'On parle de mois, pas de semaines.'], ['J’ai demandé un second avis. Il dit la même chose.', 'La liste des blessés à long terme s’impose.'], ['Le moral compte autant que la guérison. Passe le voir.', 'Je t’enverrai un suivi aux étapes importantes.'], ['Sa saison est compromise.', 'On ne fixe pas de date de retour pour l’instant.'], ['Il n’a rien dit pendant cinq minutes.', 'Sa famille arrive demain. Laisse-lui un peu d’air.'], ['Le chirurgien est confiant.', 'Moi, je serai confiante quand il patinera.'], ['On va reconstruire ça étape par étape.', 'Le retour au jeu, c’est la dernière page du plan.'], ['Il veut déjà savoir s’il sera prêt au camp.', 'Je lui ai dit qu’on commencerait par les escaliers.']],
   };
   const COACH_DIT = [
     (p, ouvert) => [`Il me faut quelqu’un pour remplacer ${p.l}`, `Sans ${nom(p)}, je dois rebâtir mes combinaisons.`, `Regarde au club-école${ouvert ? ' ou appelle un autre DG' : ' ou chez les agents libres'}. Je prends ce que tu me trouves.`],
     (p, ouvert) => [`${p.l} absent : on fait quoi ?`, `Perdre ${p.l} en ce moment, ça tombe mal.`, ouvert ? 'Je peux patcher une semaine. Après, il me faut du renfort.' : 'Je peux patcher une semaine. Après, je veux voir un jeune du club-école.'],
     p => [`Un trou à combler`, `Mon alignement de demain ne tient plus sans ${p.l}.`, 'As-tu un jeune prêt à monter ? J’aimerais le voir.'],
     p => [`Mes unités spéciales en prennent un coup`, `${p.l} jouait dans toutes les situations importantes.`, 'Je vais distribuer ses minutes, mais ne tarde pas trop.'],
+    p => [`J’ai refait mon tableau trois fois`, `Avec ${p.l}, tout tombait en place. Sans ${p.l}, il manque toujours un nom.`, 'Si tu as une idée, mon bureau est ouvert.'],
+    p => [`Vivre sans ${p.l}`, 'Les gars vont se retrousser les manches deux ou trois matchs. C’est après que ça m’inquiète.', 'Un corps de plus m’aiderait à répartir la charge.'],
+    (p, ouvert) => [`${p.l}, ça ne se remplace pas tel quel`, 'Je ne te demande pas le même joueur. Juste quelqu’un de fiable.', ouvert ? 'Un vétéran à petit prix ferait l’affaire.' : 'Quelqu’un du club-école ferait l’affaire.'],
+    p => [`Une occasion pour quelqu’un`, `Les minutes de ${p.l} sont libres. J’ai deux gars qui les veulent.`, 'Je les essaie. Si ça ne marche pas, je reviens te voir.'],
+    p => [`Mon plan sans ${p.l}`, 'Je resserre le jeu et je raccourcis le banc.', 'Ça tient un temps. Mes meilleurs vont finir par le sentir dans les jambes.'],
   ];
   const OFFRE = [
     p => [`Offre pour ${p.l}`, `${p.l} m’intéresse. Voici ce que je suis prêt à faire.`],
@@ -154,11 +181,16 @@ const Courrier = (() => {
     p => [`${p.l} : j’ai quelque chose pour toi`, `J’ai besoin d’un joueur comme ${p.l}. Je pense que le prix est juste.`],
     p => [`Au sujet de ${p.l}`, `Avant qu’un autre t’appelle pour ${p.l}, voici ma proposition.`],
     p => [`Intéressé par ${p.l}`, `On se connaît : je ne te ferai pas perdre ton temps. C’est pour ${p.l}.`],
+    p => [`${p.l}, encore ${p.l}`, `Mon entraîneur a écrit le nom de ${p.l} au tableau et ne veut plus l’effacer.`],
+    p => [`Une offre honnête pour ${p.l}`, 'Pas de jeu, pas de première offre ridicule. Voici mon vrai prix.'],
+    p => [`Tu tiens beaucoup à ${p.l} ?`, `Si la réponse est « pas tant que ça », lis la suite.`],
+    p => [`J’ai regardé jouer ${p.l} hier`, `Je me suis dit que ${p.l} serait bien dans mon uniforme. Alors je t’écris.`],
+    p => [`Au cas où, pour ${p.l}`, `Je sais que ${p.l} n’est peut-être pas disponible. Ça ne coûte rien de demander.`],
   ];
-  const OFFRE_LIBRE = [['J’ai une proposition pour toi', 'J’ai un besoin à combler et peut-être toi aussi. Regarde ça.'], ['As-tu deux minutes ?', 'Je fais le tour de la ligue. Voici une idée qui pourrait nous aider tous les deux.'], ['Une idée d’échange', 'J’ai joué avec mes chiffres toute la soirée. Ça pourrait t’intéresser.']];
-  const FIN_OFFRE = ['Ne tarde pas trop : mon offre ne restera pas là longtemps.', 'J’ai d’autres clubs à rappeler. Fais-moi signe.', 'Penses-y, mais pas pendant deux semaines.', 'Si les chiffres ne marchent pas, réponds-moi quand même.'];
-  const MALHEUREUX = [['On doit se parler', 'Je ne suis plus heureux ici et je ne veux pas te le cacher.', 'Si rien ne change, j’aimerais que tu regardes ailleurs pour moi.'], ['As-tu un moment ?', 'Ça fait des semaines que je me retiens. Mon rôle ne me convient plus.', 'Je veux jouer. Ici ou ailleurs.'], ['Je préfère te le dire en face', 'J’ai parlé avec mon agent hier soir.', 'On se demande si mon avenir est encore ici.'], ['Ça ne va pas', 'Je donne tout à l’entraînement et je ne vois pas la suite.', 'Dis-moi où j’en suis, sinon trouve-moi une autre place.']];
-  const AGENT = [p => [`Prolongation de ${p.l}`, 'Le contrat de mon client se termine à la fin de la saison.', 'On préfère régler ça tôt. Dis-moi quand tu veux t’asseoir.'], p => [`${p.l} : la suite`, `${p.l} aime la ville et le vestiaire.`, 'Ça ne veut pas dire qu’il signera à rabais. Parlons-nous.'], p => [`Avant le marché`, 'Des clubs vont nous appeler cet été.', 'On vous donne la première chance de vous entendre.'], p => [`Dossier ${p.l}`, 'Mon client veut savoir où il se situe dans vos plans.', 'Une offre sérieuse réglerait la question.']];
+  const OFFRE_LIBRE = [['J’ai une proposition pour toi', 'J’ai un besoin à combler et peut-être toi aussi. Regarde ça.'], ['As-tu deux minutes ?', 'Je fais le tour de la ligue. Voici une idée qui pourrait nous aider tous les deux.'], ['Une idée d’échange', 'J’ai joué avec mes chiffres toute la soirée. Ça pourrait t’intéresser.'], ['Un café et une proposition', 'Je n’ai pas le café, mais voici la proposition.'], ['On pourrait s’aider', 'Tu as ce qui me manque, et je pense que l’inverse est vrai.'], ['Je vide mon carnet', 'J’avais trois idées d’échange avec toi. Voici la meilleure.'], ['Dis-moi si je rêve', 'Mon adjoint trouve ça trop généreux. Je te l’envoie quand même.']];
+  const FIN_OFFRE = ['Ne tarde pas trop : mon offre ne restera pas là longtemps.', 'J’ai d’autres clubs à rappeler. Fais-moi signe.', 'Penses-y, mais pas pendant deux semaines.', 'Si les chiffres ne marchent pas, réponds-moi quand même.', 'Prends la soirée, pas la semaine.', 'Un oui me ferait plaisir, un non me ferait gagner du temps.', 'Je suis à mon bureau jusqu’à tard.', 'Mon propriétaire aime les réponses rapides. Moi aussi.', 'Regarde ça avec ton adjoint et rappelle-moi.'];
+  const MALHEUREUX = [['On doit se parler', 'Je ne suis plus heureux ici et je ne veux pas te le cacher.', 'Si rien ne change, j’aimerais que tu regardes ailleurs pour moi.'], ['As-tu un moment ?', 'Ça fait des semaines que je me retiens. Mon rôle ne me convient plus.', 'Je veux jouer. Ici ou ailleurs.'], ['Je préfère te le dire en face', 'J’ai parlé avec mon agent hier soir.', 'On se demande si mon avenir est encore ici.'], ['Ça ne va pas', 'Je donne tout à l’entraînement et je ne vois pas la suite.', 'Dis-moi où j’en suis, sinon trouve-moi une autre place.'], ['J’ai besoin d’air', 'Je rentre à la maison fâché, et ma famille n’a rien demandé.', 'Un nouveau départ nous ferait du bien à tous les deux.'], ['Je vais être franc', 'J’ai signé ici pour jouer un rôle. Je ne le reconnais plus.', 'Si tu as un plan pour moi, je veux l’entendre. Sinon, aide-moi à partir.'], ['Ce n’est pas une menace', 'Je vais continuer à jouer fort, tu as ma parole.', 'Mais si un club appelle, réponds.']];
+  const AGENT = [p => [`Prolongation de ${p.l}`, 'Le contrat de mon client se termine à la fin de la saison.', 'On préfère régler ça tôt. Dis-moi quand tu veux t’asseoir.'], p => [`${p.l} : la suite`, `${p.l} aime la ville et le vestiaire.`, 'Ça ne veut pas dire qu’il signera à rabais. Parlons-nous.'], p => [`Avant le marché`, 'Des clubs vont nous appeler cet été.', 'On vous donne la première chance de vous entendre.'], p => [`Dossier ${p.l}`, 'Mon client veut savoir où il se situe dans vos plans.', 'Une offre sérieuse réglerait la question.'], p => [`${p.l} achève son contrat`, `Je n’appelle pas pour mettre de la pression. J’appelle parce que ${p.l} me demande des nouvelles.`, 'Qu’est-ce que je lui réponds ?'], p => [`Un mot sur ${p.l}`, 'J’ai comparé ses chiffres à ceux des joueurs qui ont signé l’été passé.', 'Je pense qu’on peut trouver un terrain d’entente.'], p => [`${p.l} et la suite`, `${p.l} veut jouer l’esprit tranquille d’ici le printemps.`, 'Un contrat réglé tôt, ça aide tout le monde.'], p => [`Quand es-tu libre ?`, `C’est au sujet de ${p.l}. Trente minutes, un tableau de chiffres et du café.`, 'On n’est pas obligés de s’entendre du premier coup.']];
   const VU = [n => `${n} a pris le match en main en troisième période.`, n => `J’étais venu pour un autre, je suis reparti avec ${n} en tête.`, n => `${n} fait les petites choses que personne ne remarque.`, n => `Les mains de ${n} sont déjà de calibre professionnel.`, n => `J’ai vu ${n} deux soirs de suite. Il joue plus vite que les autres.`, n => `${n} ne fait pas de bruit, mais il est toujours à la bonne place.`, n => `Le banc au complet regardait ${n} hier. Je le mettrais sur ta liste.`, n => `J’ai conduit quatre heures pour ${n}. Aucun regret.`, n => `${n} a perdu sa bataille, puis il est retourné la gagner. J’aime ça.`, n => `Des défauts, ${n} en a. Mais pas dans la tête.`];
   const DOUTE = ['C’est mon impression, pas une garantie.', 'Je peux me tromper, mais pas de beaucoup.', 'Il a encore des croûtes à manger.', 'Si on attend trop, un autre va le prendre.', 'Son entraîneur junior en dit beaucoup de bien.', 'Je veux le revoir avant de m’avancer.', 'Mon rapport complet suivra.', 'Ça vaut un deuxième regard.'];
 
@@ -265,7 +297,7 @@ const Courrier = (() => {
     for (const m of S.mail) if (!m.lu && !attend(S, m) && (m.yr !== S.yr || Eng.auj(S) - m.d > 14)) m.lu = true;
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup
     for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${p.bil.d < 0 ? 'Bonne nouvelle' : 'Retard'} : ${p.l}`,
-      corps: [p.bil.d < 0 ? `${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.` : `La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });
+      corps: [p.bil.d < 0 ? tour(S, 'bilp', [`${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.`, `${p.f} ${p.l} a passé tous mes tests ce matin. On gagne environ ${Eng.duree(-p.bil.d)}.`, `J’ai rarement vu quelqu’un guérir aussi vite. ${p.f} ${p.l} a environ ${Eng.duree(-p.bil.d)} d’avance.`]) : tour(S, 'biln', [`La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `${p.f} ${p.l} a senti une douleur en patinant. Ajoute environ ${Eng.duree(p.bil.d)}.`, `J’espérais mieux des derniers examens de ${p.f} ${p.l}. Il faut compter environ ${Eng.duree(p.bil.d)} de plus.`]), `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });
     // Un de tes jeunes change de trajectoire : ton recruteur te le dit
     for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', joueur: p.i, suj: `${p.reval.d > 0 ? 'Il éclot' : 'Il plafonne'} : ${p.l}`,
       corps: [p.reval.d > 0 ? `${p.f} ${p.l} a pris une nouvelle dimension. Je révise son potentiel à la hausse.` : `Je dois être honnête : ${p.f} ${p.l} ne progresse plus comme prévu. Je révise son potentiel à la baisse.`] });
@@ -286,9 +318,11 @@ const Courrier = (() => {
       // La décision de la ligue a déjà son courriel, avec ses raisons
       if (m.genre === 'Suspension' && [`susp:${S.yr}:${m.d}:${m.i}`, `susp:${S.yr}:${m.d}:${m.i}:1`].some(k => c.vu[k])) continue;
       if (!c.vu[cle]) poste(S, cle, blessure
-        ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ']) + m.texte, avis, suite] }; })()
+        ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ', 'Je sors de la salle d’examen : ', 'C’est confirmé : ', 'En bref : ']) + m.texte, avis, suite] }; })()
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Service des statistiques' : 'Bureau de la ligue', role: 'Ligue', joueur: p.i, suj: `${m.genre} : ${p.l}`, corps: [m.texte] });
-      if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p, (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S)); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj, corps: [a, b] }); }
+      // L'entraîneur n'écrit pas à chaque blessure : une fois aux dix jours, et jamais pour un court repos que ton adjoint a déjà réglé
+      if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`] && (S.d - (c.renfort ?? -99) < 10 || (S.adjointBlesses && p.inj < 14))) c.vu[`coach:${an}:${m.d}:${m.i}`] = 1;
+      else if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { c.renfort = S.d; const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p, (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S)); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj, corps: [a, b] }); }
     }
 
     for (const p of eff(S)) {
@@ -300,28 +334,29 @@ const Courrier = (() => {
     for (const i of inquiets) {
       const p = S.P[i], cle = `inq:${an}:${i}`;
       if (!p || p.t !== S.me || p.demande || c.vu[cle]) continue;
-      const [suj, a, b] = tour(S, 'inq', [['C’est vrai, ce qu’on dit ?', 'Mon nom circule partout.', 'Si tu veux m’échanger, j’aimerais l’apprendre de toi.'], ['On peut se parler ?', 'Ma famille me pose des questions.', 'Je reste-tu ou pas ?'], ['J’ai entendu des rumeurs', 'Les gars du vestiaire m’en parlent.', 'Dis-moi où j’en suis.']]);
+      const [suj, a, b] = tour(S, 'inq', [['C’est vrai, ce qu’on dit ?', 'Mon nom circule partout.', 'Si tu veux m’échanger, j’aimerais l’apprendre de toi.'], ['On peut se parler ?', 'Ma famille me pose des questions.', 'Je reste-tu ou pas ?'], ['J’ai entendu des rumeurs', 'Les gars du vestiaire m’en parlent.', 'Dis-moi où j’en suis.'], ['Est-ce que je défais mes boîtes ?', 'On vient de finir de s’installer.', 'J’aimerais savoir si ça valait la peine.'], ['Mon téléphone n’arrête pas', 'Même mon cousin m’a demandé où je m’en allais.', 'J’aimerais avoir une réponse à lui donner.'], ['Dis-le-moi en premier', 'Je connais la business. Je ne me fâcherai pas.', 'Je ne veux juste pas l’apprendre à la radio.']]);
       poste(S, cle, { dos: 'direction', de: nom(p), role: 'Joueur', joueur: i, parler: true, suj, corps: [a, b] });
     }
 
     // Un agent à la fois écrit pour un contrat qui se termine
-    if (S.ph === 'season' && S.d - (c.agent ?? -99) >= 14) {
+    if (S.ph === 'season' && !plein(S) && S.d - (c.agent ?? -99) >= 14) {
       const p = eff(S).filter(p => p.k && p.k.an === 1 && !p.k.prol && !c.vu[`agent:${an}:${p.i}`]).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
       if (p) { c.agent = S.d; const [suj, x, y] = tour(S, 'agent', AGENT)(p); poste(S, `agent:${an}:${p.i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: p.i, nego: true, suj, corps: [x, y] }); }
     }
 
-    if (S.ph === 'season' && S.classe?.length && S.d - c.tuyau >= 18) {
+    if (S.ph === 'season' && !plein(S) && S.classe?.length && S.d - c.tuyau >= 18) {
       c.tuyau = S.d;
       const p = S.P[pick(S.classe.slice(0, 20))], qui = pick(S.scouts).nom;
       if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `${tour(S, 'sujvu', ['Un nom à surveiller', 'Vu hier soir', 'Retiens ce nom', 'Mon coup de cœur de la semaine', 'Celui-là me fait changer d’avis', 'Note pour le repêchage', 'Une soirée dans les estrades'])} : ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
     }
 
-    if (S.ph === 'season' && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
+    if (S.ph === 'season' && !plein(S) && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
       c.entrevue = S.d;
       const { n, joueur } = choisirEntrevue(S), [j, media] = pick(Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });
     }
     textes(S);
+    livrer(S);
     echeances(S);
     return c.n !== avant;
   }
@@ -453,7 +488,7 @@ const Courrier = (() => {
   function ballottage(S, p, x) {
     assurer(S);
     const f = S.P[x.faible];
-    const corps = [`${S.teams[p.t].city} vient de placer ${p.f} ${p.l} au ballottage : ${p.p}, ${p.age} ans, cote ${Eng.ovr(p)}.`, `Il ferait mieux que ${f.f} ${f.l} (${Eng.ovr(f)}), et son salaire entre sous ton plafond.`];
+    const v = S.teams[p.t].city, qui = `${p.p}, ${p.age} ans, cote ${Eng.ovr(p)}`, corps = [tour(S, 'bal', [`${v} vient de placer ${p.f} ${p.l} au ballottage : ${qui}.`, `Je ne m’attendais pas à voir ce nom-là : ${v} met ${p.f} ${p.l} au ballottage (${qui}).`, `${p.f} ${p.l} est au ballottage. ${v} n’a plus de place pour lui (${qui}).`, `Regarde la liste de ${v} ce matin : ${p.f} ${p.l} y est, ${qui}.`]), tour(S, 'balq', [`Il ferait mieux que ${f.f} ${f.l} (${Eng.ovr(f)}), et son salaire entre sous ton plafond.`, `Je le mettrais devant ${f.f} ${f.l} (${Eng.ovr(f)}). On a la place sous le plafond.`, `Pour nous, ce serait mieux que ${f.f} ${f.l} (${Eng.ovr(f)}), et ça passe sous le plafond.`])];
     if (x.plein) corps.push('Ta formation est pleine : il faut d’abord libérer une place.');
     return poste(S, `bal:${S.yr}:${S.d}:${p.i}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `Ballottage : ${p.f} ${p.l}`, corps, joueur: p.i, bal: true });
   }
@@ -461,6 +496,6 @@ const Courrier = (() => {
   // Un avis de l'adjoint, une seule fois par clé
   function avis(S, cle, suj, corps, joueur, plus) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}), ...plus }); }
 
-  return { poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, termes, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t, S), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { plein, suivre: (S, o, suj, t) => { assurer(S); return suivre(S, o, suj, t); }, poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, termes, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t, S), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

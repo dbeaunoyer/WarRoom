@@ -65,7 +65,7 @@ const Bruit = (() => {
     S.bruits.push(b);
     if (!surBesoin) cible.moral = borne((cible.moral ?? 70) - 6, 0, 100);
     const corps = surBesoin ? [Pr().varie(S, 'brA', [`Un journaliste écrit que tu cherches ${POS[besoin.c]} à tout prix.`, `Selon une chronique de ce matin, tu aurais appelé partout pour ${POS[besoin.c]}.`, `La radio répète que ton club a besoin de ${POS[besoin.c]}, et vite.`.replace('de un', 'd’un')]), `Pendant environ ${DUREE} jours, les autres DG vont demander plus cher à cette position.`]
-      : [`Un journaliste écrit que ${nom(cible)} est sur le marché.`, 'Il l’a lu, et ça l’inquiète.'];
+      : [Pr().varie(S, 'brM', [`Un journaliste écrit que ${nom(cible)} est sur le marché.`, `Une émission de radio a passé vingt minutes sur le départ de ${nom(cible)}.`, `Un dépisteur adverse aurait vu ton adjoint discuter de ${nom(cible)}. C’est devenu une manchette.`, `Quelqu’un jure que ${nom(cible)} a mis sa maison en vente. C’est faux, mais ça circule.`]), Pr().varie(S, 'brN', ['Il l’a lu, et ça l’inquiète.', 'Un coéquipier le lui a montré dans l’autobus.', 'Il n’en a pas parlé. Il a juste moins souri à l’entraînement.', 'Il l’a appris de sa mère.'])];
     return Cr().avis(S, `bruit:${S.yr}:${S.d}`, surBesoin ? Pr().varie(S, 'brS', ['Une rumeur fait monter les prix', 'Ton besoin est rendu public', 'On parle de toi dans les journaux']) : `Le nom de ${cible.l} circule`, [...corps, `Un démenti serait-il cru ? Ta crédibilité auprès des médias est ${mot(S)}.`], surBesoin ? undefined : cible.i, { bruit: S.bruits.indexOf(b), fin: S.d + 7, options: [['Démentir publiquement'], ['Trouver qui a parlé'], ['Laisser passer']] });
   }
   function repondre(S, m, n) {
