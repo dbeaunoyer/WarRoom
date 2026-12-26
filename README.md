@@ -1,6 +1,6 @@
 # War Room — hockey simulé
 
-Jeu de gérant d'équipe de hockey, en solo, avec une ligue fictive de 32 clubs du Canada et des États-Unis. Tout roule dans le navigateur.
+Jeu de directeur général de hockey, en solo, avec une ligue fictive de 32 clubs du Canada et des États-Unis. Tout roule dans le navigateur.
 
 ## Démarrer
 

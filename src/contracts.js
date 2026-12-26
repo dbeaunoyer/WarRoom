@@ -83,7 +83,7 @@ const Contrats = (() => {
       const cible = plafond(S.yr, S) * (.9 + R() * .06), r = Eng.roster(S, t.id), total = masse(S, t.id);
       if (total > cible) { const base = r.length * minimum(S.yr), f = (cible - base) / (total - base); r.forEach(p => { if (p.k.type !== 'ELC') p.k.sal = arrondi(minimum(S.yr) + (p.k.sal - minimum(S.yr)) * f); }); }
       // Trop bas : on relève les salaires des contrats réguliers
-      const bas = plancher(S.yr, S) * 1.03, somme = masse(S, t.id);
+      const bas = Eng.humain(S, t.id) ? plancher(S.yr, S) * 1.03 : plafond(S.yr, S) * (.83 + R() * .08), somme = masse(S, t.id);
       if (somme < bas) { const reg = r.filter(p => p.k.type !== 'ELC'), dus = reg.reduce((s, p) => s + p.k.sal, 0); reg.forEach(p => { p.k.sal = borne(arrondi(p.k.sal * (1 + (bas - somme) / dus)), minimum(S.yr), maximum(S.yr, S)); }); }
     }
     return S;
@@ -165,7 +165,8 @@ const Contrats = (() => {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
     return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
   }
-  const prolongeable = (S, p) => p.t === S.me && S.ph === 'season' && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
+  // Jusqu'au 30 juin, repêchage compris : le marché ouvre le 1er juillet
+  const prolongeable = (S, p) => p.t === S.me && ['season', 'playoffs', 'done', 'repechage'].includes(S.ph) && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
   const libre = (S, p) => p.t === -1;
   const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0;
 
@@ -417,7 +418,10 @@ const Contrats = (() => {
     // Quelques carrières bifurquent : éclosion tardive ou déclin brutal
     p.courbe ??= R() < .08 ? 'eclosion' : R() < .08 ? 'declin' : 'normale';
     const virage = p.courbe === 'eclosion' && p.age >= 25 && p.age <= 27 ? 1 : p.courbe === 'declin' && p.age >= 30 && p.age <= 32 ? -1 : 0;
-    if (virage) { p.a = p.a.map(x => borne(x + virage * ri(1, 3), 1, 20)); p.courbe = 'faite'; p.virage = virage; }
+    if (virage) { 
+      // Une éclosion change un joueur moyen en bon joueur ; un joueur déjà au sommet n'y gagne qu'un peu
+      const fort = Eng.ovr(p), pas = () => virage < 0 || fort < 78 ? ri(1, 3) : fort < 84 ? ri(0, 2) : +(R() < .4);
+      p.a = p.a.map(x => borne(x + virage * pas(), 1, 20)); p.courbe = 'faite'; p.virage = virage; }
   }
   function ajouterRecrue(S, t, pos) {
     const used = Eng.pris(S.P), nums = new Set(Eng.roster(S, t).map(p => p.n));
@@ -448,7 +452,10 @@ const Contrats = (() => {
     garnirBassin(S);
     const voulu = { F: 12, D: 6, G: 2 };
     for (const t of S.teams) {
-      if (Eng.humain(S, t.id) || R() > .08) continue;
+      if (Eng.humain(S, t.id)) continue;
+      // Le plancher vaut toute la saison
+      if (masse(S, t.id) < plancher(S.yr, S)) { atteindrePlancher(S, t.id); S.teams[t.id].L = Eng.autoLines(S, t.id); }
+      if (R() > .08) continue;
       const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
       for (const [c, n] of Object.entries(voulu)) {
         const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), rebati = S.dgs?.[t.id]?.plan === 'reconstruction' && ici.length >= n, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge && !(rebati && p.age >= 31)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
@@ -553,7 +560,20 @@ const Contrats = (() => {
         else { const p = ajouterRecrue(S, t, c === 'F' ? pick(['C', 'AG', 'AD']) : c); p.k = { sal: minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] }; }
       }
     }
-    atteindrePlancher(S, t);
+    depenser(S, t); atteindrePlancher(S, t);
+  }
+  /* Un club qui a de l'argent s'en sert : il améliore ses postes les plus faibles jusqu'à sa cible, propre à lui chaque année.
+     En reconstruction, il garde plus d'espace. */
+  const cible = (S, t) => plafond(S.yr, S) * (S.dgs?.[t]?.plan === 'reconstruction' ? .82 : .9 + ((t * 7 + S.yr * 5) % 8) / 100);
+  function depenser(S, t) {
+    if (Eng.humain(S, t)) return;
+    for (let n = 0; n < 6 && masse(S, t) < cible(S, t); n++) {
+      const club = Eng.roster(S, t).filter(p => p.k.an > 0), libre = S.P.filter(p => p.t === -1 && p.k && marche(S, p) <= espace(S, t) - 1000).map(p => ({ p, pire: club.filter(q => Eng.cat(q) === Eng.cat(p)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0] }))
+        .filter(x => x.pire && Eng.ovr(x.p) >= Eng.ovr(x.pire) + 2 && (Eng.cat(x.p) !== 'G' || Eng.ovr(x.p) >= 74)).sort((a, b) => Eng.ovr(b.p) - Eng.ovr(a.p))[0];
+      if (!libre || contrats(S, t) >= MAX_CONTRATS) return;
+      if (club.length >= MAX_EFFECTIF) { if (ballottage(libre.pire)) { libre.pire.t = -1; libre.pire.k.an = 0; libre.pire.k.ret = []; } else { libre.pire.t = -4; libre.pire.ferme = t; } }
+      libre.p.t = t; libre.p.k = contrat(S, libre.p, arrondi(marche(S, libre.p) * 1.05), Math.min(2, dureeVoulue(libre.p)), null);
+    }
   }
   // Sous le plancher, un club doit dépenser : il embauche le meilleur agent libre, quitte à le surpayer
   function atteindrePlancher(S, t) {
