@@ -403,7 +403,7 @@ const Trade = (() => {
      Sa propre contre-offre, si elle tient encore, est acceptée telle quelle. */
   function negocier(S, T) {
     const c = Co().active(S);
-    if (c && !c.fin && c.t === T.t && Co().memes(c.T, T)) { const r = conclure(S, T, true); if (r.reponse === 'oui') S.contre = S.pourparlers = null; return r; }
+    if (c && !c.fin && !c.non && c.t === T.t && Co().memes(c.T, T)) { const r = conclure(S, T, true); if (r.reponse === 'oui') S.contre = S.pourparlers = null; return r; }
     const x = evaluer(S, T);
     S.contre = null;
     if (!x.raison && !x.accepte && x.ratio >= .4 && !Eng.humain(S, T.t)) {
@@ -763,6 +763,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { agents, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

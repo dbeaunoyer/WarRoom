@@ -155,7 +155,7 @@ const Conseiller = (() => {
     const cond = v < 0 ? un.si && !un.si.startsWith('surtout') ? un.si : null : v > 0 && v < 2 ? un.si?.startsWith('surtout') ? un.si : null : null;
     const p2 = nego ? choisir(DIT.c, 'c') : `${choisir(DIT[v], 'd')}${cond ? `, ${cond}` : ''}`;
     // « Par contre » coupe déjà en deux : on garde deux phrases en tout
-    return { texte: [p1.replace('. Par contre, ', ' ; par contre, ').replace('. D’un autre côté, ', ' ; d’un autre côté, ').replace('. Cela dit, ', ' ; cela dit, '), `${p2}.`], verdict: nego ? 'nego' : v, n, vrai, arguments: poids };
+    return { texte: [p1.replace('. Par contre, ', '\u00a0; par contre, ').replace('. D’un autre côté, ', '\u00a0; d’un autre côté, ').replace('. Cela dit, ', '\u00a0; cela dit, '), `${p2}.`], verdict: nego ? 'nego' : v, n, vrai, arguments: poids };
   }
   // Sans penchant ni flou : sert aux tests à mesurer à quelle fréquence il se trompe
   const froid = (S, o) => palier(arguments_(S, o).l.reduce((s, x) => s + (x.genre === 'valeur' ? borne(arguments_(S, o).vrai * 12, -4, 4) : x.w), 0));

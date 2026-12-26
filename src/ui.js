@@ -1933,18 +1933,32 @@
   /* Sa contre-offre : ce qui change, et trois réponses. Elle reste à l'écran tant que la table montre l'offre envoyée. */
   const contreVue = () => { const c = !entre() && ContreOffre.active(S); return c && c.t === prop.t ? c : null; };
   const surTable = (T, plus = {}) => ({ ...tableVide(T.t), miens: [...T.miens], leurs: [...T.leurs], cm: [...T.cm], cl: [...T.cl], cond: [...T.cond], ret: { ...T.ret }, ...(T.tiers ? { b: T.tiers.t, bpm: String(montantRetenu(P(T.leurs[0]), T.tiers.pct) / 1000).replace('.', ',') } : {}), cote: 'offre', vues: prop.vues, origine: prop.origine, ...plus });
+  // Le calcul peut prendre une seconde sur un vieux téléphone : le bouton le dit
+  function demanderPrix() {
+    const b = app.querySelector('[data-a="prix"]'); if (b) { b.textContent = 'Il réfléchit…'; b.disabled = true; }
+    setTimeout(repondrePrix, 40);
+  }
+  function repondrePrix() {
+    const r = ContreOffre.demander(S, offreTable());
+    prop.cote = 'offre'; prop.msg = r.raison || '';
+    save(); draw(); (app.querySelector('.co21') || app.querySelector('.bac9 [role="status"]'))?.scrollIntoView({ block: 'center' });
+  }
   function carteContre(c) {
     const ville = esc(T(c.t).city), de9 = /^[aeiouyéèêîôh]/i.test(T(c.t).city) ? `d’${ville}` : `de ${ville}`, qui = `${Carriere.nomDG(c.t)}, ${Carriere.DESCRIPTION(S.dgs[c.t].style)[0].toLowerCase()}`;
     if (c.fin) return `<section class="co21" role="status"><h3>Dernier mot ${de9}</h3><span class="qui21">${qui}</span><blockquote>« ${esc(c.q)} »</blockquote><p class="fin21">Dossier fermé jusqu’au ${Carriere.dateDe(S, c.jusqua)}. Les autres clubs t’écoutent encore.</p><div class="bt21"><button class="btn" data-a="contre:autre">Autre club</button><button class="btn alt" data-a="contre:non">Fermer</button></div></section>`;
+    if (c.non) { const a = c.autre != null && P(c.autre).t === c.t ? P(c.autre) : null;
+      return `<section class="co21" role="status"><h3>Réponse ${de9}</h3><span class="qui21">${qui}</span><blockquote>« ${esc(c.q)} »</blockquote><div class="bt21">${a ? `<button class="btn" data-a="contre:plutot">Parler de ${esc(a.l)}</button>` : ''}<button class="btn alt" data-a="contre:non">${c.genre === 'deja' ? 'Revenir à l’offre' : 'Fermer'}</button></div></section>`; }
     const quoi = k => k.i !== undefined ? `${esc(P(k.i).l)} <em>${E.ovr(P(k.i))} · ${Repechage.lettre(P(k.i))}</em>` : (x => `${esc(Repechage.nomChoix(S, x))}`)(Repechage.parId(S, k.id));
     const dit = { '-eux': `Reste à ${ville}`, '+eux': 'Offert à la place', '-moi': 'Reste chez toi', '+moi': 'Tu l’ajoutes' };
     const apres = Trade.evaluer(S, c.T);
-    return `<section class="co21" role="status"><h3>Contre-offre ${de9}</h3><span class="qui21">${qui}</span><blockquote>« ${esc(c.q)} »</blockquote><ul>${c.l.map(([s, cote, k]) => `<li class="${s === '-' ? 'moins' : 'plus'}"><i>${s === '-' ? '−' : '+'}</i><span><b>${quoi(k)}</b><small>${dit[s + cote]}</small></span></li>`).join('')}</ul>${avisAdjoint(ContreOffre.enOffre(c))}<p class="fin21">Le reste ne change pas. Offre valable jusqu’à demain. Ton plafond après : <b>${M$(apres.apres)}</b></p><div class="bt21"><button class="btn" data-a="contre:ok">Accepter</button><button class="btn alt" data-a="contre:ajuster">Ajuster</button><button class="btn alt" data-a="contre:non">Refuser</button></div></section>`;
+    return `<section class="co21" role="status"><h3>${c.genre === 'prix' ? 'Le prix' : 'Contre-offre'} ${de9}</h3><span class="qui21">${qui}</span><blockquote>« ${esc(c.q)} »</blockquote><ul>${c.l.map(([s, cote, k]) => `<li class="${s === '-' ? 'moins' : 'plus'}"><i>${s === '-' ? '−' : '+'}</i><span><b>${quoi(k)}</b><small>${dit[s + cote]}</small></span></li>`).join('')}</ul>${avisAdjoint(ContreOffre.enOffre(c))}<p class="fin21">Le reste ne change pas. Offre valable jusqu’à demain. Ton plafond après : <b>${M$(apres.apres)}</b></p><div class="bt21"><button class="btn" data-a="contre:ok">Accepter</button><button class="btn alt" data-a="contre:ajuster">Ajuster</button>${c.suivant ? '<button class="btn alt" data-a="contre:suivant">Autre façon</button>' : ''}<button class="btn alt" data-a="contre:non">Refuser</button></div></section>`;
   }
   function gesteContre(quoi) {
     const c = ContreOffre.active(S);
     if (!c) { draw(); return toast('Cette contre-offre ne tient plus.'); }
     if (quoi === 'ok') { prop = surTable(c.T); return soumettre(); }
+    if (quoi === 'suivant') { ContreOffre.autrePrix(S); save(); draw(); return app.querySelector('.co21')?.scrollIntoView({ block: 'center' }); }
+    if (quoi === 'plutot') { const i = c.autre; S.contre = null; prop.leurs = [i]; prop.cl = []; prop.ret = {}; prop.b = -1; return demanderPrix(); }
     if (quoi === 'ajuster') prop = surTable(c.T, { msg: 'Voici sa version. Change ce que tu veux, puis envoie.' });
     else if (quoi === 'revoir') prop = surTable(c.envoye);
     else { S.contre = null; save(); if (c.fin) { prop.leurs = []; prop.cl = []; prop.ret = {}; prop.b = -1; } }
@@ -1990,12 +2004,14 @@
     // Sur téléphone, la barre du bas résume l'offre pendant qu'on choisit ; l'onglet « L'offre » montre tout
     const noms9 = (ids, idc) => { const l = [...ids.map(i => esc(P(i).l)), ...idc.map(id => { const c = Repechage.parId(S, id); return `${c.ronde === 1 ? '1re' : `${c.ronde}e`} ${2026 + c.an}`; })]; return l.length > 3 ? `${l.slice(0, 2).join(', ')} et ${l.length - 2} autres` : l.length ? l.join(', ') : '<span class="mut">rien</span>'; };
     const nMoi = prop.miens.length + prop.cm.length, nEux = prop.leurs.length + prop.cl.length;
-    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="tbl:cote:offre"><span><small>Tu donnes</small>${noms9(prop.miens, prop.cm)}</span><span><small>Tu reçois</small>${noms9(prop.leurs, prop.cl)}</span><b>${carte21 ? 'Voir<small>sa réponse</small>' : x && !x.raison && !entre() ? `${x.interet} %<small>d’intérêt</small>` : x?.raison ? '!<small>à régler</small>' : 'Voir<small>l’offre</small>'}</b></button>` : '';
+    // Sans rien offrir, un toucher suffit pour connaître son prix
+    const sonPrix = nEux && !nMoi && !entre() && !carte21;
+    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="${sonPrix ? 'prix' : 'tbl:cote:offre'}"><span><small>Tu donnes</small>${noms9(prop.miens, prop.cm)}</span><span><small>Tu reçois</small>${noms9(prop.leurs, prop.cl)}</span><b>${sonPrix ? 'Demander<small>son prix</small>' : carte21 ? 'Voir<small>sa réponse</small>' : x && !x.raison && !entre() ? `${x.interet} %<small>d’intérêt</small>` : x?.raison ? '!<small>à régler</small>' : 'Voir<small>l’offre</small>'}</b></button>` : '';
     return `<h2 style="margin-top:14px">Table d’échange</h2>
     <select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>
     ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Je donne${nMoi ? ` (${nMoi})` : ''}</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Je reçois${nEux ? ` (${nEux})` : ''}</button><button data-a="tbl:cote:offre" aria-pressed="${prop.cote === 'offre'}">L’offre</button></div>
-    ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${carte21 || `${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}${co && !co.fin ? '<button class="btn alt revoir21" data-a="contre:revoir">Revoir sa contre-offre</button>' : ''}
-    <button class="btn large-plein" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}${x && !x.raison && !entre() ? `<small class="pct9">Intérêt : ${x.interet} %</small>` : ''}</button>`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
+    ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${carte21 || `${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}${co && !co.fin && !co.non && co.genre !== 'prix' ? '<button class="btn alt revoir21" data-a="contre:revoir">Revoir sa contre-offre</button>' : ''}
+    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix" ${nEux ? '' : 'disabled'}>Demander son prix</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
   }
   // Un toucher dans la table : ajouter, retirer, changer de côté
   // L'offre en vue : l'onglet sur téléphone, le panneau du centre sur PC
@@ -3839,7 +3855,7 @@
     scout: id => fenetreScout(+id), adjdep: () => { refusDep = new Set(); refusDep.montre = true; draw(); }, adjnon: () => { refusDep = new Set(); draw(); },
     trajet: (oui, id) => { if (!+oui) refusDep.add(+id); draw(); },
     partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
-    tbl: (quoi, id) => gesteTable(quoi, id), contre: quoi => gesteContre(quoi),
+    tbl: (quoi, id) => gesteTable(quoi, id), prix: () => demanderPrix(), contre: quoi => gesteContre(quoi),
     incertain: i => { versMatch = false; incertain(+i); }, incchauffe: i => { const r = Incertains.echauffement(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); incertain(+i); },
     incjoue: i => finIncertain(+i, true), increpos: i => finIncertain(+i, false),
     gardien: i => { me().gs = { yr: S.yr, d: S.d, g: +i }; save(); draw(); },
