@@ -199,6 +199,19 @@ const Trade = (() => {
     while (p.p !== 'G' && pris.has(p.n)) p.n = p.n >= 98 ? 2 : p.n + 1;
   }
 
+  /* ---------- L'historique des transactions ----------
+     Chaque échange de la ligue, avec la cote et le salaire du moment. À appeler avant que les joueurs changent de club.
+     recus = [[équipe, joueurs reçus, choix reçus], ...] */
+  const MAX_HISTO = 400;
+  function archiver(S, recus, quand) {
+    const Sem = typeof Semaine !== 'undefined' ? Semaine : require('./semaine.js'), Ca = typeof Camp !== 'undefined' ? Camp : require('./camp.js'), j = Sem.jour(S);
+    const d = quand || (j ? `${j} juin ${2026 + S.yr}` : S.ph === 'intersaison' ? `${C.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Ca.actif(S) ? `Septembre ${2025 + S.yr}`
+      : `${DG().dateDe(S, Eng.auj(S))} ${new Date(Date.UTC(2025 + S.yr, 9, 2 + Eng.auj(S))).getUTCFullYear()}`);
+    const l = S.histo ||= [];
+    l.push({ d, x: recus.filter(([, js, cs]) => js.length + cs.length || recus.length === 2).map(([t, js, cs]) => [t, js.map(p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0]), cs.map(c => [c.ronde, 2026 + c.an, c.orig])]) });
+    if (l.length > MAX_HISTO) l.splice(0, l.length - MAX_HISTO);
+  }
+
   function accepter(S, id) {
     const o = offres(S).find(o => o.id === id);
     if (!o || !valide(S, o)) return null;
@@ -213,6 +226,7 @@ const Trade = (() => {
     const donneVaut = cote(S, o.veut, o.cm), recuVaut = cote(S, o.donne, o.cl);
     const ret = o.ret || SANS;
     DG().noter(S, o, donneVaut, recuVaut);
+    archiver(S, [[S.me, arrive ? [arrive] : [], cl ? [cl] : []], [o.de, part ? [part] : [], cm ? [cm] : []], ...(o.tiers ? [[o.tiers.t, [], [D.parId(S, o.tiers.prix)]]] : [])]);
     const l = x => x ? [x] : [], moiId = S.me;
     Re().echange(S, { de: o.de, donnes: l(part), recus: l(arrive), choixDonnes: l(cm), choixRecus: l(cl) });
     if (Eng.humain(S, o.de)) Eng.chez(S, o.de, () => Re().echange(S, { de: moiId, donnes: l(arrive), recus: l(part), choixDonnes: l(cl), choixRecus: l(cm) }));
@@ -429,6 +443,7 @@ const Trade = (() => {
     }
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, eux = S.teams[de], moi = S.teams[S.me];
     Eng.noterDg(S, 1, 'Échanges conclus');
+    archiver(S, [[S.me, leurs, cl], [de, miens, cm], ...(T.tiers ? [[T.tiers.t, [], [D.parId(S, x.prix)]]] : [])]);
     Re().echange(S, { de, donnes: miens, recus: leurs, choixDonnes: cm, choixRecus: cl });
     if (Eng.humain(S, de)) { const moiId = S.me; Eng.chez(S, de, () => Re().echange(S, { de: moiId, donnes: leurs, recus: miens, choixDonnes: cl, choixRecus: cm })); }
     DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande, T.miens, T.leurs);
@@ -629,6 +644,7 @@ const Trade = (() => {
     for (const t of [...r.clubs].sort(() => R() - .5)) {
       const choix = D.choixDe(S, t).filter(c => D.valeur(S, c) <= vaut * 1.3).sort((a, b) => D.valeur(S, b) - D.valeur(S, a))[0];
       if (!choix || C.espace(S, t) < C.coup(p) || refuseClause(S, p, t) || !viable(S, r.de, p, null)) continue;
+      archiver(S, [[t, [p], []], [r.de, [], [choix]]]);
       changer(S, p, t); choix.t = r.de; r.vers = t;
       for (const x of [t, r.de]) S.teams[x].L = Eng.autoLines(S, x);
       noterFil(S, `${S.teams[t].city} obtient ${nom(p)} de ${S.teams[r.de].city}.`);
@@ -681,6 +697,7 @@ const Trade = (() => {
       if (S.r > 15 && ((pa.k.an <= 1 && rangs.indexOf(a) >= 20 && rangs.indexOf(b) < 12) || (plan(a) === 'reconstruction' && plan(b) === 'course' && pa.age >= 29))) choix = D.choixDe(S, b).find(c => D.valeur(S, c) <= valeur(pa, S) * 1.3);
       if (!choix) pb = pick(offerts(b).filter(p => (p.p === 'G') === (pa.p === 'G') && p.p !== pa.p && !refuseClause(S, p, a) && Math.abs(valeur(p, S) / valeur(pa, S) - 1) < .15));
       if ((!pb && !choix) || !tient(a, pa, pb) || !tient(b, pb || { k: { sal: 0, an: 0, ret: [] } }, pa)) continue;
+      archiver(S, [[b, [pa], []], [a, pb ? [pb] : [], pb ? [] : [choix]]]);
       changer(S, pa, b); if (pb) changer(S, pb, a); else choix.t = a;
       for (const t of [a, b]) S.teams[t].L = Eng.autoLines(S, t);
       S.offres = offres(S).filter(o => valide(S, o));
@@ -763,6 +780,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { archiver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

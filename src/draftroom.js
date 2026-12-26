@@ -104,7 +104,8 @@ const Salle = (() => {
   }
   function donner(S, ids, vers) { for (const id of ids) { const c = D.parId(S, id), n = position(S, c); c.t = vers; if (n >= 0) S.rep.tours[n].t = vers; } }
   // Un échange de choix entre au bilan du DG
-  const consigner = (S, de, donnes, ids) => (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).echange(S, { de, donnes: [], recus: [], choixDonnes: donnes, choixRecus: ids.map(id => D.parId(S, id)) });
+  const archive = (S, de, recusJ, recusC, donnesJ, donnesC) => M().archiver(S, [[S.me, recusJ, recusC], [de, donnesJ, donnesC]], `Repêchage ${2026 + S.yr}`);
+  const consigner = (S, de, donnes, ids) => (archive(S, de, [], ids.map(id => D.parId(S, id)), [], donnes), typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).echange(S, { de, donnes: [], recus: [], choixDonnes: donnes, choixRecus: ids.map(id => D.parId(S, id)) });
   function accepter(S, k) {
     const o = offres(S)[k];
     if (!o || o.donne.some(id => D.parId(S, id).t !== o.t)) return false;
@@ -168,6 +169,7 @@ const Salle = (() => {
     if (r < 1) return non(r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');
     const Re = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), choix = (c, t) => c.choix.map(id => libres(S, t).find(x => x.id === id));
     Re.echange(S, { de: vers, donnes: mien.joueurs.map(i => S.P[i]), recus: leur.joueurs.map(i => S.P[i]), choixDonnes: choix(mien, S.me), choixRecus: choix(leur, vers) });
+    archive(S, vers, leur.joueurs.map(i => S.P[i]), choix(leur, vers), mien.joueurs.map(i => S.P[i]), choix(mien, S.me));
     donner(S, mien.choix, vers); prendre(S, leur.choix);
     for (const i of mien.joueurs) M().changer(S, S.P[i], vers);
     for (const i of leur.joueurs) M().changer(S, S.P[i], S.me);
@@ -234,6 +236,7 @@ const Salle = (() => {
       // Un simple changement de rang ne soulève pas la foule ; un joueur, oui
       if (a.joueur == null) consigner(S, a.t, [du(S, r.tours[n])], a.donne);
       else (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).echange(S, { de: a.t, donnes: [], recus: [S.P[a.joueur]], choixDonnes: [du(S, r.tours[n])], choixRecus: a.donne.map(id => D.parId(S, id)) });
+      if (a.joueur != null) archive(S, a.t, [S.P[a.joueur]], a.donne.map(id => D.parId(S, id)), [], [du(S, r.tours[n])]);
       ceder(S, r.tours[n], a.t); prendre(S, a.donne);
       if (a.joueur != null) { M().changer(S, S.P[a.joueur], S.me); for (const t of [S.me, a.t]) S.teams[t].L = Eng.autoLines(S, t); }
       // Il est monté pour quelqu'un : il le prend

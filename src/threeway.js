@@ -146,6 +146,7 @@ const Trois = (() => {
     const retenues = d.actifs.filter(a => a.pct).map(a => `${S.teams[a.par].city} retient ${String(Math.round(a.pct * 10) / 10).replace('.', ',')} % du salaire de ${nom(S, a)}.`);
     const lot = (sens, k) => d.actifs.filter(a => a[sens] === S.me && (a.k === 'c') === (k === 'c')).map(a => objet(S, a));
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).echange(S, { de: d.t[0], donnes: lot('de', 'j'), recus: lot('vers', 'j'), choixDonnes: lot('de', 'c'), choixRecus: lot('vers', 'c') });
+    T.archiver(S, equipes(S, d).map(t => [t, d.actifs.filter(a => a.vers === t && a.k !== 'c').map(a => objet(S, a)), d.actifs.filter(a => a.vers === t && a.k === 'c').map(a => objet(S, a))]));
     for (const a of d.actifs) {
       const x = objet(S, a);
       if (a.k === 'c') { x.t = a.vers; continue; }

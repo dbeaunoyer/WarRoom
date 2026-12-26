@@ -1286,10 +1286,10 @@
   function equipe() {
     if (sub.equipe === 'ferme') { sub.equipe = 'eff'; mvt = 'ecole'; }
     const groupes = [['Alignement', [['trios', 'Lignes'], ['bles', `Blessures${E.roster(S, S.me).filter(p => p.inj).length ? ` (${E.roster(S, S.me).filter(p => p.inj).length})` : ''}`], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', S.pers ? 'Personnel' : 'Entraîneur']]],
-      ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['dispo', `Bloc${Trade.bloc(S).length + Trade.blocChoix(S).length ? ` (${Trade.bloc(S).length + Trade.blocChoix(S).length})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats']]],
+      ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['dispo', `Bloc${Trade.bloc(S).length + Trade.blocChoix(S).length ? ` (${Trade.bloc(S).length + Trade.blocChoix(S).length})` : ''}`], ['lib', 'Agents libres'], ['bal', `Ballottage${S.bal?.length ? ` (${S.bal.length})` : ''}`], ['ctr', 'Contrats'], ['histo', 'Historique']]],
       ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
-    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, dispo: blocEchange, bles, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech }[sub.equipe]();
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, dispo: blocEchange, bles, eff, vest, ent, ferme, bal, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -1869,6 +1869,19 @@
   // Ce que le DG adjoint ferait, en deux phrases
   const avisAdjoint = o => { const a = Conseiller.avis(S, o); return a ? `<div class="avis9"><b>Ton DG adjoint</b><p>${esc(a.texte[0])}</p><p class="dit9">${esc(a.texte[1])}</p></div>` : ''; };
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${faceAface(o.veut, o.donne)}</details>` : ''}${avisAdjoint(o)}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"${E.gel(S) ? ' style="display:none"' : ''}><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
+  /* L'historique des transactions : une carte par échange, une rangée par club */
+  let histoMax = 30;
+  function historique() {
+    const l = [...(S.histo || [])].reverse(), v = sub.histo || 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x) === (v === 'miens'));
+    const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote}</b><button data-a="player:${i}"><span>${esc(n)}</span><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></button></li>`;
+    const choix = t => ([r, an, orig]) => `<li><b class="r27">${r === 1 ? '1re' : `${r}e`}</b><div><span>Repêchage ${an}</span><small>${orig === t ? 'Son propre choix' : `Choix ${/^[aeiouyéèêîô]/i.test(T(orig).city) ? 'd’' : 'de '}${esc(T(orig).city)}`}</small></div></li>`;
+    const rangee = ([t, js, cs]) => `<div class="l27"><div class="c27">${crest(T(t), 46)}<b>${esc(T(t).city)}<small>reçoit</small></b></div><ul>${js.map(joueur).join('')}${cs.map(choix(t)).join('') || (js.length ? '' : '<li class="rien27">Rien en retour</li>')}</ul></div>`;
+    return `<h2>Historique des transactions</h2>
+      <div class="sub f27">${[['tous', 'Toutes'], ['miens', 'Mes transactions'], ['autres', 'Les autres']].map(([k, n]) => `<button data-a="sub:histo:${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>
+      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(x.d)}</span>${a(x) ? '<em>Ma transaction</em>' : ''}</header>${x.x.map(rangee).join('')}</article>`).join('')}</div>
+      ${vus.length ? '' : `<p class="mut">${v === 'miens' ? 'Tu n’as conclu aucun échange pour l’instant.' : 'Aucun échange pour l’instant.'} Les prochains s’afficheront ici, avec les cotes et les salaires du moment.</p>`}
+      ${vus.length > histoMax ? '<button class="btn alt large-plein" data-a="histoplus">Voir plus</button>' : ''}`;
+  }
   function ech() {
     const a = S.offres || [], fini = !Trade.ouvert(S);
     // Ce qui attend une réponse passe avant la table pour en proposer une
@@ -3737,7 +3750,7 @@
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : versEtapes() : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = 'p'; mvus = PAGE9; } tab = t; draw(true); },
-    gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
+    gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, sub: (k, v) => { sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
     new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
