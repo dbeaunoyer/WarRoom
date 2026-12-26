@@ -44,3 +44,11 @@ test('un moment meurt avec un échange, et l’élimination vide les barbes', ()
   S.ph = 'playoffs'; S.po = [[{ a: S.me, b: 1, w: [2, 1] }]]; assert.equal(W.barbe(S).l.length, 4);
   S.po[0][0].w = [2, 4]; assert.equal(W.barbe(S), null);
 });
+
+test('le souper tient debout même si des recrues partent avant la réponse', () => {
+  const S = partie(9), x = contexte(S, 'souper'), ailleurs = (S.me + 1) % 32;
+  W.ouvrir(S, 'souper', x); S.P[x.l[0]].t = ailleurs;
+  assert.ok(!/undefined/.test(JSON.stringify(W.decider(S, 'amuse'))));
+  W.ouvrir(S, 'souper', x); S.P[x.l[1]].t = ailleurs;
+  assert.equal(W.attend(S), null); T.jouer(S); assert.ok(!W.etat(S).att || W.etat(S).att.cle !== 'souper');
+});
