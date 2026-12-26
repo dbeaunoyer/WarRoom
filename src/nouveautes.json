@@ -1,17 +1,13 @@
 {
-  "version": "3.30.0",
+  "version": "3.31.0",
   "points": [
     [
-      "Chaque but a une histoire",
-      "Un revirement, une échappée, un surnombre ou un retour : le direct dit comment c’est arrivé, et par la faute de qui."
+      "Les bagarres à l’écran",
+      "Pendant le match, une annonce montre les deux joueurs et qui a le dessus."
     ],
     [
-      "Les joueurs se distinguent",
-      "Un rapide s’échappe, un costaud prend les retours, un bon relanceur sort la rondelle de sa zone."
-    ],
-    [
-      "Les stats de l’année, par équipe",
-      "Dans la fiche, la saison en cours a sa ligne. Un joueur échangé en a une par équipe."
+      "Les avantages numériques aussi",
+      "Tu vois à combien on joue, qui est puni et pourquoi. Le temps qui reste s’affiche sous la période."
     ]
   ]
 }

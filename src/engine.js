@@ -676,6 +676,13 @@ const E = (() => {
     ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? p.grf ?? .9 : 1) * (p.joue ? p.joue.f ?? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (this.retro?.[i] || 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
     // Le sang-froid compte quand le match est serré en fin de rencontre ; en séries, les compétitifs montent d'un cran
     clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 + (this.po ? traits(p).c * .5 : 0) : 0; }
+    // Un avantage en cours : qui en profite, à combien on joue et le temps qui reste. Le gardien retiré ne compte pas.
+    avantage() {
+      const plein = this.per > 3 && !this.po ? 3 : 5, compte = x => this.sd.map(s => Math.max(3, plein - Math.min(2, s.pen.filter(p => p.left > x).length)));
+      const n = compte(0), k = n[0] > n[1] ? 0 : 1; if (n[0] === n[1] || this.over) return null;
+      const reste = this.sd.flatMap(s => s.pen.map(p => p.left)).sort((a, b) => a - b).find(x => compte(x).some((v, i) => v !== n[i]));
+      return { k, n: [n[k], n[1 - k]], reste };
+    }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     // L'unité la plus fiable défensivement
     defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
@@ -1092,6 +1099,7 @@ const E = (() => {
       f.forEach((i, j) => { this.sd[j].b[i][4] += 5; this.pens.push([j, this.per, this.t + STEP, i, 'bagarre', 5]); });
       rivaux(this.S, f[0], f[1], 32, 'bagarre');
       const w = R() < .5 + (this.p(f[0]).a[12] - this.p(f[1]).a[12]) * .05 ? 0 : 1;
+      (this.combats ||= []).push([f[0], f[1], w]);
       this.pushLog('pen', w, `${mot}Bagarre! ${this.nm(f[w])} a le dessus sur ${this.nm(f[1 - w])}. 5 minutes chacun.`);
       this.chaud = Math.max(0, this.chaud - .3); // les poings règlent une partie du compte
       if (R() < .08) {

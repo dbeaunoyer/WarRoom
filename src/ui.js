@@ -3,7 +3,9 @@
   const $ = i => document.getElementById(i), app = $('app'), dlg = $('dlg'), live = $('live');
   const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class', nouv: 'club', dep: 'cuv' }, month = null, seen = null, undo = [], pickMe = null, ldr = 'apercu';
-  const P = i => S.P[i], T = i => S.teams[i], me = () => S.teams[S.me];
+  // Un joueur sans club (agent libre, retraité, espoir) n'a pas d'équipe : un club neutre évite de planter l'écran
+  const SANS_CLUB = { id: -1, city: 'Sans club', nick: 'Sans club', ab: '–', c1: '#566070', c2: '#e6e8eb' };
+  const P = i => S.P[i], T = i => S.teams[i] || SANS_CLUB, me = () => S.teams[S.me];
   // Une liste de joueurs se lit par position
   const parPoste = (l, titre, rendu, de = x => x) => [['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']].map(([c, n]) => { const g = l.filter(x => E.cat(de(x)) === c); return g.length ? titre(n) + g.map(rendu).join('') : ''; }).join('');
   const nm = p => esc(p.f[0] + '. ' + p.l), full = p => esc(p.f + ' ' + p.l), sg = n => (n > 0 ? '+' : '') + n, pct = x => x.toFixed(3).replace('0.', ',').replace('1.', '1,'), dec = (x, n = 2) => x.toFixed(n).replace('.', ',');
@@ -124,9 +126,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.30.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.31.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.31.0', ['Match en direct : une annonce pour les bagarres et pour chaque avantage numérique, et le temps qui reste à l’avantage sous la période']],
     ['3.30.0', ['Les buts viennent d’un vrai jeu : un revirement, une échappée, un surnombre ou un retour de lancer, avec le nom de celui qui a perdu la rondelle', 'Les habiletés comptent selon la situation : un rapide s’échappe, un costaud prend les retours, un bon relanceur sort la rondelle de sa zone', 'La fiche du joueur montre la saison en cours, avec une ligne par équipe s’il est échangé pendant l’année']],
     ['3.29.0', ['Les DG ont l’opinion de leurs dépisteurs : certains surestiment un jeune, d’autres laissent passer un bon. Chaque DG garde son idée', 'Un DG peut perdre son emploi après de mauvaises saisons. Le nouveau a son style, son plan, et aucune rancune envers toi', 'Le caractère de ton personnel compte et se lit dans sa fiche : ambition, fidélité, franchise, calme ou exigence', 'La carrière d’un joueur change son caractère : un échange, une longue blessure, une coupe, une promesse tenue ou brisée']],
     ['3.27.0', ['Table d’échange : « Demander son prix ». Choisis un joueur ou un choix de l’autre club, et son DG te dit ce qu’il veut en retour', 'Il te propose deux prix quand il le peut, ou te répond franchement que son joueur n’est pas à vendre, et pourquoi', 'Transactions : un onglet Historique avec chaque échange de la ligue, la date, les joueurs, les cotes, les salaires et les choix', 'Partie déjà commencée ? L’historique retrouve tes échanges et la plupart de ceux de la saison en cours']],
@@ -3117,7 +3120,7 @@
   }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
   // Un article sur mon club porte mes couleurs ; ailleurs, celles du club dont on parle, sinon du gris
-  const couleurArt = a => rubrique(a) === 'club' ? '' : `style="--c1:${a.joueurs?.length ? T(a.joueurs[0][1]).c1 : '#566070'}"`;
+  const couleurArt = a => rubrique(a) === 'club' ? '' : `style="--c1:${T(a.joueurs?.find(x => S.teams[x[1]])?.[1]).c1}"`;
   const carte = a => `<button class="art ${a.lu ? '' : 'neuf'}" ${couleurArt(a)} data-a="art:${a.id}"><span class="genre">${esc(a.genre)}</span><b>${esc(a.titre)}</b><small>${esc(a.by)}, ${esc(a.media)} · ${day(dateArt(a))}</small></button>`;
   // Un match a sa vraie date : les articles d'avant la 3.21 portaient celle du match suivant
   const dateArt = a => a.ref?.[0] === 's' && S.res[a.ref[1]] ? (S.ph === 'season' ? S.d - E.jourDe(S.r) : 0) + E.jourDe(a.ref[1]) : a.d;
@@ -3456,7 +3459,7 @@
     const doute = Incertains.attente(S)[0]; if (doute) { versMatch = true; return incertain(doute.i); }
     versMatch = false; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
-    voletM = 'fil'; butsVus = 0; vuesR = 0; arretR?.(); arretR = null;
+    voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; arretR?.(); arretR = null;
     M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
     // Au centre de la glace : le logo du club local, ou le mot Séries au printemps
     const centre = !sr && Logos.de(T(s[0].t)) ? `<image aria-hidden="true" x="-15" y="-15" width="30" height="30" href="${Logos.lien(T(s[0].t))}"/>` : `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'SÉRIES' : esc(T(s[0].t).ab)}</text></g>`;
@@ -3467,7 +3470,7 @@
     <div data-lv="banc" hidden><h2 class="tb9">Tactique</h2><p class="mut" id="ice" style="min-height:3em"></p><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt mt9" data-a="banc" style="grid-column:1/-1">Changer mes trios</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div><div class="tt9"><h2>Tes trios <span class="mut">en couleur : sur la glace</span></h2><button class="btn alt" data-a="banc">Changer mes trios</button></div><div id="trios9"></div></div><ul class="feed" id="feed" data-lv="fil"></ul><div id="som" data-lv="som" hidden></div></div></div></div>
     <div class="conseil9" id="conseil" role="status" hidden></div><div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
   }
-  let voletM = 'fil', butsVus = 0, finBut;
+  let voletM = 'fil', butsVus = 0, combatsVus = 0, avantageVu = '', finBut;
   function voletMatch(k) {
     voletM = k;
     live.querySelectorAll('[data-lv]').forEach(x => x.hidden = x.dataset.lv !== k);
@@ -3478,11 +3481,29 @@
   const heureButs = () => M.log.filter(e => e.ty === 'goal').map(e => mmss(Math.max(0, (e.per <= 3 || M.po ? 1200 : 300) - e.t)));
   function annoncerBut() {
     const n = M.goals.length, neufs = n - butsVus; butsVus = n;
-    if (neufs !== 1) return;
+    if (neufs !== 1) return false;
     const [k, per, t, sh, a1, a2] = M.goals[n - 1], club = T(M.sd[k].t), aides = [a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)), e = $('but');
     e.style.setProperty('--a', club.c1);
     e.innerHTML = `<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : (per === 1 ? '1re' : per + 'e') + ' période'}, ${heureButs()[n - 1]}</span>`;
-    e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500);
+    e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500); e.className = 'but9';
+    return true;
+  }
+  // Une bagarre ou un avantage qui commence prend la même place, moins longtemps. Un but marqué au même moment passe devant.
+  function annoncer31(but) {
+    const nc = (M.combats || []).length, combat = nc === combatsVus + 1; combatsVus = nc;
+    const a = M.avantage(), cle = a ? `${a.k}${a.n}` : '', debut = a && cle !== avantageVu && a.reste >= 60; avantageVu = cle;
+    const e = $('but'); if (but || M.over) return false;
+    if (combat) {
+      const [i, j, w] = M.combats[nc - 1], coin = (t, x) => `<div>${crest(T(t), 42)}<strong>${nm(P(x))}</strong></div>`;
+      e.className = 'but9 bag31'; e.style.setProperty('--a', T(M.sd[1].t).c1); e.style.setProperty('--b', T(M.sd[0].t).c1);
+      e.innerHTML = `<b>BAGARRE !</b><div class="duel31">${coin(M.sd[1].t, j)}<em>CONTRE</em>${coin(M.sd[0].t, i)}</div><span>${nm(P(w ? j : i))} a le dessus · 5 minutes chacun</span>`;
+    } else if (debut) {
+      const pour = a.k === my, [, , , i, why, min] = M.pens.filter(x => x[0] !== a.k && x[4] !== 'bagarre' && x[5] < 10).at(-1) || [];
+      e.className = 'but9 av31'; e.style.setProperty('--a', T(M.sd[a.k].t).c1);
+      e.innerHTML = `<b>${pour ? 'AVANTAGE NUMÉRIQUE' : a.n[0] - a.n[1] > 1 ? 'À COURT DE DEUX' : 'À COURT D’UN HOMME'}</b><i>${(pour ? a.n : [...a.n].reverse()).join(' contre ')}</i><strong>${esc(T(M.sd[my].t).nick)}</strong>${i == null ? '' : `<span>${nm(P(i))}, ${min} min pour ${esc(why)}</span>`}`;
+    } else return false;
+    e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 2500);
+    return true;
   }
   // Les trois meilleures notes de chaque club, visiteurs d'abord comme au tableau
   function notesDirect() {
@@ -3584,8 +3605,8 @@
     if (M.attente) { clock = null; paint(); return demanderDefi(); }
     // Une reprise passe avant le pointage : on ne dévoile rien d'avance
     if ((M.revues || []).length > vuesR) { clock = null; vuesR = M.revues.length; return diffuser(M.revues.at(-1)); }
-    const g = M.log.slice(seen).some(x => x.big); paint();
-    if (M.over || M.per !== per) { clock = null; conseil(); return ctl(); } clock = setTimeout(tick, g ? speed * 4 : speed);
+    const g = M.log.slice(seen).some(x => x.big); paint(); const pas = g ? 4 : annonce31 ? 3 : 1;
+    if (M.over || M.per !== per) { clock = null; conseil(); return ctl(); } clock = setTimeout(tick, speed * pas);
   }
   // Élan : les tirs récents pèsent plus que les vieux ; un but compte triple, un tir raté à moitié
   function elan(s) {
@@ -3601,10 +3622,11 @@
     const long = M.len(), x = t => Math.min(100, t / long * 100);
     $('frise').innerHTML = M.shots.filter(d => d.per === M.per).map(d => `<i class="${d.k ? 'h' : 'b'}${d.r === 'g' ? ' g' : ''}" style="left:${x(d.t)}%;--c:${vif(T(s[d.k].t))}"></i>`).join('') + M.log.filter(e => e.per === M.per && e.ty === 'pen' && e.k !== null).map(e => `<em class="${e.k ? 'h' : 'b'}" style="left:${x(e.t)}%">P</em>`).join('') + `<u style="left:${x(M.t)}%"></u>`;
   }
+  let annonce31 = false;
   function paint() {
     const s = M.sd, tot = k => s[k].sog.reduce((a, b) => a + b, 0), left = Math.max(0, M.len() - M.t); [0, 1].forEach(k => { $('s' + k).textContent = s[k].sc; $('h' + k).textContent = tot(k) + (tot(k) > 1 ? ' tirs' : ' tir'); });
-    $('ck').textContent = M.over ? 'Final' : mmss(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Prolongation' : M.x === 'TB' ? 'Tirs de barrage' : '') : (M.per > 3 ? 'Prolongation' : ['1re', '2e', '3e'][M.per - 1] + ' période') + (n[0] !== n[1] ? `\n${n[1]} contre ${n[0]}` : '');
-    elan(s); annoncerBut(); sommaireDirect(); triosDirect();
+    $('ck').textContent = M.over ? 'Final' : mmss(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Prolongation' : M.x === 'TB' ? 'Tirs de barrage' : '') : (M.per > 3 ? 'Prolongation' : ['1re', '2e', '3e'][M.per - 1] + ' période'); const av = M.avantage(); if (!M.over && n[0] !== n[1]) $('str').insertAdjacentHTML('beforeend', `<span class="mn31">${n[1]} contre ${n[0]}${av ? ` · ${mmss(av.reste)}` : ''}</span>`);
+    elan(s); annonce31 = annoncer31(annoncerBut()); sommaireDirect(); triosDirect();
     const now = M.shots.filter(d => d.per === M.per);
     $('dots').innerHTML = now.map((d, i) => { const t = T(s[d.k].t), l = i === now.length - 1; return d.r === 'g' ? `<circle cx="${d.x}" cy="${d.y}" r="4.500" fill="${t.c1}" stroke="#15181d" stroke-width="1"/><circle cx="${d.x}" cy="${d.y}" r="1.800" fill="${t.c2}"/>` : `<circle cx="${d.x}" cy="${d.y}" r="${l ? 2.8 : 1.9}" fill="${d.r === 'm' ? '#fff' : t.c1}" stroke="${t.c1}" stroke-width=".8" opacity="${l ? 1 : .6}"/>`; }).join('');
     $('ice').textContent = M.over ? 'Point plein : tir. Cercle : but. Dernière période affichée.' : M.on ? 'Sur la glace : ' + M.on[my].map(i => P(i).l).join(', ') + '. Devant le filet : ' + (s[my].pulled ? 'personne' : P(s[my].g).l) + '.' : 'Point : tir au but. Grand cercle : but.';
