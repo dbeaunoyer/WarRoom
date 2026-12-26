@@ -27,7 +27,7 @@ test('accepter toutes les offres garde les alignements valides', () => {
         const { veut, donne, de, cl } = o;
         if (!Trade.accepter(S, o.id)) continue;
         echanges++;
-        assert.strictEqual(S.P[veut].t, de);
+        if (veut !== null) assert.strictEqual(S.P[veut].t, de); // un vétéran qui veut venir ici ne demande qu’un choix
         if (donne !== null) assert.strictEqual(S.P[donne].t, S.me);
         if (cl !== null) assert.strictEqual(S.choix.find(c => c.id === cl).t, S.me);
         verifier(S);

@@ -481,7 +481,7 @@ const Courrier = (() => {
   // Ce que contient une offre, en mots : le courriel le garde même quand l'offre n'existe plus
   function termes(S, o) {
     const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), l = x => x == null ? [] : [x];
-    const mots = (js, cs) => [...js.map(i => `${S.P[i].f} ${S.P[i].l}`), ...cs.map(id => D.nomChoix(S, D.parId(S, id)).replace('Choix', 'choix'))].join(', ') || 'rien';
+    const mots = (js, cs) => [...js.map(i => `${S.P[i].f} ${S.P[i].l}`), ...cs.map(id => D.enPhrase(S, D.parId(S, id)))].join(', ') || 'rien';
     return { fin: o.fin, toi: o.lot ? mots(o.lot.miens, o.lot.cm) : mots(l(o.veut), l(o.cm)), eux: o.lot ? mots(o.lot.leurs, o.lot.cl) : mots(l(o.donne), l(o.cl)) };
   }
   // Un joueur au ballottage qui aiderait le club : l'adjoint prévient tout de suite

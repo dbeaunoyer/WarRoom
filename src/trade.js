@@ -118,6 +118,12 @@ const Trade = (() => {
   }
   // Les choix de repêchage : un vendeur les collectionne, un acheteur les dépense
   const choixVu = (S, t, recoit) => Eng.humain(S, t) ? 1 : { vendeur: recoit ? 1.12 : 1.1, acheteur: recoit ? .9 : .92, indecis: 1 }[situation(S, t)];
+  // Les droits d'un espoir : chaque club se fie à ses propres dépisteurs, et protège ses meilleurs
+  function vuChoix(S, t, c, recoit) {
+    const m = choixVu(S, t, recoit); if (c.droit === undefined || Eng.humain(S, t)) return m;
+    const p = S.P[c.droit], vu = DG().potVu(S, t, p);
+    return m * Math.max(.75, Math.min(1.3, D.valeurEspoir(S, p, vu) / D.valeurEspoir(S, p))) * (!recoit && vu >= 80 && !p.refus ? 1.15 : 1);
+  }
   // Ce qui durcit ou adoucit un DG en tant que personne
   function humeurContexte(S, t, cible) {
     if (Eng.humain(S, t)) return { x: 0, motifs: [] };
@@ -247,7 +253,7 @@ const Trade = (() => {
     const d = quand || (j ? `${j} juin ${2026 + S.yr}` : S.ph === 'intersaison' ? `${C.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Ca.actif(S) ? `Septembre ${2025 + S.yr}`
       : `${DG().dateDe(S, Eng.auj(S))} ${new Date(Date.UTC(2025 + S.yr, 9, 2 + Eng.auj(S))).getUTCFullYear()}`);
     const l = histo(S);
-    l.push({ d, x: recus.filter(([, js, cs]) => js.length + cs.length || recus.length === 2).map(([t, js, cs]) => [t, js.map(p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0]), cs.map(c => [c.ronde, 2026 + c.an, c.orig])]) });
+    l.push({ d, x: recus.filter(([, js, cs]) => js.length + cs.length || recus.length === 2).map(([t, js, cs]) => [t, js.map(p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0]), cs.map(c => c.droit !== undefined ? [0, `${S.P[c.droit].f[0]}. ${S.P[c.droit].l}`, c.orig, c.droit] : [c.ronde, 2026 + c.an, c.orig])]) });
     if (l.length > MAX_HISTO) l.splice(0, l.length - MAX_HISTO);
   }
 
@@ -400,8 +406,8 @@ const Trade = (() => {
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
     const eux_ = leurs.map(p => vuPar(S, de, p, false)), nous = miens.map(p => vuPar(S, de, p, true)), poids = l => l.reduce((t, p) => t + boulet(S, p), 0);
-    const vL = leurs.map((p, n) => valeur(p, S, tiers ? 0 : pct(p)) * eux_[n].m), vCl = cl.map(c => choixVu(S, de, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1));
-    const vM = miens.map((p, n) => valeur(p, S, pct(p)) * nous[n].m), vCm = cm.map(c => choixVu(S, de, true) * (D.valeur(S, c) + extra(c)));
+    const vL = leurs.map((p, n) => valeur(p, S, tiers ? 0 : pct(p)) * eux_[n].m), vCl = cl.map(c => vuChoix(S, de, c, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1));
+    const vM = miens.map((p, n) => valeur(p, S, pct(p)) * nous[n].m), vCm = cm.map(c => vuChoix(S, de, c, true) * (D.valeur(S, c) + extra(c)));
     const ju = Eng.humain(S, de) ? null : Ju.peser(S, de, { recus: miens.map((p, n) => ({ p, v: vM[n] })), cedes: leurs.map((p, n) => ({ p, v: vL[n] })), choixR: vCm, choixC: vCl, sit: situation(S, de) });
     const demande = Math.max(leurs.length + cl.length ? .3 : 0, ju ? ju.demande - poids(leurs) : somme([...vL, ...vCl])), offert = Math.max(0, ju ? ju.offert - poids(miens) : somme([...vM, ...vCm]));
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
@@ -502,12 +508,12 @@ const Trade = (() => {
     if (!Eng.humain(S, de)) faireplace(S, de, x.coupe);
     if (Eng.humain(S, de)) Eng.chez(S, de, () => leurs.forEach((p, n) => remplacer(S, p, miens[n] || null))); else eux.L = Eng.autoLines(S, de);
     if (S.ligue && Eng.humain(S, de)) {
-      const liste = (l, c) => [...l.map(nom), ...c.map(x => D.nomChoix(S, x).replace('Choix', 'choix'))];
+      const liste = (l, c) => [...l.map(nom), ...c.map(x => D.enPhrase(S, x))];
       (S.ligue.echanges ||= []).push({ yr: S.yr, d: S.d, recu: { [S.me]: liste(leurs, cl), [de]: liste(miens, cm) } });
     }
     S.offres = offres(S).filter(o => valide(S, o));
     const stats = p => p.p === 'G' ? `cote ${Eng.ovr(p)}` : `cote ${Eng.ovr(p)}, ${Eng.pts(p.s)} points en ${p.s[0]} matchs`;
-    const lot = (l, c) => [...l.map(p => `${nom(p)} (${stats(p)})`), ...c.map(x => `un ${D.nomChoix(S, x).replace('Choix', 'choix')}`)].join(' et ');
+    const lot = (l, c) => [...l.map(p => `${nom(p)} (${stats(p)})`), ...c.map(x => D.enPhrase(S, x, 'un '))].join(' et ');
     const juge = x.offert > x.demande * 1.06 ? `Plusieurs observateurs estiment que ${eux.city} a eu le meilleur sur ${moi.city}.` : x.demande > x.offert * 1.06 ? `À première vue, ${moi.city} sort gagnant de la transaction.` : 'Sur papier, les deux camps y trouvent leur compte.';
     const vedette = meilleur(leurs), parti = meilleur(miens);
     Presse.publier(S, { genre: 'Transaction', titre: vedette ? Presse.varie(S, 'trda', [`C’est officiel : ${vedette.l} débarque à ${moi.city}`, `${moi.city} met la main sur ${vedette.l}`, `${vedette.l} change d’adresse pour ${moi.city}`, `Gros coup de fil : ${vedette.l} s’en vient`, `${moi.city} a son homme : ${vedette.l}`]) : parti ? Presse.varie(S, 'trdp', [`${parti.l} quitte ${moi.city}`, `${moi.city} tourne la page sur ${parti.l}`, `Fin de l’aventure pour ${parti.l} à ${moi.city}`, `${parti.l} fait ses valises`]) : Presse.varie(S, 'trdc', [`${moi.city} brasse ses choix au repêchage`, `${moi.city} mise sur le repêchage`, `Des choix changent de mains à ${moi.city}`]), corps: [`${moi.city} envoie ${lot(miens, cm)} à ${eux.city} en retour de ${lot(leurs, cl)}.`, juge, Presse.varie(S, 'trdq', ['« On pense à l’équipe d’aujourd’hui et à celle de demain », a indiqué le directeur général.', '« C’est une transaction qui répond à un besoin précis », a expliqué le directeur général.', '« On ne fait jamais ça de gaieté de cœur, mais il fallait bouger », a dit le directeur général.', '« On connaît ce qu’on reçoit et on a hâte de le voir avec nous », a souligné le directeur général.', '« Les discussions traînaient depuis un moment, tout s’est réglé vite à la fin », a confié le directeur général.', '« Notre vestiaire avait besoin d’un électrochoc », a admis le directeur général.'])] });
@@ -820,6 +826,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { archiver, histo, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { vuChoix, archiver, histo, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

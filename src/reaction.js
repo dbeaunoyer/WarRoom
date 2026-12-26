@@ -191,7 +191,7 @@ const Reaction = (() => {
     (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).echange(S, t.donnes || [], t.recus || []);
     const j = juger(S, t);
     suivre(S, t);
-    const court = (l, c) => [...l.map(x => x.l), ...c.map(x => `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';
+    const court = (l, c) => [...l.map(x => x.l), ...c.map(x => x.droit !== undefined ? `droits de ${S.P[x.droit].l}` : `choix de ${x.ronde === 1 ? '1re' : x.ronde + 'e'} ronde`)].join(', ') || 'rien';
     return publier(S, j, { recu: court(t.recus, t.choixRecus || []), donne: court(t.donnes, t.choixDonnes || []) });
   }
   /* ---------- Une signature : l'article et ce qu'en disent les partisans ---------- */

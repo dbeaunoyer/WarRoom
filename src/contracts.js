@@ -67,7 +67,7 @@ const Contrats = (() => {
     return k;
   }
   const maxEntree = an => minimum(an) + 175;
-  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 7) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), de: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
+  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 7) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), de: dureeElc(p.age), type: 'ELC', cl: null, ret: [], ...(p.pot >= 74 ? { bonis: p.pot >= 80 ? 1000 : 500 } : {}) });
 
   /* Donne un contrat à chaque joueur d'une partie qui n'en a pas encore. */
   function assurer(S) {
@@ -624,6 +624,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

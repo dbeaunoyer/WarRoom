@@ -183,6 +183,7 @@ const Ferme = (() => {
     const p = S.P[i], non = raison => ({ ok: false, raison });
     if (!ouvert(S)) return non('Les mouvements sont gelés jusqu’à l’entre-saison.');
     if (p.t !== -4 || p.ferme !== t) return non('Ce joueur n’est pas dans ton club-école.');
+    if (p.uni === S.yr && S.ph === 'playoffs') return non('Signé après la date limite, il ne peut pas jouer en séries cette année.');
     if (p.ato) return non('Il est à l’essai comme amateur : un essai ne permet pas de jouer avec le grand club.');
     const pleine = C.places(S, t) >= C.limiteEffectif(S), presse = urgence(S, p, t), quota = Eng.humain(S, t) ? rappels(S) : null;
     if (pleine && !presse) return non(`Formation pleine : ${C.places(S, t)} sur ${C.MAX_EFFECTIF}, sans compter les absences de ${C.IR_JOURS} jours et plus. Renvoie d’abord un joueur au club-école.`);

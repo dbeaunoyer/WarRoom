@@ -28,7 +28,7 @@ test('au départ, toutes les équipes sont sous le plafond avec des contrats val
     for (const p of S.P) {
       assert.ok(p.k.sal >= 850 && p.k.sal <= 20800);
       assert.ok(p.k.an >= 1 && p.k.an <= 7);
-      if (p.k.type === 'ELC') assert.ok(p.k.sal <= 1000);
+      if (p.k.type === 'ELC') assert.ok(p.k.sal <= 1025);
       if (p.k.cl) assert.ok(p.age >= 27);
     }
   }

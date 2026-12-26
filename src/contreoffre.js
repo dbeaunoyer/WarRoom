@@ -33,7 +33,8 @@ const ContreOffre = (() => {
   const dire = (S, cle, l, x = {}) => Object.entries(x).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), Presse.varie(S, `co${cle}`, l));
   function nomme(S, k) {
     if (k.i !== undefined) return S.P[k.i].l;
-    const c = D.parId(S, k.id), r = `choix de ${c.ronde === 1 ? '1re' : `${c.ronde}e`} ronde ${2026 + c.an}`;
+    const c = D.parId(S, k.id); if (c.droit !== undefined) return D.enPhrase(S, c);
+    const r = `choix de ${c.ronde === 1 ? '1re' : `${c.ronde}e`} ronde ${2026 + c.an}`;
     return c.orig === S.me ? `ton ${r}` : `le ${r} ${de(S.teams[c.orig].city)}`;
   }
 
@@ -74,6 +75,7 @@ const ContreOffre = (() => {
     // Ce qu'il peut demander : un choix ou un joueur, jamais mieux que ce qu'il cède
     const plafond = V => Math.max(noteDe(V.leurs), 60), sit = Tx.situation(S, t), vendeur = sit === 'vendeur', besoin = Tx.besoin(S, t).c, moi = Eng.roster(S, S.me).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)), tetes = new Set(moi.slice(0, 5));
     const atouts = V => [
+      ...D.droitsDe(S, S.me).filter(c => !V.cm.includes(c.id) && S.P[c.droit].pot >= 68).map(c => ({ id: c.id, v: D.valeur(S, c) * Tx.vuChoix(S, t, c, true) / Tx.choixVu(S, t, true), p: vendeur ? 1 : 1.35 })),
       ...D.choixDe(S, S.me).filter(c => !V.cm.includes(c.id)).map(c => ({ id: c.id, v: D.valeur(S, c), p: sit === 'vendeur' ? .85 : sit === 'acheteur' ? 1.3 : 1 })),
       ...moi.filter(p => !V.miens.includes(p.i) && !T.miens.includes(p.i) && p.k?.an && !p.inj && !tetes.has(p) && Eng.ovr(p) < plafond(V) && Tx.boulet(S, p) <= 0 && (p.p !== 'G' || V.leurs.every(i => S.P[i].p === 'G')))
         .map(p => ({ i: p.i, v: Tx.valeur(p, S), p: !vendeur && Eng.cat(p) === besoin ? .9 : 1.15 })),
@@ -131,7 +133,7 @@ const ContreOffre = (() => {
     const t = T.t, v = S.pourparlers, suite = v && memejeu(S, v) && v.t === t && S.d - v.d < JOURS && (v.js.some(i => T.leurs.includes(i)) || v.cs.some(c => T.cl.includes(c))) ? v : null;
     const mieux = suite && x.ratio >= suite.ratio * 1.03, baisses = suite ? suite.baisses + (mieux ? 0 : 1) : 0;
     if (baisses >= BAISSES) {
-      const js = [...new Set([...suite.js, ...T.leurs])], cs = [...new Set([...suite.cs, ...T.cl])], vise = T.leurs.length ? S.P[T.leurs[0]].l : 'ce choix';
+      const js = [...new Set([...suite.js, ...T.leurs])], cs = [...new Set([...suite.cs, ...T.cl])], vise = T.leurs.length ? S.P[T.leurs[0]].l : objet(S, T.cl);
       S.portes = [...(S.portes || []).filter(f => memejeu(S, f) && S.d < f.d + JOURS), { ...jourde(S), t, js, cs }];
       S.pourparlers = null; DG().noterNego(S, -2, `Marchandage rompu avec ${S.teams[t].city}`);
       return S.contre = { ...jourde(S), t, fin: true, envoye: copie(T), q: dire(S, 'fin', FIN, { v: vise }), jusqua: S.d + JOURS };
@@ -214,6 +216,8 @@ const ContreOffre = (() => {
     return [un, deux].filter(Boolean).map(b => ({ T: allege(b.V) }));
   }
   /* Il répond toujours : son prix, un non avec sa raison, ou « rien chez toi ». Le résultat prend la place d'une contre-offre. */
+  // Ce qu'on demande quand aucun joueur n'est visé : les droits d'un espoir ou un choix
+  const objet = (S, cl) => { const c = (cl || []).map(id => D.parId(S, id)).find(c => c?.droit !== undefined); return c ? S.P[c.droit].l : 'ce choix'; };
   function demander(S, T) {
     const Tx = Tr(), t = T.t, base = { ...jourde(S), t, envoye: copie(T), blesses: [] };
     if (!(T.leurs.length + T.cl.length)) return { raison: 'Choisis d’abord ce que tu veux recevoir.' };
@@ -225,12 +229,12 @@ const ContreOffre = (() => {
     if (x && x.accepte) return S.contre = { ...base, non: true, T: vide(t), genre: 'deja', q: dire(S, 'deja', DEJA) };
     const garde = tous.map(p => [p, pasAVendre(S, t, p)]).find(k => k[1]), offres = garde ? [] : prix(S, T);
     if (!offres.length) {
-      const v = (garde ? garde[0] : tous[0]), cat = v && Eng.cat(v), nom = v ? v.l : 'ce choix';
+      const v = (garde ? garde[0] : tous[0]), cat = v && Eng.cat(v), nom = v ? v.l : objet(S, T.cl);
       // Quelqu'un d'autre à la même position, qu'il laisserait partir et que je peux payer
       const autre = v && T.leurs.length === 1 && Eng.roster(S, t).filter(p => p !== v && Eng.cat(p) === cat && p.k?.an && !p.inj && Tx.echangeable(S, p) && !Tx.refuseClause(S, p, S.me) && !pasAVendre(S, t, p) && Tx.boulet(S, p) <= 0 && Eng.ovr(p) >= Eng.ovr(v) - 14).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 3).find(p => prix(S, { ...vide(t), leurs: [p.i] }, 110).length);
       return S.contre = { ...base, non: true, T: vide(t), genre: 'non', autre: autre ? autre.i : null, q: [dire(S, `non${garde ? garde[1] : 'rien'}`, NON[garde ? garde[1] : 'rien'], { v: nom }), autre ? dire(S, 'plu', PLUTOT, { c: autre.l, poste: POSTE[cat] }) : ''].filter(Boolean).join(' ') };
     }
-    const c = T.leurs.length ? tous[0].l : 'ce choix', style = PRIX[S.dgs[t].style] ? S.dgs[t].style : 'patient';
+    const c = T.leurs.length ? tous[0].l : objet(S, T.cl), style = PRIX[S.dgs[t].style] ? S.dgs[t].style : 'patient';
     const choix = offres.map((o, n) => { const l = ecarts(T, o.T), a = liste(l.filter(k => k[0] === '+').map(k => nomme(S, k[2]))) + (T.miens.some(i => o.T.miens.includes(i)) || T.cm.some(i => o.T.cm.includes(i)) ? ' en plus' : ''); return { T: o.T, l, q: n ? dire(S, 'sinon', SINON, { a }) : dire(S, `p${style}`, PRIX[style], { a, A: maj(a), c, C: maj(c) }), blesses: [...o.T.miens, ...o.T.leurs].filter(i => S.P[i].inj) }; });
     return S.contre = { ...base, genre: 'prix', ...choix[0], suivant: choix[1] || null };
   }

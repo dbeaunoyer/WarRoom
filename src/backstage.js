@@ -44,11 +44,20 @@ const Coulisses = (() => {
       Presse.publier(S, { genre: 'Propriétaire', titre: ok ? 'Le propriétaire obtient ce qu’il voulait' : 'Une demande du propriétaire reste sans réponse', corps: [`La consigne : ${demande(S).toLowerCase()}.`, ok ? 'C’est chose faite.' : 'Ce n’est pas arrivé, et ça a été remarqué.'] });
       // Les bonis atteints s'ajouteront au plafond de la saison suivante
       // Chaque DG humain règle les bonis de son club ; le premier règle aussi ceux des clubs de l'ordinateur
-      for (const p of S.P) if (p.k?.bonis && p.t >= 0 && bonisAtteint(p) && (p.t === S.me || (!Eng.humain(S, p.t) && S.me === Eng.humains(S)[0]))) S.bonisDus.push({ t: p.t, lib: `Bonis de performance : ${nom(p)}`, montant: p.k.bonis, an: 1 });
+      for (const p of S.P) if (p.t >= 0 && montantBonis(p) && (p.t === S.me || (!Eng.humain(S, p.t) && S.me === Eng.humains(S)[0]))) S.bonisDus.push({ t: p.t, lib: `Bonis de performance : ${nom(p)}`, montant: montantBonis(p), an: 1 });
     }
   }
-  const SEUIL_BONIS = 35;
-  const bonisAtteint = p => p.s[0] >= SEUIL_BONIS;
+  const SEUIL_BONIS = 35, PAR_CIBLE = 250;
+  /* Les bonis d'une recrue : quatre cibles selon sa position, 250 000 $ chacune, jusqu'au maximum de son contrat.
+     Rend [nom, où il en est, cible, atteinte ?] */
+  function cibles(p) {
+    const s = p.s, min = s[0] ? s[14] / s[0] / 60 : 0, d = (x, n) => x.toFixed(n).replace('.', ','), assez = s[0] >= SEUIL_BONIS;
+    if (p.p === 'G') return [['20 victoires', s[1], 20, s[1] >= 20], ['3 blanchissages', s[6], 3, s[6] >= 3], [`${d(.91, 3).slice(1)} d’arrêts`, s[0] ? d(Eng.sv(s), 3).slice(1) : '–', null, s[0] >= 25 && Eng.sv(s) >= .91], ['2,70 de moyenne', s[0] ? d(Eng.gaa(s), 2) : '–', null, s[0] >= 25 && Eng.gaa(s) <= 2.7]];
+    const [b, a, t, m] = p.p === 'D' ? [10, 25, 35, 20] : [20, 30, 50, 17];
+    return [[`${b} buts`, s[1], b, s[1] >= b], [`${a} passes`, s[2], a, s[2] >= a], [`${t} points`, s[1] + s[2], t, s[1] + s[2] >= t], [`${m} min par match`, s[0] ? d(min, 1) : '–', null, assez && min >= m]];
+  }
+  // Ce qu'il a gagné : une recrue selon ses chiffres, un vétéran s'il a joué assez de matchs
+  const montantBonis = p => !p.k?.bonis ? 0 : p.k.type === 'ELC' ? Math.min(p.k.bonis, cibles(p).filter(c => c[3]).length * PAR_CIBLE) : p.s[0] >= SEUIL_BONIS ? p.k.bonis : 0;
 
   /* ---------- Clauses ---------- */
   function demanderLever(S, i) {
@@ -119,6 +128,6 @@ const Coulisses = (() => {
     a.role = role;
     return { ok: true };
   }
-  return { METIERS, SEUIL_BONIS, assurer, demande, apres, demanderLever, evoluer, intersaison, aEmbaucher, embaucher, nommerDg };
+  return { METIERS, cibles, montantBonis, SEUIL_BONIS, assurer, demande, apres, demanderLever, evoluer, intersaison, aEmbaucher, embaucher, nommerDg };
 })();
 if (typeof module !== 'undefined') module.exports = Coulisses;

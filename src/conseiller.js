@@ -33,7 +33,7 @@ const Conseiller = (() => {
     const lot = o.lot || { miens: o.veut != null ? [o.veut] : [], leurs: o.donne != null ? [o.donne] : [], cm: o.cm != null ? [o.cm] : [], cl: o.cl != null ? [o.cl] : [] };
     const tri = l => l.map(i => S.P[i]).filter(Boolean).sort((a, b) => T.valeur(b, S) - T.valeur(a, S));
     const mi = tri(lot.miens), le = tri(lot.leurs), ch = l => l.map(id => D.parId(S, id)).filter(Boolean), cm = ch(lot.cm), cl = ch(lot.cl), a = mi[0], b = le[0], out = [];
-    const nom = p => a && b && a.l === b.l ? `${p.f} ${p.l}` : p.l, choix = c => D.nomChoix(S, c).replace('Choix', 'un choix').replace(' conditionnel', '');
+    const nom = p => a && b && a.l === b.l ? `${p.f} ${p.l}` : p.l, choix = c => c.droit !== undefined ? `l’espoir ${S.P[c.droit].f} ${S.P[c.droit].l}` : D.nomChoix(S, c).replace('Choix', 'un choix').replace(' conditionnel', '');
     const que = n => /^[aeiouyàâéèêëîïôöùûüø]/i.test(n) ? `qu’${n}` : `que ${n}`;
     const plus = (genre, w, t, si) => { if (Math.abs(w) >= .15 || genre === 'valeur') out.push({ genre, w, t, si }); };
     const saison = S.ph === 'season', plan = T.situation(S, S.me), rangLigue = Eng.table(S).findIndex(x => x.t === S.me) + 1, tard = saison && S.r >= 12;

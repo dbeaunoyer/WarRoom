@@ -30,10 +30,11 @@ const Bilan = (() => {
   }
   const photo = (S, l) => l.map(i => [i, Math.round(niveau(S.P[i]))]);
   function ajouter(S, x) { const l = assurer(S); l.push({ ...x, v: {} }); if (l.length > MAX) l.splice(0, l.length - MAX); }
-  const decrire = (S, l) => (l || []).filter(Boolean).map(c => [c.id, D().nomChoix(S, c).replace('Choix', 'choix'), c.ronde]);
+  const vrais = l => (l || []).filter(c => c && c.droit === undefined), espoirsDe = l => (l || []).filter(c => c?.droit !== undefined).map(c => c.droit); // des droits échangés se suivent comme un joueur
+  const decrire = (S, l) => vrais(l).map(c => [c.id, D().nomChoix(S, c).replace('Choix', 'choix'), c.ronde]);
   function echange(S, t) {
     assurer(S);
-    ajouter(S, { k: 'ech', yr: depuis(S), de: t.de, d: photo(S, (t.donnes || []).map(p => p.i)), r: photo(S, (t.recus || []).map(p => p.i)), cd: decrire(S, t.choixDonnes), cr: decrire(S, t.choixRecus) });
+    ajouter(S, { k: 'ech', yr: depuis(S), de: t.de, d: photo(S, [...(t.donnes || []).map(p => p.i), ...espoirsDe(t.choixDonnes)]), r: photo(S, [...(t.recus || []).map(p => p.i), ...espoirsDe(t.choixRecus)]), cd: decrire(S, t.choixDonnes), cr: decrire(S, t.choixRecus) });
   }
   function signature(S, i) {
     const p = S.P[i], k = p.k.prol || p.k;
