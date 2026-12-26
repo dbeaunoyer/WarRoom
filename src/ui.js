@@ -1367,8 +1367,8 @@
   function plafSeries() {
     if (S.ph !== 'playoffs' || lg || !E.serieDe(S, S.me)) return '';
     // Les absents sont déjà remplacés dans l'alignement du soir
-    const uni = x => [...x.F.flat(), ...x.D.flat(), ...x.G], dans = uni(E.gameLines(S, S.me, false)), x = Contrats.series(S, S.me, dans), soir = E.gameLines(S, S.me), sort = x.trop ? dans.filter(i => !uni(soir).includes(i)) : [];
-    return `<div class="cap26 ${x.trop ? 'trop' : ''}"><b>Plafond des séries : ${M$(x.total)} sur ${M$(x.plaf)}</b><span>${x.trop ? `${M$(x.trop)} de trop.${sort.length ? ` ${sort.map(i => nm(P(i))).join(', ')} ${sort.length > 1 ? 'resteraient' : 'resterait'} dans les gradins.` : ''}` : 'Seuls les 20 joueurs en uniforme comptent.'}</span>${x.trop ? '<div class="row"><button class="btn" data-a="plafser">Ajuster l’alignement</button></div>' : ''}</div>`;
+    const uni = x => [...x.F.flat(), ...x.D.flat(), ...x.G], dans = uni(E.gameLines(S, S.me, false)).filter(i => !P(i).inj && !(P(i).sus > 0)), x = Contrats.series(S, S.me, dans), soir = E.gameLines(S, S.me), sort = x.trop ? dans.filter(i => !uni(soir).includes(i)) : [];
+    return `<div class="cap26 ${x.trop ? 'trop' : ''}"><small>Plafond des séries</small><b>${M$(x.total)} sur ${M$(x.plaf)}</b><span>${x.trop ? `${M$(x.trop)} de trop.${sort.length ? ` ${sort.map(i => nm(P(i))).join(', ')} ${sort.length > 1 ? 'resteraient' : 'resterait'} dans les gradins.` : ''}` : 'Seuls les 20 joueurs en uniforme comptent.'}</span>${x.trop ? '<div class="row"><button class="btn" data-a="plafser">Ajuster l’alignement</button></div>' : ''}</div>`;
   }
   const lignesTel = () => {
     const vue = vueLignes === 'spe' ? 'spe' : groupeTel;
