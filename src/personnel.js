@@ -1,0 +1,337 @@
+/* Le personnel de soutien : huit postes par club, un bassin sans emploi, des contrats, des entrevues,
+   des congédiements et de l'ambition. Aucun accès à la page. Les noms sont inventés.
+   Le hasard vient de l'état de la partie : recharger ne change pas la suite. */
+const Personnel = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const K = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
+  const Presse = () => typeof News !== 'undefined' ? News : require('./news.js');
+  const Cour = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
+  const Dep = () => typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
+  const borne = (x, a, b) => Math.max(a, Math.min(b, x)), non = raison => ({ ok: false, raison });
+
+  /* ---------- Les postes ---------- */
+  const METIERS = {
+    att: { n: 'Adjoint à l’attaque', c: 'Attaque', dep: 'ent', h: ['Avantage numérique', 'Créativité'], sal: 420, vide: 'Ton avantage numérique s’organise tout seul.' },
+    def: { n: 'Adjoint à la défense', c: 'Défense', dep: 'ent', h: ['Désavantage numérique', 'Jeunes défenseurs'], sal: 400, vide: 'Personne ne prépare ton désavantage numérique.' },
+    gar: { n: 'Entraîneur des gardiens', c: 'Gardiens', dep: 'ent', h: ['Technique', 'Confiance'], sal: 330, vide: 'Tes gardiens travaillent seuls dans leur coin.' },
+    vid: { n: 'Entraîneur vidéo', c: 'Vidéo', dep: 'ent', h: ['Œil', 'Préparation'], sal: 260, vide: 'Tes contestations se décident à l’œil.' },
+    med: { n: 'Médecin en chef', c: 'Médecin', dep: 'med', h: ['Diagnostic', 'Prudence'], sal: 460, vide: 'Tes blessés attendent leur tour à la clinique.' },
+    phy: { n: 'Préparateur physique', c: 'Physique', dep: 'per', h: ['Endurance', 'Prévention'], sal: 250, vide: 'Chacun s’entraîne à sa façon.' },
+    equ: { n: 'Gérant de l’équipement', c: 'Équipement', dep: 'equ', h: ['Aiguisage', 'Débrouillardise'], sal: 170, vide: 'Quelqu’un a oublié les bâtons à l’aéroport.' },
+    ana: { n: 'Analyste', c: 'Analyste', dep: 'ana', h: ['Chiffres', 'Marché'], sal: 300, vide: 'Tu négocies sans comparables.' }
+  };
+  const CLES = Object.keys(METIERS), DEPS = [['ent', 'Entraîneurs'], ['med', 'Médical'], ['per', 'Performance'], ['equ', 'Équipement'], ['ana', 'Analytique']];
+  const LIBRES = { att: 8, def: 8, gar: 7, vid: 7, med: 6, phy: 7, equ: 6, ana: 7 };
+
+  /* ---------- Les gens ---------- */
+  const PM = ['Félix', 'Hal', 'Ilkka', 'Noah', 'Bruno', 'Wade', 'Rémi', 'Owen', 'Sébastien', 'Lukas', 'Guillaume', 'Trent', 'Olivier', 'Dale', 'Mathis', 'Kari', 'Yannick', 'Ross', 'Étienne', 'Petr', 'Vincent', 'Clark', 'Raphaël', 'Stig', 'Normand', 'Brock', 'Hugues', 'Emil', 'Carl', 'Duncan', 'Tristan', 'Jonas'];
+  const PF = ['Sandra', 'Priyanka', 'Annie', 'Karin', 'Mélissa', 'Erika', 'Joanie', 'Heather', 'Camille', 'Linnea', 'Sophie', 'Dana', 'Valérie', 'Tuuli', 'Geneviève', 'Megan', 'Catherine', 'Ingrid', 'Noémie', 'Brooke'];
+  const NF = ['Marchand', 'Norgren', 'Salminen', 'Pettersen', 'Castel', 'Holloway', 'Lavoie', 'Rao', 'Beaudry', 'Whitcomb', 'Karjala', 'Desmeules', 'Hartnell-Roy', 'Vesely', 'Paquin', 'Stenberg', 'Aldridge', 'Thériault', 'Boisclair', 'Kowalski', 'Lachance-Ross', 'Dufresne', 'Merrick', 'Sauriol', 'Eklund', 'Tanguay-Bell', 'Radford', 'Houde', 'Nyberg', 'Charlebois', 'Prescott', 'Lamarre', 'Svoboda', 'Gingras', 'Fairley', 'Arseneault', 'Koskela', 'Deslauriers', 'Mercer', 'Bissonnette', 'Halvorsen', 'Cormier', 'Pruitt', 'Vaillancourt', 'Oakes', 'Ferron', 'Lindahl', 'Racine', 'Cartwright', 'Poulin', 'Jelinek', 'Sirois-Webb', 'Bélisle', 'Granger', 'Ashby', 'Leclair', 'Moreau-King', 'Tellier', 'Hedlund', 'Brassard'];
+  const melange = n => { n = Math.imul(n ^ (n >>> 15), 2246822507); n = Math.imul(n ^ (n >>> 13), 3266489909); return (n ^ (n >>> 16)) >>> 0; };
+  const jet = (n, sel = 1) => melange(n * 7919 + sel * 104729 + 17) / 4294967296;
+  function hasard(S) { const p = S.pers; p.tir = (p.tir || 0) + 1; return melange(p.sem + p.tir * 15485863) / 4294967296; }
+  const parmi = (S, l) => l[Math.floor(hasard(S) * l.length)];
+  const cloche = S => (hasard(S) + hasard(S) + hasard(S)) / 1.5 - 1;
+
+  // Ses études, selon le métier. Le numéro de la personne choisit : toujours les mêmes pour elle.
+  const ETUDES = {
+    att: [['Certificat en analyse de la performance', 'A joué 41 matchs dans la grande ligue. Un but, encadré.'], ['Baccalauréat en enseignement', 'Corrige encore les fautes sur les feuilles de match.'], ['DEC en sciences humaines', 'A choisi le cours le plus proche de l’aréna.'], ['Certificat d’entraîneur, haute performance', 'Premier de classe. Ils étaient trois.'], ['Baccalauréat en musique', 'Dit que l’avantage numérique, c’est du jazz.']],
+    def: [['Certificat d’entraîneur, haute performance', 'Son mémoire portait sur la mise en échec du talon.'], ['Diplôme en charpenterie', 'Aime les choses solides et d’équerre.'], ['Baccalauréat en histoire', 'Spécialiste des sièges et des forteresses.'], ['Cours de police', 'Six mois de patrouille avant de revenir au hockey.'], ['DEC en génie civil', 'Dessine ses sorties de zone à la règle.']],
+    gar: [['École des gardiens de Turku', 'Douze étés les jambes dans le papillon.'], ['Baccalauréat en psychologie', 'Pour les gardiens, c’était le bon choix.'], ['Certificat en ophtalmologie sportive', 'Suit la rondelle mieux que l’arbitre.'], ['Maîtrise en philosophie', 'Demande à ses gardiens si le but existe vraiment.'], ['Secondaire terminé par correspondance', 'Entre deux arrêts, depuis le banc des autres.']],
+    vid: [['DEC en production télévisuelle', 'A monté des mariages pendant quatre ans. Il en a vu d’autres.'], ['Baccalauréat en informatique', 'Regarde ses films à la vitesse 0,25.'], ['Autodidacte', 'Trois écrans dans le sous-sol, aucun diplôme.'], ['Certificat en cinéma', 'Trouve que le deuxième acte manque souvent de rythme.'], ['Maîtrise en statistique', 'A chronométré la file à la cafétéria. Rapport de 14 pages.']],
+    med: [['Doctorat en médecine, spécialité du sport', 'Onze ans d’université. Écriture illisible, évidemment.'], ['Doctorat en médecine, orthopédie', 'A opéré plus de genoux qu’il y a de matchs dans une saison.'], ['Doctorat en médecine d’urgence', 'Une chambre de hockey ? Un soir tranquille.'], ['Doctorat en médecine et maîtrise en éthique', 'Dit non avec beaucoup de références.'], ['Doctorat en médecine, neurologie', 'Ne rit pas quand on parle de commotions.']],
+    phy: [['Baccalauréat en kinésiologie', 'Monte les marches de l’aréna deux par deux. À reculons.'], ['Maîtrise en physiologie de l’exercice', 'A testé tous ses programmes sur sa belle-famille.'], ['Certificat en haltérophilie', 'Le bras de fer du party de Noël n’a plus lieu.'], ['Baccalauréat en nutrition', 'A fait disparaître la machine à chips.'], ['Diplôme de l’école du cirque', 'La souplesse, il sait ce que c’est.']],
+    equ: [['Secondaire 5', 'A appris l’aiguisage dans le sous-sol de son oncle.'], ['DEP en soudage', 'Répare une grille de masque en quatre minutes.'], ['DEP en mécanique', 'Entend un patin mal aiguisé depuis le corridor.'], ['Cours de couture du soir', 'Recoud un gant pendant l’hymne national.'], ['Aucun diplôme trouvé', 'Mais il a les clés de toutes les portes.']],
+    ana: [['Doctorat en mathématiques', 'Sa thèse compte 412 pages. Personne ne l’a finie.'], ['Baccalauréat en actuariat', 'Sait quand tu vas mourir, et combien vaut ton troisième trio.'], ['Maîtrise en économie', 'Trouve que tout le monde est trop payé, sauf lui.'], ['Maîtrise en intelligence artificielle', 'Son modèle prédit une victoire. Il ne dit pas quand.'], ['Certificat en météorologie', 'Habitué à se tromper avec assurance.']],
+    dep: [['Permis de conduire, classe 5', 'Six cent mille kilomètres au compteur. Trois voitures.'], ['Baccalauréat en géographie', 'Connaît le meilleur casse-croûte de chaque ville.'], ['DEC en tourisme', 'Dort bien dans tous les motels.'], ['Baccalauréat en langues modernes', 'Demande un café et un ailier gauche en cinq langues.'], ['Certificat en psychologie', 'Regarde les parents autant que le joueur.'], ['Secondaire 5', 'Tout le reste, il l’a appris dans les gradins.']],
+    che: [['Baccalauréat en éducation physique', 'A enseigné quatre ans au secondaire. Le sifflet est resté.'], ['Certificat d’entraîneur, haute performance', 'Prend encore des notes à la main.'], ['Maîtrise en administration', 'Parle de ses trios comme de ses actifs.'], ['Baccalauréat en philosophie', 'Ses discours durent. Les gars s’assoient.'], ['Diplôme d’électricien', 'Allume une chambre comme personne.'], ['École de la vie', 'Mention « avec distinction », selon lui.']]
+  };
+  const MOTS = ['Donnez-moi un bureau et du café.', 'Je n’ai jamais manqué un autobus d’équipe.', 'Je préfère les faits aux discours.', 'Je ne promets rien. Je travaille.', 'Je dors mieux après une victoire. Comme tout le monde.', 'Mon téléphone reste ouvert la nuit.', 'Je connais mon métier, et je connais le hockey.', 'Je suis difficile à vivre en séries.', 'J’apprends plus vite que je vieillis.', 'On me trouve toujours à l’aréna.', 'Je parle peu. Quand je parle, on écoute.', 'J’ai une bague. Je la porte au souper de Noël.', 'Je veux rester longtemps quelque part.', 'Un détail oublié, c’est un but accordé.', 'J’ai fait toutes les ligues en autobus.', 'Je ne regarde jamais l’horloge.'];
+  const etudes = p => { const l = ETUDES[p.m]; return l[Math.floor(jet(p.id, 5) * l.length)]; }, mot = p => MOTS[Math.floor(jet(p.id, 6) * MOTS.length)];
+  const TRAITS = [['Ambition', 'veut monter, et ne s’en cache pas'], ['Fidélité', 'aime rester à la même place'], ['Franchise', 'dit ce qu’il faut entendre'], ['Calme', 'ne hausse jamais le ton'], ['Exigence', 'refait tout jusqu’à ce que ce soit parfait']];
+  const trait = p => TRAITS[Math.floor(jet(p.id, 7) * TRAITS.length)];
+
+  const cote = p => Math.round(40 + (p.a[0] + p.a[1]) / 2 * 3);
+  const salaire = (m, a, age) => Math.round(METIERS[m].sal * borne(.45 + ((a[0] + a[1]) / 2 - 7) * .11 + (age > 55 ? .08 : age < 36 ? -.1 : 0), .4, 1.75) / 10) * 10;
+  function creer(S, m, t, vise = 12) {
+    const x = S.pers, id = ++x.nid, pris = new Set(x.l.map(p => p.nom)); let nom, g, n = 0;
+    do { g = hasard(S) < (m === 'med' || m === 'ana' ? .42 : .2) ? 'f' : 'm'; nom = `${parmi(S, g === 'f' ? PF : PM)} ${parmi(S, NF)}`; } while (pris.has(nom) && ++n < 40);
+    const age = 28 + Math.floor(hasard(S) * 34), a = [0, 1].map(() => borne(Math.round(vise + cloche(S) * 5.5), 5, 19));
+    const p = { id, nom, g, age, m, a, t, an: t === null ? 0 : 1 + Math.floor(hasard(S) * 4), dep: S.yr };
+    p.sal = salaire(m, a, age); if (age < 38) p.pot = borne(Math.max(...a) + 1 + Math.floor(hasard(S) * 4), 8, 19);
+    x.l.push(p); return p;
+  }
+
+  /* ---------- Mise en place ---------- */
+  function assurer(S) {
+    if (S.pers) { contratCoach(S); return S; }
+    K().assurer(S);
+    S.pers = { l: [], nid: 0, sem: melange((S.P[7]?.i ?? 7) * 31 + S.yr * 1009 + S.P.slice(0, 20).reduce((s, p) => s + p.a[0] * 13 + p.n, 0) + S.me * 97), vu: {}, an: S.yr, cpt: {}, dits: [] };
+    for (const t of S.teams) for (const m of CLES) creer(S, m, t.id);
+    // Une partie déjà commencée garde sa médecin
+    const doc = de(S, 'med'); if (doc) { doc.nom = Cour().MEDECIN; doc.g = 'f'; doc.age = 49; doc.a = [15, 13]; doc.sal = salaire('med', doc.a, 49); }
+    for (const p of equipe(S)) p.an = Math.max(2, p.an);
+    for (const m of CLES) for (let n = 0; n < LIBRES[m]; n++) creer(S, m, null, n ? 11.5 : 15);
+    contratCoach(S);
+    S.pers.bud = Math.max(7000, Math.ceil((engage(S) + 700) / 100) * 100);
+    reperes(S);
+    return S;
+  }
+  // Le contrat de ton entraîneur-chef : posé une fois, à son arrivée
+  function contratCoach(S) { const i = S.bancs[S.me]; if (S.pers.chef?.i !== i) S.pers.chef = { i, an: 2 + Math.floor(jet(i, 9) * 2), sal: K().coach(S).salaire }; return S.pers.chef; }
+  const trouver = (S, id) => S.pers.l.find(p => p.id === +id);
+  const equipe = (S, t = S.me) => S.pers.l.filter(p => p.t === t && !p.chef);
+  function de(S, m, t = S.me) { return S.pers?.l.find(p => p.t === t && p.m === m && !p.chef) || null; }
+  const libres = (S, m) => S.pers.l.filter(p => p.t === null && !p.chef && (!m || p.m === m)).sort((a, b) => cote(b) - cote(a));
+  const du = S => (S.indemnites || []).reduce((s, x) => s + x.salaire, 0);
+  const engage = S => (S.pers.chef?.sal ?? K().coach(S).salaire) + equipe(S).reduce((s, p) => s + p.sal, 0) + du(S);
+  const reste = S => S.pers.bud - engage(S);
+
+  /* ---------- Ce que ça change ---------- */
+  // Le bon match : une force ne sert que si ton équipe en a besoin
+  function utile(S, t, m) {
+    const c = S.pers.ut ||= {}, k = `${t}${m}`, j = Math.floor(S.d / 6) + S.yr * 100; if (c[k]?.[0] === j) return c[k][1];
+    const r = Eng.roster(S, t), def = r.filter(p => p.p === 'D'), g = r.filter(p => p.p === 'G').sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0], age = r.reduce((s, p) => s + p.age, 0) / (r.length || 1);
+    const v = m === 'att' ? borne(.7 + r.filter(p => p.p !== 'G' && p.p !== 'D' && p.a[1] >= 14).length * .1, .7, 1.3) : m === 'def' ? borne(.6 + def.filter(p => p.age <= 23).length * .25, .6, 1.4) : m === 'gar' ? (g?.age <= 26 ? 1.3 : g?.age >= 33 ? .7 : 1) : m === 'phy' ? borne(1 + (age - 27) * .12, .7, 1.3) : 1;
+    c[k] = [j, v]; return v;
+  }
+  const RAISON = {
+    att: v => v >= 1.1 ? 'Tu as des passeurs : ses jeux vont vivre.' : v < .9 ? 'Peu de passeurs chez toi : ses jeux seront gaspillés.' : 'Ton attaque peut suivre ses idées.',
+    def: v => v >= 1.1 ? 'Tes jeunes défenseurs ont besoin de quelqu’un comme ça.' : v < .9 ? 'Presque aucun jeune défenseur à former chez toi.' : 'Un jeune défenseur ou deux en profiteront.',
+    gar: v => v >= 1.1 ? 'Ton gardien est jeune : le meilleur moment pour l’encadrer.' : v < .9 ? 'Ton gardien a ses habitudes. Il écoutera poliment.' : 'Ton gardien est au milieu de sa carrière. Un bon appui.',
+    phy: v => v >= 1.1 ? 'Ton équipe est âgée : la prévention compte double.' : v < .9 ? 'Ton équipe est jeune. Elle récupère déjà toute seule.' : 'Un groupe d’âge moyen. Effet normal.',
+    vid: () => 'Utile dans toutes les équipes.', med: () => 'Utile dans toutes les équipes.', equ: () => 'Utile dans toutes les équipes.', ana: () => 'Utile à ton bureau, tous les jours.'
+  };
+  const accord = (S, m) => { const v = utile(S, S.me, m); return { v, nom: v >= 1.1 ? 'Très bon match' : v < .9 ? 'Peu utile ici' : 'Bon match', mot: RAISON[m](v) }; };
+  // L'écart à la moyenne de la ligue, pondéré par l'utilité. Un poste vide compte comme un 8.
+  function eff(S, t, m, n) { if (!S.pers) return 0; const p = de(S, m, t), d = (p ? p.a[n] : 8) - 12; return d * (d > 0 ? utile(S, t, m) : 1); }
+  // Une fois par match : tout ce dont le moteur a besoin
+  const pourMatch = (S, t) => S.pers ? { an: eff(S, t, 'att', 0), cre: eff(S, t, 'att', 1), dn: eff(S, t, 'def', 0), cnf: eff(S, t, 'gar', 1), oeil: eff(S, t, 'vid', 0), pre: eff(S, t, 'vid', 1), prv: eff(S, t, 'phy', 1), aig: eff(S, t, 'equ', 0), chi: eff(S, t, 'ana', 0) } : null;
+  const voyage = (S, t) => borne(1 - .04 * eff(S, t, 'equ', 1), .6, 1.3);
+  const pct = x => `${x > 0 ? '+' : x < 0 ? '−' : ''}${String(Math.abs(Math.round(x * 10) / 10)).replace('.', ',')} %`;
+  const EFFETS = {
+    att: [d => ['Avantage numérique', pct(d * .8), 'Des chances plus dangereuses à 5 contre 4.'], d => ['Jeu à forces égales', pct(d * .25), 'Des entrées de zone moins prévisibles.']],
+    def: [d => ['Désavantage numérique', pct(d * .8), 'L’adversaire obtient de moins bons tirs.'], d => ['Jeunes défenseurs', pct(d * 3), 'Leur chance de progresser l’été, à 23 ans et moins.']],
+    gar: [d => ['Progression des gardiens', pct(d * 3), 'Leur chance de s’améliorer l’été.'], d => ['Régularité', pct(d * .3), 'De meilleurs soirs, et des mauvais moins longs.']],
+    vid: [d => ['Contestations', pct(d * 3), 'Des reprises plus claires avant de décider.'], d => ['Après la première', pct(d * .2), 'Tes ajustements mordent entre les périodes.']],
+    med: [d => ['Guérison', pct(d * 2), 'Des blessés de retour plus vite.'], d => ['Rechutes évitées', pct(d * 5), 'Personne ne revient trop tôt.']],
+    phy: [d => ['Récupération', pct(d * 1.5), 'Des jambes plus fraîches entre les matchs.'], d => ['Blessures évitées', pct(d * 2.5), 'Moins de blessures pendant les matchs.']],
+    equ: [d => ['Coup de patin', pct(d * .12), 'Un petit rien, à chaque présence.'], d => ['Fatigue des voyages', pct(-d * 4), 'Tout est prêt à l’arrivée.']],
+    ana: [d => ['Plan de match', pct(d * .15), 'Il trouve les failles de l’adversaire.'], d => ['Prix de tes contrats', pct(-d * .4), 'De bons comparables à la table.']]
+  };
+  const change = (S, p) => p.a.map((n, i) => { const d = n - 12, x = d * (d > 0 ? utile(S, S.me, p.m) : 1); return [x, ...EFFETS[p.m][i](x)]; });
+
+  /* ---------- Ce que tu sais de lui ---------- */
+  // 5 au départ, 3 après un appel à son ancien club, 1 après une entrevue, 0 chez toi
+  const flou = (S, p) => p.t === S.me ? 0 : S.pers.vu[p.id] ?? 3;
+  function vues(S, p) { const f = flou(S, p); return p.a.map((n, i) => { if (!f) return [n, n]; const dec = Math.round((jet(p.id, 20 + i) * 2 - 1) * f * .6); return [borne(n + dec - f, 1, 20), borne(n + dec + f, 1, 20)].map((x, k) => k ? Math.max(x, n) : Math.min(x, n)); }); }
+  function coteVue(S, p) { const v = vues(S, p), c = k => Math.round(40 + (v[0][k] + v[1][k]) / 2 * 3); return [c(0), c(1)]; }
+  const texteCote = (S, p) => { const [a, b] = coteVue(S, p); return a === b ? `${a}` : `${a} à ${b}`; };
+  const PARCOURS = 3;
+  const essais = S => { const e = S.pers.ess; return e && e.s === S.yr * 100 + Math.floor(S.d / 7) ? PARCOURS - e.n : PARCOURS; };
+  function enquete(S, id, quoi) {
+    const p = trouver(S, id); if (!p || p.t === S.me) return non('Tu le connais déjà.');
+    const f = flou(S, p), neuf = quoi === 'entrevue' ? 0 : 2; if (f <= neuf) return non('Tu sais déjà ce que ça t’apprendrait.');
+    if (!essais(S)) return non('Trois démarches par semaine, pas plus. Reviens dans quelques jours.');
+    const s = S.yr * 100 + Math.floor(S.d / 7), e = S.pers.ess; S.pers.ess = e?.s === s ? { s, n: e.n + 1 } : { s, n: 1 };
+    S.pers.vu[p.id] = neuf;
+    const m = METIERS[p.m], fort = p.a[0] >= p.a[1] ? 0 : 1, F = p.g === 'f', hi = p.a[fort], lo = p.a[1 - fort];
+    const bon = hi >= 15 ? 'vraiment au-dessus du lot' : hi >= 12 ? 'solide' : 'correct, sans plus';
+    const dit = quoi === 'entrevue'
+      ? [`« ${mot(p)} »`, `En entrevue, ${F ? 'elle' : 'il'} a parlé une heure de ${m.h[fort].toLowerCase()}. C’est ${bon}.`, lo <= 9 ? `Sur ${m.h[1 - fort].toLowerCase()}, silence gêné.` : `Pour ${m.h[1 - fort].toLowerCase()}, ça se tient.`]
+      : [`Son ancien club parle surtout de ${m.h[fort].toLowerCase()} : ${bon}.`, lo <= 9 ? `Il y a eu un silence quand tu as demandé pour ${m.h[1 - fort].toLowerCase()}.` : 'Aucune mauvaise surprise dans son dossier.'];
+    return { ok: true, dit, cote: texteCote(S, p) };
+  }
+
+  /* ---------- L'avis de l'entraîneur-chef ---------- */
+  const affinite = (S, p) => { const x = jet(p.id * 61 + S.bancs[S.me] * 7, 11); return x > .8 ? 1 : x < .15 ? -1 : 0; };
+  const AVIS = { 1: ['Ils ont déjà travaillé ensemble. Le courant passe.', 'C’est son choix. Il l’a dit deux fois.', 'Ils se parlent déjà au téléphone.'], '-1': ['Ils ne se parlent plus depuis une vieille histoire de banc.', 'Il a soupiré en entendant le nom.', 'Il préférerait n’importe qui d’autre.'], 0: ['Il n’a rien contre. Rien pour non plus.', 'Il le connaît de réputation.', 'Il veut le voir travailler avant de parler.'] };
+  const avisCoach = (S, p) => { const v = affinite(S, p); return { v, mot: AVIS[v][Math.floor(jet(p.id, 12) * 3)] }; };
+  // Un homme de confiance de plus, ou quelqu'un qu'on lui impose : l'humeur du coach s'en ressent un mois
+  const humeur = S => S.pers?.hum?.fin > S.d && S.pers.hum.an === S.yr ? S.pers.hum.v : 0;
+  function reagir(S, p) { const v = METIERS[p.m].dep === 'ent' ? affinite(S, p) : 0; if (v) S.pers.hum = { v, fin: S.d + 30, an: S.yr }; return v; }
+
+  /* ---------- Engager, prolonger, congédier ---------- */
+  const veut = (S, p, an = 2) => Math.round(Math.max(p.sal, salaire(p.m, p.a, p.age)) * (p.t === S.me ? 1.05 : 1) * (trait(p)[0] === 'Fidélité' ? .95 : 1) * (an >= 3 ? .97 : an === 1 ? 1.05 : 1) / 10) * 10;
+  const interet = (S, p) => { const x = jet(p.id + S.yr * 17, 13), c = cote(p); return c >= 80 ? 2 + (x > .5 ? 1 : 0) : c >= 74 ? (x > .4 ? 1 : 0) : 0; };
+  function embaucher(S, id, an = 2) {
+    assurer(S); const p = trouver(S, id); if (!p || p.t !== null || p.chef) return non('Cette personne n’est plus disponible.');
+    const sal = veut(S, p, an), vieux = de(S, p.m);
+    if (S.pers.froid?.[p.id] > S.yr * 1000 + S.d) return non(`${p.nom} ne veut plus te parler pour l’instant.`);
+    // Remplacer quelqu'un coûte aussi son contrat : il passe aux anciens, à payer
+    if (sal > reste(S)) return non(`Il te manque ${sal - reste(S)} k$ dans ton budget de personnel.`);
+    if (vieux) congedier(S, vieux.id);
+    p.t = S.me; p.sal = sal; p.an = an; p.dep = S.yr; p.b = repere(S, p.m); delete S.pers.vu[p.id];
+    // S'il était encore payé par toi, ça s'arrête
+    S.indemnites = S.indemnites.filter(x => x.pid !== p.id);
+    return { ok: true, p, avis: reagir(S, p), remplace: vieux?.nom };
+  }
+  function prolonger(S, id, an = 2) {
+    if (id === 'chef') { const c = contratCoach(S), sal = veutChef(S); if (c.an > 2) return non('Son contrat court encore longtemps.'); if (sal - c.sal > reste(S)) return non(`Il te manque ${sal - c.sal - reste(S)} k$ dans ton budget de personnel.`); c.sal = sal; c.an += an; return { ok: true, nom: K().coach(S).nom }; }
+    const p = trouver(S, id); if (!p || p.t !== S.me) return non('Il ne travaille plus pour toi.');
+    if (p.an > 2) return non('Son contrat court encore longtemps.');
+    const sal = veut(S, p, an); if (sal - p.sal > reste(S)) return non(`Il te manque ${sal - p.sal - reste(S)} k$ dans ton budget de personnel.`);
+    p.sal = sal; p.an += an; return { ok: true, nom: p.nom };
+  }
+  const veutChef = S => Math.round(contratCoach(S).sal * (1.04 + Math.max(0, (S.confiance ?? 60) - 55) * .004) / 10) * 10;
+  function congedier(S, id) {
+    const p = trouver(S, id); if (!p || p.t !== S.me) return non('Il ne travaille plus pour toi.');
+    if (p.an > 0) S.indemnites.push({ nom: p.nom, salaire: p.sal, an: p.an, pid: p.id });
+    p.t = null; p.an = 0; p.exMoi = S.yr; p.libre = S.d; suivre(S, p.id);
+    return { ok: true, nom: p.nom, reste: p.sal };
+  }
+  const suivre = (S, id) => { const l = S.pers.dits; if (!l.includes(id)) l.push(id); if (l.length > 24) l.shift(); };
+
+  /* ---------- L'intérim : un adjoint prend le banc ---------- */
+  function aptes(S) { return ['def', 'att'].map(m => de(S, m)).filter(Boolean); }
+  // Ce que vaudrait un adjoint derrière le banc : ses forces, moins l'expérience qui lui manque
+  function enChef(p) {
+    const [a, b] = p.a, att = p.m === 'att', n = { att: att ? Math.round((a + b) / 2) : 9, def: att ? 9 : Math.round((a + b) / 2), spe: a - 1, dev: att ? 11 : b, mot: 9 + Math.floor(jet(p.id, 15) * 7) };
+    for (const k in n) n[k] = borne(n[k], 6, 20);
+    return { nom: p.nom, fore: ['eq', 'agr', 'trap'][Math.floor(jet(p.id, 16) * 3)], style: ['ctrl', 'dump', 'vol'][Math.floor(jet(p.id, 17) * 3)], ment: 2 + Math.floor(jet(p.id, 18) * 3), phys: 2 + Math.floor(jet(p.id, 19) * 3), patience: 2 + Math.floor(jet(p.id, 21) * 4), salaire: Math.max(900, Math.round(p.sal * 1.9 / 10) * 10), mot: mot(p), pid: p.id, notes: n };
+  }
+  const coteChef = p => K().cote(enChef(p));
+  function promouvoir(S, id, t = S.me) {
+    const p = trouver(S, id); if (!p || p.t !== t) return non('Il ne travaille plus ici.');
+    S.bancX ||= []; const k = enChef(p); if (t === S.me) k.salaire = p.sal;
+    S.bancX.push(k); const i = 1000 + S.bancX.length - 1;
+    return { ok: true, i, p };
+  }
+
+  /* ---------- Le bilan d'un membre du personnel ---------- */
+  const speciales = S => { try { const P = typeof Pause !== 'undefined' ? Pause : require('./pause.js'); return P.speciales(S); } catch { return null; } };
+  const repere = (S, m) => { const c = S.pers.cpt; return { yr: S.yr, r: S.r || 0, v: { med: c.ret || 0, phy: c.bl || 0 }[m] || 0 }; };
+  function reperes(S) { for (const p of equipe(S)) p.b ||= repere(S, p.m); }
+  function bilan(S, p) {
+    const c = S.pers.cpt, sp = speciales(S), v = k => typeof sp?.get === 'function' ? sp.get(S.me)?.[k] : sp?.[S.me]?.[k];
+    if (p.m === 'att' && sp) return { type: 'an', sp: v }; if (p.m === 'def' && sp) return { type: 'dn', sp: v };
+    if (p.m === 'med') return { type: 'l', l: [['Retours au jeu', `${c.ret || 0}`, 'cette saison'], ['Rechutes', `${c.rec || 0}`, 'cette saison']] };
+    if (p.m === 'phy') return { type: 'l', l: [['Blessures en match', `${c.bl || 0}`, 'cette saison'], ['Forme moyenne', `${Math.round(Eng.roster(S, S.me).reduce((s, x) => s + x.c, 0) / Eng.roster(S, S.me).length)} %`, 'en ce moment']] };
+    if (p.m === 'equ') { const n = (S.r || 0); return { type: 'l', l: [['Patins aiguisés', `${(n * 44).toLocaleString('fr-CA')}`, 'cette saison'], ['Bâtons cassés', `${n * 5 + Math.floor(jet(p.id + n, 3) * 6)}`, 'personne ne s’excuse']] }; }
+    if (p.m === 'vid') return { type: 'l', l: [['Contestations gagnées', `${c.cg || 0} sur ${c.cn || 0}`, 'cette saison'], ['Heures de film', `${(S.r || 0) * 9}`, 'cette saison']] };
+    if (p.m === 'gar') { const g = Eng.roster(S, S.me).filter(x => x.p === 'G' && x.s[0]).sort((a, b) => b.s[0] - a.s[0])[0]; return g ? { type: 'l', l: [['Son numéro 1', g.l, `${g.age} ans, cote ${Eng.ovr(g)}`], ['Départs', `${g.s[0]}`, 'cette saison']] } : null; }
+    return { type: 'l', l: [['Budget sauvé', `${Math.round(Math.max(0, eff(S, S.me, 'ana', 1)) * .4 * 10) / 10} %`.replace('.', ','), 'sur chaque demande'], ['Rapports remis', `${S.r || 0}`, 'dont quelques-uns lus']] };
+  }
+
+  /* ---------- Jour après jour ---------- */
+  const accordF = (p, m, f) => p.g === 'f' ? f : m;
+  function jour(S, matchs, ph) {
+    assurer(S);
+    const x = S.pers;
+    if (S.ph !== 'season') return;
+    if (x.att && S.d - x.att.d > 6) repondre(S, 'partir');
+    const mois = Math.floor(S.r / 9); if (x.mois === `${S.yr}-${mois}` || !S.r) return;
+    x.mois = `${S.yr}-${mois}`;
+    // Un ou deux congédiements ailleurs, surtout chez les clubs qui perdent
+    const bas = Eng.table(S).slice(-14).map(z => z.t).filter(t => !Eng.humain(S, t));
+    if (S.r >= 12) for (let n = 0; n < 1 + (hasard(S) < .5 ? 1 : 0); n++) {
+      const t = parmi(S, bas), l = equipe(S, t), p = l.length && (hasard(S) < .55 ? l.filter(z => z.m === 'att' || z.m === 'def') : l).sort((a, b) => cote(a) - cote(b) + (hasard(S) - .5) * 14)[0];
+      if (p) renvoyer(S, p, t);
+    }
+    combler(S);
+    convoiter(S);
+    rappels(S);
+  }
+  // Un autre club remercie quelqu'un : un courriel pour les adjoints, une brève pour les autres
+  function renvoyer(S, p, t) {
+    const v = S.teams[t].city, rang = Eng.table(S).findIndex(z => z.t === t) + 1, m = METIERS[p.m]; p.t = null; p.an = 0; p.libre = S.d; p.ex = v; p.sal = salaire(p.m, p.a, p.age); S.pers.trous = [...(S.pers.trous || []), { t, m: p.m, d: S.d }];
+    const titre = `${v} se sépare de ${p.nom}`, pourquoi = parmi(S, [`Le club est ${rang}e, et quelqu’un devait payer.`, 'La direction parle de « différends sur la méthode ».', 'L’annonce est tombée à l’heure du souper.', `Au ${rang}e rang, la patience a ses limites.`, 'Le communiqué tenait en deux lignes.']);
+    if (p.m === 'att' || p.m === 'def') {
+      Presse().publier(S, { genre: 'Congédiement', titre, corps: [`${v} remercie ${p.nom}, ${m.n.toLowerCase()}. ${pourquoi}`, `À ${p.age} ans, ${accordF(p, 'il', 'elle')} se dit ${accordF(p, 'prêt', 'prête')} à recommencer ailleurs.`] });
+      suivre(S, p.id);
+      Cour().poste(S, `pers:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: p.nom, role: `${m.n}, sans emploi`, suj: `${p.nom} est disponible`, corps: [parmi(S, [`${v} vient de me montrer la porte. Je suis ${accordF(p, 'prêt', 'prête')} à recommencer ailleurs.`, `Tu l’as peut-être lu : c’est fini pour moi à ${v}. Si tu cherches quelqu’un, je réponds au téléphone.`, `Je fais mes boîtes à ${v}. J’aimerais mieux les défaire chez vous.`]), `« ${mot(p)} »`], pers: p.id, article: [titre, pourquoi] });
+    }
+  }
+  // Les postes vides ailleurs se comblent : tu l'apprends si tu connaissais la personne
+  function combler(S) {
+    const x = S.pers, garde = [];
+    for (const o of x.trous || []) {
+      if (de(S, o.m, o.t)) continue;
+      if (S.d - o.d < 5 && S.d >= o.d) { garde.push(o); continue; }
+      const l = libres(S, o.m), p = l[Math.floor(hasard(S) * Math.min(3, l.length))] || creer(S, o.m, null);
+      p.t = o.t; p.an = 1 + Math.floor(hasard(S) * 3); p.dep = S.yr; delete p.libre; reengage(S, p, S.teams[o.t].city, METIERS[o.m].n);
+    }
+    x.trous = garde;
+    for (const m of CLES) while (libres(S, m).length < 5) creer(S, m, null, 11);
+  }
+  function reengage(S, p, ville, poste) {
+    const x = S.pers, i = x.dits.indexOf(p.id); if (i < 0) return;
+    x.dits.splice(i, 1);
+    const paie = S.indemnites.filter(z => z.pid === p.id).reduce((s, z) => s + z.salaire, 0); S.indemnites = S.indemnites.filter(z => z.pid !== p.id);
+    Cour().poste(S, `eng:${S.yr}:${p.id}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `${p.nom} s’en va à ${ville}`, corps: [`${p.nom} a trouvé un emploi à ${ville} : ${poste.toLowerCase()}.`, paie ? `Bonne nouvelle pour ton budget : tu arrêtes de payer ses ${paie} k$ par saison.` : p.exMoi ? 'Un ancien de chez nous de moins sur le marché.' : 'Un nom de moins sur la liste.'], pers: p.id });
+  }
+  // Même chose pour un entraîneur-chef : appelé quand un club change de banc
+  function chefBouge(S, i, t, quoi) {
+    if (!S.pers) return; const k = K().par(S, i), v = S.teams[t].city, x = S.pers.chefs ||= [];
+    if (quoi === 'congedie') {
+      if (!x.includes(i)) x.push(i);
+      const z = Eng.table(S).find(y => y.t === t), f = `${z.w}\u2011${z.l}\u2011${z.o}`;
+      Cour().poste(S, `chef:${S.yr}:${i}:${S.d}`, { dos: 'direction', de: k.nom, role: 'Entraîneur-chef, sans emploi', suj: `${k.nom} est disponible`, corps: [parmi(S, [`${v} m’a montré la porte après une fiche de ${f}. Si ton banc bouge un jour, pense à moi.`, `C’est terminé pour moi à ${v}. Je prends deux jours, puis je réponds à tout le monde.`, `Tu as vu la nouvelle. Je ne garde pas rancune à ${v}, mais je garde mon sifflet.`])], coach: i, article: [`${v} congédie ${k.nom}`, `La fiche de ${f} a eu raison de son poste.`] });
+    } else if (x.includes(i) || S.indemnites.some(y => y.coach === i)) {
+      S.pers.chefs = x.filter(y => y !== i); const paie = S.indemnites.filter(y => y.coach === i).reduce((s, y) => s + y.salaire, 0); S.indemnites = S.indemnites.filter(y => y.coach !== i);
+      Cour().poste(S, `chefe:${S.yr}:${i}:${S.d}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `${k.nom} retrouve un banc à ${v}`, corps: [`${k.nom} devient l’entraîneur-chef à ${v}.`, paie ? `Tu arrêtes donc de lui verser ${(paie / 1000).toFixed(1).replace('.', ',')} M$ par saison.` : 'Un nom de moins sur le marché.'], coach: i });
+    }
+  }
+  // L'ambition : un club sans coach demande la permission de parler à ton adjoint
+  function convoiter(S) {
+    const x = S.pers; if (x.att || S.r < 20 || S.r > 70 || x.conv === S.yr) return;
+    const p = aptes(S).filter(z => coteChef(z) >= 72 && x.refus?.[z.id] !== S.yr).sort((a, b) => coteChef(b) - coteChef(a))[0];
+    if (!p || hasard(S) > .3) return;
+    const t = parmi(S, Eng.table(S).slice(-10).map(z => z.t).filter(z => !Eng.humain(S, z))); if (t === undefined) return;
+    x.conv = S.yr; x.att = { id: p.id, t, d: S.d };
+    Cour().poste(S, `conv:${S.yr}:${p.id}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: `${S.teams[t].city} veut parler à ${p.nom}`, corps: [`${S.teams[t].city} cherche un entraîneur-chef et demande la permission de rencontrer ${p.nom}.`, 'Ta réponse est attendue d’ici quelques jours. Sans réponse, la règle non écrite veut qu’on laisse partir.'], pers: p.id });
+  }
+  const attend = S => { const a = S.pers?.att, p = a && trouver(S, a.id); return p && p.t === S.me ? { ...a, p, ville: S.teams[a.t].city } : null; };
+  function repondre(S, quoi) {
+    const a = attend(S); delete S.pers.att; if (!a) return null; const p = a.p;
+    if (quoi === 'partir') {
+      const k = promouvoir(S, p.id, S.me); S.bancX[k.i - 1000].salaire = enChef(p).salaire; const vieux = S.bancs[a.t]; K().changer(S, a.t, k.i); p.t = a.t; p.chef = true; suivre(S, p.id); S.pers.dits = S.pers.dits.filter(i => i !== p.id); chefBouge(S, vieux, a.t, 'congedie');
+      Presse().publier(S, { genre: 'Direction', titre: `${p.nom} obtient son banc à ${a.ville}`, corps: [`${p.nom} quitte son poste d’adjoint pour devenir entraîneur-chef à ${a.ville}.`, `« ${mot(p)} »`] });
+      return { ok: true, titre: 'Bonne chance', mot: `${p.nom} part pour ${a.ville}. Il te remercie, et il s’en souviendra.`.replace('Il te', accordF(p, 'Il te', 'Elle te')).replace('et il', accordF(p, 'et il', 'et elle')) };
+    }
+    if (quoi === 'hausse') { const h = Math.round(p.sal * .25 / 10) * 10; if (h > reste(S)) { S.pers.att = { id: p.id, t: a.t, d: a.d }; return non(`Il te manque ${h - reste(S)} k$ pour cette hausse.`); } p.sal += h; p.an = Math.max(p.an, 3); return { ok: true, titre: 'Contrat bonifié', mot: `${p.nom} reste, avec ${h} k$ de plus et un contrat de 3 ans.` }; }
+    (S.pers.refus ||= {})[p.id] = S.yr; p.a = p.a.map(n => Math.max(5, n - 1)); p.rancune = S.yr;
+    return { ok: true, titre: 'Permission refusée', mot: `${p.nom} reste, mais ${accordF(p, 'il', 'elle')} l’a mal pris. Son travail s’en ressent.` };
+  }
+  function rappels(S) {
+    if (S.r < 55) return; const l = equipe(S).filter(p => p.an === 1), c = contratCoach(S); if (!l.length && c.an !== 1) return;
+    Cour().poste(S, `fin:${S.yr}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Des contrats du personnel achèvent', corps: [`Sans prolongation, ils partent cet été : ${[...(c.an === 1 ? [`${K().coach(S).nom} (entraîneur-chef)`] : []), ...l.map(p => `${p.nom} (${METIERS[p.m].n.toLowerCase()})`)].join(', ')}.`, 'Tout se règle dans Équipe, Personnel.'] });
+  }
+
+  /* ---------- L'été ---------- */
+  function intersaison(S) {
+    assurer(S); const x = S.pers, partis = [], R = () => hasard(S);
+    // La progression : jeunes défenseurs et gardiens de tous les clubs
+    for (const t of S.teams) { const jd = eff(S, t.id, 'def', 1), tec = eff(S, t.id, 'gar', 0);
+      for (const p of Eng.roster(S, t.id)) { const d = p.p === 'G' ? tec : p.p === 'D' && p.age <= 23 ? jd : 0; if (d && R() < Math.abs(d) * .03) { const n = Math.floor(R() * 5); if (d > 0 ? Eng.ovr(p) < (p.pot || 0) || p.p === 'G' && Eng.ovr(p) < 88 : Eng.ovr(p) > 60) p.a[n] = borne(p.a[n] + Math.sign(d), 1, 20); } } }
+    for (const p of [...x.l]) {
+      p.age++;
+      if (p.pot && p.age <= 42 && R() < .45) { const k = R() < .5 ? 0 : 1; if (p.a[k] < p.pot) p.a[k]++; } else if (p.age >= 60 && R() < .35) { const k = R() < .5 ? 0 : 1; p.a[k] = Math.max(5, p.a[k] - 1); }
+      if (p.chef) continue;
+      if (p.t !== null && --p.an <= 0) { const moi = p.t === S.me; if (moi) { partis.push(p); p.t = null; p.exMoi = S.yr; suivre(S, p.id); } else if (R() < .75) p.an = 1 + Math.floor(R() * 3); else { x.trous = [...(x.trous || []), { t: p.t, m: p.m, d: -9 }]; p.t = null; } }
+      if (p.t !== S.me) p.sal = salaire(p.m, p.a, p.age);
+      if (p.age >= 66 && R() < .5) { if (p.t === S.me) partis.push(p); else if (p.t !== null) x.trous = [...(x.trous || []), { t: p.t, m: p.m, d: -9 }]; x.l.splice(x.l.indexOf(p), 1); S.indemnites = S.indemnites.filter(z => z.pid !== p.id); }
+    }
+    const c = contratCoach(S); c.an--; let sansChef = null;
+    if (c.an <= 0) { sansChef = K().coach(S).nom; const a = aptes(S)[0], i = K().libres(S).sort((p, q) => K().cote(K().par(S, q)) - K().cote(K().par(S, p)))[0]; if (a) K().interim(S, a.id); else K().changer(S, S.me, i); contratCoach(S); }
+    // Le bassin se renouvelle
+    for (const m of CLES) { const l = libres(S, m); for (const p of l.slice(LIBRES[m])) if (!x.dits.includes(p.id)) x.l.splice(x.l.indexOf(p), 1); creer(S, m, null, 10 + R() * 5); creer(S, m, null, 11); }
+    x.cpt = {}; x.an = S.yr; x.bud = Math.max(6500, Math.round((x.bud + ((S.confiance ?? 60) - 50) * 12) / 100) * 100); delete x.att; delete x.hum; x.vu = {};
+    combler(S);
+    if (partis.length || sansChef) Cour().poste(S, `partis:${S.yr}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Des départs dans ton personnel', corps: [`Fin de contrat ou retraite : ${[...(sansChef ? [sansChef] : []), ...partis.map(p => p.nom)].join(', ')}.`, sansChef ? `${K().coach(S).nom} prend le banc en attendant ta décision.` : 'Les remplaçants possibles sont dans Équipe, Personnel, Agents libres.'] });
+    return partis.length;
+  }
+
+  // Les compteurs que le bilan affiche
+  const noter = (S, t, k) => { if (S.pers && t === S.me) S.pers.cpt[k] = (S.pers.cpt[k] || 0) + 1; };
+
+  /* ---------- Les dépisteurs, dans le même moule ---------- */
+  function depisteur(S, s) {
+    s.a = s.a || [borne(Math.round((s.oeil - .4) * 20), 5, 20), 7 + Math.floor(jet(s.id + 900, 31) * 12)];
+    s.an ??= 1 + Math.floor(jet(s.id + 900, 32) * 3); s.age ??= 33 + Math.floor(jet(s.id + 900, 33) * 30);
+    return { id: s.id, nom: s.nom, m: 'dep', a: s.a, age: s.age, an: s.an, sal: s.salaire, s };
+  }
+
+  return { METIERS, CLES, DEPS, assurer, trouver, equipe, de, libres, du, engage, reste, cote, coteVue, texteCote, vues, flou, eff, utile, accord, change, pourMatch, voyage, humeur, avisCoach, affinite, enquete, essais, veut, veutChef, interet, embaucher, prolonger, congedier, contratCoach, aptes, enChef, coteChef, promouvoir, bilan, jour, chefBouge, attend, repondre, intersaison, noter, etudes, mot, trait, ETUDES, jet, depisteur, suivre };
+})();
+if (typeof module !== 'undefined') module.exports = Personnel;
