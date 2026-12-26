@@ -43,7 +43,7 @@ const Depistage = (() => {
     const partis = []; for (const s of [...S.scouts]) { Pers().depisteur(S, s); if (--s.an > 0) continue; if (S.dep.auto || S.scouts.length <= 4) { s.salaire = veut(s); s.an = 2; } else { S.scouts.splice(S.scouts.indexOf(s), 1); S.libresDep.push({ ...s, ville: null, tour: false, an: 2, dit: true }); partis.push(s.nom); } }
     S.dep.dette = (S.dep.dette || []).map(x => ({ ...x, an: x.an - 1 })).filter(x => x.an > 0);
     if (S.libresDep.length > 14) S.libresDep.splice(0, S.libresDep.length - 14);
-    if (partis.length) Courr().poste(S, `depfin:${S.yr}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Des dépisteurs sont partis', corps: [`Fin de contrat pour ${partis.join(', ')}.`, 'Ils sont encore libres : Équipe, Relève, Dépistage, Dépisteurs.'] });
+    if (partis.length) Courr().poste(S, `depfin:${S.yr}`, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj: 'Des dépisteurs sont partis', corps: [`Fin de contrat pour ${partis.join(', ')}.`, 'Ils sont encore libres : Équipe, Personnel, Agents libres, Dépisteurs.'] });
   }
   const Courr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   function prolonger(S, id, an = 2) { const s = assurer(S).scouts.find(x => x.id === id); if (!s) return non('Il ne travaille plus pour toi.'); if (s.an > 2) return non('Son contrat court encore longtemps.'); const v = veut(s), plus = v - s.salaire; if (plus > reste(S)) return non(`Il te manque ${plus - reste(S)} k$ dans ton budget de dépistage.`); S.dep.depense += plus; s.salaire = v; s.an += an; return { ok: true, nom: s.nom }; }

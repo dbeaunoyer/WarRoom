@@ -1468,7 +1468,7 @@
 
   /* ---------- Le personnel ---------- */
   const Pe = Personnel, k$ = n => Math.abs(n) >= 1000 ? `${n < 0 ? '−' : ''}${(Math.abs(n) / 1000).toFixed(Math.abs(n) % 100 ? 2 : 1).replace('.', ',')}\u00a0M$` : `${n < 0 ? '−' : ''}${Math.abs(n)}\u00a0k$`;
-  let vuePers = 'eq', depP = 'ent', posteP = '', ongletP = 'ap', offreP = null, renvoiP = null, armeP = null;
+  let vuePers = 'eq', groupeP = 'ent', posteP = '', ongletP = 'ap', offreP = null, renvoiP = null, armeP = null;
   const barre25 = (n, v, w = v) => `<div class="b25"><span>${n}</span><i><s style="width:${(v + w) / 2 * 5}%;background:${(v + w) / 2 >= 15 ? '#5fb98a' : (v + w) / 2 >= 11 ? 'var(--or)' : '#e0606a'}"></s></i><b>${v === w ? v : `${v}\u2011${w}`}</b></div>`;
   const barres25 = p => Pe.vues(S, p).map(([a, z], i) => barre25(Pe.METIERS[p.m].h[i], a, z)).join('');
   const li25 = (ton, n, t, e = '') => `<li style="--k:${ton > 0 ? '#5fb98a' : ton < 0 ? '#e0606a' : 'var(--or)'}"><b>${n}</b>${e ? `<em>${e}</em>` : ''}<small>${t}</small></li>`;
@@ -1487,18 +1487,30 @@
   function ent() {
     if (!S.pers) return entSeul();
     const c = Pe.contratCoach(S), k = Entraineurs.coach(S), att = Pe.attend(S);
-    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} veut parler à ${esc(att.p.nom)}</b></p><p class="mut">Un poste d’entraîneur-chef. Sans réponse, il part.</p>${choixAtt(att)}</div>` : ''}${bandeauP()}${seg25(vuePers, [['eq', 'Mon équipe'], ['lib', 'Agents libres']], 'persvue')}`;
+    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} veut parler à ${esc(att.p.nom)}</b></p><p class="mut">Un poste d’entraîneur-chef. Sans réponse, il part.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'Mon équipe'], ['lib', 'Agents libres']], 'persvue')}${groupes25()}`;
+    if (groupeP === 'dep') return tete + depisteursP();
     if (vuePers === 'lib') return tete + libresP();
     const rang = (a, poste, nom, b, sal, an, cote) => `<li><button data-a="${a}"><div class="t25">${cote25(cote)}<div><small>${poste}</small><strong>${esc(nom)}</strong></div><em>${k$(sal)}${duree25(an)}</em></div>${b}</button></li>`;
     const n = Entraineurs.notes(k), tri = Entraineurs.HABILETES.map(([c, nom]) => [nom, n[c]]).sort((a, b) => b[1] - a[1]);
     const chef = rang(`chefp:${S.bancs[S.me]}`, S.pers.interim ? 'Entraîneur-chef par intérim' : 'Entraîneur-chef', k.nom, barre25(...tri[0]) + barre25(...tri.at(-1)), c.sal, c.an, Entraineurs.cote(k));
     const de = m => { const p = Pe.de(S, m), x = Pe.METIERS[m]; return p ? rang(`staff:${p.id}`, x.n, p.nom, barres25(p), p.sal, p.an, Pe.cote(p)) : `<li class="v25"><div><small>${x.n}</small><strong>Poste libre</strong><span>${x.vide}</span></div><button class="btn" data-a="perscherche:${m}">Engager</button></li>`; };
-    return `${tete}<h2>Entraîneurs</h2><ul class="p25">${chef}${['att', 'def', 'gar', 'vid'].map(de).join('')}</ul><h2>Médical et performance</h2><ul class="p25">${['med', 'phy'].map(de).join('')}</ul><h2>Équipement et analytique</h2><ul class="p25">${['equ', 'ana'].map(de).join('')}</ul>${carteDep()}${gardienU()}`;
+    return groupeP === 'sou' ? `${tete}<ul class="p25">${SOUTIEN.map(de).join('')}</ul>${gardienU()}` : `${tete}<ul class="p25">${chef}${ENTRS.map(de).join('')}</ul>`;
   }
-  // Les dépisteurs ont leur propre écran et leur propre budget : ici, le résumé et le chemin
-  function carteDep() {
-    const l = Depistage.assurer(S).scouts.map(s => Pe.depisteur(S, s)), moy = k => Math.round(l.reduce((n, s) => n + s.a[k], 0) / (l.length || 1)), fin = l.filter(s => s.an === 1).length;
-    return `<h2>Dépistage</h2><ul class="p25"><li><button data-a="voirdep"><div class="t25">${cote25(Math.round(l.reduce((n, s) => n + Pe.cote(s), 0) / (l.length || 1)))}<div><small>${l.length} sur ${Depistage.MAX}</small><strong>Dépisteurs</strong></div><em>${k$(l.reduce((n, s) => n + s.sal, 0))}<small>budget à part</small></em></div>${barre25('Œil, en moyenne', moy(0))}${barre25('Carnet d’adresses', moy(1))}<div class="f25"><span class="${fin && !S.dep.auto ? 'ch' : ''}">${fin && !S.dep.auto ? `${fin} en dernière année` : `${k$(Depistage.reste(S))} encore libres`}</span><b>Voir l’équipe ›</b></div></button></li></ul>`;
+  // Trois groupes, les mêmes pour ton équipe et pour les agents libres
+  const ENTRS = ['att', 'def', 'gar', 'vid'], SOUTIEN = ['med', 'phy', 'equ', 'ana'];
+  function groupes25() {
+    const la = l => l.filter(m => Pe.de(S, m)).length, lib = l => l.reduce((n, m) => n + Pe.libres(S, m).length, 0), eq = vuePers === 'eq', x = (a, b) => [eq ? `${a} sur ${b}` : a, eq && a < b];
+    const l = [['ent', 'Entraîneurs', ...(eq ? x(la(ENTRS) + 1, 5) : x(lib(ENTRS) + Entraineurs.libres(S).length))], ['sou', 'Soutien', ...(eq ? x(la(SOUTIEN), 4) : x(lib(SOUTIEN)))], ['dep', 'Dépisteurs', eq ? `${Depistage.assurer(S).scouts.length} sur ${Depistage.MAX}` : S.libresDep.length, false]];
+    return `<div class="g27" role="group" aria-label="Afficher">${l.map(([k, n, t, vide]) => `<button data-a="persgrp:${k}" aria-pressed="${groupeP === k}"><span>${n}</span><b class="${vide ? 'neg' : ''}">${t}</b></button>`).join('')}</div>`;
+  }
+  function bandeauD() {
+    const dette = Depistage.dette(S), sal = Depistage.assurer(S).scouts.reduce((n, s) => n + s.salaire, 0);
+    return budget25(Depistage.reste(S), S.dep.depense, S.dep.budget, 'Dépistage', [sal !== S.dep.depense ? `Dont ${k$(sal)} en salaires` : '', dette ? `${k$(dette)} à d’anciens dépisteurs l’an prochain` : ''].filter(Boolean).join(' · '));
+  }
+  function depisteursP() {
+    const reste = Depistage.reste(S), par = l => l.map(s => [s, Pe.depisteur(S, s)]).sort((a, b) => Pe.cote(b[1]) - Pe.cote(a[1]));
+    if (vuePers === 'lib') return `<ul class="p25">${par(S.libresDep).map(([s, d]) => `<li><div class="t25">${cote25(Pe.cote(d))}<div><strong>${esc(s.nom)}</strong><small>${d.age} ans${s.dit ? ' · ton ancien' : ''}</small></div><em>${k$(s.salaire)}</em></div>${barresD(s)}${reste25(reste - s.salaire)}<div class="f25"><span>Connaît : ${s.fort}</span><button class="btn" data-a="scout:${s.id}">Voir</button></div></li>`).join('')}</ul>`;
+    return `<ul class="p25">${par(S.scouts).map(([s, d]) => `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(d))}<div><small>Connaît : ${s.fort}</small><strong>${esc(s.nom)}</strong></div><em>${k$(s.salaire)}${duree25(d.an)}</em></div>${barresD(s)}</button></li>`).join('') || '<li><p>Aucun dépisteur.</p></li>'}</ul><div class="row"><button class="btn alt large-plein" data-a="voirdep">Voir leurs voyages</button></div>`;
   }
   // Le gardien d'urgence : pas un employé, mais il a son casier
   function gardienU() {
@@ -1507,14 +1519,14 @@
   }
   const choixAtt = a => `<div class="tons"><button class="btn alt" data-a="persatt:partir">Le laisser partir</button><button class="btn alt" data-a="persatt:hausse">Bonifier son contrat (+${k$(Math.round(a.p.sal * .25 / 10) * 10)})</button><button class="btn alt" data-a="persatt:refus">Refuser la permission</button></div>`;
   function libresP() {
-    const chefs = Entraineurs.libres(S), compte = d => Pe.CLES.filter(m => Pe.METIERS[m].dep === d).reduce((s, m) => s + Pe.libres(S, m).length, 0) + (d === 'ent' ? chefs.length : 0);
-    const postes = [...(depP === 'ent' ? [['che', 'Chef']] : []), ...Pe.CLES.filter(m => Pe.METIERS[m].dep === depP).map(m => [m, Pe.METIERS[m].c])];
+    const chefs = Entraineurs.libres(S);
+    const postes = [...(groupeP === 'ent' ? [['che', 'Chef']] : []), ...(groupeP === 'ent' ? ENTRS : SOUTIEN).map(m => [m, Pe.METIERS[m].c])];
     if (!postes.some(x => x[0] === posteP)) posteP = postes[0][0];
     const reste = Pe.reste(S) - Pe.reserve(S), pied = (v, a, n) => `<div class="f25"><span class="${v > 1 ? 'ch' : ''}">${v ? `${v} club${v > 1 ? 's' : ''} l’appelle${v > 1 ? 'nt' : ''}` : n || 'Aucun intérêt ailleurs'}</span><button class="btn" data-a="${a}">Voir</button></div>`;
     const cartes = posteP === 'che'
       ? chefs.sort((a, b) => Entraineurs.cote(Entraineurs.par(S, b)) - Entraineurs.cote(Entraineurs.par(S, a))).map(i => { const c = Entraineurs.par(S, i), n = Entraineurs.notes(c), f = Entraineurs.fiche(S, i).carriere, moi = (S.indemnites || []).find(x => x.coach === i); return `<li><div class="t25">${cote25(Entraineurs.cote(c))}<div><strong>${esc(c.nom)}</strong><small>${f.w + f.l + f.o ? vdp(f) : 'Aucun bilan encore'}</small></div><em>${k$(c.salaire)}</em></div>${barre25('Attaque', n.att)}${barre25('Défense', n.def)}<p>${esc(c.mot)}</p>${reste25(reste - c.salaire)}${pied(0, `chefp:${i}`, moi ? 'Encore payé par toi' : PATIENCE[c.patience])}</li>`; })
       : Pe.libres(S, posteP).map(p => { const v = Pe.veut(S, p, 2), pr = p.pot && Math.max(...p.a) < p.pot; return `<li><div class="t25">${cote25(Pe.texteCote(S, p))}<div><strong>${esc(p.nom)}</strong><small>${p.age} ans${p.ex ? ` · ex-${esc(p.ex)}` : p.exMoi ? ' · ton ancien' : ''}</small></div><em>${k$(v)}</em></div>${barres25(p)}<p>«\u00a0${esc(Pe.mot(p))}\u00a0»</p>${reste25(reste - v)}${pied(Pe.interet(S, p), `staff:${p.id}`, Pe.offreA(S, p.id) ? 'Ton offre est partie' : pr ? 'Peut encore progresser' : '')}</li>`; });
-    return `<div class="c25">${Pe.DEPS.map(([d, n]) => `<button data-a="persdep:${d}" aria-pressed="${depP === d}">${n} · ${compte(d)}</button>`).join('')}</div>${postes.length > 1 ? `<div class="c25 pt">${postes.map(([m, n]) => `<button data-a="persposte:${m}" aria-pressed="${posteP === m}">${n}</button>`).join('')}</div>` : ''}<ul class="p25">${cartes.join('') || '<li><p>Personne pour le moment.</p></li>'}</ul>`;
+    return `<div class="c25 pt">${postes.map(([m, n]) => `<button data-a="persposte:${m}" aria-pressed="${posteP === m}">${n}</button>`).join('')}</div><ul class="p25">${cartes.join('') || '<li><p>Personne pour le moment.</p></li>'}</ul>`;
   }
   const change25 = p => `<ul class="rx9">${Pe.change(S, p).map(([x, n, v, t]) => li25(Math.round(x), n, t, v)).join('')}</ul>`;
   function bilan25(p) {
@@ -2465,7 +2477,7 @@
   function dep() {
     if (!S.classe) return '<p>La prochaine cuvée sera connue au début de la saison.</p>';
     const Dp = Depistage, L = Dp.LIEUX, rangs = Repechage.rangs(S), dispo = cuvee(), suivis = S.suivis.map(P), ici = sub.dep || 'cuv';
-    const onglets = `<div class="sub trois">${[['cuv', 'Cuvée'], ['suivis', `Mes suivis (${suivis.length})`], ['dep', 'Dépisteurs']].map(([k, n]) => `<button data-a="sub:dep:${k}" aria-pressed="${ici === k}">${n}</button>`).join('')}</div>`;
+    const onglets = `<div class="sub trois">${[['cuv', 'Cuvée'], ['suivis', `Mes suivis (${suivis.length})`], ['dep', S.pers ? 'Voyages' : 'Dépisteurs']].map(([k, n]) => `<button data-a="sub:dep:${k}" aria-pressed="${ici === k}">${n}</button>`).join('')}</div>`;
     if (ici === 'suivis') return onglets + (suivis.length ? comparatif(suivis, rangs) : '<p class="mut">Touche ☆ à côté d’un espoir : il est évalué plus vite et apparaît ici, côte à côte avec les autres.</p>') + listes();
     if (ici === 'dep') {
       const rangee = s => {
@@ -2485,16 +2497,14 @@
     <ul class="liste-dep">${liste.slice(0, RECRU.n).map(p => ligneCuvee(p, rangs.get(p.i))).join('') || '<li><span class="mut">Aucun espoir avec ces filtres.</span></li>'}</ul>
     ${liste.length > RECRU.n ? `<div class="row"><button class="btn alt" data-a="rec:n:${RECRU.n + 12}">Voir 12 de plus</button></div>` : ''}`;
   }
-  // Les dépisteurs, dans le même moule que le personnel : budget, mon équipe, agents libres
-  let vueDep = 'eq';
+  // Les voyages des dépisteurs. Leurs contrats et leurs agents libres sont dans Personnel.
   const barresD = s => { const a = Pe.depisteur(S, s).a; return barre25('Œil', a[0]) + barre25('Carnet d’adresses', a[1]); };
   function depP25(prop) {
-    const Dp = Depistage, L = Dp.LIEUX, dispo = cuvee(), sal = S.scouts.reduce((n, s) => n + s.salaire, 0), dette = Dp.dette(S), reste = Dp.reste(S);
-    const tete = `${budget25(reste, S.dep.depense, S.dep.budget, `${S.scouts.length} sur ${Dp.MAX}`, [`Salaires : ${k$(sal)}`, dette ? `${k$(dette)} à d’anciens dépisteurs l’an prochain` : ''].filter(Boolean).join(' · '))}${seg25(vueDep, [['eq', 'Mon équipe'], ['lib', 'Agents libres']], 'depvue')}`;
-    if (vueDep === 'lib') return `${tete}<ul class="p25">${[...S.libresDep].sort((a, b) => b.oeil - a.oeil).map(s => `<li><div class="t25">${cote25(Pe.cote(Pe.depisteur(S, s)))}<div><strong>${esc(s.nom)}</strong><small>${Pe.depisteur(S, s).age} ans${s.dit ? ' · ton ancien' : ''}</small></div><em>${k$(s.salaire)}</em></div>${barresD(s)}${reste25(reste - s.salaire)}<div class="f25"><span>Connaît : ${s.fort}</span><button class="btn" data-a="scout:${s.id}">Voir</button></div></li>`).join('')}</ul>`;
+    const Dp = Depistage, L = Dp.LIEUX, dispo = cuvee(), dehors = S.scouts.filter(s => s.ville !== null).length;
+    const tete = budget25(Dp.reste(S), S.dep.depense, S.dep.budget, `${dehors} parti${dehors > 1 ? 's' : ''} sur ${S.scouts.length}`);
     const rang = s => { const l = s.ville === null ? null : L[s.ville], la = Dp.present(S, s), siens = l ? dispo.filter(p => p.lieu === s.ville) : [], vu = siens.length ? Math.round(siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length * 100) : 0;
-      return `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(Pe.depisteur(S, s)))}<div><small>${!l ? 'Au bureau' : la ? `${l.ville}, ${l.pays}${s.tour ? ' · en tournée' : ''}` : `En route vers ${l.ville}`}</small><strong>${esc(s.nom)}</strong></div><em>${k$(s.salaire)}${duree25(Pe.depisteur(S, s).an)}</em></div>${barresD(s)}<p>${l ? `${siens.length} espoirs ici, connus à ${vu} %` : `Connaît surtout : ${s.fort}`}</p></button></li>`; };
-    return `${tete}<button class="btn large-plein ${S.dep.auto ? 'alt' : ''}" data-a="autodep">${S.dep.auto ? 'Reprendre le contrôle du dépistage' : 'Confier le dépistage à mon adjoint'}</button><p class="mut">${S.dep.auto ? 'Ton adjoint déplace lui-même les dépisteurs, étale le budget et renouvelle leurs contrats.' : 'Ou demande-lui seulement ses idées, à accepter une par une.'}</p>${S.dep.auto ? '' : '<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="adjdep">Voir les trajets proposés</button></div>'}${refusDep.montre ? trajets(prop) : ''}<ul class="p25">${S.scouts.map(rang).join('') || '<li><p>Aucun dépisteur.</p></li>'}</ul>`;
+      return `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(Pe.depisteur(S, s)))}<div><small>${!l ? 'Au bureau' : la ? `${l.ville}, ${l.pays}${s.tour ? ' · en tournée' : ''}` : `En route vers ${l.ville}`}</small><strong>${esc(s.nom)}</strong></div>${l ? `<em>${vu}\u00a0%<small>connus</small></em>` : ''}</div><p>${l ? `${siens.length} espoir${siens.length > 1 ? 's' : ''} ici. ` : ''}Connaît surtout : ${s.fort}.</p></button></li>`; };
+    return `${tete}<button style="margin-top:14px" class="btn large-plein ${S.dep.auto ? 'alt' : ''}" data-a="autodep">${S.dep.auto ? 'Reprendre le contrôle du dépistage' : 'Confier le dépistage à mon adjoint'}</button><p class="mut">${S.dep.auto ? 'Ton adjoint déplace lui-même les dépisteurs, étale le budget et renouvelle leurs contrats.' : 'Ou demande-lui seulement ses idées, à accepter une par une.'}</p>${S.dep.auto ? '' : '<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="adjdep">Voir les trajets proposés</button></div>'}${refusDep.montre ? trajets(prop) : ''}<ul class="p25">${S.scouts.map(rang).join('') || '<li><p>Aucun dépisteur.</p></li>'}</ul><div class="row"><button class="btn alt large-plein" data-a="depvue:eq">Contrats et agents libres</button></div>`;
   }
   // Les trajets de l'adjoint : chacun s'accepte ou se refuse, rien ne part avant « Envoyer »
   function trajets(prop) {
@@ -3721,8 +3731,8 @@
     fil: (id, n) => { const x = Chronique.reagir(S, +id, +n); if (x === null) return; save(); draw(); toast(x); },
     systeme: () => { Entraineurs.appliquer(S); save(); draw(); if (dlg.open && S.pers) ficheChef(S.bancs[S.me]); toast('Ton plan suit maintenant son système.'); },
     plafser: () => { undo.push(JSON.stringify(me().L)); const L = E.gameLines(S, S.me); for (const k of Object.keys(L)) if (me().L[k]) me().L[k] = JSON.parse(JSON.stringify(L[k])); save(); draw(); toast('Alignement ajusté sous le plafond des séries.'); },
-    persvue: v => { vuePers = v; draw(); }, persdep: d => { depP = d; posteP = ''; draw(); }, persposte: m => { posteP = m; draw(); },
-    perscherche: m => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; vuePers = 'lib'; posteP = m; depP = m === 'che' ? 'ent' : Pe.METIERS[m].dep; draw(true); },
+    persvue: v => { vuePers = v; draw(); }, persgrp: g => { groupeP = g; posteP = ''; draw(); }, persposte: m => { posteP = m; draw(); },
+    perscherche: m => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; vuePers = 'lib'; posteP = m; groupeP = SOUTIEN.includes(m) ? 'sou' : 'ent'; draw(true); },
     staff: id => { armeP = null; ficheP(+id); }, chefp: i => { armeP = null; armeCoach = null; ficheChef(+i); },
     persong: k => { ongletP = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `persong:${k}`)); },
     persoff: (c, d) => { const p = Pe.trouver(S, offreP.id); if (c === 'an') { const r = offreP.sal / Pe.veut(S, p, offreP.an); offreP.an = Math.max(1, Math.min(4, offreP.an + +d)); offreP.sal = Math.round(Pe.veut(S, p, offreP.an) * r / 10) * 10; } else { const b = Pe.veut(S, p, offreP.an); offreP.sal = Math.max(Math.round(b * .7 / 10) * 10, Math.min(Math.round(b * 1.3 / 10) * 10, offreP.sal + +d)); } ficheP(p.id); },
@@ -3781,9 +3791,9 @@
     signaler: () => signaler(), sigenvoi: () => envoyerRapport(), sigcopie: () => copierRapport(),
     effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(() => toast('Ta sauvegarde en ligne est effacée.')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
-    voirdep: () => { sub.equipe = 'dep'; sub.dep = 'dep'; vueDep = 'eq'; draw(true); }, depvue: v => { if (dlg.open) dlg.close(); vueDep = v; draw(true); }, depprol: id => { if (armeP !== `d${id}`) { armeP = `d${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y; return; } armeP = null; const r = Depistage.prolonger(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); fenetreScout(+id); toast(`${r.nom} prolonge de 2 ans.`); },
+    voirdep: () => { sub.equipe = 'dep'; sub.dep = 'dep'; draw(true); }, depvue: v => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; groupeP = 'dep'; vuePers = v; draw(true); }, depprol: id => { if (armeP !== `d${id}`) { armeP = `d${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y; return; } armeP = null; const r = Depistage.prolonger(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); fenetreScout(+id); toast(`${r.nom} prolonge de 2 ans.`); },
     virer: id => { if (S.pers && armeP !== `v${id}`) { armeP = `v${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y + 60; return; } armeP = null; const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast('Dépisteur congédié.'); },
-    embdep: id => { const r = Depistage.embaucher(S, +id); if (!r.ok) return toast(r.raison); if (dlg.open) dlg.close(); vueDep = 'eq'; save(); draw(); toast('Dépisteur embauché. Envoie-le quelque part.'); },
+    embdep: id => { const r = Depistage.embaucher(S, +id); if (!r.ok) return toast(r.raison); if (dlg.open) dlg.close(); vuePers = 'eq'; save(); draw(); toast('Dépisteur embauché. Envoie-le quelque part.'); },
     scout: id => fenetreScout(+id), adjdep: () => { refusDep = new Set(); refusDep.montre = true; draw(); }, adjnon: () => { refusDep = new Set(); draw(); },
     trajet: (oui, id) => { if (!+oui) refusDep.add(+id); draw(); },
     partir: () => { let n = 0; for (const x of propositions()) if (Depistage.envoyer(S, x.id, x.ville).ok) n++; refusDep = new Set(); save(); draw(); toast(`${n} dépisteur${n > 1 ? 's' : ''} en route.`); },
