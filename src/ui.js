@@ -124,7 +124,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.25.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.25.2'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.25.0', ['Équipe, Personnel : neuf postes à gérer, de l’entraîneur-chef au gérant de l’équipement. Chacun a deux habiletés, un salaire, un contrat et un effet écrit noir sur blanc', 'Un bassin d’agents libres par département, avec ce qu’il te resterait à chaque nom. Un appel ou une entrevue précise leur cote', 'Congédier coûte le reste du contrat, jamais sous le plafond des joueurs. Un adjoint peut prendre le banc par intérim', 'Un courriel t’avise quand un entraîneur ou un adjoint se libère ailleurs, ou quand un de tes anciens retrouve un emploi', 'Dépisteurs : même présentation, avec un contrat à durée, un carnet d’adresses et leurs études', 'Négociation : répartis le salaire année par année. Le plafond compte la moyenne', 'Plafond des séries : les 20 joueurs en uniforme doivent entrer sous le plafond', 'Gardien d’urgence : un par club, avec un vrai métier la semaine, si deux gardiens tombent', 'Blessés à long terme : l’espace libéré s’arrête au salaire moyen de la ligue, sauf pour une saison terminée. Tes blessés déjà placés gardent l’ancienne règle', 'Une deuxième équipe peut retenir du salaire après 75 jours de saison, et les offres hostiles suivent les paliers de 2026', 'Fenêtres : les titres de section ont partout le même style, plus faciles à repérer']],
