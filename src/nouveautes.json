@@ -1,21 +1,21 @@
 {
-  "version": "3.22.0",
+  "version": "3.23.0",
   "points": [
     [
-      "Repêché quand, et où ?",
-      "La fiche de chaque joueur montre son année, son rang et son club de repêchage."
+      "Des listes qui respirent",
+      "Stats, contrats, agents libres, espoirs et plafond : une ligne par joueur, tout se lit."
     ],
     [
-      "Unités spéciales",
-      "Ton pourcentage de la saison et ton rang, en avantage et en désavantage numérique."
+      "Des articles qui racontent",
+      "Remontée, gardien en feu, but tardif, revanche : chaque compte rendu part de ce qui a marqué."
     ],
     [
-      "Des mentors utiles",
-      "Tu vois ce que chaque vétéran peut montrer à ton jeune."
+      "Le bon club repêcheur",
+      "Un joueur échangé garde son vrai club de repêchage, et son parcours montre l’échange."
     ],
     [
-      "Plus clair partout",
-      "Vestiaire, entraîneur, bloc, contrats et ballottage s’expliquent en mots simples."
+      "Contrat en clair",
+      "Dans la fiche : salaire, années, clause et ce qui reste à payer, sans défiler."
     ]
   ]
 }

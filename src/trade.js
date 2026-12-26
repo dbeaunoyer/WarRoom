@@ -428,7 +428,7 @@ const Trade = (() => {
     Eng.noterDg(S, 1, 'Échanges conclus');
     Re().echange(S, { de, donnes: miens, recus: leurs, choixDonnes: cm, choixRecus: cl });
     if (Eng.humain(S, de)) { const moiId = S.me; Eng.chez(S, de, () => Re().echange(S, { de: moiId, donnes: leurs, recus: miens, choixDonnes: cl, choixRecus: cm })); }
-    DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande, T.miens);
+    DG().noter(S, { de, veut: T.miens[0] ?? null, donne: T.leurs[0] ?? null, cm: T.cm[0] ?? null, cl: T.cl[0] ?? null }, x.offert, x.demande, T.miens, T.leurs);
     (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).echange(S, meilleur(leurs) || null, meilleur(miens) || null, x.offert ? (x.demande - x.offert) / x.offert : 0);
     for (const p of miens) { retenir(S, p, S.me, ret[p.i]); changer(S, p, de); }
     for (const p of leurs) { retenir(S, p, T.tiers ? T.tiers.t : de, T.tiers ? T.tiers.pct : ret[p.i]); changer(S, p, S.me); }

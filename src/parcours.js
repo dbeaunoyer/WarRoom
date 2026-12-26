@@ -59,10 +59,22 @@ const Parcours = (() => {
     const pris = {}; for (const p of S.P) { const r = p.rep?.an ? [p.rep.an, p.rep.rang] : p.rq; if (r) (pris[r[0]] ||= new Set()).add(r[1]); }
     l.sort((a, b) => b.jp[0] - a.jp[0] || a.i - b.i).forEach(p => attribuer(S, p, pris));
   }
-  function assurer(S) { for (const p of S.P) un(S, p); completer(S); return S; }
+  /* Son premier déménagement connu trahit son vrai club d'avant : le repêcheur ne peut pas être celui qui l'a acquis ensuite,
+     sauf s'il y avait déjà joué. Répare aussi les parties où le club actuel avait été inscrit. */
+  function corriger(S, p) {
+    if (!p.rq || !p.fil) return;
+    let m, an; for (const [a, x] of p.fil) if ((m = /^(?:Acquis par|Échangé à|Passe à) (.+?)(?: dans un échange avec (.+)| par une offre hostile)?$/.exec(x))) { an = a; break; }
+    if (!m) return;
+    const id = v => S.teams.findIndex(t => t.city === v), vers = id(m[1]); if (vers < 0 || p.rq[2] !== vers) return;
+    const avant = (p.car || []).filter(c => c.an < an); if (avant.some(c => c.t === vers)) return;
+    const de = m[2] ? id(m[2]) : -1, autre = Math.floor(sort(p.i, 34) * S.teams.length);
+    p.rq[2] = de >= 0 ? de : avant.length ? avant[0].t : x0(S, m[0], vers) ?? (autre === vers ? (autre + 1) % S.teams.length : autre);
+  }
+  const x0 = (S, texte, vers) => texte.startsWith('Échangé') && S.me !== vers ? S.me : null;
+  function assurer(S) { for (const p of S.P) un(S, p); completer(S); for (const p of S.P) corriger(S, p); return S; }
   // { an, rang, t, ronde }, null s'il n'a jamais été repêché, undefined si on ne sait pas (espoir admissible, retraité oublié)
   function repeche(S, p) {
-    if (!p.rep?.an && p.rq === undefined) { un(S, p); if (manque(p)) completer(S); }
+    if (!p.rep?.an && p.rq === undefined) { un(S, p); if (manque(p)) { completer(S); S.P.forEach(q => corriger(S, q)); } }
     const r = p.rep?.an ? [p.rep.an, p.rep.rang, p.rep.t] : p.rq; if (!r) return r === 0 ? null : undefined;
     return { an: r[0], rang: r[1], t: r[2], ronde: Math.ceil(r[1] / S.teams.length) };
   }

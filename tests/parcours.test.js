@@ -84,3 +84,12 @@ test('chaque joueur a son repêchage : crédible, sans doublon, écrit une seule
   l[0].rep = { an: 2027, rang: 33, t: 4 }; assert.deepStrictEqual(Pa.repeche(S, l[0]), { an: 2027, rang: 33, t: 4, ronde: 2 });
   const libre = S.P.find(p => p.t === -3 && p.droits === undefined); if (libre) assert.strictEqual(Pa.repeche(S, libre), undefined);
 });
+
+test('le club repêcheur est celui d’avant l’échange, même dans une partie déjà mal inscrite', () => {
+  const S = ligue(), [a, b, c] = E.roster(S, 5), v = i => S.teams[i].city;
+  a.rq = [2026, 13, 5]; a.car = [{ an: '2026-27', t: 5, s: [84] }]; a.fil = [['2026-27', `Acquis par ${v(5)} dans un échange avec ${v(9)}`], ['2026-27', 'Médaille d’or']];
+  b.rq = [2015, 40, 5]; b.car = [{ an: '2016-17', t: 5, s: [60] }, { an: '2020-21', t: 9, s: [60] }]; b.fil = [['2026-27', `Acquis par ${v(5)} dans un échange avec ${v(9)}`]];
+  c.rq = [2026, 60, 5]; delete c.car; c.fil = [['2026-27', `Passe à ${v(5)} par une offre hostile`]];
+  Pa.assurer(S); Pa.assurer(S);
+  assert.strictEqual(Pa.repeche(S, a).t, 9); assert.strictEqual(Pa.repeche(S, b).t, 5, 'il y avait déjà joué'); assert.notStrictEqual(Pa.repeche(S, c).t, 5);
+});

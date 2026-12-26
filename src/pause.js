@@ -13,7 +13,7 @@ const Pause = (() => {
 
   // Le potentiel et les espoirs d'un DG : ses droits, ou ses jeunes au club-école et chez les pros
   const aMoi = (S, p, t) => (p.t === -3 && p.droits === t) || (p.t === -4 && p.ferme === t) || p.t === t;
-  const admissible = p => p.age <= 19 && p.pays && (p.t === -3 || p.t === -4 || p.t >= 0);
+  const admissible = p => p.age <= 19 && p.pays && (p.t === -3 || p.t === -4 || (p.t >= 0 && (p.s?.[0] || 0) < 15)); // un régulier de la grande ligue reste avec son club
 
   /* ---------- Mondial junior ---------- */
   function ouvrirMondial(S) {

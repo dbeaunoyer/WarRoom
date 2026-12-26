@@ -138,7 +138,7 @@ const Carriere = (() => {
     }
   }
   // donne : ce que je cède ; recu : ce que j'obtiens. envoyes : mes joueurs qui partent chez lui
-  function noter(S, o, donne, recu, envoyes) {
+  function noter(S, o, donne, recu, envoyes, recus) {
     assurer(S);
     const g = S.dgs[o.de];
     if (!Eng.humain(S, o.de)) {
@@ -151,7 +151,7 @@ const Carriere = (() => {
     (typeof Suites !== 'undefined' ? Suites : require('./suites.js')).echange(S, o.de, o.veut, o.donne);
     S.journal.push({ yr: S.yr, de: o.de, donne: o.veut ?? null, recu: o.donne ?? null, cm: lib(o.cm), cl: lib(o.cl), cmId: o.cm ?? null, clId: o.cl ?? null });
     const an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, fil = (i, texte) => { if (i != null) (S.P[i].fil ||= []).push([an, texte]); };
-    fil(o.veut, `Échangé à ${ville(S, o.de)}`); fil(o.donne, `Acquis par ${ville(S, S.me)} dans un échange avec ${ville(S, o.de)}`);
+    for (const i of envoyes?.length ? envoyes : [o.veut]) fil(i, `Échangé à ${ville(S, o.de)}`); for (const i of recus?.length ? recus : [o.donne]) fil(i, `Acquis par ${ville(S, S.me)} dans un échange avec ${ville(S, o.de)}`);
   }
   const DESCRIPTION = t => STYLES[t];
 

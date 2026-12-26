@@ -31,3 +31,15 @@ test('un article retient les joueurs qu’il nomme et leur équipe', () => {
   const a = N2.publier(S, { genre: 'Test', titre: 'x', corps: [`${p.f} ${p.l} a ouvert la marque.`] });
   assert.deepStrictEqual(a.joueurs.find(j => j[0] === p.i), [p.i, 3]);
 });
+
+test('les comptes rendus varient : ouverture, construction et mémoire', () => {
+  const S = E.newLeague(3), l = [];
+  for (let i = 0; i < 230 && S.ph === 'season'; i++) { const avant = S.nArt || 0; News.jouer(S); l.push(...S.art.filter(a => a.id > avant && a.ref)); }
+  assert.ok(l.length >= 80);
+  const ouvre = l.map(a => a.corps[0].split(/[.?!] /)[0].replace(/\d+/g, '#'));
+  const pire = Math.max(...Object.values(ouvre.reduce((o, x) => (o[x] = (o[x] || 0) + 1, o), {})));
+  assert.ok(pire <= 8, 'une même ouverture revient trop : ' + pire);
+  assert.ok(l.filter(a => /fiche de \d+-\d+-\d+/.test(a.corps.join(' '))).length < l.length * .7, 'la fiche du club ne revient pas chaque soir');
+  assert.ok(new Set(l.map(a => a.corps.length)).size >= 2);
+  for (const a of l) assert.doesNotMatch(a.corps.join(' '), / {2}|\.\.(?!\.)|\. »,/, a.corps.join(' '));
+});

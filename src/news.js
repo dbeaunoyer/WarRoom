@@ -32,54 +32,225 @@ const News = (() => {
   }
 
   /* ---------- Compte rendu de match ---------- */
+  // Les secondes en toutes lettres, pour ouvrir un texte
+  const UNITES = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'], DIZAINES = ['', '', 'vingt', 'trente', 'quarante', 'cinquante'];
+  const enLettres = n => n < 20 ? UNITES[n] : DIZAINES[Math.floor(n / 10)] + (n % 10 === 1 ? ' et une' : n % 10 ? '-' + UNITES[n % 10] : '');
+  const maj = t => t[0].toUpperCase() + t.slice(1);
+
+  /* Ce qui a marqué le match. Chaque fait a un poids (son intérêt), des ouvertures, des titres (facultatifs) et des phrases courtes
+     pour quand il passe au second plan. Le fait le plus fort ouvre l'article ; deux ou trois autres suivent. */
+  function faits(S, m) {
+    const { b, k, moi, eux, buts, pour, contre, gagne, P, ref, retard, avance, fin, score, gardien, sauve } = m, l = [], n = i => nom(P(i)), cote = c => c === k ? moi.city : eux.city;
+    const f = (cle, poids, tete, suite, titres) => l.push({ cle, poids, tete, suite, titres });
+    const ecart = Math.abs(pour - contre), der = buts[buts.length - 1], pre = buts[0], tirs = sum(b.sog[k]), subis = sum(b.sog[1 - k]);
+    const gagnant = gagne ? moi.city : eux.city, perdant = gagne ? eux.city : moi.city, lieu = k === 0 ? 'à domicile' : 'sur la route';
+
+    if (gagne && retard >= 2) f('remontee', 90 + retard * 5, [
+      `À ${but(retard)} de retard, bien des équipes commencent à penser au lendemain. Pas ${moi.city}.`,
+      `Il y a eu un moment, ce soir, où plus personne n’y croyait. ${moi.city} tirait de l’arrière par ${but(retard)}.`,
+      `${eux.city} avait ${but(retard)} d’avance et le match bien en main. ${eux.city} est pourtant reparti battu.`,
+      `Quel revirement. Mené par ${but(retard)}, ${moi.city} a tout renversé.`,
+      `Les partisans qui sont partis tôt vont s’en mordre les doigts : ${moi.city} a effacé un retard de ${but(retard)}.`],
+      [`Le club a d’abord dû effacer un retard de ${but(retard)}.`, `Tout ça après avoir tiré de l’arrière par ${but(retard)}.`, `${eux.city} a eu jusqu’à ${but(retard)} d’avance.`],
+      [`La grande remontée ${de(moi.city)}`, `${moi.city} revient de loin`, `Jamais mort : ${moi.city} renverse ${eux.city}`, `De l’abîme à la victoire`, `${eux.city} tenait le match, ${moi.city} le lui arrache`, `Le banc ${de(moi.city)} a refusé d’abdiquer`]);
+    if (!gagne && avance >= 2) f('effondrement', 90 + avance * 5, [
+      `${maj(enLettres(Math.min(59, avance)))} buts d’avance. Ça aurait dû suffire.`,
+      `La soirée était dans la poche. ${moi.city} a trouvé le moyen de la perdre.`,
+      `On parlera longtemps de cette avance de ${but(avance)} qui a fondu.`,
+      `${moi.city} menait par ${but(avance)}, puis a cessé de jouer.`,
+      `Il y a des défaites qui font plus mal que d’autres. Celle-ci, avec ${but(avance)} d’avance, en est une.`],
+      [`${moi.city} a pourtant mené par ${but(avance)}.`, `Une avance de ${but(avance)} n’a pas tenu.`, `Le plus dur à avaler : ces ${but(avance)} d’avance envolés.`],
+      [`${moi.city} échappe une avance de ${but(avance)}`, `L’avance fond, ${moi.city} rentre bredouille`, `Effondrement : ${eux.city} renverse ${moi.city}`, `${moi.city} laisse filer un match gagné`]);
+    if (contre === 0 && gagne) f('blanchissage', 88, [
+      `${nom(gardien)} n’a rien donné. Rien du tout.`,
+      `${maj(pl(sauve, 'tir'))}, autant d’arrêts. ${nom(gardien)} a passé une soirée parfaite.`,
+      `${eux.city} cherchera longtemps une faille dans le jeu ${de(nom(gardien))}.`,
+      `Il y a des soirs où un gardien voit la rondelle grosse comme un ballon. C’était celui ${de(nom(gardien))}.`,
+      `Le tableau affichait encore un zéro à la sirène, et ${nom(gardien)} en est la raison.`],
+      [`${nom(gardien)} a signé le jeu blanc avec ${pl(sauve, 'arrêt')}.`, `Derrière, ${nom(gardien)} a tout arrêté.`],
+      [`${gardien.l} ferme la porte à ${eux.city}`, `${gardien.l} transforme son filet en coffre-fort`, `Soirée parfaite pour ${gardien.l}`, `Rien ne passe : ${gardien.l} signe le jeu blanc`, `Zéro au tableau pour ${eux.city}`]);
+    if (pour === 0) f('muet', 80, [
+      `${pl(tirs, 'tir')}, aucun but. ${moi.city} n’a jamais trouvé la solution.`,
+      `${nom(P(b.g[1 - k]))} a fermé la porte et ${moi.city} est resté muet.`,
+      `Il manquait l’essentiel à ${moi.city} : un but.`,
+      `Une soirée à frapper dans un mur, et le mur s’appelait ${nom(P(b.g[1 - k]))}.`],
+      [`${nom(P(b.g[1 - k]))} a réussi le jeu blanc pour ${eux.city}.`, `L’attaque, elle, n’a jamais marqué.`],
+      [`${moi.city} réduit au silence`, `${P(b.g[1 - k]).l} fait le mur contre ${moi.city}`, `Aucun but, aucun point pour ${moi.city}`, `${moi.city} n’a jamais trouvé la clé`, `Zéro pointé pour ${moi.city}`]);
+    if (sauve >= 34 && contre && contre <= 3) f('vol', gagne ? 78 + sauve - 34 : 55, [
+      `Sans ${nom(gardien)}, la soirée finissait autrement. Bien autrement.`,
+      `${sauve} arrêts. Le chiffre dit presque tout du match ${de(nom(gardien))}.`,
+      `Demandez à ${eux.city} ce qui s’est passé ce soir : la réponse porte un masque et s’appelle ${nom(gardien)}.`,
+      `${nom(gardien)} a passé la soirée sous les tirs, et il est resté debout.`],
+      [`${nom(gardien)} a repoussé ${pl(sauve, 'tir')}.`, `Avec ${pl(sauve, 'arrêt')}, ${nom(gardien)} a gardé son club dans le match.`, `${nom(gardien)} n’a pas chômé : ${pl(sauve, 'arrêt')}.`],
+      gagne ? [`${gardien.l} vole la victoire`, `${gardien.l} dit non ${sauve} fois`, `Merci ${gardien.l}`, `${gardien.l} plus fort que ${eux.city}`] : null);
+
+    // Les pointeurs des deux côtés
+    const pts = {}; for (const g of buts) [g[3], g[4], g[5]].forEach((i, x) => { if (i >= 0) { const o = pts[i] ||= { i, c: g[0], b: 0, a: 0 }; o[x ? 'a' : 'b']++; } });
+    const tri = Object.values(pts).sort((x, y) => (y.b * 1.5 + y.a) - (x.b * 1.5 + x.a)), fiche = o => [o.b && but(o.b), o.a && pl(o.a, 'passe')].filter(Boolean).join(' et ');
+    const chapeau = tri.find(o => o.b >= 3), star = tri.find(o => o.c === k && o.b + o.a >= 3 && o !== chapeau), leur = tri.find(o => o.c !== k && o.b + o.a >= 3 && o !== chapeau), duo = tri.find(o => o.c === k && o.b === 2 && o !== star);
+    if (chapeau) { const h = n(chapeau.i), a = P(chapeau.i).l, x = maj(enLettres(chapeau.b)); f('chapeau', chapeau.c === k ? 92 : 74, [
+      `Les casquettes ont volé pour ${h}.`,
+      `${x} fois, ${h} a déjoué le gardien. ${x} fois, le banc s’est levé.`,
+      `Certains soirs appartiennent à un seul joueur. Celui-ci portait le nom ${de(h)}.`,
+      `Tour du chapeau pour ${h}, et personne n’a trouvé comment l’arrêter.`],
+      [`${h} a réussi le tour du chapeau pour ${cote(chapeau.c)}.`, `Pour ${cote(chapeau.c)}, ${h} a trouvé le fond du filet ${enLettres(chapeau.b)} fois.`],
+      [`Tour du chapeau pour ${a}`, `${a} fait pleuvoir les casquettes`, `La soirée ${de(a)}`]); }
+    if (star) { const h = n(star.i), a = P(star.i).l; f('star', 60 + (star.b + star.a) * 5, [
+      `${h} était partout.`,
+      `Il fallait suivre ${h} ce soir : ${fiche(star)}.`,
+      `Quand ${h} touchait à la rondelle, quelque chose se passait.`,
+      `Le meilleur sur la glace ? ${h}, sans discussion.`,
+      `${maj(pl(star.b + star.a, 'point'))} pour ${h}, qui a mené l’attaque ${de(moi.city)} du début à la fin.`],
+      [`${h} termine sa soirée avec ${fiche(star)}.`, `${h} a fait sa part : ${fiche(star)}.`, `À l’attaque, ${h} a récolté ${fiche(star)}.`, `${h} a eu la main sur presque tout, avec ${fiche(star)}.`],
+      gagne ? [`${a} mène la charge contre ${eux.city}`, `${a} prend les choses en main`, `Grosse soirée pour ${a}`, `${a} fait mal à ${eux.city}`] : [`${a} seul contre tous`, `La belle soirée ${de(a)} ne suffit pas`]); }
+    if (leur) { const h = n(leur.i), a = P(leur.i).l; f('leur', gagne ? 30 : 64 + (leur.b + leur.a) * 3, [
+      `${moi.city} n’a jamais trouvé ${h}. Les défenseurs le cherchent encore.`,
+      `Le plan de match prévoyait de surveiller ${h}. Le plan n’a pas tenu.`,
+      `${h} a fait ce qu’il voulait contre ${moi.city}.`,
+      `Laisser autant de place à ${h}, ça se paie : ${fiche(leur)}.`],
+      [`Du côté ${de(eux.city)}, ${h} a été le plus dangereux avec ${fiche(leur)}.`, `${h} a produit ${fiche(leur)} pour ${eux.city}.`, `Chez l’adversaire, ${h} a récolté ${fiche(leur)}.`],
+      gagne ? null : [`${a} fait mal à ${moi.city}`, `Personne n’arrête ${a}`, `${moi.city} n’a pas de réponse pour ${a}`]); }
+    if (duo) { const h = n(duo.i); f('double', 42, [
+      `Deux buts pour ${h}, et toute une soirée de travail.`, `${h} avait le compas dans l’œil.`, `Il y a des tireurs qui n’ont besoin de rien d’autre qu’un peu d’espace. ${h} en a eu deux fois.`],
+      [`${h} a marqué deux fois.`, `Doublé pour ${h}.`, `${h} a touché la cible à deux reprises.`, `Deux des buts ${de(moi.city)} viennent du bâton ${de(h)}.`]); }
+
+    // Comment ça s'est joué
+    if (pre && pre[1] === 1 && pre[2] <= 60) f('eclair', 58 + (60 - pre[2]) / 3, [
+      `${maj(enLettres(Math.max(1, pre[2])))} seconde${pre[2] > 1 ? 's' : ''}. C’est tout ce qu’il a fallu à ${n(pre[3])} pour lancer la soirée.`,
+      `Certains spectateurs cherchaient encore leur siège quand ${n(pre[3])} a marqué.`,
+      `Le match n’avait pas une minute que ${n(pre[3])} avait déjà levé les bras.`],
+      [`${n(pre[3])} a ouvert la marque dès la ${enLettres(Math.max(1, pre[2])) === 'une' ? 'première' : pre[2] + 'e'} seconde.`, `Le premier but, celui ${de(n(pre[3]))}, est venu dès la première minute.`],
+      [`${pre[2]} seconde${pre[2] > 1 ? 's' : ''} pour ouvrir la marque`, `${P(pre[3]).l} n’a pas attendu`]);
+    if (b.x === 'P' && der) f('prolongation', 72, gagne ? [
+      `Soixante minutes n’ont pas suffi. ${n(der[3])} a réglé la question ${quand(der)}.`,
+      `Un tir, un but, tout le monde au vestiaire : ${n(der[3])} a mis fin au débat ${quand(der)}.`,
+      `La prolongation a trouvé son homme : ${n(der[3])}.`, `${n(der[3])} n’aura pas besoin de payer son souper ce soir.`] : [
+      `Il a manqué un arrêt, un bond, un rien. ${n(der[3])} a tranché ${quand(der)} pour ${eux.city}.`,
+      `Un point en banque, un autre échappé : ${n(der[3])} a eu le dernier mot ${quand(der)}.`,
+      `La prolongation a été cruelle pour ${moi.city}. ${n(der[3])} y a mis fin.`],
+      [`${n(der[3])} a mis fin au match ${quand(der)}.`, `Il a fallu la prolongation, et un but ${de(n(der[3]))}, pour trancher.`],
+      gagne ? [`${P(der[3]).l} tranche en prolongation`, `${moi.city} arrache la victoire en prolongation`, `Au bout du suspense, ${moi.city} a le dernier mot`] : [`Crève-cœur en prolongation contre ${eux.city}`, `Si près, mais ${moi.city} tombe en prolongation`, `${eux.city} a le dernier mot en prolongation`]);
+    if (b.x === 'TB') f('barrage', 70, gagne ? [
+      `Autant jouer à pile ou face. La pièce est tombée du bon côté pour ${moi.city}.`, `Il a fallu les tirs de barrage pour séparer les deux clubs.`, `Soixante-cinq minutes sans gagnant, puis quelques feintes : ${moi.city} repart avec les deux points.`] : [
+      `Les tirs de barrage ont souri à ${eux.city}.`, `${moi.city} a tenu soixante-cinq minutes, mais pas les tirs de barrage.`, `Un point, et le sentiment d’en avoir laissé un autre sur la glace.`],
+      [`Les tirs de barrage ont décidé du résultat.`, `Rien n’a séparé les deux clubs avant les tirs de barrage.`],
+      gagne ? [`${moi.city} sourit aux tirs de barrage`, `Les feintes donnent raison à ${moi.city}`] : [`Les tirs de barrage font mal à ${moi.city}`, `${eux.city} plus adroit aux tirs de barrage`]);
+    if (!b.x && ecart === 1 && der && der[1] === 3 && der[2] >= 1020 && (der[0] === k) === gagne) { const reste = 1200 - der[2]; f('tardif', 76, gagne ? [
+      `On se dirigeait vers la prolongation. ${n(der[3])} avait d’autres plans.`, `Il restait ${reste >= 60 ? `moins de ${enLettres(Math.ceil(reste / 60))} minutes` : `${pl(reste, 'seconde')}`} à jouer quand ${n(der[3])} a tout réglé.`, `${n(der[3])} a choisi le bon moment pour marquer.`] : [
+      `Un point semblait acquis. ${n(der[3])} l’a repris ${quand(der)}.`, `Tout s’est écroulé en fin de match, sur un but ${de(n(der[3]))}.`, `${moi.city} pensait déjà à la prolongation. Pas ${n(der[3])}.`],
+      [`${n(der[3])} a fait la différence ${quand(der)}.`, `Le but décisif, signé ${n(der[3])}, est venu ${quand(der)}.`],
+      gagne ? [`${P(der[3]).l} à la toute fin`, `${moi.city} frappe au dernier moment`, `Le but tardif ${de(P(der[3]).l)}`] : [`${moi.city} craque à la toute fin`, `${P(der[3]).l} brise le cœur ${de(moi.city)}`]); }
+    if (ecart >= 4) f('raclee', 70 + ecart * 3, gagne ? [
+      `Ce n’était pas un match, c’était une démonstration.`, `${eux.city} voudra oublier cette soirée au plus vite.`, `${moi.city} n’a jamais levé le pied.`, `${score}. Le pointage raconte assez bien l’histoire.`] : [
+      `Il n’y a pas grand-chose à sauver de cette soirée.`, `${score}. Ça se passe de commentaires, mais il y en aura.`, `${moi.city} a passé la soirée à courir après la rondelle.`, `Rien n’a fonctionné, du premier trio au dernier.`],
+      gagne ? [`${eux.city} n’a jamais été dans le coup.`, `L’affaire était réglée bien avant la fin.`] : [`Le match était joué bien avant la fin.`, `L’écart final n’est pas volé.`],
+      gagne ? [`${moi.city} écrase ${eux.city} ${score}`, `Sans réplique : ${score} pour ${moi.city}`, `Démonstration ${de(moi.city)}`, `${eux.city} n’a jamais vu venir la tempête`, `Festival offensif : ${moi.city} en mène large`] : [`Soirée à oublier pour ${moi.city}`, `${moi.city} n’y était tout simplement pas`, `${eux.city} donne une leçon à ${moi.city}`, `Revers cinglant de ${score}`, `${moi.city} débordé de tous les côtés`]);
+    const pires = [1, 2, 3].map(p => [p, buts.filter(g => g[1] === p && g[0] === k).length - buts.filter(g => g[1] === p && g[0] !== k).length]).sort((x, y) => (gagne ? 1 : -1) * (y[1] - x[1]))[0];
+    if (Math.abs(pires[1]) >= 2 && (pires[1] > 0) === gagne) { const p = pires[0] === 1 ? 'première' : pires[0] === 2 ? 'deuxième' : 'troisième', nb = buts.filter(g => g[1] === pires[0] && g[0] === (gagne ? k : 1 - k)).length; f('periode', 48 + Math.abs(pires[1]) * 4, [
+      `Le match s’est décidé en ${p} période.`, `Vingt minutes ont suffi. Celles de la ${p} période.`, `Tout a basculé en ${p}.`, `Si on ne devait garder qu’une période de ce match, ce serait la ${p}.`],
+      [`${gagnant} a marqué ${enLettres(nb).replace(/^une$/, 'un')} fois en ${p}.`, `La ${p} période a fait la différence, avec ${but(nb)} ${de(gagnant)}.`, `C’est en ${p} que ${gagnant} a fait le plus mal.`]); }
+    if (Math.abs(tirs - subis) >= 9) { const plus = tirs > subis ? moi.city : eux.city, juste = (tirs > subis) === gagne; f('tirs', juste ? 26 : 57, juste ? [
+      `${maj(plus)} avait la rondelle, et l’a gardée.`, `La glace penchait d’un seul côté.`] : [
+      `Le hockey n’est pas toujours juste. ${plus} a tiré davantage et a quand même perdu.`, `La feuille des tirs raconte un autre match que le tableau.`, `${plus} a dominé partout, sauf au pointage.`],
+      juste ? [`Les tirs, ${Math.max(tirs, subis)} contre ${Math.min(tirs, subis)}, donnent une bonne idée du match.`, `${plus} a eu l’avantage des tirs, ${Math.max(tirs, subis)} à ${Math.min(tirs, subis)}.`] : [`Pourtant, ${plus} a tiré plus souvent, ${Math.max(tirs, subis)} contre ${Math.min(tirs, subis)}.`, `Aux tirs, c’est ${plus} qui menait : ${Math.max(tirs, subis)} à ${Math.min(tirs, subis)}.`, `${perdant} a pourtant obtenu ${Math.max(tirs, subis)} tirs, contre ${Math.min(tirs, subis)}.`],
+      juste ? null : gagne ? [`${moi.city} gagne le match que ${eux.city} a joué`, `Moins de tirs, plus de buts pour ${moi.city}`] : [`${moi.city} tire beaucoup, gagne peu`, `${moi.city} domine partout, sauf au pointage`]); }
+    const [ab, ao] = b.pp[k], [cb, co] = b.pp[1 - k];
+    if (ab >= 2) f('an', 50 + ab * 4, [`${eux.city} a passé trop de temps au cachot, et l’a payé.`, `L’avantage numérique ${de(moi.city)} a fait la différence.`],
+      [`L’avantage numérique a frappé ${ab} fois en ${pl(ao, 'occasion')}.`, `À cinq contre quatre, ${moi.city} a marqué ${but(ab)}.`, `Le jeu de puissance a donné ${but(ab)}.`]);
+    else if (cb >= 2) f('dn', 50 + cb * 4, [`L’indiscipline a coûté cher à ${moi.city}.`, `On ne peut pas offrir autant de supériorités numériques à ${eux.city} et s’en tirer.`, `Les punitions ont écrit une bonne partie de ce match.`], [`${eux.city} a marqué ${but(cb)} en avantage numérique.`, `Le désavantage numérique a cédé ${cb} fois.`, `Au cachot trop souvent, ${moi.city} a accordé ${but(cb)} à court d’un homme.`]);
+    else if (!ab && ao >= 4) f('anvide', gagne ? 28 : 45, [`${maj(enLettres(Math.min(59, ao)))} avantages numériques, aucun but. Difficile de gagner de cette façon.`, `L’avantage numérique ${de(moi.city)} a eu toutes les chances du monde.`], [`L’avantage numérique, lui, est resté muet en ${ao} occasions.`, `Seule ombre : un avantage numérique blanchi en ${ao} essais.`, `Zéro en ${ao} avec l’avantage d’un homme.`].filter((x, i) => gagne || i !== 1));
+    const min = b.pn.reduce((s, p) => s + (p[5] || 0), 0);
+    if (min >= 34) f('rude', 40 + min / 4, [`Ça a brassé.`, `Les arbitres n’ont pas chômé.`, `Un match qui se jouait autant dans les coins que devant les filets.`], [`Les deux clubs ont récolté ${min} minutes de punition.`, `Le ton a monté plus d’une fois : ${min} minutes de punition au total.`]);
+
+    // Ce que le match raconte au-delà de la soirée
+    for (const g of buts) if (g[0] === k && g[7] >= 20 && g[7] % 10 === 0) { const h = n(g[3]); f('cap', 55 + g[7] / 2, [`${h} a maintenant ${g[7]} buts cette saison.`, `Un chiffre rond pour ${h} : ${g[7]} buts.`, `Le ${g[7]}e but de la saison ${de(h)} méritait bien une petite tape dans le dos.`], [`${h} en a profité pour marquer son ${g[7]}e but de la saison.`, `${h} a atteint le plateau des ${g[7]} buts.`], [`${g[7]} buts pour ${P(g[3]).l}`, `${P(g[3]).l} atteint les ${g[7]} buts`]); break; }
+    for (const g of buts) if (ref[0] === 's' && ref[1] >= 15 && g[0] === k && g[7] === 1 && P(g[3]).s[0] >= 12) { const h = n(g[3]); f('delivrance', 46, [`${h} attendait celui-là depuis longtemps.`, `Le poids du monde est tombé des épaules ${de(h)}.`], [`${h} a enfin marqué son premier but de la saison.`, `Premier but de la saison pour ${h}, qui a eu droit à toute une accolade.`], [`Enfin un but pour ${P(g[3]).l}`]); break; }
+    if (ref[0] === 's') {
+      const avant = S.res.slice(0, ref[1]).map(r => r.find(z => (z.h === S.me && z.a === eux.id) || (z.a === S.me && z.h === eux.id))).filter(Boolean), der9 = avant[avant.length - 1];
+      if (der9) { const j = der9.h === S.me ? 0 : 1, va = der9.s[j], vb = der9.s[1 - j], gagnait = va > vb;
+        if (!gagnait && gagne && vb - va >= 2) f('revanche', 54 + vb - va, [`${moi.city} n’avait pas oublié. La dernière fois, ${eux.city} l’avait emporté ${vb}-${va}.`, `La revanche se fait parfois attendre. Celle-ci est arrivée ce soir.`], [`C’était la revanche du ${vb}-${va} encaissé à la dernière rencontre.`, `${eux.city} avait gagné le dernier duel ${vb}-${va}.`], [`${moi.city} tient sa revanche`, `Compte réglé avec ${eux.city}`]);
+        const v = avant.filter(z => { const q = z.h === S.me ? 0 : 1; return (z.s[q] > z.s[1 - q]) === gagne; }).length;
+        if (v === avant.length && v >= 2) f('bete', 50 + v * 2, gagne ? [`${moi.city} connaît la recette contre ${eux.city}.`, `${eux.city} doit commencer à en avoir assez de voir ${moi.city}.`] : [`${eux.city} est en train de devenir la bête noire ${de(moi.city)}.`, `Encore ${eux.city}. Toujours ${eux.city}.`], [gagne ? `C’est une ${v + 1}e victoire en ${v + 1} matchs contre ${eux.city} cette saison.` : `${moi.city} a perdu ses ${v + 1} matchs contre ${eux.city} cette saison.`]);
+      }
+      const x = Eng.table(S).find(z => z.t === S.me), w = gagne ? 'V' : 'D'; let s = 0; while (s < x.f.length && x.f[x.f.length - 1 - s] === w) s++;
+      let c = 0; const autre = gagne ? 'D' : 'V'; while (c < x.f.length - 1 && x.f[x.f.length - 2 - c] !== w) c++;
+      if (s >= 3) f('serie', 44 + s * 4, gagne ? [`Et de ${enLettres(Math.min(59, s)).replace(/^une$/, 'un')} pour ${moi.city}.`, `Plus rien n’arrête ${moi.city}.`, `La confiance est là, et ça se voit.`] : [`La glissade continue pour ${moi.city}.`, `Ça commence à ressembler à une crise.`, `${moi.city} cherche encore la sortie du tunnel.`],
+        gagne ? [`C’est une ${s}e victoire de suite.`, `La séquence atteint maintenant ${s} victoires.`, `${moi.city} n’a pas perdu à ses ${s} dernières sorties.`] : [`C’est un ${s}e revers de suite.`, `La série noire atteint ${s} matchs.`, `${moi.city} n’a pas gagné à ses ${s} dernières sorties.`],
+        gagne ? [`${s} de suite pour ${moi.city}`, `${moi.city} roule sur l’or`, `${moi.city} ne s’arrête plus`] : [`${s} défaites de suite pour ${moi.city}`, `La glissade continue`, `${moi.city} s’enfonce encore`]);
+      else if (s === 1 && c >= 3) f('fin', 52 + c * 5, gagne ? [`Le soupir de soulagement s’est entendu jusque dans le stationnement.`, `Enfin. ${moi.city} a retrouvé le goût de la victoire.`] : [`Toute bonne chose a une fin.`, `Il fallait bien que ça arrive.`], [gagne ? `${moi.city} met ainsi fin à une série de ${c} défaites.` : `La séquence de ${c} victoires s’arrête là.`], gagne ? [`${moi.city} brise la glace`, `Fin de la disette pour ${moi.city}`] : [`${eux.city} met fin à la belle séquence`, `La série s’arrête à ${c}`]);
+    }
+    // Toujours de quoi écrire, même un soir tranquille
+    if (ecart === 1 && !b.x) f('serre', 34, [`Un match qui aurait pu tomber d’un côté comme de l’autre.`, `Il n’y avait presque rien entre les deux clubs.`, `Personne n’a pu souffler avant la sirène.`, `Un seul but a séparé les deux équipes, et il a fallu se battre pour chaque pouce de glace.`], [`Il s’en est fallu de peu.`, `Tout s’est joué par un but.`]);
+    f('ordinaire', 20, gagne ? [`Pas de feu d’artifice, mais deux points bien réels.`, `${moi.city} a fait le travail, sans détour.`, `Une soirée de bureau, au meilleur sens du mot.`, `Ce ne sera pas le match de l’année, mais il compte autant que les autres.`, `Propre, simple, efficace.`] : [`Une soirée où il a toujours manqué un petit quelque chose.`, `${moi.city} n’a pas mal joué. ${eux.city} a juste mieux joué.`, `Le genre de match qu’on oublie vite, sauf au classement.`, `Rien de honteux, rien de bon non plus.`, `${eux.city} a pris les devants et n’a plus regardé derrière.`].slice(0, avance ? 4 : 5), [], null);
+    if (pre) f('premier', 18, [], [`${n(pre[3])} avait ouvert la marque ${quand(pre)}.`, `Le premier but est venu ${de(n(pre[3]))}, ${quand(pre)}.`, `C’est ${n(pre[3])} qui a lancé le bal ${quand(pre)}.`, `${cote(pre[0])} a marqué en premier, par ${n(pre[3])}.`]);
+    if (contre >= 5 && !gagne) f('passoire', 32, [`Accorder ${but(contre)}, ça ne pardonne pas.`], [`${nom(gardien)} a cédé ${contre} fois, souvent laissé à lui-même.`, `Devant ${nom(gardien)}, la défensive a pris congé.`]);
+    if (der && !b.x && ecart >= 2 && ecart < 4 && (der[0] === k) === gagne && der[1] === 3) f('clou', 22, [], [`${n(der[3])} a planté le dernier clou ${quand(der)}.`, `${n(der[3])} a mis le match hors de portée ${quand(der)}.`]);
+    return l;
+  }
+
+  const DIT = {
+    joueurv: ['La rondelle me suivait ce soir, mais ce sont mes compagnons de trio qui ont fait le travail.', 'On s’est parlé entre deux périodes et tout le monde a répondu.', 'Je vais prendre les points, mais c’est le résultat qui compte.', 'Quand les jambes sont là, le reste suit.', 'J’ai gardé ça simple : au filet et on verra.', 'Ça faisait un moment que je cherchais ce déclic.', 'Mes passeurs ont tout fait, j’avais juste à pousser la rondelle.', 'Demandez-moi pas comment elle est rentrée.', 'On a du plaisir en ce moment, et ça paraît.', 'Ma mère va être contente, elle regardait le match.', 'J’ai manqué deux filets ouverts cette semaine, il était temps.', 'Le gars à côté de moi me rend la vie facile.'],
+    joueurd: ['Les points, ce soir, je les échangerais tous contre la victoire.', 'On n’a pas joué notre match, c’est aussi simple que ça.', 'Ça fait mal, mais on rejoue bientôt.', 'Il faut commencer à l’heure. Ce soir, on a couru après.', 'On se regarde dans le miroir et on revient demain.', 'J’aurais aimé que ça serve à quelque chose.', 'On a donné trop de rondelles gratuites.', 'Personne ici ne va chercher d’excuse.'],
+    gardienv: ['Les gars m’ont laissé voir la rondelle, c’est tout ce que je demande.', 'J’ai eu un peu de chance, le poteau aussi a bien joué.', 'Plus il y a de tirs, moins j’ai le temps de réfléchir.', 'Je me suis senti bien dès la période d’échauffement.', 'On gagne ensemble. Moi, je suis juste celui qui ne patine pas.'],
+    gardiend: ['Il y en a un que je veux ravoir.', 'Je dois faire l’arrêt de plus, point.', 'On va regarder ça demain, pas ce soir.'],
+    coachv: ['On ne s’emballe pas, il reste beaucoup de hockey', 'C’est le genre d’effort qu’on veut voir chaque soir', 'Les gars ont cru au plan jusqu’au bout', 'Les détails étaient là, c’est ce qui me plaît', 'Tout le monde a tiré dans le même sens', 'Je retiens surtout le caractère de ce groupe', 'Ce n’était pas toujours beau, mais je prends les deux points', 'Le banc était vivant du début à la fin', 'J’ai coupé dans mes consignes ce soir, et ils ont mieux joué', 'On a gagné nos batailles le long des rampes'],
+    coachd: ['Ce n’est pas acceptable, et les gars le savent', 'On va regarder la vidéo et corriger ça', 'On s’est battus nous-mêmes avec des erreurs évitables', 'Il y a du bon, mais pas pendant assez longtemps', 'La compétition pour les rondelles libres, on l’a perdue', 'Pas d’excuses : on doit être meilleurs', 'J’ai vu des passagers ce soir', 'Je ne lancerai personne sous l’autobus, on a perdu ensemble', 'On était en retard sur tout', 'Demain, on travaille']
+  };
+
   function match(S, b, ref) {
-    const k = b.h === S.me ? 0 : 1, adv = k ? b.h : b.a, moi = S.teams[S.me], eux = S.teams[adv];
+    const k = b.h === S.me ? 0 : 1, moi = S.teams[S.me], eux = S.teams[k ? b.h : b.a], P = i => S.P[i];
     const pour = b.s[k], contre = b.s[1 - k], gagne = pour > contre, lieu = k === 0 ? 'à domicile' : 'sur la route';
-    const P = i => S.P[i], buts = [...b.go].sort((x, y) => x[1] - y[1] || x[2] - y[2]);
-    let m = 0, t = 0, pireRetard = 0, plusGrosseAvance = 0;
-    for (const g of buts) { g[0] === k ? m++ : t++; pireRetard = Math.max(pireRetard, t - m); plusGrosseAvance = Math.max(plusGrosseAvance, m - t); }
-    const fin = b.x === 'TB' ? ' en tirs de barrage' : b.x ? ' en prolongation' : '';
-    const score = `${Math.max(pour, contre)}-${Math.min(pour, contre)}`;
-    const arrets = j => sum(b.sog[1 - j]) - buts.filter(g => g[0] !== j).length;
-    const points = {};
-    buts.filter(g => g[0] === k).forEach(g => [g[3], g[4], g[5]].forEach((i, n) => { if (i >= 0) { points[i] ||= [0, 0]; points[i][n ? 1 : 0]++; } }));
-    const vedette = Object.entries(points).sort((x, y) => (y[1][0] * 1.5 + y[1][1]) - (x[1][0] * 1.5 + x[1][1]))[0];
-    const gardien = P(b.g[k]), sauve = arrets(k);
+    const buts = [...b.go].sort((x, y) => x[1] - y[1] || x[2] - y[2]);
+    let a = 0, t = 0, retard = 0, avance = 0;
+    for (const g of buts) { g[0] === k ? a++ : t++; retard = Math.max(retard, t - a); avance = Math.max(avance, a - t); }
+    const fin = b.x === 'TB' ? ' en tirs de barrage' : b.x ? ' en prolongation' : '', score = `${Math.max(pour, contre)}-${Math.min(pour, contre)}`;
+    const gardien = P(b.g[k]), sauve = sum(b.sog[1 - k]) - buts.filter(g => g[0] !== k).length;
+    const m = { b, k, moi, eux, buts, pour, contre, gagne, P, ref, retard, avance, fin, score, gardien, sauve };
+    const w = gagne ? 'v' : 'd', dire = (cle, l) => varie(S, cle, l);
+
+    // Un sujet qui vient de faire la une cède sa place, sauf s'il s'impose vraiment
+    const recents = S.unes ||= [], l = faits(S, m).map(f => ({ ...f, note: f.poids + R() * 14 - (recents.includes(f.cle) ? 24 - recents.indexOf(f.cle) * 4 : 0) })).sort((x, y) => y.note - x.note);
+    const une = l.find(f => f.tete.length), pris = new Set([une.cle]);
+    recents.unshift(une.cle); recents.length = Math.min(recents.length, 5);
+    // Deux faits qui diraient la même chose ne vont pas dans le même texte
+    const CONTRE = [['blanchissage', 'vol'], ['raclee', 'periode', 'passoire', 'leur', 'clou'], ['tardif', 'serre', 'clou'], ['prolongation', 'tardif', 'serre'], ['remontee', 'periode'], ['effondrement', 'periode'], ['eclair', 'premier'], ['serie', 'fin', 'bete'], ['revanche', 'bete'], ['muet', 'anvide', 'premier'], ['an', 'dn', 'rude'], ['chapeau', 'cap'], ['star', 'double'], ['tirs', 'vol']];
+    const heurte = c => CONTRE.some(g => g.includes(c) && g.some(x => x !== c && pris.has(x)));
+    const suite = [], voulu = 1 + (R() < .75) + (R() < .4);
+    for (const f of l) { if (suite.length >= voulu) break; if (pris.has(f.cle) || !f.suite.length || heurte(f.cle)) continue; pris.add(f.cle); suite.push(f); }
 
     // La manchette la moins vue : jamais deux fois la même tant qu'il en reste d'autres
-    const frais = l => { const vus = (S.art || []).map(a => a.titre), neufs = l.filter(t => !vus.includes(t)); return neufs.length ? pick(neufs) : l.reduce((m, t) => vus.indexOf(t) > vus.indexOf(m) ? t : m); };
-    let titre;
-    if (gagne && contre === 0) titre = frais([`${gardien.l} ferme la porte à ${eux.city}`, `Blanchissage : ${moi.city} ne concède rien`, `${gardien.l} transforme son filet en coffre-fort`, `Soirée parfaite pour ${gardien.l}`, `Zéro au tableau pour ${eux.city}`, `Rien ne passe : ${gardien.l} signe le jeu blanc`, `${eux.city} repart les mains vides`]);
-    else if (gagne && pireRetard >= 2) titre = frais([`La grande remontée ${de(moi.city)}`, `${moi.city} revient de loin et surprend ${eux.city}`, `Jamais mort : ${moi.city} renverse ${eux.city}`, `${moi.city} tire les marrons du feu`, `De l’abîme à la victoire`, `${eux.city} tenait le match, ${moi.city} le lui arrache`, `Le banc ${de(moi.city)} a refusé d’abdiquer`]);
-    else if (gagne && b.x) titre = frais([`${moi.city} arrache la victoire${fin}`, `Au bout du suspense, ${moi.city} a le dernier mot`, `${moi.city} tranche le débat${fin}`, `Une victoire à l’arraché contre ${eux.city}`]);
-    else if (gagne && pour - contre >= 3) titre = frais([`${moi.city} écrase ${eux.city} ${score}`, `${moi.city} fait la fête contre ${eux.city}`, `Sans réplique : ${score} pour ${moi.city}`, `Les gâchettes ${de(moi.city)} se déchaînent`, `Festival offensif : ${moi.city} en mène large`, `${eux.city} n’a jamais vu venir la tempête`, `Démonstration ${de(moi.city)}, ${score}`]);
-    else if (gagne) titre = frais([`${moi.city} tient bon contre ${eux.city}`, `Victoire de caractère ${de(moi.city)}`, `${moi.city} protège son avance jusqu’au bout`, `Un but d’écart suffit à ${moi.city}`, `${eux.city} pousse, ${moi.city} résiste`, `Deux points arrachés par ${moi.city}`, `${moi.city} fait juste assez contre ${eux.city}`, `Du travail propre signé ${moi.city}`, `${moi.city} ferme les livres devant ${eux.city}`, `${moi.city} sort vainqueur d’un duel serré`]);
-    else if (plusGrosseAvance >= 2) titre = frais([`${moi.city} échappe une avance de ${plusGrosseAvance} buts`, `Effondrement : ${eux.city} renverse ${moi.city}`, `L’avance fond, ${moi.city} rentre bredouille`, `${moi.city} laisse filer un match gagné`]);
-    else if (b.x) titre = frais([`${moi.city} se contente d’un point`, `Crève-cœur${fin} contre ${eux.city}`, `${eux.city} a le dernier mot${fin}`, `Si près, mais ${moi.city} tombe${fin}`]);
-    else if (contre - pour >= 3) titre = frais([`Soirée à oublier pour ${moi.city}`, `${moi.city} n’y était tout simplement pas`, `À jeter : ${moi.city} plie contre ${eux.city}`, `${eux.city} s’amuse aux dépens de ${moi.city}`, `${eux.city} donne une leçon à ${moi.city}`, `${moi.city} débordé de tous les côtés`, `Revers cinglant de ${score}`]);
-    else titre = frais([`${moi.city} manque de souffle contre ${eux.city}`, `Si près du but : ${moi.city} s’incline`, `${eux.city} trouve la faille`, `Il a manqué un but à ${moi.city}`, `${moi.city} s’arrête à un but`, `${eux.city} avait la réponse`, `${moi.city} frappe un mur à ${eux.city}`, `La marche était haute pour ${moi.city}`, `${eux.city} repart avec les deux points`]);
+    const frais = c => { const vus = (S.art || []).map(x => x.titre), neufs = c.filter(x => !vus.includes(x)); return neufs.length ? pick(neufs) : c.reduce((p, x) => vus.indexOf(x) > vus.indexOf(p) ? x : p); };
+    const titre = frais(une.titres?.length ? une.titres : gagne ? [`${moi.city} tient bon contre ${eux.city}`, `Victoire de caractère ${de(moi.city)}`, `${eux.city} pousse, ${moi.city} résiste`, `Deux points pour ${moi.city}`, `${moi.city} fait le travail contre ${eux.city}`, `Du travail propre signé ${moi.city}`, `${moi.city} ferme les livres devant ${eux.city}`, `${moi.city} prend la mesure ${de(eux.city)}`, `Mission accomplie pour ${moi.city}`, `${eux.city} repart les mains vides`, `${moi.city} trouve la manière`]
+      : [`${moi.city} manque de souffle contre ${eux.city}`, `${eux.city} trouve la faille`, `${eux.city} avait la réponse`, `${moi.city} frappe un mur contre ${eux.city}`, `La marche était haute pour ${moi.city}`, `${eux.city} repart avec les deux points`, `Rien à faire contre ${eux.city}`, `${moi.city} l’échappe`, `${moi.city} cherche ses repères`, `Mauvaise soirée pour ${moi.city}`]);
 
+    const resultat = dire('resultat' + w, gagne ? [
+      `${moi.city} l’a emporté ${score}${fin} ${lieu} contre ${eux.city}.`, `Marque finale : ${score}${fin}, ${moi.city} devant ${eux.city}.`, `Victoire de ${score}${fin} ${lieu} contre ${eux.city}.`, `Au bout du compte, ${moi.city} bat ${eux.city} ${score}${fin}.`, `${eux.city} s’incline ${score}${fin}.`, `${moi.city} repart avec une victoire de ${score}${fin}.`, `C’est ${score}${fin} pour ${moi.city} contre ${eux.city}.`] : [
+      `${moi.city} s’est incliné ${score}${fin} ${lieu} contre ${eux.city}.`, `Marque finale : ${score}${fin}, ${eux.city} devant ${moi.city}.`, `Défaite de ${score}${fin} ${lieu} contre ${eux.city}.`, `${eux.city} l’emporte ${score}${fin}.`, `Au bout du compte, ${eux.city} bat ${moi.city} ${score}${fin}.`, `${moi.city} a baissé pavillon ${score}${fin} contre ${eux.city}.`, `C’est ${score}${fin} pour ${eux.city}.`]);
+    const phrases = suite.map(f => dire('s_' + f.cle + w, f.suite));
     const corps = [];
-    corps.push(`${moi.city} ${gagne ? 'l’a emporté' : 'a baissé pavillon'} ${score}${fin} ${lieu} contre ${eux.city}. ${gagne ? varie(S, 'fete', ['Les partisans pouvaient rentrer le sourire aux lèvres.', 'Le vestiaire avait le cœur à la fête.', 'La musique jouait fort après la sirène.', 'Voilà deux points qui font du bien au moral.', 'La foule en a eu pour son argent.', 'Le genre de soirée qui soude un groupe.']) : varie(S, 'deuil', ['Le silence pesait lourd dans le vestiaire.', 'Voilà le genre de soirée qui fait jaser sur les lignes ouvertes.', 'Les visages étaient longs à la sortie.', 'Personne ne s’est attardé devant les micros.', 'Il faudra tourner la page rapidement.', 'La soirée a laissé un goût amer.'])}`);
-    const recit = [];
-    if (buts.length) recit.push(`${nom(P(buts[0][3]))} a ouvert la marque ${quand(buts[0])} pour ${buts[0][0] === k ? moi.city : eux.city}.`);
-    if (pireRetard >= 2 && gagne) recit.push(`Menés par ${but(pireRetard)}, les hommes ${de(moi.city)} n’ont jamais lâché.`);
-    if (plusGrosseAvance >= 2 && !gagne) recit.push(`Avec ${but(plusGrosseAvance)} d’avance, la soirée semblait pourtant dans la poche.`);
-    const dernier = buts[buts.length - 1];
-    if (b.x === 'P' && dernier) recit.push(`${nom(P(dernier[3]))} a mis fin au débat ${quand(dernier)}.`);
-    recit.push(`Au chapitre des tirs, c’est ${sum(b.sog[k])} contre ${sum(b.sog[1 - k])}${b.pp[k][1] ? `, et l’avantage numérique ${b.pp[k][0] ? `a frappé ${b.pp[k][0]} fois en ${pl(b.pp[k][1], 'occasion')}` : `a été blanchi en ${pl(b.pp[k][1], 'occasion')}`}` : ''}.`);
-    corps.push(recit.join(' '));
-    if (vedette && vedette[1][0] + vedette[1][1] >= 2) corps.push(`${nom(P(+vedette[0]))} s’est illustré avec ${[vedette[1][0] && but(vedette[1][0]), vedette[1][1] && pl(vedette[1][1], 'mention') + ' d’aide'].filter(Boolean).join(' et ')}. « ${varie(S, 'vedette', ['La rondelle me suivait ce soir, mais ce sont mes compagnons de trio qui ont fait le travail.', 'On s’est parlé entre deux périodes et tout le monde a répondu.', 'Je vais prendre les points, mais c’est le résultat qui compte.', 'Quand les jambes sont là, le reste suit.', 'J’ai gardé ça simple : au filet et on verra.', 'Ça faisait un moment que je cherchais ce déclic.', 'Mes passeurs ont tout fait, j’avais juste à pousser la rondelle.'])} »`);
-    if (sauve >= 30 || (gagne && contre <= 1)) corps.push(`Devant le filet, ${nom(gardien)} a repoussé ${pl(sauve, 'tir')}${gagne ? ' et mérite une bonne part du crédit' : ', sans obtenir l’appui nécessaire'}.`);
-    else if (!gagne && contre >= 5) corps.push(`${nom(gardien)} a accordé ${but(contre)}. La défensive devant lui n’a pas aidé sa cause.`);
+    // Le résultat suit l'ouverture, ou ferme le premier paragraphe
+    const ouvre = dire('t_' + une.cle + w, une.tete);
+    if (phrases.length > 1 && R() < .4) corps.push(`${ouvre} ${phrases.shift()} ${resultat}`); else corps.push(`${ouvre} ${resultat}`);
 
-    const TB = Eng.table(S), rang = TB.findIndex(x => x.t === S.me), x = TB[rang];
+    // Une voix par article, parfois aucune
+    let voix = ''; const r = R(), pts = {};
+    buts.filter(g => g[0] === k).forEach(g => [g[3], g[4], g[5]].forEach((i, n) => { if (i >= 0) pts[i] = (pts[i] || 0) + (n ? 1 : 1.5); }));
+    const heros = Object.entries(pts).sort((x, y) => y[1] - x[1])[0];
+    if (pris.has('blanchissage') || pris.has('vol')) voix = `« ${dire('gardien' + w, DIT['gardien' + w])} », ${dire('verbe', ['a dit', 'a laissé tomber', 'a résumé', 'a lancé'])} ${nom(gardien)}.`;
+    else if (r < .4 && heros && heros[1] >= 2) voix = `« ${dire('joueur' + w, DIT['joueur' + w]).replace(/\.$/, '')} », ${dire('verbe', ['a dit', 'a laissé tomber', 'a résumé', 'a lancé'])} ${nom(P(+heros[0]))}.`;
+    else if (r < .82) { const mot = dire('coach' + w, DIT['coach' + w]); voix = dire('formule', [`« ${mot} », a commenté l’entraîneur.`, `L’entraîneur n’a pas tourné autour du pot : « ${mot}. »`, `« ${mot} », a dit l’entraîneur en point de presse.`, `Le mot de l’entraîneur : « ${mot}. »`]); }
+    voix = voix.replace('. »,', ' »,');
+    const milieu = phrases.join(' ');
+    if (milieu && voix && R() < .3) corps.push(voix, milieu); else { if (milieu) corps.push(milieu); if (voix) corps.push(voix); }
+
     if (ref[0] === 's') {
-      let serie = 0; while (serie < x.f.length && x.f[x.f.length - 1 - serie] === (gagne ? 'V' : 'D')) serie++;
-      corps.push(`${moi.city} montre maintenant une fiche de ${x.w}-${x.l}-${x.o}, au ${rangs(rang + 1)} rang.${serie >= 3 ? ` C’est ${gagne ? 'une ' + serie + 'e victoire' : 'un ' + serie + 'e revers'} de suite.` : ''} « ${gagne ? varie(S, 'coachv', ['On ne s’emballe pas, il reste beaucoup de hockey', 'C’est le genre d’effort qu’on veut voir chaque soir', 'On a respecté le plan pendant soixante minutes', 'Les détails étaient là, c’est ce qui me plaît', 'Tout le monde a tiré dans le même sens', 'Je retiens surtout notre repli défensif']) : varie(S, 'coachd', ['Ce n’est pas acceptable, et les gars le savent', 'On va regarder la vidéo et corriger ça', 'On s’est battus nous-mêmes avec des erreurs évitables', 'Il y a du bon, mais pas pendant assez longtemps', 'La compétition pour les rondelles libres, on l’a perdue', 'Pas d’excuses : on doit être meilleurs'])} », a commenté l’entraîneur.`);
+      // Le classement seulement quand il dit quelque chose : rang de tête, ligne des séries, ou un tour d'horizon de temps en temps
+      const TB = Eng.table(S), i = TB.findIndex(x => x.t === S.me), x = TB[i], pj = x.w + x.l + x.o, rang = rangs(i + 1), fiche = `${x.w}-${x.l}-${x.o}`;
+      if (pj >= 10 && (i === 0 || pj % 10 === 0 || (pj > 60 && i >= 13 && i <= 18 && R() < .5))) corps.push(i === 0 ? dire('tete', [`${moi.city} trône toujours au sommet du classement.`, `Personne n’a fait mieux que ${moi.city} depuis le début de la saison : ${fiche}.`, `Le premier rang de la ligue tient, avec une fiche de ${fiche}.`]) : i >= 13 && i <= 18 && pj > 60 ? dire('course', [`Au ${rang} rang, chaque point compte maintenant dans la course aux séries.`, `La ligne des séries passe tout près : ${moi.city} est ${rang}.`, `Avec ${84 - pj} matchs à jouer, le ${rang} rang ne garantit rien.`]) : dire('bilan', [`Après ${pj} matchs, ${moi.city} est au ${rang} rang avec une fiche de ${fiche}.`, `Bilan après ${pj} matchs : ${fiche}, bon pour le ${rang} rang.`]));
     } else {
-      const s = S.po.flat()[ref[1]], mien = s.w[s.a === S.me ? 0 : 1], leur = s.w[s.a === S.me ? 1 : 0];
-      corps.push(mien === 4 ? `La série est réglée : ${moi.city} élimine ${eux.city} ${mien}-${leur}.` : leur === 4 ? `C’est la fin de la route : ${eux.city} remporte la série ${leur}-${mien}.` : `La série 4 de 7 est maintenant à ${mien}-${leur} du point de vue ${de(moi.city)}.`);
+      const s = S.po.flat()[ref[1]], z = s.a === S.me ? 0 : 1, mien = s.w[z], leur = s.w[1 - z];
+      corps.push(mien === 4 ? `La série est réglée : ${moi.city} élimine ${eux.city} ${mien}-${leur}.` : leur === 4 ? `C’est la fin de la route : ${eux.city} remporte la série ${leur}-${mien}.`
+        : mien === leur ? dire('segal', [`Tout est à refaire : la série est égale ${mien}-${leur}.`, `La série est maintenant égale ${mien}-${leur}.`, `Les deux clubs sont dos à dos, ${mien}-${leur}.`]) : mien === 3 || leur === 3 ? `${mien === 3 ? moi.city : eux.city} n’est plus qu’à une victoire de la prochaine étape. La série est de ${Math.max(mien, leur)}-${Math.min(mien, leur)}.` : dire('smene', [`${mien > leur ? moi.city : eux.city} mène la série ${Math.max(mien, leur)}-${Math.min(mien, leur)}.`, `La série est de ${Math.max(mien, leur)}-${Math.min(mien, leur)} en faveur ${de(mien > leur ? moi.city : eux.city)}.`]));
     }
     // S.d est déjà au prochain match : on recule jusqu'au soir de celui-ci
     return publier(S, { genre: 'Match', titre, corps, ref, d: Math.max(0, S.d - (S.gap || 0)) });
