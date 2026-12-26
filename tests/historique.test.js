@@ -41,6 +41,8 @@ test('une partie d’avant l’historique retrouve ses échanges, sans en invent
   delete S.histo; const l = T.histo(S), moi = l.filter(x => x.x.some(([t]) => t === S.me));
   assert.ok(miens >= 1); assert.equal(moi.length, vrai.filter(x => x.x.some(([t]) => t === S.me)).length, 'tous les miens');
   const mois = ['octobre', 'novembre', 'décembre', 'janvier', 'février', 'mars', 'avril'], num = d => { const [j, m] = d.split(' '); return mois.indexOf(m) * 31 + parseInt(j); }; let bons = 0; for (const x of l) { assert.ok(justes.has(cle(x)), `inventé : ${JSON.stringify(x)}`); if (Math.abs(num(justes.get(cle(x))) - num(x.d)) <= 2) bons++; }
-  assert.ok(bons >= l.length * .95, `${bons} dates sur ${l.length}`); assert.ok(l.length >= vrai.length * .5, `${l.length} sur ${vrai.length}`);
+  // Quand les deux joueurs ont rebougé, le jour est perdu : on dit la saison, jamais un faux jour
+  const vagues = l.filter(x => x.d.startsWith('Saison')).length;
+  assert.ok(vagues <= 1 + l.length * .1, `${vagues} sans jour`); assert.ok(bons >= (l.length - vagues) * .95, `${bons} dates sur ${l.length}`); assert.ok(l.length >= vrai.length * .5, `${l.length} sur ${vrai.length}`);
   const n = l.length; T.archiver(S, [[3, [patins(S, 3)[2]], []], [4, [], []]]); assert.equal(S.histo.length, n + 1);
 });

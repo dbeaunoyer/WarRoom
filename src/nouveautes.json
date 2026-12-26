@@ -1,17 +1,4 @@
 {
-  "version": "3.27.0",
-  "points": [
-    [
-      "Demander son prix",
-      "Un joueur t’intéresse ? Demande au DG ce qu’il veut en retour, au lieu de deviner."
-    ],
-    [
-      "Il a sa propre idée",
-      "Souvent deux prix possibles. Parfois, son joueur n’est pas à vendre, et il te dit pourquoi."
-    ],
-    [
-      "Historique des transactions",
-      "Tous les échanges de la ligue : date, joueurs, cotes, salaires et choix."
-    ]
-  ]
+  "version": "3.28.0",
+  "points": []
 }
