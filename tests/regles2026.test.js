@@ -136,3 +136,11 @@ test('un espoir n’a pas encore fait une saison complète avec un grand club', 
   assert.ok(!C.saisonPro(p({}))); assert.ok(!C.saisonPro(p({ car: an(40), mj: 40 }, 30)));
   assert.ok(C.saisonPro(p({ car: an(70), mj: 70 }))); assert.ok(C.saisonPro(p({ mj: 50 }, 32))); assert.ok(C.saisonPro(p({}, 75))); assert.ok(C.saisonPro(p({ t: -4, mj: 60 }, 51))); assert.ok(C.saisonPro(p({ p: 'G', car: an(31), mj: 31 })));
 });
+
+test('salaire maximum d’une recrue, et rappel avant le 10e match', () => {
+  assert.deepStrictEqual([1, 2, 3, 4].map(an => { const S = partie(); S.yr = an; let m = 0; for (let i = 0; i < 300; i++) m = Math.max(m, C.entree(S, { age: 18 }).sal); return m; }), [1025, 1075, 1125, 1175]);
+  const S = partie(), G = require('../src/gestion.js'), a = E.roster(S, S.me).find(p => p.p !== 'G'); S.ph = 'season'; S.r = 20;
+  a.age = 18; a.inj = 0; a.k = { ...C.entree(S, a), an: 3, de: 3 };
+  const lus = () => JSON.stringify(S.courrier || S.mails || S).split(`dix:${S.yr}:${a.i}`).length - 1;
+  a.s[0] = 7; G.adjoint(S); assert.strictEqual(lus(), 0); a.s[0] = 9; G.adjoint(S); const n = lus(); assert.ok(n > 0); G.adjoint(S); assert.strictEqual(lus(), n);
+});

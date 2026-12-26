@@ -25,7 +25,7 @@ const Contrats = (() => {
   }
   const minimum = an => MINIMUMS[Math.min(an, MINIMUMS.length) - 1];
   const maximum = (an, S) => Math.round(plafond(an, S) * .2);
-  const MAX_ELC = 1000, MAX_EFFECTIF = 23, MAX_CONTRATS = 50;
+  const MAX_EFFECTIF = 23, MAX_CONTRATS = 50;
   const plancher = (an, S) => Math.round(plafond(an, S) * .7394 / 100) * 100;
   // 23 joueurs jusqu'à la date limite des échanges ; ensuite et durant l'été, pas de maximum pratique
   // Aucune limite de 23 de la date limite jusqu'au camp suivant, repêchage compris
@@ -66,8 +66,8 @@ const Contrats = (() => {
     if (p.age >= 35) k.c35 = true;
     return k;
   }
-  const maxEntree = an => an === 1 ? MAX_ELC : minimum(an) + 175;
-  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 6) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), de: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
+  const maxEntree = an => minimum(an) + 175;
+  const entree = (S, p) => ({ sal: arrondi(borne(minimum(S.yr) + ri(0, 7) * 25, minimum(S.yr), maxEntree(S.yr))), an: dureeElc(p.age), de: dureeElc(p.age), type: 'ELC', cl: null, ret: [] });
 
   /* Donne un contrat à chaque joueur d'une partie qui n'en a pas encore. */
   function assurer(S) {
