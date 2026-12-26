@@ -73,7 +73,7 @@ test('après une contre-offre, la demande affichée est la nouvelle, et l’agen
     assert.strictEqual(n2.sal, r.contre); assert.strictEqual(n2.an, an);
     // Même si le prix du marché monte entre-temps
     p.a = p.a.map(x => Math.min(20, x + 1)); S.d += 5;
-    Object.assign(d.off, n2);
+    Object.assign(d.off, n2); assert.strictEqual(N.delai(S, p, d, d.off).n, 1);
     const ok = N.proposer(S, p.i); assert.ok(ok.accepte, JSON.stringify(ok)); assert.strictEqual(p.k.prol.sal, r.contre);
   }
   assert.ok(vus > 0);

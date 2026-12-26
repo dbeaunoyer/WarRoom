@@ -264,6 +264,7 @@ const Negociation = (() => {
   /* ---------- La réponse ne tombe plus tout de suite ----------
      De 1 à 5 jours : plus le joueur est convoité ou hésitant, plus c'est long. */
   function delai(S, p, d, off) {
+    if (parole(S, p, d, off)) return { n: 1, raisons: ['ce sont ses propres conditions'] };
     const tr = traits(S, p), ratio = off.sal / (seuil(S, p, d, off) || 1), cote = Eng.ovr(p), libre_ = p.t === -1, raisons = [];
     let n = 1;
     if (cote >= 85) { n += 2; raisons.push('plusieurs clubs le veulent'); } else if (cote >= 78) { n += 1; raisons.push('d’autres clubs se renseignent'); }
