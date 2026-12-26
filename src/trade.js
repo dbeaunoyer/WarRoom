@@ -718,6 +718,7 @@ const Trade = (() => {
     const Ge = typeof Gestion !== 'undefined' ? Gestion : require('./gestion.js'), fait = Ge.adjoint(S);
     if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
     Rec.apres(S, matchs);
+    (typeof Vie !== 'undefined' ? Vie : require('./vie.js')).jour(S, matchs, ph);
     const vus = A.apres(S, presents), offre = marche(S, avant);
     DG().jour(S);
     const avantBloc = offres(S).length; appels(S);

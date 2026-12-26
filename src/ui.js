@@ -124,9 +124,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.23.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.24.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.24.0', ['La vie de vestiaire : souper des recrues, voyage des pères ou des mères, retraite d’équipe, plateau de 500 ou 1000 matchs et golf de fin de saison. Tu choisis, tu vois le lendemain', 'Accrochage à l’entraînement : quand ça va mal, deux coéquipiers peuvent se battre en pratique. Tu décides quoi faire', 'Le trophée du vestiaire change de mains après chaque victoire. Le compte est dans Équipe, Vestiaire', 'La barbe des séries pousse d’une ronde à l’autre, avec le palmarès du barbier', 'Fiche de joueur : surnom, superstition, premier match et rondelle du premier but', 'Pas le goût de t’en mêler ? Ton capitaine s’en occupe']],
     ['3.23.0', ['Statistiques, contrats, agents libres, espoirs, gardiens et plafond : une ligne par joueur sur téléphone, plus rien de tassé ni de coupé', 'Articles d’après-match réécrits : ils partent de ce qui a marqué la soirée, remontée, gardien qui vole le match, but à la dernière minute, revanche', 'Fiche de joueur : le contrat se lit d’un coup d’œil, et les tirs, mises en échec et tirs bloqués sont là', 'Repêchage : un joueur échangé garde son vrai club repêcheur, et l’échange paraît dans son parcours', 'Mondial junior : un joueur régulier de la grande ligue n’y est plus invité']],
     ['3.22.0', ['Fiche de joueur : l’année, le rang, la ronde et le club de son repêchage', 'Avantage et désavantage numériques : ton pourcentage de la saison et ton rang, dans Tactique. Tous les clubs, dans Ligue, Équipes', 'Mentors : tout vétéran de 29 ans et plus qui fait une chose mieux que le jeune peut l’aider, et tu vois quoi', 'Effectif : ceux qui descendent au club-école sans risque sont en vert', 'Vestiaire : le moral de chaque groupe et quoi faire pour le ramener', 'Entraîneur : son système est écrit en mots, une ligne par réglage', 'Bloc : « Sonder les clubs » en douce, ou « Annoncer » à toute la ligue', 'À faire : une seule rangée pour les blessés à long terme, avec le plafond à libérer', 'Contrat : les saisons identiques tiennent sur une ligne']],
     ['3.21.1', ['Corrigé : dans la fiche d’un joueur, les onglets ne répondaient plus après avoir ouvert Relations', 'Tactique : les chiffres sont centrés dans leurs cases']],
@@ -1132,6 +1133,7 @@
       if (grippes.length) add('Grippe dans l’alignement', `${qui(grippes)} : le laisser en uniforme ou le remplacer ?`, 'voir:trios', 'Voir les trios');
     }
     { const p = Relations.aSaluer(S); if (p) add(`${esc(p.l)} revient chez toi`, 'Son premier match ici depuis son départ.', 'accueil', 'Choisir'); }
+    { const x = Vie.attend(S); if (x) add(esc(x.titre), esc(x.t), 'moment', 'Voir'); }
     { const a = Chambre.alerte(S); if (a) add(esc(a.titre), esc(a.texte), 'chambre', a.bouton || 'Descendre', a.urgent); }
     if (Gestion.revenus(S)) add('Tes blessés sont de retour', 'Remettre l’alignement d’avant ?', 'retablir', 'Voir', 1);
     if (Contrats.espace(S, S.me) < 0) add('Plafond dépassé', `De ${M$(-Contrats.espace(S, S.me))}.`, 'voir:ctr', 'Voir les contrats', 1);
@@ -2126,6 +2128,49 @@
       ${r.change.length ? `<h2>Ce qui change</h2><ul class="rx9">${r.change.map(([n, t]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><small>${esc(t)}</small></li>`).join('')}</ul>` : ''}
       <div class="pied9"><button class="btn" data-a="close">Sortir de la chambre</button></div></div>`);
   }
+  /* ---------- La vie de vestiaire : un moment à décider, puis le lendemain ---------- */
+  const OBJ9 = {
+    ceinture: '<path d="M2 14h16v12H2zM46 14h16v12H46z" fill="#6b4a2b"/><rect x="16" y="5" width="32" height="30" rx="9" fill="#d4a44c"/><rect x="21" y="10" width="22" height="20" rx="6" fill="#8d6722"/><path d="M32 12l2.4 5 5.4.6-4 3.7 1.1 5.3-4.9-2.7-4.9 2.7 1.1-5.3-4-3.7 5.4-.6z" fill="#ffe09a"/>',
+    casque: '<path d="M10 28a22 22 0 0 1 44 0z" fill="#e5b52f"/><path d="M28 7h8v14h-8z" fill="#ffd766"/><rect x="4" y="27" width="56" height="6" rx="3" fill="#c7951c"/>',
+    cape: '<path d="M22 5h20l11 31q-10-5-21 0-11-5-21 0z" fill="#a72b36"/><path d="M22 5h20l-3 6H25z" fill="#d4a44c"/><path d="M28 12l-5 21M36 12l5 21" stroke="#7a1c26" stroke-width="2"/>',
+    hache: '<path d="M14 36L44 6" stroke="#8a5f36" stroke-width="5" stroke-linecap="round"/><path d="M36 6q10-6 18 2 4 8-2 16-3-9-16-11z" fill="#b8c2cc"/>'
+  };
+  const objet9 = k => `<svg viewBox="0 0 64 40" aria-hidden="true">${OBJ9[k]}</svg>`;
+  let choixM = null;
+  function moment() {
+    const x = Vie.attend(S); if (!x) return toast('C’est réglé : le capitaine s’en est occupé.');
+    if (!x.choix.some(c => c[0] === choixM)) choixM = null;
+    const total = x.fac ? x.fac.reduce((s, f) => s + f[1], 0) : 0, sous9 = n => `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0$`, neuf = x.cle === 'trophee';
+    fenetre(esc(x.titre), `<div class="ch9"><div class="climat9 v24"><div><strong>${esc(x.t)}</strong><small>${esc(x.s)}</small></div></div>
+      ${x.scene ? `<p class="scene9">${esc(x.scene)}</p>` : ''}
+      <div class="avis9"><b>${esc(x.avis[0])}</b><p>${esc(x.avis[1])}</p></div>
+      ${x.fac ? `<div class="fact24">${x.fac.map(([t, m]) => `<p><span>${esc(t)}</span><b>${sous9(m)}</b></p>`).join('')}<p class="t"><span>L’addition, environ</span><b>${sous9(total)}</b></p></div>` : ''}
+      <h2>${neuf ? 'Ton objet cette saison' : 'Tu réponds quoi ?'}</h2><div class="mots9 liste9 ${neuf ? 'objets24' : ''}">${x.choix.map(([k, n, t]) => `<button data-a="momentchoix:${k}" aria-pressed="${choixM === k}">${neuf ? objet9(k) : ''}<div><b>${esc(n)}</b><span>${esc(t)}</span></div></button>`).join('')}</div>
+      <div class="pied9"><button class="btn" data-a="momentok" ${choixM ? '' : 'disabled'}>${choixM ? 'Confirmer' : 'Fais ton choix'}</button><button class="btn alt" data-a="momentcap">Laisser le capitaine décider</button></div></div>`);
+  }
+  function lendemain24(r) {
+    const signe = d => d > 0 ? `+${d}` : `−${-d}`, coul = d => d > 0 ? '#5fb98a' : d < 0 ? '#e0606a' : 'var(--or)';
+    fenetre(esc(r.titre), `<div class="ch9"><p class="mut">${r.parCap ? 'Ton capitaine a choisi' : 'Ton choix'} : ${esc(r.choix)}</p><p class="scene9">${esc(r.scene)}</p>
+      <div class="bilan9"><b>${r.avant}</b><i>→</i><b ${r.apres === r.avant ? '' : `style="color:${coul(r.apres - r.avant)}"`}>${r.apres}</b><span>Moral du groupe.</span></div>
+      ${r.reactions.length ? `<h2>Les réactions</h2><ul class="rx9">${r.reactions.map(x => `<li style="--k:${coul(x.d)}">${lk(P(x.i))}${x.d ? `<em>${signe(x.d)}</em>` : '<em></em>'}<small>${esc(x.dit)}</small></li>`).join('')}</ul>` : ''}
+      ${r.change.length ? `<h2>Ce qui change</h2><ul class="rx9">${r.change.map(([n, t]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><small>${esc(t)}</small></li>`).join('')}</ul>` : ''}
+      <div class="pied9"><button class="btn" data-a="close">Fermer</button></div></div>`);
+  }
+  // Le visage des séries : la barbe allonge d'une ronde à l'autre
+  const visage24 = (n, on) => { const poil = on ? '#3b2a1e' : '#2c323a'; return `<svg viewBox="0 0 60 74" aria-hidden="true"><path d="M13 26c0-14 8-20 17-20s17 6 17 20v10c0 13-8 20-17 20s-17-7-17-20z" fill="${on ? '#d9b08c' : '#59616b'}"/><path d="M11 27C10 9 20 3 30 3s20 6 19 24c-3-8-8-11-19-11S14 19 11 27z" fill="${poil}"/>${n ? `<path d="M13 ${41 - n}c2 3 5 4 8 3 3-3 15-3 18 0 3 1 6 0 8-3v3c0 8-2 ${8 + [0, 5, 10, 17, 25][n] * .7}-17 ${12 + [0, 5, 10, 17, 25][n]}C15 ${52 + [0, 5, 10, 17, 25][n] * .7} 13 48 13 43z" fill="${poil}" opacity="${n === 1 ? .45 : 1}"/>` : ''}<path d="M25 47q5 3 10 0" stroke="${on ? '#a5705a' : '#8a929b'}" stroke-width="2.4" fill="none" stroke-linecap="round"/><g fill="#14171c"><circle cx="23" cy="31" r="2"/><circle cx="37" cy="31" r="2"/></g></svg>`; };
+  function vie24() {
+    const t = Vie.trophee(S), b = Vie.barbe(S), x = Vie.attend(S), h = S.vie?.an === S.yr ? S.vie.hist : [];
+    return `${x ? `<div class="avis9 att24"><b>${esc(x.titre)}</b><p>${esc(x.t)}</p><button class="btn" data-a="moment">Voir</button></div>` : ''}
+    ${b ? `<h2>La barbe des séries</h2><p class="mut">Plus personne ne se rase tant que vous êtes en vie.</p><div class="brb24">${['Avant', '1re ronde', '2e ronde', 'Demi-finale', 'Finale'].map((n, i) => `<div class="${i <= b.ronde ? 'on' : ''} ${i === b.ronde ? 'ici' : ''}">${visage24(i, i <= b.ronde)}<small>${n}</small></div>`).join('')}</div><h3>Le palmarès du barbier</h3><ul class="rx9 cpt24">${b.l.map(z => `<li style="--k:${['#5fb98a', 'var(--or)', 'var(--or)', '#e0606a'][z.n]}">${lk(z.p)}<em>${z.titre}</em><small>${esc(z.mot)}</small></li>`).join('')}</ul>` : ''}
+    ${t ? `<h2>Le trophée du vestiaire</h2><div class="port24">${objet9(t.k)}<div>${t.i == null ? `<small>${t.nom}</small><strong>Libre</strong><small>En attente de la prochaine victoire</small>` : `<small>${t.nom} appartient à</small><strong>${lk(P(t.i), full(P(t.i)))}</strong><small>${esc(t.fait)}</small>`}</div></div>${t.mot ? `<div class="avis9"><b>${t.de != null ? `${full(P(t.de))}, qui le lui a remis` : 'Dans la chambre'}</b><p>«\u00a0${esc(t.mot)}\u00a0»</p></div>` : ''}${t.compte.length ? `<ul class="rx9 cpt24">${t.compte.slice(0, 5).map(([i, n]) => `<li style="--k:var(--or)">${lk(P(i))}<em>${n} fois</em></li>`).join('')}</ul>` : ''}` : ''}
+    ${h.length ? `<h2>Souvenirs de la saison</h2><ul class="rx9">${h.map(([d, n, c, s]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><span class="mut">${day(d)}</span><small>${esc(s)}</small></li>`).join('')}</ul>` : ''}`;
+  }
+  // La fiche : son surnom, sa manie et la rondelle de son premier but
+  function chambre24(p) {
+    const v = Vie.portrait(p); if (!v || (!v.surnom && !v.manie && !v.but)) return '';
+    return `${v.surnom || v.manie ? `<h2>Dans la chambre</h2>${v.surnom ? `<p>On l’appelle <b>« ${esc(v.surnom)} »</b>.</p>` : ''}${v.manie ? `<p class="mut">${esc(v.manie)}</p>` : ''}` : ''}`;
+  }
+  const rondelle24 = p => { const b = Vie.portrait(p)?.but; return b ? `<h2>Son premier but</h2><div class="port24"><svg viewBox="0 0 80 54" aria-hidden="true"><ellipse cx="40" cy="36" rx="32" ry="14" fill="#060708"/><path d="M8 24v12M72 24v12" stroke="#2b3038"/><ellipse cx="40" cy="24" rx="32" ry="14" fill="#20252c" stroke="#4a525c"/><text x="40" y="28" text-anchor="middle" font-size="11" font-weight="700" fill="#d4a44c">1er BUT</text></svg><div><small>${esc(b.d)} ${b.an}</small><strong>Contre ${esc(b.adv)}</strong><small>${b.par ? `Rondelle récupérée par ${esc(b.par)}` : 'La rondelle est encadrée'}</small></div></div>` : ''; };
   /* ---------- Les mentors : tu jumelles un vétéran et un jeune ---------- */
   const coul9 = t => t > 0 ? '#5fb98a' : t < 0 ? '#e0606a' : 'var(--or)';
   const attribut = (p, k) => (p.p === 'G' ? E.GK : E.SK)[k].toLowerCase();
@@ -2162,6 +2207,7 @@
     return `<section class="affiche climat" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div><small>Climat du vestiaire</small><strong>${Vestiaire.humeur(moy)}</strong><span>${moy} % de moral en moyenne</span></div><div class="chiffres"><div><b>${haut.length}</b><small>Satisfaits</small></div><div><b>${bas.length}</b><small>À régler</small></div><div><b>${r.filter(p => p.demande).length}</b><small>Veulent partir</small></div></div></section>
     <div class="sub onglets9">${[['chambre', 'Chambre'], ['mentors', 'Mentors'], ['joueurs', `Joueurs${bas.length ? ` (${bas.length})` : ''}`]].map(([v, n]) => `<button data-a="vong:${v}" aria-pressed="${vong === v}">${n}</button>`).join('')}</div>
     <div class="vest9" data-v="${vong}"><section class="chambre">${porteChambre()}
+    ${vie24()}
     <h2>Capitaine et assistants</h2><div class="offre capitaine">${[S.capitaine, ...(S.adjoints || [])].map((choisi, rang) => { const c = P(choisi); return `<label>${rang ? 'Assistant (A)' : 'Capitaine (C)'}<select data-cap="${rang}">${E.roster(S, S.me).sort((a, b) => Vestiaire.leadership(b) - Vestiaire.leadership(a)).map(p => `<option value="${p.i}" ${p.i === choisi ? 'selected' : ''}>${full(p)} · ${p.age} ans · ${Vestiaire.leadership(p)}</option>`).join('')}</select></label>${c ? `<p class="mut">${esc(Vestiaire.avisMeneur(Vestiaire.leadership(c)))}${Vestiaire.moral(c) < 55 ? ', mais malheureux' : ''}.</p>` : ''}`; }).join('')}<p class="mut">Le chiffre est le leadership. De bons meneurs soutiennent le moral après chaque match ; retirer une lettre blesse.</p></div>
     </section><section class="mentors">${mentors9()}</section><section class="chambre">
     <h2>Chimie des unités</h2><p class="mut">Le moral et la chimie changent le rendement sur la glace. La chimie monte quand un trio reste ensemble.</p><div class="unites">${L.F.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 'er'} trio`)).join('')}${L.D.map((u, k) => unite(u, `${k + 1}${k ? 'e' : 're'} paire`)).join('')}</div>
@@ -2172,7 +2218,7 @@
   function blocMoral(p) {
     if (p.t !== S.me) return '';
     const m = Math.round(Vestiaire.moral(p));
-    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>${suiviPromesse(p)}${(p.echos || []).filter(x => x.yr === S.yr).length ? `<h3>Vos dernières conversations</h3><ul class="rx9">${p.echos.filter(x => x.yr === S.yr).map(x => `<li style="--k:${x.e > 0 ? '#5fb98a' : x.e < 0 ? '#e0606a' : 'var(--or)'}"><b>${day(x.d, { day: 'numeric', month: 'long' })} · ${esc(x.k)}</b><em>${x.e > 0 ? '+' : x.e < 0 ? '−' : ''}${Math.abs(x.e)}</em><small>${esc(x.s)}</small></li>`).join('')}</ul>` : ''}${(n => `${n ? `<p class="mut">Vous vous êtes parlé récemment. Prochaine conversation dans ${n} jour${n > 1 ? 's' : ''}.</p>` : ''}`)(Vestiaire.attenteDG(S, p))}`;
+    return `<h2>Moral</h2><p><b>${Vestiaire.humeur(m)}</b>${p.demande ? '. Il aimerait être échangé.' : '.'}</p>${barre(m)}<p class="portrait">${Vestiaire.PORTRAITS[Vestiaire.caractere(p)]}</p>${suiviPromesse(p)}${chambre24(p)}${(p.echos || []).filter(x => x.yr === S.yr).length ? `<h3>Vos dernières conversations</h3><ul class="rx9">${p.echos.filter(x => x.yr === S.yr).map(x => `<li style="--k:${x.e > 0 ? '#5fb98a' : x.e < 0 ? '#e0606a' : 'var(--or)'}"><b>${day(x.d, { day: 'numeric', month: 'long' })} · ${esc(x.k)}</b><em>${x.e > 0 ? '+' : x.e < 0 ? '−' : ''}${Math.abs(x.e)}</em><small>${esc(x.s)}</small></li>`).join('')}</ul>` : ''}${(n => `${n ? `<p class="mut">Vous vous êtes parlé récemment. Prochaine conversation dans ${n} jour${n > 1 ? 's' : ''}.</p>` : ''}`)(Vestiaire.attenteDG(S, p))}`;
   }
 
   // Le dossier que l'agent met sur la table, pour que le prix ne tombe jamais du ciel
@@ -2978,7 +3024,7 @@
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
-    ${volet('st', `${stats}${carriere(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
+    ${volet('st', `${stats}${rondelle24(p)}${carriere(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
     // Les gestes restent au bas de l'écran, sous le pouce
     const gestes = [
       p.t === S.me && [`jaser:${p.i}`, 'Lui parler'],
@@ -3623,6 +3669,7 @@
     labo: () => fenetre('Travail individuel', labo9()), laboc: (i, k) => { const x = Travail.commencer(S, +i, +k); if (!x.ok) return toast(x.raison); save(); draw(); fenetre('Travail individuel', labo9()); toast(`${P(+i).l} travaille : ${x.nom.toLowerCase()}.`); },
     mentorat: () => choisirJeune(), mjeune: j => choisirMentor(+j), mjumeler: (m, j) => { const r = Relations.jumeler(S, +m, +j); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+m).l} prend ${P(+j).l} sous son aile.`); }, mseparer: j => { if (!Relations.separer(S, +j)) return; save(); draw(); toast('Jumelage terminé.'); },
     accueil: () => accueil9(), saluer: (i, oui) => { const ok = Relations.saluer(S, +i, oui === '1'); dlg.close(); if (!ok) return; save(); draw(); toast(oui === '1' ? 'La vidéo sera prête pour ce soir.' : 'Un match comme un autre.'); },
+    moment: () => { choixM = null; moment(); }, momentchoix: k => { const y = dlg.scrollTop; choixM = k; moment(); dlg.scrollTop = y; }, momentok: () => { const r = Vie.decider(S, choixM); if (!r) return; choixM = null; save(); draw(); lendemain24(r); }, momentcap: () => { const r = Vie.laisser(S); if (!r) return; save(); draw(); lendemain24(r); },
     chambre: () => { motChambre = null; gesteChambre = 'rien'; chambre(); }, chambremot: v => { const y = dlg.scrollTop; motChambre = v; chambre(); dlg.scrollTop = y; }, chambregeste: v => { const y = dlg.scrollTop; gesteChambre = v; chambre(); dlg.scrollTop = y; },
     chambreparler: () => { const r = Chambre.parler(S, motChambre, gesteChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
     mouvauto: () => mouvementsAuto(), mouvfaire: q => { if (planMvt) faireMouvements(q === 'surs' ? planMvt.plan.filter(m => !m.risques.length) : planMvt.plan); },

@@ -310,7 +310,7 @@ const Chambre = (() => {
     const x = portrait(S);
     if (!x.gagne && x.suite >= 3 && !x.chicanes.length && R() < .08) {
       const t = l.filter(p => !p.inj && p.p !== 'G').map(p => [V().moral(p) + N(8), p]).sort((a, z) => a[0] - z[0]).map(z => z[1]), a = t[0], c = t.find(p => p !== a && !((S.liens?.[a.i < p.i ? `${a.i}-${p.i}` : `${p.i}-${a.i}`]?.f || 0) >= 40));
-      if (a && c) { Eng.brouiller(S, a.i, c.i, 65 + Math.floor(R() * 20), 'chambre'); Presse().note(S, `Accrochage à l’entraînement entre ${a.f} ${a.l} et ${c.f} ${c.l}. Les défaites pèsent sur la chambre.`); }
+      if (a && c) { Eng.brouiller(S, a.i, c.i, 65 + Math.floor(R() * 20), 'chambre'); if (!(typeof Vie !== 'undefined' ? Vie : require('./vie.js')).accrochage(S, a, c, x.suite)) Presse().note(S, `Accrochage à l’entraînement entre ${a.f} ${a.l} et ${c.f} ${c.l}. Les défaites pèsent sur la chambre.`); }
     }
     leCapitaine(S, e, x, tous);
     (e.hist ||= []).push([S.d, groupe(S)]); if (e.hist.length > 9) e.hist.shift();
