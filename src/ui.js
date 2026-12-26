@@ -127,7 +127,7 @@
   const VERSION = '3.24.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.24.0', ['La vie de vestiaire : souper des recrues, voyage des pères ou des mères, retraite d’équipe, plateau de 500 ou 1000 matchs et golf de fin de saison. Tu choisis, tu vois le lendemain', 'Accrochage à l’entraînement : quand ça va mal, deux coéquipiers peuvent se battre en pratique. Tu décides quoi faire', 'Le trophée du vestiaire change de mains après chaque victoire. Le compte est dans Équipe, Vestiaire', 'La barbe des séries pousse d’une ronde à l’autre, avec le palmarès du barbier', 'Fiche de joueur : surnom, superstition, premier match et rondelle du premier but', 'Pas le goût de t’en mêler ? Ton capitaine s’en occupe', 'Un joueur t’écrit pour son temps de glace, son contrat ou une rumeur ? Tu peux maintenant lui répondre sans rien promettre et sans le froisser', 'Négociation : le tableau de l’offre ne montre plus l’âge futur du joueur, et les gardiens comparables affichent leur pourcentage d’arrêts']],
+    ['3.24.0', ['La vie de vestiaire : souper des recrues, voyage des pères ou des mères, retraite d’équipe, plateau de 500 ou 1000 matchs et golf de fin de saison. Tu choisis, tu vois le lendemain', 'Accrochage à l’entraînement : quand ça va mal, deux coéquipiers peuvent se battre en pratique. Tu décides quoi faire', 'Le trophée du vestiaire change de mains après chaque victoire. Le compte est dans Équipe, Vestiaire', 'La barbe des séries pousse d’une ronde à l’autre, avec le palmarès du barbier', 'Fiche de joueur : surnom, superstition, premier match et rondelle du premier but', 'Pas le goût de t’en mêler ? Ton capitaine s’en occupe', 'Un joueur t’écrit pour son temps de glace, son contrat ou une rumeur ? Tu peux maintenant lui répondre sans rien promettre et sans le froisser', 'Négociation : le tableau de l’offre ne montre plus l’âge futur du joueur, et les gardiens comparables affichent leur pourcentage d’arrêts', 'Négociation : après une contre-offre, le tableau et le bouton « Accepter toutes ses demandes » suivent les nouvelles conditions de l’agent']],
     ['3.23.0', ['Statistiques, contrats, agents libres, espoirs, gardiens et plafond : une ligne par joueur sur téléphone, plus rien de tassé ni de coupé', 'Articles d’après-match réécrits : ils partent de ce qui a marqué la soirée, remontée, gardien qui vole le match, but à la dernière minute, revanche', 'Fiche de joueur : le contrat se lit d’un coup d’œil, et les tirs, mises en échec et tirs bloqués sont là', 'Repêchage : un joueur échangé garde son vrai club repêcheur, et l’échange paraît dans son parcours', 'Mondial junior : un joueur régulier de la grande ligue n’y est plus invité']],
     ['3.22.0', ['Fiche de joueur : l’année, le rang, la ronde et le club de son repêchage', 'Avantage et désavantage numériques : ton pourcentage de la saison et ton rang, dans Tactique. Tous les clubs, dans Ligue, Équipes', 'Mentors : tout vétéran de 29 ans et plus qui fait une chose mieux que le jeune peut l’aider, et tu vois quoi', 'Effectif : ceux qui descendent au club-école sans risque sont en vert', 'Vestiaire : le moral de chaque groupe et quoi faire pour le ramener', 'Entraîneur : son système est écrit en mots, une ligne par réglage', 'Bloc : « Sonder les clubs » en douce, ou « Annoncer » à toute la ligue', 'À faire : une seule rangée pour les blessés à long terme, avec le plafond à libérer', 'Contrat : les saisons identiques tiennent sur une ligne']],
     ['3.21.1', ['Corrigé : dans la fiche d’un joueur, les onglets ne répondaient plus après avoir ouvert Relations', 'Tactique : les chiffres sont centrés dans leurs cases']],
@@ -2033,7 +2033,7 @@
   const bloc = (titre, note, corps) => `<section class="bloc"><h2><span>${titre}</span><span>${note}</span></h2>${corps}</section>`;
   // Ce qui change quand on modifie l'offre, sans redessiner les champs
   function chiffres(i) {
-    const p = P(i), d = Negociation.dossier(S, i), o = d.off, v = Negociation.voulu(S, p, d), premier = Contrats.prolongeable(S, p) ? 1 : 0;
+    const p = P(i), d = Negociation.dossier(S, i), o = d.off, v = Negociation.demandes(S, p, d), premier = Contrats.prolongeable(S, p) ? 1 : 0;
     const saisons = Array.from({ length: o.an }, (_, n) => n + premier), sb = Math.round(o.sal * o.sb / 100);
     const ecart = { an: v.an - o.an, sal: v.sal - o.sal, sb: v.sb - o.sb };
     const dire = (id, e, f) => { const x = $(id); if (x) { x.textContent = e > 0 ? f(e) : '✓'; x.className = e > 0 ? 'D' : 'V'; } };
@@ -2045,7 +2045,7 @@
     $('ng-avis').innerHTML = `<p>Je viserais ${ans(a.an)} à environ <b>${M$(a.cible)}</b>${a.role ? `, avec ${a.role === 2 ? (p.p === 'D' ? 'la première paire' : 'le premier trio') : 'un rôle important'} promis` : ''}. Avec l’offre affichée, les chances sont <b>${a.chance}</b>.</p>`;
   }
   function negocier(i) {
-    const p = P(i), d = Negociation.dossier(S, i), o = d.off, v = Negociation.voulu(S, p, d), g = Negociation.agent(p), t = Negociation.traits(S, p), ferme_ = Negociation.bloque(S, p, d), signe = !negociable(p);
+    const p = P(i), d = Negociation.dossier(S, i), o = d.off, v = Negociation.demandes(S, p, d), g = Negociation.agent(p), t = Negociation.traits(S, p), ferme_ = Negociation.bloque(S, p, d), signe = !negociable(p);
     const haut = dlg.open && dlg.dataset.neg === String(i) ? dlg.scrollTop : 0;
     const ligne = (n, c, x, k) => `<tr><td>${n}</td><td>${c}</td><td>${x}</td><td id="ec-${k}"></td></tr>`;
     const jauge_ = (n, x) => `<div class="lab"><span>${n}</span><b>${x} %</b></div>${barre(x)}`;
@@ -2055,7 +2055,7 @@
     <p class="prio9"><b>Sa priorité : ${Negociation.PRIORITES[Negociation.priorite(p)][0].toLowerCase()}.</b> ${Negociation.PRIORITES[Negociation.priorite(p)][1]}</p>
     ${argumentsAgent(p)}
     <div class="table-nego"><div>
-    ${bloc('Offres sur la table', '', `<div class="scroll"><table class="termes"><tr><th>Terme</th><th>Ton offre</th><th>Demande</th><th>Écart</th></tr>
+    ${bloc('Offres sur la table', Negociation.contreOffre(S, d) ? 'Demande à jour' : '', `<div class="scroll"><table class="termes"><tr><th>Terme</th><th>Ton offre</th><th>Demande</th><th>Écart</th></tr>
       ${ligne('Type', champ('v2', 'Type de contrat', o.v2 ??= Contrats.pleine(S) && p.t === -1 && Contrats.accepte2v(S, p) ? 1 : 0, [[0, 'Un volet'], [1, 'Deux volets']]), Contrats.accepte2v(S, p) ? 'un ou deux' : 'un volet', 'v2')}${Contrats.pleine(S) && p.t === -1 ? `<tr class="note"><td colspan="4" class="mut">Ta formation est pleine : ${Contrats.accepte2v(S, p) ? 'à deux volets, il ira au club-école.' : 'il n’accepte pas les mineures. Libère un poste.'}</td></tr>` : ''}
       ${ligne('Durée', champ('an', 'Durée', o.an, Array.from({ length: Contrats.dureeMax(S, p) }, (_, n) => [n + 1, ans(n + 1)])), ans(v.an), 'an')}
       ${ligne('Cap annuel (M$)', `<span class="pas"><button type="button" data-a="negsal:${i}:-100" aria-label="Baisser de 100 000 $">−</button><input data-neg="sal" aria-label="Salaire annuel en millions" type="number" inputmode="decimal" step="0.025" min="${Contrats.minimum(S.yr) / 1000}" max="${Contrats.maximum(S.yr, S) / 1000}" value="${o.sal / 1000}"><button type="button" data-a="negsal:${i}:100" aria-label="Monter de 100 000 $">+</button></span>`, dec(v.sal / 1000), 'sal')}
@@ -3556,7 +3556,7 @@
     vuelignes: v => { vueLignes = v; draw(); },
     groupe: v => { vueLignes = v === 'spe' ? 'spe' : 'trios'; if (v !== 'spe') groupeTel = v; draw(); },
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr, S), o.sal + +d)); save(); negocier(+i); },
-    negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.voulu(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
+    negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.demandes(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
     vc: k => { vueClass = k; draw(); },
     loterie: q => {
       if (lg) { if (q === 'fin') { lg.lotPasse = cleLot(); lg.lot = 0; try { localStorage.setItem(cleLot(), '1'); } catch { } } else lg.lot = Math.max((lg.lot || 0) + 1, S.rep.dehors.length - 3); return draw(q === 'fin'); }
