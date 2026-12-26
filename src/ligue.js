@@ -165,7 +165,7 @@ const Ligue = (() => {
     Back.intersaison(S); Car.intersaison(S);
     chacun(() => { if (S.me !== moi) { Car.assurer(S); Car.viser(S); } Arch.chandails(S); });
     Dr.entreSaison(S); Dr.assurer(S);
-    chacun(() => { S.art = []; S.vus = []; S.offres = []; });
+    chacun(() => { S.art = []; S.vus = []; S.offres = []; (typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js')).ete(S); });
     Cont.ouvrirJuillet(S);
     S.P.forEach(p => delete p.ech);
     return true;

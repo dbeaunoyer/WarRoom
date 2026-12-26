@@ -354,6 +354,7 @@ const Courrier = (() => {
       if (!(S.d > m.fin || (genre !== 'nego' && m.yr !== S.yr))) continue;
       m.etat = 'expire';
       if (m.bruit != null) { m.suite = 'L’histoire est morte d’elle-même.'; continue; }
+      if (m.retr) { m.suite = Fin().echu(S, m); continue; }
       if (m.appel) { m.suite = 'Sans appel, la décision tient.'; const p = S.P[m.joueur]; if (p.susp?.etat === 'choix') delete p.susp; continue; }
       if (m.yr !== S.yr) continue;
       const p = m.joueur != null ? S.P[m.joueur] : null;
@@ -374,12 +375,15 @@ const Courrier = (() => {
   // Ce que chaque réponse change, dans l'ordre des boutons ; null quand le message n'en dit rien
   function effets(S, m) {
     const V = typeof Vestiaire !== 'undefined' ? Vestiaire : require('./room.js');
+    if (m.ind) return m.ind;
     if (m.entrevue != null) return ENTREVUES[m.entrevue][2].map(([, fans, conf, moral]) => V.indice({ fans, conf, moral }));
     return (m.options || []).map(([, moral]) => typeof moral === 'number' ? V.indice(m.pour == null ? { moral } : { joueur: S.P[m.pour], lui: moral }) : null);
   }
   // Répond à une demande d'entrevue ; n = -1 la décline
+  const Fin = () => typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js');
   function repondre(S, id, n) {
     const m = S.mail.find(m => m.id === id);
+    if (m?.retr) return m.etat === 'recu' && m.options[n] ? Fin().repondre(S, m, n) : null;
     if (m?.options && m.etat === 'recu' && m.options[n]) {
       if (m.bruit != null) { m.etat = 'repondu'; m.reponse = m.options[n][0]; return m.suite = (typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js')).repondre(S, m, n); }
       if (m.appel) { m.etat = 'repondu'; m.reponse = m.options[n][0]; return m.suite = (typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js')).repondre(S, m, n); }
@@ -457,6 +461,6 @@ const Courrier = (() => {
   // Un avis de l'adjoint, une seule fois par clé
   function avis(S, cle, suj, corps, joueur, plus) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}), ...plus }); }
 
-  return { poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t, S), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, termes, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t, S), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;

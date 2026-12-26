@@ -1,13 +1,21 @@
 {
-  "version": "3.31.0",
+  "version": "3.32.0",
   "points": [
     [
-      "Les bagarres à l’écran",
-      "Pendant le match, une annonce montre les deux joueurs et qui a le dessus."
+      "La fin de carrière",
+      "Tes vétérans t’en parlent. Leur fiche montre ce qui les retient, et ta réponse compte."
     ],
     [
-      "Les avantages numériques aussi",
-      "Tu vois à combien on joue, qui est puni et pourquoi. Le temps qui reste s’affiche sous la période."
+      "La blessure de trop",
+      "Une très longue absence peut mettre fin à la carrière d’un vétéran. La médecin te prévient."
+    ],
+    [
+      "Une dernière danse",
+      "Un retraité veut revenir, un vétéran veut courir la Coupe, un capitaine choisit sa relève."
+    ],
+    [
+      "Le bilan de l’été",
+      "Qui part, qui reste, et l’au revoir de chaque joueur avec sa carrière en chiffres."
     ]
   ]
 }

@@ -99,7 +99,7 @@ const Entraineurs = (() => {
     p.w += c.w; p.l += c.l; p.o += c.o;
     if (complete) { p.an++; if (S.champ === t) p.coupes++; }
   }
-  const libres = S => [...BANC.map((k, i) => i), ...(S.bancX || []).map((k, i) => k.libre ? i + 1000 : -1)].filter(i => i >= 0 && !S.bancs.includes(i));
+  const libres = S => [...BANC.map((k, i) => i), ...(S.bancX || []).map((k, i) => k.libre ? i + 1000 : -1)].filter(i => i >= 0 && !S.bancs.includes(i) && !S.chefsPartis?.includes(i));
   function congedier(S, i) {
     if (!libres(S).includes(i)) return { ok: false, raison: 'Cet entraîneur n’est pas disponible.' };
     return remplacer(S, i);
@@ -147,6 +147,8 @@ const Entraineurs = (() => {
   function intersaison(S) {
     assurer(S);
     for (const t of S.teams) archiver(S, t.id, true);
+    S.debCoach = Object.fromEntries(Eng.table(S).map(x => [x.t, { w: x.w, l: x.l, o: x.o }]));
+    (typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js')).chefs(S);
     S.debCoach = {};
     // Un bon développeur fait progresser les jeunes
     const k = coach(S);

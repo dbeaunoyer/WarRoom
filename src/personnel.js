@@ -435,6 +435,7 @@ const Personnel = (() => {
   }
 
   /* ---------- L'été ---------- */
+  const Fin = () => typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js');
   function intersaison(S) {
     assurer(S); const x = S.pers, partis = [], R = () => hasard(S);
     // La progression : jeunes défenseurs et gardiens de tous les clubs
@@ -448,7 +449,7 @@ const Personnel = (() => {
       if (p.chef) continue;
       if (p.t !== null && --p.an <= 0) { const moi = p.t === S.me; if (moi) { partis.push(p); p.t = null; p.exMoi = S.yr; suivre(S, p.id); } else if (R() < .75) p.an = 1 + Math.floor(R() * 3); else { x.trous = [...(x.trous || []), { t: p.t, m: p.m, d: -9 }]; p.t = null; } }
       if (p.t !== S.me) p.sal = salaire(p.m, p.a, p.age);
-      if (p.age >= 66 && R() < .5) { if (p.t === S.me) partis.push(p); else if (p.t !== null) x.trous = [...(x.trous || []), { t: p.t, m: p.m, d: -9 }]; x.l.splice(x.l.indexOf(p), 1); S.indemnites = S.indemnites.filter(z => z.pid !== p.id); }
+      if (p.age >= 66 && R() < .5) { if (p.t === S.me || p.exMoi === S.yr) Fin().partant(S, S.yr + 1, p.nom, p.age, METIERS[p.m].n.toLowerCase()); if (p.t === S.me) partis.push(p); else if (p.t !== null) x.trous = [...(x.trous || []), { t: p.t, m: p.m, d: -9 }]; x.l.splice(x.l.indexOf(p), 1); S.indemnites = S.indemnites.filter(z => z.pid !== p.id); }
     }
     const c = contratCoach(S); c.an--; let sansChef = null;
     if (c.an <= 0) { sansChef = K().coach(S).nom; const a = aptes(S)[0], i = K().libres(S).sort((p, q) => K().cote(K().par(S, q)) - K().cote(K().par(S, p)))[0]; if (S.pers.interim) { c.an = 1; sansChef = null; } else if (a) { interim(S, a.id); S.indemnites = S.indemnites.filter(z => z.coach !== c.i); } else { K().changer(S, S.me, i); contratCoach(S); } }

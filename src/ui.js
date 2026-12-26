@@ -126,9 +126,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.31.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.32.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.32.0', ['Fin de carrière : tes vétérans t’en parlent, leur fiche montre ce qui les retient, et tu choisis comment saluer leur dernier match', 'Une très longue blessure peut mettre fin à la carrière d’un vétéran', 'Un retraité peut revenir, un vétéran peut te demander une dernière chance de gagner la Coupe, et un capitaine qui part recommande sa relève', 'L’été, le bilan des retraites : joueurs, entraîneurs et dépisteurs']],
     ['3.31.0', ['Match en direct : une annonce pour les bagarres et pour chaque avantage numérique, et le temps qui reste à l’avantage sous la période']],
     ['3.30.0', ['Les buts viennent d’un vrai jeu : un revirement, une échappée, un surnombre ou un retour de lancer, avec le nom de celui qui a perdu la rondelle', 'Les habiletés comptent selon la situation : un rapide s’échappe, un costaud prend les retours, un bon relanceur sort la rondelle de sa zone', 'La fiche du joueur montre la saison en cours, avec une ligne par équipe s’il est échangé pendant l’année']],
     ['3.29.0', ['Les DG ont l’opinion de leurs dépisteurs : certains surestiment un jeune, d’autres laissent passer un bon. Chaque DG garde son idée', 'Un DG peut perdre son emploi après de mauvaises saisons. Le nouveau a son style, son plan, et aucune rancune envers toi', 'Le caractère de ton personnel compte et se lit dans sa fiche : ambition, fidélité, franchise, calme ou exigence', 'La carrière d’un joueur change son caractère : un échange, une longue blessure, une coupe, une promesse tenue ou brisée']],
@@ -1328,11 +1329,11 @@
       const mot = !p.bil ? 'Premier bilan dans quelques jours.' : `${BILANS[k][p.bil.v]}${d ? ` ${d < 0 ? `On gagne environ ${E.duree(-d)}` : `Il faut ajouter environ ${E.duree(d)}`}.` : ''}`;
       return `<div class="bil9 ${k}"><p><b>${{ avance: 'En avance', temps: 'Dans les temps', retard: 'Retard' }[k]}</b><span class="mut">${pc} %</span></p><div class="jauge9"><i style="width:${pc}%"></i></div><small class="mut">${doc25()} : ${mot}</small></div>`;
     };
-    const carte = (p, bouton) => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)}</span></span><span class="${p.inj || p.joue ? 'neg' : 'mut'}">${p.inj ? `${esc(p.iw)} · encore ${E.duree(p.inj)}` : p.joue ? `Joue diminué : ${esc(p.joue.iw)}, encore ${E.duree(Math.max(1, p.joue.j))}` : 'Rétabli'}</span>${p.inj ? bilan(p) : ''}${p.t === S.me && p.inj >= Contrats.LTIR_JOURS && !p.ltir ? `<small class="mut">Sur la liste à long terme, il libère ${M$(Contrats.soulage(S, p))}${Contrats.saisonFinie(S, p) ? ', mais il revient seulement au prochain camp' : ''}.</small>` : ''}</div>${bouton ? `<div class="act23">${bouton}</div>` : ''}</li>`;
+    const carte = (p, bouton) => `<li class="blesse"><div><span>${lk(p)} <span class="mut">${p.p} · cote ${E.ovr(p)}</span></span><span class="${p.inj || p.joue ? 'neg' : 'mut'}">${p.inj ? `${esc(p.iw)} · ${p.rt?.hors ? 'aucun retour prévu' : `encore ${E.duree(p.inj)}`}` : p.joue ? `Joue diminué : ${esc(p.joue.iw)}, encore ${E.duree(Math.max(1, p.joue.j))}` : 'Rétabli'}</span>${p.inj ? bilan(p) : ''}${p.t === S.me && p.inj >= Contrats.LTIR_JOURS && !p.ltir ? `<small class="mut">Sur la liste à long terme, il libère ${M$(Contrats.soulage(S, p))}${Contrats.saisonFinie(S, p) ? ', mais il revient seulement au prochain camp' : ''}.</small>` : ''}</div>${bouton ? `<div class="act23">${bouton}</div>` : ''}</li>`;
     return `<div class="tq28">${Gestion.absents(S).length ? '<button class="btn" data-a="releve">Remplacer les absents</button>' : `<h2>Dans ta formation <span class="mut">${l.length}</span></h2>`}${aide28('bles', 'joueurs blessés')}</div>${l.length ? `<ul class="blesses">${l.map(p => carte(p, choix(p) + geste(p))).join('')}</ul>` : '<p>Aucun blessé dans ta formation.</p>'}${ecole.length ? `<h2>Au club-école</h2><ul class="blesses">${ecole.map(p => carte(p, '')).join('')}</ul>` : ''}`;
   }
   // Sous une réponse : à qui elle plaît (vert) et à qui elle déplaît (rouge)
-  const indice9 = x => !x ? '' : `<small class="ind9">${[x.plus && `<b>${esc(x.plus)}</b>`, x.moins && `<i>${esc(x.moins)}</i>`, x.gage && `<u>${esc(x.gage)}</u>`].filter(Boolean).join('') || '<s>Aucun effet</s>'}</small>`;
+  const indice9 = x => !x ? '' : `<small class="ind9">${[x.plus && `<b>${esc(x.plus)}</b>`, x.moins && `<i>${esc(x.moins)}</i>`, x.gage && `<u>${esc(x.gage)}</u>`, x.note && `<s>${esc(x.note)}</s>`].filter(Boolean).join('') || '<s>Aucun effet</s>'}</small>`;
   // Le dossier d'appel d'une suspension : les chances en chiffres, et ce qui pèse dans la balance
   function cause9(p) {
     const c = Discipline.cause(S, p); if (!c) return '';
@@ -2192,7 +2193,7 @@
     const notees = (p.hb || []).map(b => [saison(b.yr), `${b.iw}, ${E.duree(b.j)}`]);
     const anciennes = (p.fil || []).filter(([s, t]) => /^Blessure \(/.test(t) && !(p.hb || []).some(b => saison(b.yr) === s && t.includes(b.iw))).map(([s, t]) => [s, t.replace(/^Blessure \((.*)\), environ /, '$1, ')]).reverse();
     const l = [...notees, ...anciennes];
-    return `<h2>Historique des blessures</h2>${p.inj ? `<p><b class="neg">En ce moment :</b> ${esc(p.iw)}, encore ${E.duree(p.inj)}.</p>` : ''}${l.length ? `<ul class="ls">${l.map(([s, t]) => `<li><span class="g">${esc(t)}</span><span class="mut">${s}</span></li>`).join('')}</ul>` : p.inj ? '' : '<p class="mut">Aucune blessure notée.</p>'}`;
+    return `<h2>Historique des blessures</h2>${p.inj ? `<p><b class="neg">En ce moment :</b> ${esc(p.iw)}, ${p.rt?.hors ? 'aucun retour prévu' : `encore ${E.duree(p.inj)}`}.</p>` : ''}${l.length ? `<ul class="ls">${l.map(([s, t]) => `<li><span class="g">${esc(t)}</span><span class="mut">${s}</span></li>`).join('')}</ul>` : p.inj ? '' : '<p class="mut">Aucune blessure notée.</p>'}`;
   }
   // Le dossier disciplinaire : ce que la ligue regarde avant de trancher
   function discipline(p) {
@@ -2247,7 +2248,7 @@
       p.k.ret.length && `Salaire retenu : ${p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ')}.`].filter(Boolean))}`;
     if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt lever22" data-a="lever:${p.i}">Lui demander de lever sa clause</button> `;
     if (p.k.bonis) h += `<p class="mut">Bonis de performance : ${M$(p.k.bonis)} s’il joue ${Coulisses.SEUIL_BONIS} matchs.</p>`;
-    if (p.t === S.me && p.ltir) h += `<p>Sur la liste des blessés à long terme. ${p.inj ? `Retour prévu dans ${E.duree(p.inj)}.` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`}</p>`;
+    if (p.t === S.me && p.ltir) h += `<p>Sur la liste des blessés à long terme. ${p.rt?.hors ? 'Aucun retour prévu : sa carrière est finie.' : p.inj ? `Retour prévu dans ${E.duree(p.inj)}.` : `<button class="btn" data-a="activer:${p.i}">Activer</button>`}</p>`;
     else if (p.t === S.me && p.inj >= Contrats.LTIR_JOURS) h += `<p><button class="btn" data-a="ltir:${p.i}">Placer sur la liste des blessés à long terme</button></p>`;
     if (p.arb) return h + `<p>Décision de l’arbitre : <b>${M$(p.arb.sal)}</b> pour ${ans(p.arb.an)} (tu offrais ${M$(p.arb.offre)}, l’agent demandait ${M$(p.arb.demande)}).</p><button class="btn" data-a="arbaccepter:${p.i}">Accepter la décision</button> <button class="btn alt" data-a="arbrefuser:${p.i}">Me désister (il devient libre)</button>`;
     h += `<p class="mut">Ballottage : ${Contrats.ballottage(p) ? 'doit y passer avant un renvoi' : 'descend sans risque'} · ${Contrats.mj(p)} matchs joués${p.k.an ? ` · ${Contrats.statut(p)} à l’échéance` : ''}.</p>`;
@@ -2382,7 +2383,7 @@
     const x = Vie.attend(S); if (!x) return toast('C’est réglé : le capitaine s’en est occupé.');
     if (!x.choix.some(c => c[0] === choixM)) choixM = null;
     const total = x.fac ? x.fac.reduce((s, f) => s + f[1], 0) : 0, sous9 = n => `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0$`, neuf = x.cle === 'trophee';
-    fenetre(esc(x.titre), `<div class="ch9"><div class="climat9 v24"><div><strong>${esc(x.t)}</strong><small>${esc(x.s)}</small></div></div>
+    fenetre(esc(x.titre), `<div class="ch9">${x.cle === 'adieu' ? `<section class="affiche fiche-j" style="--a:${me().c1};--b:${me().c1}" data-b1="${P(x.i).n}"><small>${x.sur ? 'Son dernier match à la maison' : 'Peut-être son dernier match ici'}</small><strong>${esc(x.t)}</strong><span>${esc(x.s)}</span></section>` : `<div class="climat9 v24"><div><strong>${esc(x.t)}</strong><small>${esc(x.s)}</small></div></div>`}
       ${x.scene ? `<p class="scene9">${esc(x.scene)}</p>` : ''}
       <div class="avis9"><b>${esc(x.avis[0])}</b><p>${esc(x.avis[1])}</p></div>
       ${x.fac ? `<div class="fact24">${x.fac.map(([t, m]) => `<p><span>${esc(t)}</span><b>${sous9(m)}</b></p>`).join('')}<p class="t"><span>L’addition, environ</span><b>${sous9(total)}</b></p></div>` : ''}
@@ -3011,7 +3012,7 @@
     const attente = E.roster(S, S.me).filter(p => p.k.an === 0), non = Contrats.obstacles(S), b = S.bilan || { retraites: [] };
     const liste = a => a.map(i => `${full(P(i))}`).join(', ');
     return `<h2>Entre-saison ${S.yr - 1}-${S.yr}</h2>${sommaireCap()}
-    ${b.retraites.length ? `<p>Retraite : ${liste(b.retraites)}.</p>` : ''}${Repechage.espoirs(S, S.me).length ? `<p>${Repechage.espoirs(S, S.me).length} espoirs à surveiller : <button class="lk" data-a="voir:esp">voir la liste</button></p>` : ''}
+    ${Retraite.bilanEte(S) ? '<p><button class="btn alt" data-a="retraites">Les retraites de l’été</button></p>' : b.retraites.length ? `<p>Retraite : ${liste(b.retraites)}.</p>` : ''}${Repechage.espoirs(S, S.me).length ? `<p>${Repechage.espoirs(S, S.me).length} espoirs à surveiller : <button class="lk" data-a="voir:esp">voir la liste</button></p>` : ''}
     ${Coulisses.aEmbaucher(S).length ? `<h2>Anciens à embaucher</h2><ul class="ls">${Coulisses.aEmbaucher(S).map(a => `<li><span class="g">${full(P(a.i))}</span><span class="row"><button class="btn alt" data-a="embauche:${a.i}:coach">Entraîneur LAH</button><button class="btn alt" data-a="embauche:${a.i}:depisteur">Dépisteur</button></span></li>`).join('')}</ul>` : ''}
     ${bilanJuillet()}${hostiles()}
     ${attente.length ? `<h2>Contrats échus</h2><ul class="ls">${attente.map(p => `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${E.ovr(p)} · ${p.age} ans · ${Contrats.statut(p)}</span></span><button class="btn" data-a="player:${p.i}">Gérer</button></li>`).join('')}</ul>` : ''}
@@ -3228,6 +3229,27 @@
     return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${PN[p.p]}${p.r ? `, ${esc(p.r.toLowerCase())}` : ''}</span></section>
     ${p.frere !== undefined && S.P[p.frere]?.l === p.l ? `<p class="mut">Frère de ${lk(P(p.frere), full(P(p.frere)))}${P(p.frere).t >= 0 ? ` (${esc(T(P(p.frere).t).city)})` : ''}.</p>` : ''}<div class="identite">${c('Nationalité', p.pays ? E.PAYS[p.pays] : '—')}${c('Âge', `${p.age} ans`)}${c('Grandeur', `${pi} pi ${po} po`)}${c('Poids', `${Salle.profil(p).poids} lb`)}${c(g ? 'Attrape' : 'Tire', p.h === 'G' ? 'Gauche' : 'Droite')}${c('Numéro', p.n)}${repeche22(p)}</div>`;
   }
+  /* ---------- La fin de carrière : ce qui le retient, l'au revoir, le bilan de l'été ---------- */
+  function avenir33(p) {
+    const x = Retraite.avenir(S, p); if (!x) return '';
+    const col = (l, t) => `<div><b>${t}</b>${l.length ? l.map(z => `<span>${esc(z)}</span>`).join('') : '<span class="mut">Rien de particulier</span>'}</div>`;
+    return `<h2>Son avenir</h2><div class="pen33"><p>${x.mot}</p>${x.sur ? '' : `<div class="j" role="img" aria-label="Chances qu’il continue : environ ${x.x} %"><i style="left:${x.x}%"></i></div><small><span>Il arrête</span><span>Il continue</span></small>`}</div>${x.sur ? '' : `<div class="bil33">${col(x.pour, 'Pour continuer')}${col(x.contre, 'Pour arrêter')}</div>`}`;
+  }
+  function adieu33(i, poste) {
+    const p = P(i), a = Retraite.adieux(S, p), offrir = Coulisses.aEmbaucher(S).some(z => z.i === i), t = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
+    fenetre('Fin de carrière', `<article class="texte"><h2>${esc(a.titre)}</h2></article><div class="til33 ${a.buts === null ? 'deux' : ''}">${t('Saisons', a.saisons)}${t('Matchs', a.matchs)}${a.buts === null ? '' : t('Buts', a.buts) + t('Points', a.pts)}</div>${a.depuis && a.buts !== null ? `<p class="mut">Buts et points depuis la saison ${a.depuis}.</p>` : ''}
+      <p>${esc(a.texte)}</p><p class="scene9">« ${esc(a.mot)} »</p>
+      <ul class="lst33">${a.best ? `<li><b>Sa plus belle saison</b><small>${a.best.b} buts et ${a.best.pts} points à ${esc(T(a.best.t).city)}, en ${a.best.an}</small></li>` : ''}<li><b>Et maintenant ?</b><small>${esc(a.suite)}</small></li></ul>
+      ${offrir && poste ? `<h2>Lui offrir quel poste ?</h2><div class="duo33 haut"><button class="btn alt" data-a="embauche:${i}:coach">Entraîneur au club-école</button><button class="btn alt" data-a="embauche:${i}:depisteur">Dépisteur</button></div>` : `<div class="duo33"><button class="btn alt" data-a="${Retraite.bilanEte(S) ? 'retraites' : 'close'}">${Retraite.bilanEte(S) ? 'Retour' : 'Fermer'}</button>${offrir ? `<button class="btn" data-a="poste33:${i}">Offrir un poste</button>` : ''}</div>`}`);
+  }
+  function retraites33() {
+    const x = Retraite.bilanEte(S); if (!x) return;
+    const li = (c, n, s, e, a) => `<li style="--e:${c}">${a ? `<button class="lk" data-a="${a}">${esc(n)}</button>` : `<b>${esc(n)}</b>`}<small>${esc(s)}</small><em>${esc(e)}</em></li>`, bloc = (t, l) => l.length ? `<h2>${t}</h2><ul class="lst33">${l.join('')}</ul>` : '', pos = p => PN[p.p].toLowerCase();
+    fenetre('Retraites de l’été', `${bloc('Ton club', [...x.moi.map(i => li('var(--red)', full(P(i)), `${P(i).age} ans · ${pos(P(i))}`, 'Retraite', `adieu:${i}`)), ...x.restes.map(i => li('var(--ok)', full(P(i)), `${P(i).age} ans · tu l’as convaincu`, 'Il reste', `player:${i}`))]) || '<p class="mut">Personne n’arrête dans ton club cet été.</p>'}
+      ${bloc('Ton personnel', x.staff.filter(z => z.t === S.me).map(z => li('var(--red)', z.n, `${z.age} ans · ${z.r}`, 'Retraite')))}
+      ${bloc('Autour de la ligue', [...x.ligue.map(i => li(T(P(i).rt.t).c1, full(P(i)), `${P(i).age} ans · ${Retraite.passes(P(i))} matchs`, T(P(i).rt.t).city, `adieu:${i}`)), ...x.staff.filter(z => z.t !== S.me).map(z => li(T(z.t).c1, z.n, `${z.age} ans · ${z.r}`, T(z.t).city))])}
+      <div class="pied9"><button class="btn" data-a="close">Fermer</button></div>`);
+  }
   // Une rangée à lui sous l'identité : l'année et le rang, puis la ronde et le club
   function repeche22(p) {
     const r = Parcours.repeche(S, p); if (r === undefined) return '';
@@ -3298,10 +3320,10 @@
     ficheDe = i;
     const [bande, ...infos] = identite(p).split('</section>');
     const volet = (k, html) => `<div data-volet="${k}" ${k === ongletF ? '' : 'hidden'}>${html}</div>`;
-    const etat = p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : p.sus ? `<span class="D">Suspendu : encore ${p.sus} match${p.sus > 1 ? 's' : ''}${p.disc?.s?.[0] ? ` pour ${esc(p.disc.s[0].w)}` : ''}.${p.susp?.etat === 'appel' ? ' Appel en cours.' : ''}</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
+    const etat = p.rt?.hors ? `<span class="D">Blessé : ${esc(p.iw)}. Aucun retour prévu, sa carrière est finie.</span>` : p.inj ? `<span class="D">Blessé : ${esc(p.iw)}. Retour prévu dans ${E.duree(p.inj)}.</span>` : p.sus ? `<span class="D">Suspendu : encore ${p.sus} match${p.sus > 1 ? 's' : ''}${p.disc?.s?.[0] ? ` pour ${esc(p.disc.s[0].w)}` : ''}.${p.susp?.etat === 'appel' ? ' Appel en cours.' : ''}</span>` : `Condition ${Math.round(p.c)} %. ${p.gar ? (p.gar.v > 0 ? 'En feu depuis quelques matchs.' : 'En passage à vide.') : p.fo > .9 ? 'En pleine séquence chaude.' : p.fo < -.9 ? 'Traverse un creux.' : 'Forme normale.'}`;
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL', 'NOTE'] : ['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${!g && p.s[0] ? `<p class="mut">${p.s[5]} tirs · ${p.s[10]} mises en échec · ${p.s[11]} tirs bloqués</p>` : ''}${p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
-    ${volet('ap', `${infos.join('</section>')}${dossier(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}${souvenir(p)}`)}
+    ${volet('ap', `${infos.join('</section>')}${dossier(p)}${avenir33(p)}<p>${etat}</p><p class="portrait">${esc(Recits.portrait(S, p))}</p>${blocMoral(p)}${souvenir(p)}`)}
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
@@ -3970,7 +3992,7 @@
     jaser: i => discussion(+i), causer: (i, k) => { const r = Vestiaire.causer(S, +i, k); if (!r.ok) return toast(r.raison); save(); draw(); discussion(+i, r); },
     suivre: i => { const r = Repechage.suivre(S, +i); if (!r.ok) return toast(r.raison); const fiche = dlg.open; save(); draw(); if (fiche) player(+i); },
     lever: i => { const r = Coulisses.demanderLever(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); player(+i); toast(r.mot); },
-    embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
+    embauche: (i, r) => { const x = Coulisses.embaucher(S, +i, r); if (!x.ok) return toast(x.raison); save(); draw(); if (dlg.open) dlg.close(); toast(`${P(+i).f} ${P(+i).l} joint l’organisation.`); },
     presse: n => { const s = Vestiaire.repondre(S, +n); save(); draw(); if (s) toast(s); },
     vf: v => { vfiltre = v; draw(); }, vong: v => { vong = v; draw(); },
     partants: () => { vong = 'joueurs'; vfiltre = 'regler'; tab = 'equipe'; sub.equipe = 'vest'; draw(true); },
@@ -3996,7 +4018,7 @@
     descendre: i => { i = +i; if (Ferme.ballottage(P(i)) && armeMvt !== i) { armeMvt = i; draw(); return toast('Il doit passer au ballottage : touche encore pour confirmer.'); } armeMvt = null; renvoyer(i); },
     renvoyer: i => { i = +i; const b = dlg.querySelector('[data-a^="renvoyer:"]'); if (b && Ferme.ballottage(P(i)) && !b.dataset.sur) { b.dataset.sur = 1; b.classList.remove('alt'); b.textContent = 'Confirmer le ballottage'; return toast('Une autre équipe peut le réclamer : touche encore pour confirmer.'); } renvoyer(i); }, rappeler: i => { const x = Ferme.rappeler(S, +i); if (x.ok) News.note(S, `${full(P(+i))} rappelé du club-école.`); geste(x, 'Joueur rappelé.'); }, ecole: i => geste(Repechage.signer(S, +i, S.me, true), 'Signé et envoyé au club-école.'),
     espoir: i => { const deja = P(+i).k?.an > 0; geste(Repechage.signer(S, +i), deja ? 'De retour dans l’équipe.' : 'Contrat d’entrée signé.'); },
-    fermer: () => { if (Repechage.termine(S)) Semaine.noter(S); if (!Repechage.fermer(S)) return; Semaine.ranger(S); semOuvre = false; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; Contrats.ouvrirJuillet(S); prop = tableVide(null); S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); }, reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
+    fermer: () => { if (Repechage.termine(S)) Semaine.noter(S); if (!Repechage.fermer(S)) return; Semaine.ranger(S); semOuvre = false; Recits.archiver(S); Entraineurs.intersaison(S); E.replay(S); Contrats.ouvrir(S); Coulisses.intersaison(S); Carriere.intersaison(S); Recits.chandails(S); Repechage.entreSaison(S); Repechage.assurer(S); S.art = []; S.vus = []; S.offres = []; Retraite.ete(S); Contrats.ouvrirJuillet(S); prop = tableVide(null); S.P.forEach(p => delete p.ech); undo = []; save(); draw(true); const x = Retraite.bilanEte(S); if (x.moi.length || x.restes.length || x.staff.length) retraites33(); }, retraites: () => retraites33(), adieu: i => adieu33(+i), poste33: i => adieu33(+i, true), reset: () => ask('Nouvelle ligue?', 'Effacer et recommencer', 'reset2'), reset2: () => { dlg.close(); S = null; start(); scrollTo(0, 0); },
     hold: v => { const autre = hold; if (v === '1') { S = hold; keep(); marquer(S); } else marquer({ gid: S.gid, ts: autre.ts }); hold = false; if (v === '0') save(); draw(true); }
   };
   /* Une fiche ouverte depuis une autre : le bouton Précédent et la flèche ramènent à la première.

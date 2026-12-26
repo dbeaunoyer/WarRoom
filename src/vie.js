@@ -8,6 +8,7 @@ const Vie = (() => {
   const Presse = () => typeof News !== 'undefined' ? News : require('./news.js');
   const Rec = () => typeof Recits !== 'undefined' ? Recits : require('./recits.js');
   const borne = x => Math.max(0, Math.min(100, x)), nom = p => `${p.f} ${p.l}`;
+  const Fin = () => typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js');
   const DELAI = 6, ECART = 12;
 
   /* ---------- Outils ---------- */
@@ -150,6 +151,23 @@ const Vie = (() => {
         else if (k === 'trio') { if (de100 < .5) { tous(S, 2); l.h = 0; l.f = Math.max(l.f, 48); change.push([`${p.l} et ${q.l}`, 'Un vrai duo. Essaie-les ensemble.']); scene = dire(S, 'acj', [`Le lundi, pas un mot. Le mercredi, une passe. Le vendredi, ${p.l} a fini la phrase ${de(q.l)}.`, `À force de courir derrière la même rondelle, ils ont fini par courir ensemble.`]); r.push(reagir(S, q, 4, dire(S, 'acu', ['Finalement, il est drôle, le grand niaiseux.', 'On voyait la même game. On se l’était juste jamais dit.']))); } else { tous(S, -2); pire(15, 'Le pari n’a pas marché. C’est pire qu’avant.'); scene = `Trois jours. C’est ce que ça a pris avant la deuxième ronde. ${q.l} a quitté la glace en premier.`; r.push(reagir(S, p, -4, 'Plus jamais sur la même ligne. Jamais.')); } }
         else { tous(S, 2); l.h = Math.max(0, l.h - 10); change.push([`${p.l} et ${q.l}`, 'Ils ont mangé à deux tables différentes.']); scene = dire(S, 'acz', ['Quatorze pizzas, pas une croûte de reste. Tout le monde a ri, sauf deux.', 'Le livreur a demandé si c’était une fête. Personne n’a su quoi répondre.']); r.push(reagir(S, parmi(S, sains(S)), 2, dire(S, 'acy', ['De la pizza un mardi ? Battez-vous plus souvent.', 'Toute garnie. Le patron connaît son monde.']))); }
         return { scene, reactions: r, change };
+      }
+    },
+    adieu: {
+      titre: 'Avant le match', n: 'Son dernier match',
+      quand: () => null, // ouvert par Retraite, le jour du dernier match à la maison
+      expire: (S, x) => !auClub(S, x.i),
+      sous: (S, x) => [nom(S.P[x.i]), `Nº ${S.P[x.i].n} · ${Fin().matchs(S.P[x.i])} matchs`],
+      scene: S => dire(S, 'adi', ['Il est resté seul sur le banc une demi-heure avant tout le monde.', 'Il a lacé ses patins deux fois. La première était correcte.', 'Ses parents sont dans la section 112. Il a fait semblant de ne pas les voir.', 'Il a fait le tour du vestiaire et serré la main de chaque soigneur.']),
+      avis: S => [capitaine(S), 'ton capitaine', dire(S, 'ada', ['Peu importe ce que tu choisis, les gars vont être derrière lui.', 'Fais-le bien. Les jeunes regardent comment on traite nos vieux.', 'Il va dire qu’il ne veut rien. Écoute-le pas.'])],
+      choix: (S, x) => [['fete', 'Une cérémonie avant la mise au jeu', 'Plaît aux partisans et au vestiaire.'], ['match', 'Le faire commencer le match', `Plaît beaucoup à ${S.P[x.i].l}.`], ['rien', 'Rien de spécial, on joue pour gagner', `Déplaît à ${S.P[x.i].l} et aux vétérans.`]],
+      parDefaut: () => 'match',
+      regler(S, x, k) {
+        const p = S.P[x.i], vieux = club(S).filter(q => q.age >= 31 && q !== p), change = []; let scene, d, dit;
+        if (k === 'fete') { d = 6; bouge(p, d); tous(S, 3); S.fans = borne((S.fans ?? 55) + 4); dit = 'J’avais dit pas de discours. J’ai parlé six minutes.'; scene = dire(S, 'adf', ['Une vidéo, un bâton encadré, sa famille sur le tapis. L’ovation a duré plus longtemps que la cérémonie.', 'L’annonceur a dit son nom et n’a pas pu continuer. La foule a fini la phrase.']); change.push(['Les partisans', 'Ils se souviendront de cette soirée.']); souvenir(S, p, 'Une cérémonie avant son dernier match à la maison'); }
+        else if (k === 'match') { d = 12; bouge(p, d); tous(S, 1); dit = 'L’hymne, la mise au jeu, la première présence. C’est tout ce que je voulais.'; scene = dire(S, 'adm', ['Il a été le dernier à quitter la ligne bleue après l’hymne. L’arbitre a attendu.', 'La foule s’est levée avant même la mise au jeu. Il a regardé ses patins.']); change.push(['Dans la chambre', 'Le groupe a aimé le geste.']); souvenir(S, p, 'Il a commencé son dernier match à la maison'); }
+        else { d = -10; bouge(p, d); vieux.forEach(q => bouge(q, -4)); dit = 'On joue pour gagner. J’ai compris.'; scene = 'Il s’est habillé, il a joué, il est rentré. Quelqu’un a laissé une rondelle dans son casier, sans mot.'; change.push(['Les vétérans', 'Ils ont remarqué la façon dont on part d’ici.']); }
+        return { scene, reactions: [reagir(S, p, d, dit)], change };
       }
     },
     golf: {

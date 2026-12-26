@@ -95,7 +95,7 @@ const E = (() => {
   /* ---------- Ligue à plusieurs DG ----------
      Le monde est commun ; chaque DG humain garde son bureau. S.me désigne le bureau ouvert, les
      autres attendent dans S.bureaux. Sans S.ligue, il n'y a qu'un humain : rien ne change. */
-  const BUREAU = ['suivi', 'labo', 'laboFait', 'nego9', 'varies', 'unes', 'vie', 'dossiers', 'credit', 'bruits', 'dernBruit', 'dementis', 'piste', 'causes', 'rapL', 'alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage', 'revu9'];
+  const BUREAU = ['retr', 'suivi', 'labo', 'laboFait', 'nego9', 'varies', 'unes', 'vie', 'dossiers', 'credit', 'bruits', 'dernBruit', 'dementis', 'piste', 'causes', 'rapL', 'alertesBal', 'dernBal', 'offres', 'bilanMi', 'vuPause', 'nOffre', 'confiance', 'promesses', 'conf', 'majeurs', 'art', 'nArt', 'news', 'fil', 'nFil', 'dernFil', 'fans', 'capitaine', 'chim', 'prat', 'bloc', 'blocChoix', 'reput', 'reputFil', 'reac', 'reacVues', 'camp', 'agents', 'adjoints', 'capAn', 'suivis', 'retro', 'confVues', 'entVues', 'riv', 'chandails', 'candidats', 'vus', 'apres', 'evt', 'dernEvt', 'org', 'objAn', 'obj', 'bilan', 'bilanFait', 'demande', 'demandeAn', 'bilanDemande', 'passe', 'serments', 'journal', 'chron', 'chronGenre', 'dose', 'nopop', 'nego', 'gap', 'lah', 'dep', 'scouts', 'libresDep', 'suivis', 'mail', 'courrier', 'dgs', 'hostiles', 'trois', 'regain', 'congedie', 'gala', 'visite', 'visiteType', 'conv', 'memoire', 'appelsDg', 'appelsPresse', 'ete', 'avantS', 'mouv', 'semaine', 'semMem', 'semFaites', 'debatsVus', 'chambre', 'rapport', 'mentorat', 'hommage', 'revu9'];
   const humains = S => S.ligue ? S.ligue.humains : [S.me];
   const humain = (S, t) => humains(S).includes(t);
   function prendre(S, t) {
@@ -252,6 +252,7 @@ const E = (() => {
   const risqueRepos = p => { const h = p.hb?.[0]; return !p.soin && p.iw && !p.iw.startsWith('commotion') && (p.inj >= 21 || (h?.iw === p.iw && h.j >= 21)) ? .15 : 0; };
   // Le bilan du médecin : aux dix jours, le retour peut être devancé ou retardé, aussi souvent l'un que l'autre
   function bilanMedical(p, jours, jour) {
+    if (p.rt?.hors) { p.inj = Math.max(p.inj, 200); return; } // carrière finie : aucune date de retour
     if (!p.inj || p.iq !== p.iw) { delete p.ifait; delete p.depuis; delete p.bil; delete p.iq; if (!p.inj) return; p.iq = p.iw; }
     p.ifait = (p.ifait || 0) + jours; p.depuis = (p.depuis || 0) + jours;
     if (p.depuis < 10 || p.inj < 8) return;
@@ -1690,7 +1691,7 @@ const E = (() => {
   }
   const matchsVie = p => Math.max(p.mj || 0, (p.car || []).reduce((t, c) => t + (c.s?.[0] || 0), p.s?.[0] || 0));
   // Moins de 200 matchs et aucun chandail en vue : la retraite n'en garde que le nom
-  const fantome = (p, S) => p.t === -2 && matchsVie(p) < 200 && !S.candidats?.includes(p.i) && !S.chandails?.some(x => x.i === p.i);
+  const fantome = (p, S) => p.t === -2 && matchsVie(p) < 200 && p.rt?.fini !== S.yr && !S.candidats?.includes(p.i) && !S.chandails?.some(x => x.i === p.i);
   const revenant = x => ({ i: x.i, t: -2, n: 0, p: x.p, r: '', age: x.age, h: 'G', a: Array(x.g).fill(5), c: 100, fo: 0, inj: 0, s: x.p === 'G' ? gStat() : sStat(), q: x.p === 'G' ? gStat() : sStat(), f: x.f, l: x.l, pays: x.pays, sais: 0, k: { sal: 0, an: 0, cl: null, ret: [] } });
   /* L'historique de carrière est le plus gros morceau d'une sauvegarde : on l'écrit en rangées, sans les zéros de la fin.
      [année, équipe, longueur, stats, longueur, séries, salaire] ; une ligne inhabituelle garde sa forme d'origine */

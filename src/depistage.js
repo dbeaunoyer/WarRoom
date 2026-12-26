@@ -40,6 +40,7 @@ const Depistage = (() => {
   // Une saison de moins à chacun. Confié à l'adjoint : il renouvelle lui-même. Sinon, un contrat fini, c'est un départ.
   function contrats(S) {
     for (const s of [...S.scouts, ...S.libresDep]) { Pers().depisteur(S, s); s.age++; }
+    for (const s of [...S.scouts]) if (s.age >= 66 && s.ancien === undefined && S.scouts.length > 4 && R() < .4) { S.scouts.splice(S.scouts.indexOf(s), 1); (typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js')).partant(S, S.yr, s.nom, s.age, 'dépisteur'); }
     const partis = []; for (const s of [...S.scouts]) { Pers().depisteur(S, s); if (--s.an > 0) continue; if (S.dep.auto || S.scouts.length <= 4) { s.salaire = veut(s); s.an = 2; } else { S.scouts.splice(S.scouts.indexOf(s), 1); S.libresDep.push({ ...s, ville: null, tour: false, an: 2, dit: true }); partis.push(s.nom); } }
     S.dep.dette = (S.dep.dette || []).map(x => ({ ...x, an: x.an - 1 })).filter(x => x.an > 0);
     if (S.libresDep.length > 14) S.libresDep.splice(0, S.libresDep.length - 14);

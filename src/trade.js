@@ -19,6 +19,7 @@ const Trade = (() => {
     * (p.age < 28 ? 1 + Math.max(0, (p.pot || 0) - Eng.ovr(p)) * .02 : 1); // un jeune avec de la marge vaut plus
   // Un contrat avantageux rend le joueur plus intéressant, un contrat trop lourd moins (S et retenue facultatifs)
   const valeur = (p, S, pct = 0) => {
+    if (p.rt?.hors) return .01; // sa carrière est finie : seul son contrat reste
     if (!p.k || !S) return talent(p);
     const paie = C.coup(p) * (100 - pct) / 100;
     return talent(p) * Math.min(1.3, Math.max(.7, Math.sqrt(C.marche(S, p) / Math.max(1, paie))));
@@ -781,6 +782,7 @@ const Trade = (() => {
     if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
     Rec.apres(S, matchs);
     (typeof Vie !== 'undefined' ? Vie : require('./vie.js')).jour(S, matchs, ph);
+    (typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js')).jour(S);
     const vus = A.apres(S, presents), offre = marche(S, avant);
     DG().jour(S);
     const avantBloc = offres(S).length; appels(S);

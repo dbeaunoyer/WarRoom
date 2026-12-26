@@ -155,7 +155,7 @@ const Contrats = (() => {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
     return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
   }
-  const prolongeable = (S, p) => p.t === S.me && S.ph === 'season' && p.k.an === 1 && !p.k.prol;
+  const prolongeable = (S, p) => p.t === S.me && S.ph === 'season' && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
   const libre = (S, p) => p.t === -1;
   const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0;
 
@@ -453,7 +453,7 @@ const Contrats = (() => {
 
   /* Ouvre l'entre-saison : un an de plus, retraites, fins de contrat. Appeler après E.replay. */
   function ouvrir(S) {
-    const bilan = { retraites: [], partis: [] };
+    const bilan = { retraites: [], partis: [] }, Fin = typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js');
     // Les frais d'une saison écoulée disparaissent
     S.frais = S.frais.filter(f => --f.an > 0);
     // Le rôle au club-école se lit avant que tout le monde vieillisse
@@ -480,12 +480,13 @@ const Contrats = (() => {
       // Contrat d'entrée d'un joueur de 18 ou 19 ans : sous 10 matchs, il glisse d'un an
       if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
-      if (p.age >= 40 || (p.t === -1 && p.age >= 33) || (p.age >= 35 && R() < (p.age - 34) * .14)) {
+      if (Fin.arrete(S, p, R)) {
         // Contrat signé à 35 ans ou plus : le salaire compte même après la retraite
         if (p.k.c35 && p.k.an > 0 && p.t >= 0) S.frais.push({ t: p.t, lib: `Contrat 35+ : ${p.f} ${p.l}`, montant: coup(p), an: p.k.an });
         if (p.t === S.me) bilan.retraites.push(p.i);
-        p.t = -2; delete p.lah; continue;
+        Fin.partir(S, p, p.t); p.t = -2; delete p.lah; continue;
       }
+      Fin.rester(S, p);
       if (p.t === -4 && p.k.an === 0) {
         // Au club-école, les jeunes sont gardés pour un an, les autres partent
         if (p.age < 25) p.k = { sal: minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
