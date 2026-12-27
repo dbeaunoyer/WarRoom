@@ -4,13 +4,17 @@
   [
    "Every team’s cap",
    "In League, Teams: the cap space each team has left."
+  ],
+  [
+   "Find a team faster",
+   "Two menus: show one division, buyers or sellers, and sort by cap space, offense or power play."
   ]
  ],
  "historique": [
   [
    "3.43.0",
    [
-    "League, Teams: the cap space each team has left"
+    "League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order"
    ]
   ],
   [
