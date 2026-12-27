@@ -361,19 +361,22 @@ ${details()}`;
     const l = /^fr/i.test(navigator.language || '') ? LANGUES : [...LANGUES].reverse();
     app.innerHTML = `<div class="porte lng9" data-ab="WR">${PAYS9}<img src="icone-192.png" alt="" width="72" height="72"><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${l.map(([k]) => `<span lang="${k}">${k === 'fr' ? 'Choisis ta langue' : 'Choose your language'}</span>`).join('')}</p>${l.map(([k, n, d]) => `<button lang="${k}" data-a="langue:${k}"><i aria-hidden="true">${k.toUpperCase()}</i><span><b>${n}</b><small>${d}</small></span></button>`).join('')}<p class="mut ou9"><span lang="${l[0][0]}">${l[0][0] === 'fr' ? 'Tu peux changer plus tard dans les Réglages.' : 'You can change this later in Settings.'}</span></p></div>`;
   }
+  // La patinoire vue de haut, en filigrane derrière l'écran d'entrée
+  const GLACE51 = `<svg viewBox="0 0 850 2000"><g fill="none" stroke-width="9"><rect x="8" y="8" width="834" height="1984" rx="270" stroke="#7d93a8"/><g stroke="#c8405a"><path d="M60 110H790M60 1890H790" stroke-width="6"/><path d="M8 1000H842" stroke-width="17"/>${[[205, 310], [645, 310], [205, 1690], [645, 1690]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="150"/><circle cx="${x}" cy="${y}" r="9" fill="#c8405a"/>`).join('')}</g><g stroke="#3f78c8"><path d="M8 750H842M8 1250H842" stroke-width="17"/><circle cx="425" cy="1000" r="150"/><path d="M365 110a60 60 0 0 0 120 0M365 1890a60 60 0 0 1 120 0"/></g></g></svg>`;
   // L'autre langue, à portée de main avant même d'avoir un compte
   const autre51 = () => { const [k, n] = LANGUES.find(x => x[0] !== LG); return `<button class="lang51" lang="${k}" data-a="langue:${k}">${n}</button>`; };
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
     if (!lireLangue()) return choixLangue();
     $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = ''; if (dlg.open) dlg.close();
-    const google = `<button class="google" data-a="connecter">${LOGO_G}<span>Sign in with Google</span></button>`, sans = principal => `<button class="btn ${principal ? '' : 'alt'}" data-a="sanscompte">Play without an account</button>`;
-    // Google refuse souvent la connexion dans le navigateur de Messenger, Facebook ou Instagram : on y joue d'abord sans compte
-    const corps = compte === undefined && !panne ? '<p class="mut">Checking your account…</p>'
-      : panne ? `<p role="alert">The online service isn’t responding. You can play on this device and sign in later.</p>${sans(true)}`
-      : dansAppli() ? `<p class="ou9">You’re in another app’s browser. To keep your game, open the <b>⋯</b> or <b>⋮</b>menu, then <b>Open in browser</b>.</p>${btnCourriel}${liens51}<p class="mut ou9">Google sign-in often fails here. An account with your email works.</p>`
-      : `${google}${btnCourriel}${liens51}<p class="mut ou9">Without an account, your game stays on this device. You can sign in later in Settings.</p>`;
-    app.innerHTML = `<div class="porte" data-ab="WR">${autre51()}${PAYS9}<small>Become the general manager</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${dansAppli() || panne ? 'Run a team, from training camp to the playoffs.' : 'With an account, your game follows you on all your devices.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
+    const google = `<button class="google" data-a="connecter">${LOGO_G}<span>Sign in with Google</span></button>`, creer = '<button class="or51" data-a="courriel"><span>Create an account</span></button><button class="lien51" data-a="courriel:entrer">I already have an account</button>';
+    const sans = principal => (principal ? '<button class="or51" data-a="sanscompte"><span>Play without an account</span></button>' : '<button class="lien51 gris51" data-a="sanscompte">Play without an account</button>') + '<p class="mot51">Your game stays on this device.</p>';
+    // Google refuse souvent la connexion dans le navigateur de Messenger, Facebook ou Instagram : là, le compte par courriel passe devant
+    const corps = compte === undefined && !panne ? '<p class="mot51">Checking your account…</p>'
+      : panne ? `<p class="mot51" role="alert">Online sign-in isn’t responding. You can sign in later.</p>${sans(true)}`
+      : dansAppli() ? `<p class="mot51">To sign in with Google, open the menu <b>⋯</b> or <b>⋮</b>menu, then <b>Open in browser</b>.</p>${creer}${sans()}`
+      : `${google}${creer}${sans()}`;
+    app.innerHTML = `<div class="porte entree51" data-ab="WR"><div class="glace51" aria-hidden="true">${GLACE51}</div>${autre51()}<div class="coeur51"><small>Become the general manager</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p class="acc51">Build your club, from camp to the playoffs.</p>${corps}${essai && !panne ? `<p class="mot51" role="alert">${esc(essai)}</p>` : ''}</div><div class="bas51"><span>Made in Quebec</span>${PAYS9}</div></div>`;
   }
   /* Le compte par courriel : créer, se connecter, mot de passe oublié. Un vrai formulaire, pour que le téléphone propose et retienne le mot de passe. */
   const MOTS50 = {
@@ -417,7 +420,7 @@ ${details()}`;
       toast(vue === 'creer' ? 'Account created. Confirm your email with the link we sent, and check your spam folder.' : 'You’re signed in.');
     } catch (e) { dit(MOTS50[Nuage.motif(e)]); } finally { ok.disabled = false; }
   }
-  const btnCourriel = '<button class="btn alt" data-a="courriel">Create an account</button>', liens51 = '<div class="liens50"><button data-a="courriel:entrer">I already have an account</button><button data-a="sanscompte">Play without an account</button></div>';
+  const btnCourriel = '<button class="btn alt" data-a="courriel">Create an account</button>';
   const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Online save: <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Sign out</button></div>` : `<div class="compte"><span>Your game stays on this device.</span><button class="google" data-a="connecter">${LOGO_G}<span>Sign in with Google</span></button>${btnCourriel}</div>`;
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
   let invite = null;
