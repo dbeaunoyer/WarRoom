@@ -118,7 +118,7 @@ const Espoirs = (() => {
     if (!ouvert(S)) return;
     if (premier && S.d >= S.uni.fin) return choisir(S);
     const l = universitaires(S);
-    Cr().avis(S, `uni:${S.yr}`, 'Des universitaires cherchent un club', [`${liste(l.map(nom))} : jamais repêchés, leur saison est finie et ils peuvent signer où ils veulent.`, 'Le salaire est le même partout. Ils regardent leur place dans ton équipe, tes résultats et ta réputation.', 'Fais ton offre dans Équipe, Relève, Espoirs et choix. Ils décident dans quelques jours.']);
+    Cr().avis(S, `uni:${S.yr}`, 'Des universitaires cherchent un club', [`${liste(l.map(nom))} : jamais repêchés, leur saison est finie et ils peuvent signer où ils veulent.`, 'Le salaire est le même partout. Ils regardent leur place dans ton équipe, tes résultats et ta réputation.', 'Fais ton offre dans Équipe, Relève, Plan de relève. Ils décident dans quelques jours.']);
   }
   // Si la saison régulière finit avant leur choix, ils tranchent tout de suite
   const fermer = S => { if (S.ph !== 'season' && ouvert(S) && S.me === Eng.humains(S)[0]) choisir(S); };

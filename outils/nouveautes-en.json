@@ -1,24 +1,28 @@
 {
- "version": "3.52.0",
+ "version": "3.53.0",
  "points": [
   [
-   "Real superstars",
-   "The best players make the difference: the leader aims for 120 points, and a few reach 100."
+   "Prepare your game",
+   "Office: the other team’s strength, weakness and goalie on a single screen."
   ],
   [
-   "GMs who read their club",
-   "A rebuilding club sells from October. A strong club looks to buy."
+   "Pick your matchups",
+   "At home, decide which line and which pair face their top line."
   ],
   [
-   "Refusals explained",
-   "A player with an M-NTC clause names three clubs and says why he won’t go."
-  ],
-  [
-   "Left or right defenseman",
-   "LD and RD show which side a defenseman plays, like LW and RW for a winger."
+   "Depth plan",
+   "Team, Pipeline: who is in the lineup, who is next, and where you need someone."
   ]
  ],
  "historique": [
+  [
+   "3.53.0",
+   [
+    "Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.",
+    "Pick your matchups: At home, decide which line and which pair face their top line.",
+    "Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone."
+   ]
+  ],
   [
    "3.52.0",
    [

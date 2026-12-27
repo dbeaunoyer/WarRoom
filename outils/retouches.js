@@ -53,7 +53,7 @@ module.exports = {
   'potentiel.js': [["`au club-école ${/^[aeiouyéèêîô]/i.test(c.ville) ? 'd’' : 'de '}` : 'à '", "'§on the farm team in ' : '§in '"]],
   'trade.js': [["D.enPhrase(S, x, 'un ')", "D.enPhrase(S, x, '§a ')"], ["/choix de (\\d)\\p{L}* ronde (20\\d\\d)/u.exec(art.corps.join(' '))", "(x => x && [x[0], x[2], x[1]])(/(20\\d\\d) (\\d)\\p{L}*-round/u.exec(art.corps.join(' ')))"]],
   'news_': [],
-  'ui.js': [
+  'ui.js': [["'3e', '4e']", "'3e', '§4th']"], 
     ["} spectateurs${{ b: '. Les", "} fans${{ b: '. Les"],
     ["dol49 = n => n + ' $'", "dol49 = n => '$' + n"],
     ["air(x) ? 'dehors'", "air(x) ? '§outside'"],

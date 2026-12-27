@@ -1,21 +1,17 @@
 {
-  "version": "3.52.0",
+  "version": "3.53.0",
   "points": [
     [
-      "De vraies vedettes",
-      "Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100."
+      "Prépare ton match",
+      "Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran."
     ],
     [
-      "Des DG selon leur club",
-      "Un club en reconstruction vend dès octobre. Un club fort cherche à acheter."
+      "Choisis tes confrontations",
+      "À domicile, décide quel trio et quelle paire affrontent leur premier trio."
     ],
     [
-      "Des refus expliqués",
-      "Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas."
-    ],
-    [
-      "Défenseur gauche ou droit",
-      "DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier."
+      "Plan de relève",
+      "Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un."
     ]
   ]
 }

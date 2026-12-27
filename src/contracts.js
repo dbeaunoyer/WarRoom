@@ -433,9 +433,10 @@ const Contrats = (() => {
       const tr = Eng.traits(p).t, bas = .06 - tr * .03, fp = (typeof Potentiel !== 'undefined' ? Potentiel : require('./potentiel.js')).force(p), r = R() / fp, d = r < bas ? -ri(4, 9) : r < bas + .05 + tr * .025 ? ri(5, 10) : 0;
       if (d) { const avant = p.pot; p.pot = Math.round(borne(p.pot + d, Eng.ovr(p), 96)); if (p.pot !== avant) p.reval = p.reval?.age === p.age ? { ...p.reval, d: p.reval.d + p.pot - avant } : { d: p.pot - avant, age: p.age }; }
     }
-    // Un jeune avec du potentiel monte vite
+    /* Un jeune avec du potentiel monte par étapes et touche son sommet vers 25 ans. Plus vite, la ligue se remplit
+       de supervedettes de 21 ans et rajeunit d'une saison à l'autre : mesuré sur vingt ans. */
     const marge = p.pot && Eng.ovr(p) < p.pot, trav = marge ? Eng.traits(p).t : 0;
-    let d = marge && p.age <= 24 ? (R() < .75 + trav * .1 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 + trav * .1 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
+    let d = marge && p.age <= 24 ? (R() < (p.age <= 22 ? .35 : .5) + trav * .1 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 + trav * .1 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
     // Près du sommet, chaque pas de plus est rare : sinon la ligue se remplit de supervedettes
     const cote = Eng.ovr(p);
     if (d > 0 && cote >= 85) d = R() < (cote >= 92 ? .05 : cote >= 89 ? .15 : .35) ? 1 : 0;
@@ -483,6 +484,7 @@ const Contrats = (() => {
       // Le plancher vaut toute la saison
       if (masse(S, t.id) < plancher(S.yr, S)) { atteindrePlancher(S, t.id); S.teams[t.id].L = Eng.autoLines(S, t.id); }
       if (R() > .08) continue;
+      if (monter(S, t.id)) S.teams[t.id].L = Eng.autoLines(S, t.id);
       const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
       for (const [c, n] of Object.entries(voulu)) {
         const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), rebati = S.dgs?.[t.id]?.plan === 'reconstruction' && ici.length >= n, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge && !(rebati && p.age >= 31)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
@@ -608,8 +610,8 @@ const Contrats = (() => {
       const libre = S.P.filter(p => p.t === -1 && p.k).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
       if (!libre) return;
       if (Eng.roster(S, t).length >= MAX_EFFECTIF) {
-        // La formation est pleine : le moins bien payé de la même position cède sa place
-        const sort = Eng.roster(S, t).filter(p => Eng.cat(p) === Eng.cat(libre)).sort((a, b) => coup(a) - coup(b))[0];
+        // La formation est pleine : le moins bon de la même position cède sa place
+        const sort = Eng.roster(S, t).filter(p => Eng.cat(p) === Eng.cat(libre)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
         if (!sort) return;
         sort.t = -4; sort.ferme = t;
       }
@@ -636,18 +638,69 @@ const Contrats = (() => {
       for (let n = 0; espace(S, t) < 0 && n < 14; n++) {
         const sains = {}; for (const p of Eng.roster(S, t)) if (!p.inj) sains[Eng.cat(p)] = (sains[Eng.cat(p)] || 0) + 1;
         const relevant = p => S.P.filter(x => x.t === -4 && x.ferme === t && !x.inj && x.k.an > 0 && x.k.type !== 'AHL' && Eng.cat(x) === Eng.cat(p) && coup(x) < coup(p)).sort((a, b) => coup(a) - coup(b) || Eng.ovr(b) - Eng.ovr(a))[0];
-        // D'abord celui qui coûte le plus cher pour ce qu'il donne
-        const p = Eng.roster(S, t).filter(p => !p.inj && !p.ltir && Eng.ovr(p) < 82 && coup(p) > minimum(S.yr) + 100).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 55, 2) - coup(a) / Math.pow(Eng.ovr(a) - 55, 2))
-          .find(p => sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || relevant(p));
-        if (!p) break;
+        // Un renvoi ne libère qu'un peu plus que le salaire minimum : si le trou est grand, un gros contrat change plutôt de club
+        if (-espace(S, t) > 3 * (minimum(S.yr) + 375) && delester(S, t, relevant, sains)) { bouge = true; continue; }
+        // Sinon le moins bon descend, jamais un joueur cher et utile
+        const p = Eng.roster(S, t).filter(p => !p.inj && !p.ltir && Eng.ovr(p) < 82 && coup(p) - enfoui(S, p) > 0).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))
+          .find(p => sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || (relevant(p) && coup(relevant(p)) - enfoui(S, relevant(p)) < coup(p) - enfoui(S, p)));
+        // Personne d'autre : le contrat le plus lourd pour ce qu'il donne, même un bon joueur. Le plafond passe avant tout
+        const q = p || Eng.roster(S, t).filter(p => !p.inj && !p.ltir && coup(p) - enfoui(S, p) > 0 && (sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || (relevant(p) && coup(relevant(p)) - enfoui(S, relevant(p)) < coup(p) - enfoui(S, p)))).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 50, 2) - coup(a) / Math.pow(Eng.ovr(a) - 50, 2))[0];
+        if (!q) break;
         // Sous le minimum pour jouer, un réserviste moins cher monte à sa place
-        if (sains[Eng.cat(p)] <= EN_UNIFORME[Eng.cat(p)]) relevant(p).t = t;
-        p.t = -4; p.ferme = t; bouge = true;
+        if (sains[Eng.cat(q)] <= EN_UNIFORME[Eng.cat(q)]) relevant(q).t = t;
+        q.t = -4; q.ferme = t; bouge = true;
       }
       if (bouge) S.teams[t].L = Eng.autoLines(S, t);
     }
   }
   const EN_UNIFORME = { F: 12, D: 6, G: 2 };
+  /* ---------- La valeur de l'effectif, chez les clubs de l'ordinateur ---------- */
+  const pire = (S, t, c) => Eng.roster(S, t).filter(p => Eng.cat(p) === c && !p.inj && p.k.an > 0).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
+  const allege = (S, p) => coup(p) - enfoui(S, p);
+  function descendre(S, t, p) { if (ballottage(p) && coup(p) <= minimum(S.yr) + 375 && Eng.ovr(p) < 72) { p.t = -1; p.k.an = 0; p.k.ret = []; } else { p.t = -4; p.ferme = t; } }
+  // Le club qui gagne le plus à prendre ce joueur, avec l'argent et la place pour lui
+  function preneur(S, p, prix, sauf) {
+    const c = Eng.cat(p); let mieux = null;
+    for (const { id: t } of S.teams) {
+      if (t === sauf || Eng.humain(S, t) || (S.dgs?.[t]?.plan === 'reconstruction' && p.age >= 31) || contrats(S, t) >= MAX_CONTRATS) continue;
+      const q = pire(S, t, c); if (!q) continue;
+      const gain = Eng.ovr(p) - Eng.ovr(q); if (gain < 2 || (mieux && gain <= mieux.gain)) continue;
+      if (espace(S, t) + allege(S, q) - 500 >= prix) mieux = { t, q, gain };
+    }
+    return mieux;
+  }
+  function accueillir(S, x, p) { if (Eng.roster(S, x.t).length >= MAX_EFFECTIF || compte(S, x.t)[Eng.cat(p)] > BESOINS[Eng.cat(p)]) descendre(S, x.t, x.q); p.t = x.t; delete p.ferme; if (S.ph === 'season') S.teams[x.t].L = Eng.autoLines(S, x.t); }
+  // Un contrat trop lourd passe à un club qui a l'espace
+  function delester(S, t, relevant, sains) {
+    for (const p of Eng.roster(S, t).filter(p => !p.inj && !p.ltir && p.k.cl !== 'NMC' && Eng.ovr(p) < 86 && coup(p) > 2 * minimum(S.yr)).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 55, 2) - coup(a) / Math.pow(Eng.ovr(a) - 55, 2))) {
+      const c = Eng.cat(p), r = relevant(p); if (sains[c] <= EN_UNIFORME[c] && !r) continue;
+      const x = preneur(S, p, coup(p), t); if (!x) continue;
+      accueillir(S, x, p); p.recl = 2; if (sains[c] <= EN_UNIFORME[c]) r.t = t; return true;
+    }
+    return false;
+  }
+  // Le meilleur du club-école prend la place du moins bon de la grande équipe
+  function monter(S, t) {
+    let bouge = false;
+    for (const c of Object.keys(BESOINS)) for (let n = 0; n < 6; n++) {
+      const q = pire(S, t, c), l = q && S.P.filter(p => p.t === -4 && p.ferme === t && !p.inj && p.k.an > 0 && p.k.type !== 'AHL' && Eng.cat(p) === c && Eng.ovr(p) >= Eng.ovr(q) + 3).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).find(p => allege(S, p) - allege(S, q) <= espace(S, t));
+      if (!l) break;
+      q.t = -4; q.ferme = t; l.t = t; delete l.ferme; bouge = true;
+    }
+    return bouge;
+  }
+  /* Avant le premier match : chacun aligne ses meilleurs, les bons contrats coincés au club-école trouvent preneur,
+     et les joueurs autonomes encore à la maison baissent leur prix pour une saison. */
+  const RABAIS = .6;
+  function placer(S) {
+    const ia = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
+    ia.forEach(t => monter(S, t));
+    for (const p of S.P.filter(p => p.t === -4 && !Eng.humain(S, p.ferme) && p.k.an > 0 && !p.inj && Eng.ovr(p) >= 75 && ballottage(p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) { const x = preneur(S, p, coup(p), p.ferme); if (x) { accueillir(S, x, p); p.recl = 2; } }
+    for (const p of S.P.filter(p => p.t === -1 && p.k && !p.inj && Eng.ovr(p) >= 74).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
+      const prix = Math.max(minimum(S.yr), arrondi(marche(S, p) * RABAIS)), x = preneur(S, p, prix);
+      if (x) { accueillir(S, x, p); p.k = contrat(S, p, prix, 1, null); }
+    }
+  }
   /* Commence la saison suivante. Les équipes repassent sous le plafond et complètent leur effectif. */
   const LIBRES_MAX = 220;
   function commencer(S) {
@@ -663,8 +716,9 @@ const Contrats = (() => {
         }
       }
       if (!Eng.humain(S, t.id)) reduire(S, t.id);
-      S.teams[t.id].L = Eng.autoLines(S, t.id);
     }
+    placer(S);
+    for (const t of S.teams) { if (!Eng.humain(S, t.id)) reduire(S, t.id); S.teams[t.id].L = Eng.autoLines(S, t.id); }
     // Les agents libres dont personne ne veut finissent par quitter la ligue
     S.P.filter(p => p.t === -1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.age - b.age).slice(LIBRES_MAX).forEach(p => p.t = -2);
     S.ph = 'season'; S.bilan = null;

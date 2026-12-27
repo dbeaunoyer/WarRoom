@@ -530,7 +530,9 @@ const E = (() => {
   /* Le plan pour un match : deux changements au plus, chacun avec sa raison. Sans hasard : ton adjoint peut le voir venir. */
   function planDuMatch(S, t, o, chez) {
     const base = S.teams[t].T, T = { ...base }, raisons = [];
-    if (humain(S, t) || S.ph === 'done') return { T, raisons };
+    // Mon club à domicile : le trio et la paire que j'ai choisis, sinon les meilleurs défensifs
+    if (humain(S, t)) { T.conf = T.vs?.[0] === 0 ? 'force' : 'def'; return { T, raisons }; }
+    if (S.ph === 'done') return { T, raisons };
     const eux = recents(S, o), club = S.teams[o], fit = (k, v) => tacFit(S, t, k, v), dit = (k, v, texte) => { if (raisons.length < 2 && T[k] !== v) { T[k] = v; raisons.push(texte); } };
     if (eux.n >= FEN && eux.an >= 20 && eux.anb / eux.an >= .27) dit('phys', Math.max(1, base.phys - 1), `Stay out of the box: ${eux.anb} power-play goals in their last ${((n,m)=>n+" "+(+n===1?m:m+"s"))(FEN,'game')}.`);
     const L = club.L.F.map(l => l.reduce((n, i) => n + ovr(S.P[i]), 0) / 3), D = club.L.D.map(l => avg(l.map(i => ovr(S.P[i]))));
@@ -610,6 +612,8 @@ const E = (() => {
     else if (a.joue) { g = b.i; texte = `${a.l} is playing hurt.`; }
     return { g, texte, gardiens: [a.i, b.i] };
   }
+  // Celle des trois premières unités qui se défend le mieux
+  function defensif(S, unites) { const v = u => avg(u.map(i => S.P[i].a[8] * .6 + S.P[i].a[9] * .2 + S.P[i].a[4] * .2)); return [0, 1, 2].reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, 0); }
   const valeur = (a, m) => a * m[0] * m[1] * m[2] * m[3] * m[4] * m[5] * m[6] * m[7] * m[8] * m[9] * m[10];
   class Match {
     constructor(S, h, a, playoff) {
@@ -717,7 +721,7 @@ const E = (() => {
     }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     // L'unité la plus fiable défensivement
-    defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
+    defensif(s, unites) { return defensif(this.S, unites); }
     ice(s, n, foe) {
       // Seuls les joueurs habillés ce soir peuvent sauter sur la glace
       const L = s.L, ok = i => s.b[i] && !s.pen.some(p => p.i === i) && !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]; let u;
@@ -725,7 +729,7 @@ const E = (() => {
       else if (n < foe) { u = L.PK[R() < .55 ? 0 : 1]; s.ln = -2; }
       else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.35, .335, .315][x]);
         const eux = this.sd[1].ln;
-        if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.conf === 'def') { l = this.defensif(s, L.F, [0, 1, 2]); d = this.defensif(s, L.D, [0, 1, 2]); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
+        if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.vs) [l, d] = s.T.vs; else if (s.T.conf === 'def') { l = this.defensif(s, L.F); d = this.defensif(s, L.D); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
         s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], [...L.D[d % 2]].sort((a, b) => raw(this.p(b)) - raw(this.p(a)))[0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
       u = u.filter(ok).slice(0, n + (s.pulled ? 1 : 0)); const want = n + (s.pulled ? 1 : 0);
       // Le gardien au banc : le patineur de plus suit la liste de priorité du DG
@@ -1517,7 +1521,8 @@ const E = (() => {
     if (b.pp?.[1 - k]?.[1] >= 4 || b.pp?.[1 - k]?.[0] >= 2) l.push(['discipline', 'Their power play hurt you.']);
     if (pour <= 2) l.push(['attaque', `Only ${pour} goal${(pour !== 1 ? 's' : '')?'s':''} last game.`]);
     if (contre >= 3) l.push(['fermer', 'They had too much room.']);
-    l.push(['matchup', 'Their top line is dictating the pace.'], ['fermer', 'Play tight, playoff style.'], ['attaque', 'Go after them.']);
+    if (!humain(S, t)) l.push(['matchup', 'Their top line is dictating the pace.']); // un DG règle ça avant le match, dans ses confrontations
+    l.push(['fermer', 'Play tight, playoff style.'], ['attaque', 'Go after them.']);
     return l.filter(([c], i) => l.findIndex(y => y[0] === c) === i).slice(0, 3).map(([c, raison]) => ({ k: c, raison, ...AJUSTEMENTS[c] }));
   }
   function ajuster(S, k) {
@@ -1848,6 +1853,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

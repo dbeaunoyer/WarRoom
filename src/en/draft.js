@@ -246,7 +246,7 @@ const Repechage = (() => {
   }
 
   // À 18 ans, personne n'a fini de grandir : chacun garde de la marge, et les rondes du milieu cachent de vrais joueurs
-  const plafondEspoir = (cote, talent, a, b, c) => Math.min(95, Math.round(Math.max(cote + 2 + 5 * c, cote + a * b * 23 + (talent < 8 ? (8 - talent) * 1.1 : (talent - 8) * 1.5 - 2))));
+  const plafondEspoir = (cote, talent, a, b, c) => Math.min(95, Math.round(Math.max(cote + 2 + 5 * c, cote + a * b * 20 + (talent < 8 ? (8 - talent) * 1.1 : (talent - 8) * 1.5 - 2))));
   const cent = x => Math.round(x * 100) / 100; // la sauvegarde garde deux décimales : la partie relue est la même
   function espoir(S, talent) {
     const used = Eng.pris(S.P);

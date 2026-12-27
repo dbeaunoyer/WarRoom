@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1855],["coachs",1938],["visages",2134],["personnel",2192],["contracts",2681],["depistage",3358],["draft",3588],["entrevues",4058],["semaine",4202],["parcours",4547],["potentiel",4824],["espoirs",4943],["farm",5071],["gestion",5420],["news",5746],["repliques",6102],["room",6240],["chambre",6801],["relations",7162],["backstage",7415],["ambiance",7549],["recits",7660],["pause",7871],["reprise",8155],["anime",8399],["vie",8638],["micro",8934],["finances",9316],["rentree",9594],["coupe",9873],["retraite",9983],["incertains",10367],["camp",10469],["reaction",10647],["jugement",10917],["contreoffre",10984],["trade",11232],["conseiller",12086],["diagnostic",12252],["negotiation",12357],["draftroom",12749],["threeway",13033],["courrier",13202],["discipline",13722],["bilan",13838],["bruit",13982],["suites",14148],["travail",14236],["appels",14298],["carriere",14550],["chronique",14895],["ligue",15164],["nuage",15374],["secours",15485],["place",15518],["logos",15550],["langue",15619],["dehors",15704],["pages",15765],["ui",15883]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2139],["personnel",2197],["contracts",2686],["depistage",3417],["draft",3647],["entrevues",4117],["semaine",4261],["parcours",4606],["potentiel",4883],["espoirs",5002],["farm",5130],["gestion",5479],["news",5805],["repliques",6161],["room",6299],["chambre",6860],["relations",7221],["backstage",7474],["ambiance",7608],["recits",7719],["pause",7930],["reprise",8214],["anime",8458],["vie",8697],["micro",8993],["finances",9375],["rentree",9653],["coupe",9932],["retraite",10042],["incertains",10426],["camp",10528],["reaction",10706],["jugement",10976],["contreoffre",11043],["trade",11291],["conseiller",12145],["diagnostic",12311],["negotiation",12416],["draftroom",12808],["threeway",13092],["courrier",13261],["discipline",13781],["bilan",13897],["bruit",14041],["suites",14207],["travail",14295],["appels",14357],["carriere",14609],["chronique",14954],["ligue",15223],["nuage",15433],["secours",15544],["place",15577],["logos",15609],["langue",15678],["dehors",15763],["plans",15824],["pages",15885],["ui",16003]];
 
 
 var E = (() => {
@@ -530,7 +530,9 @@ var E = (() => {
   
   function planDuMatch(S, t, o, chez) {
     const base = S.teams[t].T, T = { ...base }, raisons = [];
-    if (humain(S, t) || S.ph === 'done') return { T, raisons };
+    
+    if (humain(S, t)) { T.conf = T.vs?.[0] === 0 ? 'force' : 'def'; return { T, raisons }; }
+    if (S.ph === 'done') return { T, raisons };
     const eux = recents(S, o), club = S.teams[o], fit = (k, v) => tacFit(S, t, k, v), dit = (k, v, texte) => { if (raisons.length < 2 && T[k] !== v) { T[k] = v; raisons.push(texte); } };
     if (eux.n >= FEN && eux.an >= 20 && eux.anb / eux.an >= .27) dit('phys', Math.max(1, base.phys - 1), `Rester loin du cachot : ${eux.anb} buts en avantage numérique à ses ${FEN} derniers matchs.`);
     const L = club.L.F.map(l => l.reduce((n, i) => n + ovr(S.P[i]), 0) / 3), D = club.L.D.map(l => avg(l.map(i => ovr(S.P[i]))));
@@ -610,6 +612,8 @@ var E = (() => {
     else if (a.joue) { g = b.i; texte = `${a.l} joue diminué.`; }
     return { g, texte, gardiens: [a.i, b.i] };
   }
+  
+  function defensif(S, unites) { const v = u => avg(u.map(i => S.P[i].a[8] * .6 + S.P[i].a[9] * .2 + S.P[i].a[4] * .2)); return [0, 1, 2].reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, 0); }
   const valeur = (a, m) => a * m[0] * m[1] * m[2] * m[3] * m[4] * m[5] * m[6] * m[7] * m[8] * m[9] * m[10];
   class Match {
     constructor(S, h, a, playoff) {
@@ -717,7 +721,7 @@ var E = (() => {
     }
     strength(s) { return Math.max(3, (this.per > 3 && !this.po ? 3 : 5) - Math.min(2, s.pen.length)); }
     
-    defensif(s, unites, cand) { const v = u => avg(u.map(i => this.p(i).a[8] * .6 + this.p(i).a[9] * .2 + this.p(i).a[4] * .2)); return cand.reduce((m, x) => v(unites[x]) > v(unites[m]) ? x : m, cand[0]); }
+    defensif(s, unites) { return defensif(this.S, unites); }
     ice(s, n, foe) {
       
       const L = s.L, ok = i => s.b[i] && !s.pen.some(p => p.i === i) && !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]; let u;
@@ -725,7 +729,7 @@ var E = (() => {
       else if (n < foe) { u = L.PK[R() < .55 ? 0 : 1]; s.ln = -2; }
       else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.35, .335, .315][x]);
         const eux = this.sd[1].ln;
-        if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.conf === 'def') { l = this.defensif(s, L.F, [0, 1, 2]); d = this.defensif(s, L.D, [0, 1, 2]); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
+        if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.vs) [l, d] = s.T.vs; else if (s.T.conf === 'def') { l = this.defensif(s, L.F); d = this.defensif(s, L.D); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
         s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], [...L.D[d % 2]].sort((a, b) => raw(this.p(b)) - raw(this.p(a)))[0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
       u = u.filter(ok).slice(0, n + (s.pulled ? 1 : 0)); const want = n + (s.pulled ? 1 : 0);
       
@@ -1517,7 +1521,8 @@ var E = (() => {
     if (b.pp?.[1 - k]?.[1] >= 4 || b.pp?.[1 - k]?.[0] >= 2) l.push(['discipline', 'Leur avantage numérique t’a fait mal.']);
     if (pour <= 2) l.push(['attaque', `Seulement ${pour} but${pour > 1 ? 's' : ''} au dernier match.`]);
     if (contre >= 3) l.push(['fermer', 'Ils ont eu trop d’espace.']);
-    l.push(['matchup', 'Leur premier trio dicte le rythme.'], ['fermer', 'Jouer serré, comme en séries.'], ['attaque', 'Aller les chercher.']);
+    if (!humain(S, t)) l.push(['matchup', 'Leur premier trio dicte le rythme.']); 
+    l.push(['fermer', 'Jouer serré, comme en séries.'], ['attaque', 'Aller les chercher.']);
     return l.filter(([c], i) => l.findIndex(y => y[0] === c) === i).slice(0, 3).map(([c, raison]) => ({ k: c, raison, ...AJUSTEMENTS[c] }));
   }
   function ajuster(S, k) {
@@ -1848,7 +1853,7 @@ var E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
 ;
@@ -3114,8 +3119,9 @@ var Contrats = (() => {
       if (d) { const avant = p.pot; p.pot = Math.round(borne(p.pot + d, Eng.ovr(p), 96)); if (p.pot !== avant) p.reval = p.reval?.age === p.age ? { ...p.reval, d: p.reval.d + p.pot - avant } : { d: p.pot - avant, age: p.age }; }
     }
     
+
     const marge = p.pot && Eng.ovr(p) < p.pot, trav = marge ? Eng.traits(p).t : 0;
-    let d = marge && p.age <= 24 ? (R() < .75 + trav * .1 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 + trav * .1 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .45 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
+    let d = marge && p.age <= 24 ? (R() < (p.age <= 22 ? .35 : .5) + trav * .1 ? ri(1, 2) : 0) : marge && p.age <= 27 ? (R() < .35 + trav * .1 ? 1 : 0) : p.age <= 21 ? (R() < .4 ? 1 : 0) : p.age <= 24 ? (R() < .2 ? 1 : 0) : p.age <= 29 ? ri(-1, 1) * (R() < .3 ? 1 : 0) : p.age <= 32 ? -ri(0, 1) * (R() < .6 ? 1 : 0) : p.age <= 35 ? -ri(0, 1) : -ri(0, 2);
     
     const cote = Eng.ovr(p);
     if (d > 0 && cote >= 85) d = R() < (cote >= 92 ? .05 : cote >= 89 ? .15 : .35) ? 1 : 0;
@@ -3163,6 +3169,7 @@ var Contrats = (() => {
       
       if (masse(S, t.id) < plancher(S.yr, S)) { atteindrePlancher(S, t.id); S.teams[t.id].L = Eng.autoLines(S, t.id); }
       if (R() > .08) continue;
+      if (monter(S, t.id)) S.teams[t.id].L = Eng.autoLines(S, t.id);
       const club = Eng.roster(S, t.id), sains = club.filter(p => !p.inj && p.k.an > 0);
       for (const [c, n] of Object.entries(voulu)) {
         const marge = espace(S, t.id), ici = sains.filter(p => Eng.cat(p) === c), rebati = S.dgs?.[t.id]?.plan === 'reconstruction' && ici.length >= n, dispo = S.P.filter(p => p.t === -1 && Eng.cat(p) === c && !p.inj && marche(S, p) <= marge && !(rebati && p.age >= 31)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
@@ -3289,7 +3296,7 @@ var Contrats = (() => {
       if (!libre) return;
       if (Eng.roster(S, t).length >= MAX_EFFECTIF) {
         
-        const sort = Eng.roster(S, t).filter(p => Eng.cat(p) === Eng.cat(libre)).sort((a, b) => coup(a) - coup(b))[0];
+        const sort = Eng.roster(S, t).filter(p => Eng.cat(p) === Eng.cat(libre)).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
         if (!sort) return;
         sort.t = -4; sort.ferme = t;
       }
@@ -3317,17 +3324,68 @@ var Contrats = (() => {
         const sains = {}; for (const p of Eng.roster(S, t)) if (!p.inj) sains[Eng.cat(p)] = (sains[Eng.cat(p)] || 0) + 1;
         const relevant = p => S.P.filter(x => x.t === -4 && x.ferme === t && !x.inj && x.k.an > 0 && x.k.type !== 'AHL' && Eng.cat(x) === Eng.cat(p) && coup(x) < coup(p)).sort((a, b) => coup(a) - coup(b) || Eng.ovr(b) - Eng.ovr(a))[0];
         
-        const p = Eng.roster(S, t).filter(p => !p.inj && !p.ltir && Eng.ovr(p) < 82 && coup(p) > minimum(S.yr) + 100).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 55, 2) - coup(a) / Math.pow(Eng.ovr(a) - 55, 2))
-          .find(p => sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || relevant(p));
-        if (!p) break;
+        if (-espace(S, t) > 3 * (minimum(S.yr) + 375) && delester(S, t, relevant, sains)) { bouge = true; continue; }
         
-        if (sains[Eng.cat(p)] <= EN_UNIFORME[Eng.cat(p)]) relevant(p).t = t;
-        p.t = -4; p.ferme = t; bouge = true;
+        const p = Eng.roster(S, t).filter(p => !p.inj && !p.ltir && Eng.ovr(p) < 82 && coup(p) - enfoui(S, p) > 0).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))
+          .find(p => sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || (relevant(p) && coup(relevant(p)) - enfoui(S, relevant(p)) < coup(p) - enfoui(S, p)));
+        
+        const q = p || Eng.roster(S, t).filter(p => !p.inj && !p.ltir && coup(p) - enfoui(S, p) > 0 && (sains[Eng.cat(p)] > EN_UNIFORME[Eng.cat(p)] || (relevant(p) && coup(relevant(p)) - enfoui(S, relevant(p)) < coup(p) - enfoui(S, p)))).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 50, 2) - coup(a) / Math.pow(Eng.ovr(a) - 50, 2))[0];
+        if (!q) break;
+        
+        if (sains[Eng.cat(q)] <= EN_UNIFORME[Eng.cat(q)]) relevant(q).t = t;
+        q.t = -4; q.ferme = t; bouge = true;
       }
       if (bouge) S.teams[t].L = Eng.autoLines(S, t);
     }
   }
   const EN_UNIFORME = { F: 12, D: 6, G: 2 };
+  
+  const pire = (S, t, c) => Eng.roster(S, t).filter(p => Eng.cat(p) === c && !p.inj && p.k.an > 0).sort((a, b) => Eng.ovr(a) - Eng.ovr(b))[0];
+  const allege = (S, p) => coup(p) - enfoui(S, p);
+  function descendre(S, t, p) { if (ballottage(p) && coup(p) <= minimum(S.yr) + 375 && Eng.ovr(p) < 72) { p.t = -1; p.k.an = 0; p.k.ret = []; } else { p.t = -4; p.ferme = t; } }
+  
+  function preneur(S, p, prix, sauf) {
+    const c = Eng.cat(p); let mieux = null;
+    for (const { id: t } of S.teams) {
+      if (t === sauf || Eng.humain(S, t) || (S.dgs?.[t]?.plan === 'reconstruction' && p.age >= 31) || contrats(S, t) >= MAX_CONTRATS) continue;
+      const q = pire(S, t, c); if (!q) continue;
+      const gain = Eng.ovr(p) - Eng.ovr(q); if (gain < 2 || (mieux && gain <= mieux.gain)) continue;
+      if (espace(S, t) + allege(S, q) - 500 >= prix) mieux = { t, q, gain };
+    }
+    return mieux;
+  }
+  function accueillir(S, x, p) { if (Eng.roster(S, x.t).length >= MAX_EFFECTIF || compte(S, x.t)[Eng.cat(p)] > BESOINS[Eng.cat(p)]) descendre(S, x.t, x.q); p.t = x.t; delete p.ferme; if (S.ph === 'season') S.teams[x.t].L = Eng.autoLines(S, x.t); }
+  
+  function delester(S, t, relevant, sains) {
+    for (const p of Eng.roster(S, t).filter(p => !p.inj && !p.ltir && p.k.cl !== 'NMC' && Eng.ovr(p) < 86 && coup(p) > 2 * minimum(S.yr)).sort((a, b) => coup(b) / Math.pow(Eng.ovr(b) - 55, 2) - coup(a) / Math.pow(Eng.ovr(a) - 55, 2))) {
+      const c = Eng.cat(p), r = relevant(p); if (sains[c] <= EN_UNIFORME[c] && !r) continue;
+      const x = preneur(S, p, coup(p), t); if (!x) continue;
+      accueillir(S, x, p); p.recl = 2; if (sains[c] <= EN_UNIFORME[c]) r.t = t; return true;
+    }
+    return false;
+  }
+  
+  function monter(S, t) {
+    let bouge = false;
+    for (const c of Object.keys(BESOINS)) for (let n = 0; n < 6; n++) {
+      const q = pire(S, t, c), l = q && S.P.filter(p => p.t === -4 && p.ferme === t && !p.inj && p.k.an > 0 && p.k.type !== 'AHL' && Eng.cat(p) === c && Eng.ovr(p) >= Eng.ovr(q) + 3).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).find(p => allege(S, p) - allege(S, q) <= espace(S, t));
+      if (!l) break;
+      q.t = -4; q.ferme = t; l.t = t; delete l.ferme; bouge = true;
+    }
+    return bouge;
+  }
+  
+
+  const RABAIS = .6;
+  function placer(S) {
+    const ia = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
+    ia.forEach(t => monter(S, t));
+    for (const p of S.P.filter(p => p.t === -4 && !Eng.humain(S, p.ferme) && p.k.an > 0 && !p.inj && Eng.ovr(p) >= 75 && ballottage(p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) { const x = preneur(S, p, coup(p), p.ferme); if (x) { accueillir(S, x, p); p.recl = 2; } }
+    for (const p of S.P.filter(p => p.t === -1 && p.k && !p.inj && Eng.ovr(p) >= 74).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
+      const prix = Math.max(minimum(S.yr), arrondi(marche(S, p) * RABAIS)), x = preneur(S, p, prix);
+      if (x) { accueillir(S, x, p); p.k = contrat(S, p, prix, 1, null); }
+    }
+  }
   
   const LIBRES_MAX = 220;
   function commencer(S) {
@@ -3343,8 +3401,9 @@ var Contrats = (() => {
         }
       }
       if (!Eng.humain(S, t.id)) reduire(S, t.id);
-      S.teams[t.id].L = Eng.autoLines(S, t.id);
     }
+    placer(S);
+    for (const t of S.teams) { if (!Eng.humain(S, t.id)) reduire(S, t.id); S.teams[t.id].L = Eng.autoLines(S, t.id); }
     
     S.P.filter(p => p.t === -1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.age - b.age).slice(LIBRES_MAX).forEach(p => p.t = -2);
     S.ph = 'season'; S.bilan = null;
@@ -3832,7 +3891,7 @@ var Repechage = (() => {
   }
 
   
-  const plafondEspoir = (cote, talent, a, b, c) => Math.min(95, Math.round(Math.max(cote + 2 + 5 * c, cote + a * b * 23 + (talent < 8 ? (8 - talent) * 1.1 : (talent - 8) * 1.5 - 2))));
+  const plafondEspoir = (cote, talent, a, b, c) => Math.min(95, Math.round(Math.max(cote + 2 + 5 * c, cote + a * b * 20 + (talent < 8 ? (8 - talent) * 1.1 : (talent - 8) * 1.5 - 2))));
   const cent = x => Math.round(x * 100) / 100; 
   function espoir(S, talent) {
     const used = Eng.pris(S.P);
@@ -5060,7 +5119,7 @@ var Espoirs = (() => {
     if (!ouvert(S)) return;
     if (premier && S.d >= S.uni.fin) return choisir(S);
     const l = universitaires(S);
-    Cr().avis(S, `uni:${S.yr}`, 'Des universitaires cherchent un club', [`${liste(l.map(nom))} : jamais repêchés, leur saison est finie et ils peuvent signer où ils veulent.`, 'Le salaire est le même partout. Ils regardent leur place dans ton équipe, tes résultats et ta réputation.', 'Fais ton offre dans Équipe, Relève, Espoirs et choix. Ils décident dans quelques jours.']);
+    Cr().avis(S, `uni:${S.yr}`, 'Des universitaires cherchent un club', [`${liste(l.map(nom))} : jamais repêchés, leur saison est finie et ils peuvent signer où ils veulent.`, 'Le salaire est le même partout. Ils regardent leur place dans ton équipe, tes résultats et ta réputation.', 'Fais ton offre dans Équipe, Relève, Plan de relève. Ils décident dans quelques jours.']);
   }
   
   const fermer = S => { if (S.ph !== 'season' && ouvert(S) && S.me === Eng.humains(S)[0]) choisir(S); };
@@ -15764,6 +15823,67 @@ if (typeof module !== 'undefined') module.exports = Dehors;
 ;
 
 
+var Plans = (() => {
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+  const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
+  const F = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js');
+  const Po = typeof Potentiel !== 'undefined' ? Potentiel : require('./potentiel.js');
+  const moy = l => l.reduce((a, b) => a + b, 0) / (l.length || 1);
+
+  
+  
+  function angles(S, t) {
+    const r = Eng.recents(S, t), l = [], n = r.n, note = k => { const v = Eng.teamOvr(S, t)[k], tous = S.teams.map(x => Eng.teamOvr(S, x.id)[k]), m = moy(tous); return [Math.round(v), (v - m) / Math.max(1, Math.sqrt(moy(tous.map(x => (x - m) ** 2))))]; };
+    if (n >= 5) {
+      if (r.an >= 12) l.push({ k: 'an', nom: 'Avantage numérique', v: `${Math.round(100 * r.anb / r.an)} %`, texte: `${r.anb} buts en ${r.an} occasions à leurs ${n} derniers matchs.`, z: (r.anb / r.an - .2) / .07 });
+      if (r.dn >= 12) l.push({ k: 'dn', nom: 'Désavantage numérique', v: `${Math.round(100 * r.dnb / r.dn)} %`, texte: `${r.dnb} buts accordés en ${r.dn} fois à leurs ${n} derniers matchs.`, z: (.2 - r.dnb / r.dn) / .07 });
+      l.push({ k: 'bp', nom: 'Buts marqués', v: (r.bp / n).toFixed(1).replace('.', ','), texte: `${r.bp} buts à leurs ${n} derniers matchs.`, z: (r.bp / n - 2.95) / .6 });
+      l.push({ k: 'bc', nom: 'Buts accordés', v: (r.bc / n).toFixed(1).replace('.', ','), texte: `${r.bc} buts contre à leurs ${n} derniers matchs.`, z: (2.95 - r.bc / n) / .6 });
+    }
+    
+    for (const [k, nom, texte] of [['f', 'Attaque', 'La cote moyenne de leurs quatre trios.'], ['d', 'Défense', 'La cote moyenne de leurs trois paires.']]) { const [v, z] = note(k); l.push({ k, nom, v: String(v), texte, z: z * (n >= 5 ? .7 : 1) }); }
+    return l.sort((a, b) => b.z - a.z);
+  }
+  function rapport(S) {
+    const g = Eng.myGame(S); if (!g) return null;
+    const adv = g.h === S.me ? g.a : g.h, l = angles(S, adv), L = S.teams[adv].L, trio = L.F[0].map(i => S.P[i]);
+    const k = S.ph === 'playoffs' ? 'q' : 's', meneur = Eng.roster(S, adv).filter(p => p.p !== 'G' && !p.inj && Eng.pts(p[k])).sort((a, b) => Eng.pts(b[k]) - Eng.pts(a[k]))[0] || null;
+    return { g, adv, chez: g.h === S.me, force: l[0], faible: l.at(-1), gardien: S.P[Eng.gardienPrevu(S, adv, S.ph === 'playoffs')], absents: Eng.roster(S, adv).filter(p => p.inj && Eng.ovr(p) >= 74).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 3), trio, cote: Math.round(moy(trio.map(Eng.ovr))), meneur };
+  }
+  
+  const duel = (S, t = S.me) => { const vs = S.teams[t].T.vs; return { f: vs ? vs[0] : Eng.defensif(S, S.teams[t].L.F), d: vs ? vs[1] : Eng.defensif(S, S.teams[t].L.D), moi: !!vs }; };
+  function choisir(S, quoi, n) {
+    const T = S.teams[S.me].T, x = duel(S);
+    if (quoi === 'adjoint') { delete T.vs; return; }
+    if (!(n >= 0 && n < (quoi === 'f' ? 4 : 3))) return;
+    T.vs = quoi === 'f' ? [n, x.d] : [x.f, n];
+  }
+
+  
+  const POSTES = [['C', 'Centres', 4], ['AG', 'Ailiers gauches', 4], ['AD', 'Ailiers droits', 4], ['D', 'Défense', 6], ['G', 'Gardiens', 2]];
+  const PRET = 68; 
+  const part = p => p.k.an <= 1 && !p.k.prol || p.age >= 36;
+  function poste(S, c) {
+    const n = POSTES.find(x => x[0] === c)[2], ordre = 'ABCDE', lettre = p => ordre.indexOf(Po.vu(S, p).lettre);
+    const la = Eng.roster(S, S.me).filter(p => p.p === c).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, n);
+    const jeunes = [...F.liste(S, S.me).filter(p => p.k.type !== 'AHL' && p.age <= 25), ...D.espoirs(S, S.me).filter(p => !p.refus)].filter(p => p.p === c);
+    const prets = jeunes.filter(p => Eng.ovr(p) >= PRET && p.age >= 19).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i);
+    const tard = jeunes.filter(p => !prets.includes(p) && p.age <= 22 && lettre(p) <= 2).sort((a, b) => lettre(a) - lettre(b) || Eng.ovr(b) - Eng.ovr(a) || a.i - b.i);
+    const file = [...prets.map(p => ({ p, pret: true })), ...tard.map(p => ({ p, pret: false }))];
+    
+    const rang = la.map((p, k) => k).sort((a, b) => part(la[b]) - part(la[a]) || a - b), r = Array(la.length).fill(null);
+    rang.forEach((k, j) => { r[k] = file[j] || null; });
+    const lignes = la.map((p, k) => ({ p, part: part(p), releve: r[k]?.p || null, pret: !!r[k]?.pret })), pris = new Set(r.filter(Boolean).map(x => x.p.i));
+    const trous = lignes.filter(x => x.part && !x.releve).length, prete = lignes.filter(x => x.pret).length;
+    return { c, lignes, trous, etat: trous ? 'trou' : prete * 2 >= lignes.length ? 'solide' : 'correct', autres: D.espoirs(S, S.me).filter(p => p.p === c && !pris.has(p.i)) };
+  }
+  return { POSTES, angles, rapport, duel, choisir, poste };
+})();
+if (typeof module !== 'undefined') module.exports = Plans;
+;
+
+
 var Pages = (() => {
   const ECART = 28, zones = [], zonesF = new WeakMap();
   let retenues = {}, cleVue = '';
@@ -15851,7 +15971,7 @@ var Pages = (() => {
     if (corps.querySelector(FIXES)) {
       corps.classList.add('fixe47');
       corps.querySelectorAll('.cote47 > .haut47, .pc8-cols > section, .table9 .rangs, .courrier .liste').forEach((e, n) => monter(e, `${cle}:${n}`, { petit: true }));
-    } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt') ? 1 : 3 });
+    } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt, .mur53') ? 1 : 3 });
     refaire();
   }
   
@@ -16017,9 +16137,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.52.0'; 
+  const VERSION = '3.53.0'; 
   
   const NOUVEAUTES = [
+    ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.']],
     ['3.52.0', ['De vraies vedettes : Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100.', 'Des DG selon leur club : Un club en reconstruction vend dès octobre. Un club fort cherche à acheter.', 'Des refus expliqués : Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas.', 'Défenseur gauche ou droit : DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier.']],
     ['3.51.0', ['Le jeu ouvre plus vite, surtout sur une connexion lente : tout arrive en un seul fichier', 'Ta partie prend trois fois moins de place sur ton appareil. Une longue carrière tient, sans rien enlever à son historique']],
     ['3.50.0', ['Un compte sans Google : un courriel et un mot de passe suffisent', 'L’écran d’entrée et le chargement ont maintenant leur patinoire', 'Les journées se simulent plus vite', 'Sur iPhone, l’installation tient sur un seul écran']],
@@ -17015,13 +17136,32 @@ if (typeof module !== 'undefined') module.exports = Pages;
     return `<section class="affiche po9 fini9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><div class="enjeu9"><b>${x.titre}</b><span>${x.texte}</span>${x.sr ? resultatsSerie(x.sr) : ''}${boutonArbre()}</div><div class="go3">${tuile('sim:end', 'Terminer les séries', 'et passer à l’entre-saison', 'prim')}<h4>Ou suivre les autres</h4>${tuile('sim:1', 'Une journée', 'les matchs de ce soir')}${tuile('sim:7', 'Une semaine', '7 jours')}</div></section>`;
   }
   
-  function planAdverse() {
-    const g = E.myGame(S); if (!g) return '';
-    const t = g.h === S.me ? g.a : g.h; if (E.humain(S, t)) return '';
+  function planAdverse(g, t) {
+    if (E.humain(S, t)) return '';
     const l = [...E.planDuMatch(S, t, S.me, g.h === t).raisons], k = E.ajustement(S, t), v = T(t).vire;
     if (k) l.unshift(`Depuis sa défaite : ${{ matchup: 'sa meilleure paire suivra ton premier trio', fermer: 'il referme le jeu', attaque: 'il ouvre le jeu', discipline: 'il veut éviter les punitions', gardien: 'il change de gardien', discours: 'il joue sa saison' }[k]}.`);
     if (v && v.yr === S.yr && S.r - v.r <= 10 && S.ph === 'season') l.push(`Changement récent : ${v.texte}.`);
-    return l.length ? `<div class="filet9 adv9"><small>Ce que ${esc(T(t).city)} prépare</small><ul>${l.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '';
+    return l.length ? carte53('or', 'Ce qu’ils préparent', '', '', l.slice(0, 2).map(esc).join('<br>')) : '';
+  }
+  
+  const carte53 = (k, petit, titre, v, texte) => `<div class="av53 ${k}"><small>${petit}</small>${titre ? `<b>${titre}</b>` : ''}${v ? `<em>${v}</em>` : ''}<p>${texte}</p></div>`;
+  function duel53(x) {
+    const d = Plans.duel(S), L = me().L, moy = u => Math.round(u.reduce((a, i) => a + E.ovr(P(i)), 0) / u.length), mieuxF = E.defensif(S, L.F), mieuxD = E.defensif(S, L.D);
+    const rang = (q, l, noms, ici) => `<div class="cr53 n${l.length}">${l.map((u, k) => `<button data-a="duel53:${q}:${k}" aria-pressed="${ici === k}">${noms[k]}<small>cote ${moy(u)}</small></button>`).join('')}</div>`;
+    const effet = d.moi && d.f === 0 ? '<b class="moy">Plus d’action des deux côtés.</b>' : d.f !== mieuxF ? '<b class="neg">Un autre trio défend mieux.</b>' : d.d !== mieuxD ? '<b class="neg">Une autre paire défend mieux.</b>' : '<b class="pos">Moins de chances pour eux.</b>';
+    return `<h2>Qui affronte leur 1er trio ?</h2><div class="duel53" style="--b:${T(x.adv).c1}"><div class="eux53"><div>${x.meneur && x.trio.includes(x.meneur) ? `<small>${esc(x.meneur.l)} mène son club avec ${E.pts(x.meneur[S.ph === 'playoffs' ? 'q' : 's'])} pts</small>` : ''}<b>${x.trio.map(p => esc(p.l)).join(', ')}</b></div><em>${x.cote}</em></div>
+      ${x.chez ? `<div class="nous53"><small>Ton trio</small>${rang('f', L.F, ['1er', '2e', '3e', '4e'], d.f)}<small>Ta paire</small>${rang('d', L.D, ['1re', '2e', '3e'], d.d)}<p>${effet}</p></div>` : `<div class="nous53"><p>Sur la route, ${esc(T(x.adv).city)} change en dernier et choisit ses confrontations. Ton choix revient au prochain match à domicile.</p></div>`}</div>
+      ${x.chez ? d.moi ? '<p><button class="lien53" data-a="duel53:adjoint">Laisser mon adjoint choisir</button></p>' : '<p class="mut">Choisi par ton adjoint. Touche un trio ou une paire pour changer.</p>' : ''}`;
+  }
+  function avant53() {
+    const x = Plans.rapport(S); if (!x) return;
+    const p = x.gardien, s = p.s, carte = (a, petit) => carte53(petit === 'Leur force' ? 'red' : 'ok', petit, a.nom, a.v, a.texte);
+    const abs = x.absents.length ? `${x.absents.length > 1 ? 'Absents' : 'Absent'} : ${x.absents.map(q => esc(q.l)).join(', ')}.` : 'Aucun absent important en face.';
+    
+    const etat = [[S.me, 'Chez toi'], [x.adv, 'En face']].map(([t, n]) => { const l = [], v = E.voyage(S, t, x.g.h); if (v.facteur < .995) l.push(...[S.gap === 1 ? '2e match en deux soirs' : '', v.km > 500 ? `${v.km.toLocaleString('fr-CA')} km de route` : '', v.fuseaux ? `${v.fuseaux} fuseau${v.fuseaux > 1 ? 'x' : ''} de décalage` : ''].filter(Boolean)); l.push(...E.roster(S, t).filter(p => p.grippe || p.conge).map(p => `${esc(p.l)} ${p.grippe ? 'a la grippe' : 'est absent pour une naissance'}`)); return l.length ? `<li><span class="mut">${n}</span><span>${l.join(', ')}</span></li>` : ''; }).join('');
+    const air = Dehors.soir(S, x.g), a = air && Ambiance.avantMatch(S), meteo = a?.dehors ? `<li><span class="mut">Météo</span><span>${Dehors.temps(a.dehors)}</span></li>` : '';
+    fenetre(x.chez ? `Contre ${esc(T(x.adv).city)}` : `Match à ${esc(T(x.adv).city)}`, `<div class="deux53"><div><h2>Ce qu’il faut savoir</h2>${carte(x.force, 'Leur force')}${carte(x.faible, 'Leur faiblesse')}${carte53('or', 'Leur gardien', `${esc(p.l)}, cote ${E.ovr(p)}`, s[0] && s[4] ? pct(E.sv(s)) : '', abs)}${planAdverse(x.g, x.adv)}${etat || meteo ? `<ul class="ls faits">${meteo}${etat}</ul>` : ''}</div><div>${lg ? '' : duel53(x)}</div></div>`);
+    dlg.classList.add('large', 'prep53d');
   }
   
   const pc9 = x => `${Math.round(x * 100)} %`;
@@ -17034,7 +17174,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const r = Incertains.trancher(S, i, joue); if (!r.ok) return toast(r.raison);
     dlg.close(); save(); draw(); toast(`${P(i).l} ${joue ? 'joue ce soir.' : 'se repose ce soir.'}`); if (versMatch) play();
   }
-  const avantMatch9 = () => incertains9() + gardienDuSoir() + planAdverse();
+  const avantMatch9 = () => incertains9() + gardienDuSoir();
   function incertain(i) {
     const p = P(i), x = Incertains.portrait(S, p), g = E.myGame(S), apres = x.etat === 'echauffe', r = x.remplacant, adv = g && T(g.h === S.me ? g.a : g.h).city;
     const ligne = (n, v, c = '') => `<div><dt>${n}</dt><dd class="${c}">${v}</dd></div>`, bouton = (a, b, note, or) => `<button class="${or ? 'or' : ''}" data-a="${a}"><b>${b}</b><span>${note}</span></button>`;
@@ -17067,7 +17207,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     return `<section class="affiche ${sr ? 'po9' : ''}" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
     ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${air ? 'Match extérieur' : g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
     <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${!g ? 'ce soir' : air ? 'en plein air' : chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
-    ${g && !lg ? avantMatch9() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
+    ${g && !lg ? avantMatch9() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}${tuile('avant53', 'Préparer le match', 'leur force, ton plan')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
   }
   
   function joursLimite() {
@@ -17116,13 +17256,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   function soiree() {
     if (S.ph !== 'season' && S.ph !== 'playoffs') return { avant: '', reseaux: '' };
-    const a = Ambiance.avantMatch(S);
-    const ligne = (n, v) => `<li><span class="mut">${n}</span><span>${v}</span></li>`;
-    const gk = p => `${lk(p)} <span class="mut">${p.s[0] && p.s[4] ? `${p.s[1]}-${p.s[2]}-${p.s[3]} · ${pct(E.sv(p.s))}` : `cote ${E.ovr(p)}`}</span>`;
-    const etat = p => p.grippe ? `${lk(p)} <span class="mut">grippe</span>` : p.conge ? `${lk(p)} <span class="mut">naissance, absent</span>` : '';
-    const g = a ? E.today(S).find(x => x.h === S.me || x.a === S.me) : null, conditions = a ? [[S.me, 'Chez toi'], [a.adv, 'En face']].map(([t, n]) => { const l = E.roster(S, t).map(etat).filter(Boolean); const v = E.voyage(S, t, g.h); if (v.facteur < .995) l.unshift([S.gap === 1 ? '2e match en deux soirs' : '', v.km > 500 ? `${v.km.toLocaleString('fr-CA')} km de route` : '', v.fuseaux ? `${v.fuseaux} fuseau${v.fuseaux > 1 ? 'x' : ''} de décalage` : ''].filter(Boolean).join(', ')); return l.length ? ligne(n, l.join(', ')) : ''; }).join('') : '';
-    const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${a.dehors ? ligne('Météo', Dehors.temps(a.dehors)) : ''}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${g ? ligne('Arbitre', `${E.arbitre(S, g.h)[0]} <span class="mut">${E.arbitre(S, g.h)[2]}</span>`) : ''}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
-    return { avant: `${a ? retrouvailles9() : ''}<details class="avant"><summary>Avant-match</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
+    return { avant: E.myGame(S) ? retrouvailles9() : '', reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
   }
   
   const doc25 = () => esc(Courrier.medecin(S).replace(/^(Dre?) \S+ /, '$1 '));
@@ -17214,15 +17348,15 @@ if (typeof module !== 'undefined') module.exports = Pages;
     
     const longNom = Math.max(T(x).nick.length, y === null ? 7 : T(y).nick.length);
     const eq = t => { const k = TB.findIndex(z => z.t === t), z = TB[k]; if (att33) return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b><em>${t === S.me ? 'Qualifié' : 'Ton adversaire'}</em></div>`; return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)}${z.w + z.l + z.o ? ` · ${ords(k + 1)}` : ''}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<em>${z.w}-${z.l}-${z.o} · ${z.pts} pts</em>${forme(t)}`}</div>`; };
-    const sim = (a, n) => `<button data-a="${a}">${n}</button>`;
+    const sim = (a, n) => `<button data-a="${a}">${n}</button>`, prep53 = '<button class="prep53" data-a="avant53">Préparer le match</button>';
     
     const air = Dehors.soir(S, g); let haut = `${air ? 'Match extérieur' : g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}`;
-    let geste = `${g ? '<button class="pc8-go" data-a="play">Jouer le match</button>' : '<button class="pc8-go" data-a="sim:1">Simuler la journée</button>'}<div class="pc8-sims">${g ? sim('sim:1', 'Ce match') : ''}`;
+    let geste = `${g ? '<button class="pc8-go" data-a="play">Jouer le match</button>' : '<button class="pc8-go" data-a="sim:1">Simuler la journée</button>'}<div class="pc8-sims">${g ? prep53 + sim('sim:1', 'Ce match') : ''}`;
     if (libre) {
       const p = Vestiaire.plan(S), d = p.auj, t = Vestiaire.typeJour(S, d, d - p.dern - 1), reste = S.d - d;
       haut = `${day(d, { weekday: 'long', day: 'numeric', month: 'long' })} · match ${reste === 1 ? 'demain' : `dans ${reste} jours`}`;
       geste = `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
-      <button class="pc8-go" data-a="sim:jour">Simuler aujourd’hui</button><div class="pc8-sims">${sim('sim:match', 'Prochain match')}`;
+      <button class="pc8-go" data-a="sim:jour">Simuler aujourd’hui</button><div class="pc8-sims">${g ? prep53 : ''}${sim('sim:match', 'Prochain match')}`;
     }
     return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${y === null ? '#2b333c' : T(y).c1}" data-a1="${esc(T(x).ab)}"${y === null ? '' : ` data-b1="${esc(T(y).ab)}"`}>${eq(x)}
       <div class="pc8-centre"><small>${haut}</small><div class="pc8-vs">${chez ? 'VS' : '@'}</div>
@@ -17244,7 +17378,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const dehors = S.ph === 'playoffs' && !S.po.at(-1).some(sr => (sr.a === S.me || sr.b === S.me) && Math.max(...sr.w) < 4);
     const tu = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`, g = !fini && !saisonFinie() && E.myGame(S);
     const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? avantMatch9() : '';
-    const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}`, avant = g ? soir.avant.replace('<details', '<details open') : '';
+    const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}`, avant = g ? soir.avant : '';
     
     const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + avant, faceAFace(TB), classementPC(TB) + longTerme()].filter(Boolean);
     return `<div class="pc8${fini || dehors ? ' cote47' : ''}"><div class="haut47">${fini ? champion() : affichePC(TB)}
@@ -17373,7 +17507,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     if (ANCIENS28[sub.equipe]) versEquipe(sub.equipe);
     const groupes = [['Alignement', [['trios', 'Lignes'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', S.pers ? 'Personnel' : 'Entraîneur']]],
       ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', `Agents libres${nbBal28() ? `&nbsp;(${nbBal28()})` : ''}`], ['ctr', 'Contrats'], ['histo', 'Historique']]],
-      ['Relève', [['dep', 'Dépistage'], ['esp', 'Espoirs et choix']]]];
+      ['Relève', [['esp', 'Plan de relève'], ['dep', 'Dépistage']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
     return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
   }
@@ -17466,7 +17600,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   const poste52 = p => p.p === 'D' ? 'D' + E.MAIN(p) : E.postes(p);
   const main45 = p => E.MAIN(p) === 'G' ? 'gaucher' : 'droitier', cote45 = l => { const a = l.map(P).filter(p => p.p !== 'D'); return E.unCote(S, l) ? E.MAIN(a[0]) === 'G' ? 'Avants tous gauchers' : 'Avants tous droitiers' : 'Danger des deux côtés'; };
-  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${p.p === 'D' && (s === '*' || s === 'D') ? poste52(p) : s === '*' ? p.p : s}${where.startsWith('PP') && p.p !== 'D' ? ` · ${main45(p)}` : ''}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Hors de combat</small>' : p.joue ? '<small class="forme">Diminué</small>' : p.grippe ? '<small class="forme">Grippe</small>' : p.c < 80 ? `<small class="forme">Forme ${Math.round(p.c)} %</small>` : ''}<div class="bar" title="Forme physique" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : where[0] === 'D' && E.malPlace(p, +where.split(':')[2]) ? '<span class="cote45">Mauvais côté</span>' : ''}</button>`; };
+  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 9 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${p.p === 'D' && (s === '*' || s === 'D') ? poste52(p) : s === '*' ? p.p : s}${where.startsWith('PP') && p.p !== 'D' ? ` · ${main45(p)}` : ''}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Hors de combat</small>' : p.joue ? '<small class="forme">Diminué</small>' : p.grippe ? '<small class="forme">Grippe</small>' : p.c < 80 ? `<small class="forme">Forme ${Math.round(p.c)} %</small>` : ''}<div class="bar" title="Forme physique" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : where[0] === 'D' && E.malPlace(p, +where.split(':')[2]) ? '<span class="cote45">Mauvais côté</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
   const tools = () => `<div class="row outils9" style="margin:10px 0 16px">${Gestion.absents(S).length ? `<button class="btn" data-a="releve">Remplacer les absents</button>` : ''}${Gestion.revenus(S) ? `<button class="btn" data-a="retablir">Remettre l’alignement d’avant</button>` : ''}<button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
   function barre21() {
@@ -17496,14 +17630,13 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const lignes = () => ecranCourt() ? lignesTel() : `${plafSeries()}<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
-    const aide = `<details class="aide9"><summary>Comment ça marche</summary><p>Maintiens une tuile et glisse-la sur une autre pour échanger les joueurs, ou touche-la pour choisir un remplaçant. Un réserviste se glisse aussi sur une tuile. Le chiffre est sa cote ; la forme n’apparaît que si un joueur est vraiment fatigué. Un blessé est remplacé automatiquement par le meilleur réserviste.</p><p><b>Relations</b> : <span class="marques9"><s class="duo9">Duo</s></span> deux joueurs qui jouent bien ensemble. <span class="marques9"><s class="riv9">Rival</s></span> rivalité, bagarre plus probable. <span class="marques9"><s class="compat9">Compat.</s></span> même pays, même club. <span class="marques9"><s class="mentor9">Mentor</s></span> un vétéran aide un jeune. Un trait relie deux voisins : doré pour un duo, rouge pour des rivaux.</p><p><b>Chimie</b> : elle monte quand deux joueurs jouent sur la même unité. Touche-la pour voir d’où elle vient.</p></details>`;
-    const court = ecranCourt(), haut = court ? '' : aide + tools(), bas = court ? aide : '';
+    const court = ecranCourt(), haut = court ? '' : tools();
     return `${haut}
     ${court ? '' : '<p class="legende9"><i class="pont9 duo9"></i>Duo<i class="pont9 riv9"></i>Rival <span>· les traits relient deux joueurs voisins</span></p>'}
     <div class="cols${large.matches ? ' trois47' : ''}" data-groupe="${ecranCourt() ? groupeTel : ''}"><section class="att9">${court ? '' : `<h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>`}${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} %${court ? '' : ' du temps'}</span>${chim28(l, `F:${k}`)}<span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}${ponts9(l)}</div>`).join('')}</section>
     <section class="def9">${court ? '' : `<h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>`}${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span>${chim28(l, `D:${k}`)}<span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}${ponts9(l, true)}</div>`).join('')}
     ${ecranCourt() ? '</section><section class="gar9">' : large.matches ? '</section><section class="gar9"><h2 style="margin-top:6px">Gardiens</h2>' : '<h2>Gardiens</h2>'}<div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>${L.G.map(P).filter(g => g?.ds >= 4).map(g => `<p class="neg">${esc(g.l)} : ${g.ds} départs de suite. ${me().T.g === 'one' ? 'La fatigue va lui coûter des buts.' : 'Il soufflera au prochain match.'}</p>`).join('')}
-    ${ecranCourt() ? '</section><section class="reserv21">' : ''}<h2>Réservistes</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${poste52(p)} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>${bas}`;
+    ${ecranCourt() ? '</section><section class="reserv21">' : ''}<h2>Réservistes</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${poste52(p)} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>`;
   }
   function spe() {
     const L = me().L, d = new Set([...L.F.flat(), ...L.D.flat()]);
@@ -17518,18 +17651,6 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   const POSITIONS9 = [['F', 'Attaquants'], ['D', 'Défenseurs'], ['G', 'Gardiens']];
   let mvt = 'pro', armeMvt = null;
-  
-  const POSTES9 = [['AG', 'Ailiers gauches'], ['C', 'Centres'], ['AD', 'Ailiers droits'], ['D', 'Défenseurs'], ['G', 'Gardiens']];
-  let poste9 = 'C';
-  function parPosition() {
-    const tous = [...E.roster(S, S.me), ...Ferme.liste(S, S.me)], ordre = 'ABCDE', ou = p => p.t === S.me ? ['pro', 'Pro'] : p.t === -4 ? ['eco', 'École'] : ['jun', 'Junior'];
-    const rang = (p, k, esp) => { const [c, n] = ou(p); return `<li class="${c}"><button data-a="player:${p.i}"><i>${k + 1}</i><span class="n9"><b>${nm(p)}</b><small>${p.age} ans${p.inj ? ` · blessé ${p.inj} j` : ''}</small></span>${esp ? `<em>${pot9(p)}</em>` : ''}<strong>${E.ovr(p)}</strong><span class="ou17">${n}</span></button></li>`; };
-    const colonne = ([c, n]) => {
-      const l = tous.filter(p => p.p === c).sort((a, b) => E.ovr(b) - E.ovr(a)).slice(0, c === 'G' ? 5 : c === 'D' ? 10 : 8), e = [...tous, ...Repechage.espoirs(S, S.me)].filter(p => p.p === c && p.age <= 22 && !Contrats.saisonPro(p)).sort((a, b) => ordre.indexOf(Potentiel.vu(S, a).lettre) - ordre.indexOf(Potentiel.vu(S, b).lettre) || E.ovr(b) - E.ovr(a)).slice(0, 5);
-      return `<section class="poste17${c === poste9 ? ' ici9' : ''}"><h2>${n}</h2><div class="tete17"><h3>Les meilleurs</h3><span>Cote</span></div><ol>${l.map((p, k) => rang(p, k)).join('') || '<li class="mut">Personne à cette position.</li>'}</ol><div class="tete17"><h3>Meilleurs espoirs</h3><em>Pot<s>entiel</s></em><span>Cote</span></div><ol>${e.map((p, k) => rang(p, k, true)).join('') || '<li class="mut">Aucun espoir à cette position.</li>'}</ol></section>`;
-    };
-    return `<p class="leg9"><u class="pro"></u>Pro <u class="eco"></u>Club-école <u class="jun"></u>Junior</p><div class="sub postes9">${POSTES9.map(([c, n]) => `<button data-a="poste9:${c}" aria-pressed="${c === poste9}" aria-label="${n}">${c}</button>`).join('')}</div><div class="cols9">${POSTES9.map(colonne).join('')}</div>`;
-  }
   function mouvements() {
     const pro = E.roster(S, S.me), ecole = Ferme.liste(S, S.me), max = Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `/${Contrats.MAX_EFFECTIF}` : '';
     const liste = mvt === 'pro' ? pro : ecole;
@@ -17551,10 +17672,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
       return `<section><h3 class="grp9"><span>${n}</span><span>${l.length}${l.length - sains ? ` · ${sains} en santé` : ''}</span></h3><ul class="mv9">${l.map(ligne).join('')}</ul></section>`;
     }).join('');
     const nb = pro.filter(p => p.inj).length, onglet = (k, n, x) => `<button data-a="mvt:${k}" aria-pressed="${mvt === k}"><span>${n}</span> <span>${x}</span></button>`;
-    const tete = `<div class="sub clubs9">${onglet('pro', 'Club pro', `${max ? Contrats.places(S, S.me) : pro.length}${max}`)}${onglet('ecole', 'École', `${ecole.length}/${Ferme.MAX}`)}${onglet('bles', 'Blessés', nb)}${onglet('pos', 'Par', 'position')}</div>`;
-    return tete + (mvt === 'pos' ? parPosition() : mvt === 'bles' ? bles() : `<div class="tq28"><button class="btn mvauto9" data-a="mouvauto">Mouvements automatiques</button>${aide28('eff', 'pro et club-école')}</div>${regles}<div class="eff38">${groupes}</div>`);
+    const tete = `<div class="sub clubs9">${onglet('pro', 'Club pro', `${max ? Contrats.places(S, S.me) : pro.length}${max}`)}${onglet('ecole', 'École', `${ecole.length}/${Ferme.MAX}`)}${onglet('bles', 'Blessés', nb)}</div>`;
+    return tete + (mvt === 'bles' ? bles() : `<div class="tq28"><button class="btn mvauto9" data-a="mouvauto">Mouvements automatiques</button>${aide28('eff', 'pro et club-école')}</div>${regles}<div class="eff38">${groupes}</div>`);
   }
-  const eff = () => `${mouvements()}${mvt === 'pos' || mvt === 'bles' ? '' : mvt === 'ecole' ? ferme() : `${large.matches ? '<h2>Statistiques des patineurs</h2>' : ''}${rosterT(S.me)}`}`;
+  const eff = () => `${mouvements()}${mvt === 'bles' ? '' : mvt === 'ecole' ? ferme() : `${large.matches ? '<h2>Statistiques des patineurs</h2>' : ''}${rosterT(S.me)}`}`;
 
   const FIT = x => x > .5 ? ['Très bien adapté à ton équipe', 'V'] : x > .1 ? ['Convient à ton équipe', 'V'] : x > -.35 ? ['Correct pour ton équipe', 'P'] : ['Mal adapté à ton équipe', 'D'];
   
@@ -17788,14 +17909,14 @@ if (typeof module !== 'undefined') module.exports = Pages;
     return `<div class="effets">${c('Tes tirs', e.tirs, 1)}${c('Tes chances', e.chances, 1)}${c('Tirs contre', e.contreTirs, -1)}${c('Chances contre', e.contreChances, -1)}${c('Tes punitions', e.punitions, -1)}</div>`;
   }
   function tact() {
-    const t = me().T, usage = E.USE[t.use]; t.conf ||= 'libre';
+    const t = me().T, usage = E.USE[t.use];
     return `<h2>Ton plan en ce moment</h2>${effetsPlan()}<p class="mut">Comparé à un plan neutre, avec tes trios actuels. Touche une rangée pour la changer.</p>
     ${planche('fore', t)}${planche('style', t)}
     ${titre21('Mentalité', MENT[t.ment - 1])}<div class="crans">${crans('ment', 'Mentalité', MENT, 1, 'Plus offensive : plus de tirs pour toi, mais de meilleures chances contre toi.')}</div>
     ${titre21('Jeu physique', PHYS[t.phys - 1])}<div class="crans">${crans('phys', 'Jeu physique', PHYS, 1, 'Plus robuste : plus de mises en échec, l’adversaire tire un peu moins, mais tu prends plus de punitions.')}</div>
     ${titreTac('use', t)}${choix('use', t)}<div class="usage">${usage.map((w, i) => `<div><small>${i + 1}${i ? 'e' : 'er'} trio</small><b>${Math.round(w * 100)} %</b><i style="height:${Math.round(w * 160)}px"></i></div>`).join('')}</div>
     ${planche('pp', t)}${planche('pk', t)}
-    ${titreTac('conf', t)}${choix('conf', t)}${titreTac('g', t)}${choix('g', t)}
+    ${titreTac('g', t)}${choix('g', t)}
     ${titre21('Retirer le gardien', PULL[t.pull])}<div class="crans">${crans('pull', 'Retirer le gardien', PULL, 0, 'Moment du retrait en troisième période avec un but de retard. Un peu plus tôt avec deux buts de retard.')}</div>`;
   }
 
@@ -18416,7 +18537,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   }
   let vueLib = 'libres', posFin = '', lib2v = false;
   
-  const echeants = () => S.P.filter(p => p.t >= 0 && p.k?.an <= 1 && !p.k.prol);
+  const echeants = () => S.P.filter(p => p.t >= 0 && p.t !== S.me && p.k?.an <= 1 && !p.k.prol);
   function lib() {
     const fin = echeants(), onglets = `<div class="sub f27 v28">${[['libres', 'Agents libres'], ['bal', `Ballottage${nbBal28() ? ` ${nbBal28()}` : ''}`], ['fin', 'Fin de contrat']].map(([k, n]) => `<button data-a="libv:${k}" aria-pressed="${vueLib === k}">${n}</button>`).join('')}</div>`;
     if (vueLib === 'bal') return `${onglets}${sommaireCap(true)}${bal()}`;
@@ -18425,7 +18546,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const filtres = `<div class="pastilles p28">${[['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défense'], ['G', 'Gardiens']].map(([k, n]) => `<button data-a="finpos:${k}" aria-pressed="${posFin === k}">${n}</button>`).join('')}${vueLib === 'fin' ? '' : `<button data-a="lib2v" aria-pressed="${lib2v}">2 volets</button>`}</div>`;
     if (vueLib === 'fin') {
       const l = fin.filter(auPoste).sort((x, y) => E.ovr(y) - E.ovr(x));
-      return `${onglets}${sommaireCap(true)}<p class="mut">Sans contrat pour l’an prochain : ${l.length}, classés par cote.</p>${filtres}${dll(l.map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${p.age} ans · ${p.t === S.me ? 'ton club' : esc(T(p.t).city)} · ${M$(Contrats.coup(p))} · ${Contrats.statut(p)}</small></div></li>`).join('') || '<li class="mut">Personne : tout le monde est sous contrat.</li>')}`;
+      return `${onglets}${sommaireCap(true)}<p class="mut">Sans contrat pour l’an prochain dans les autres clubs : ${l.length}. Les tiens sont dans Contrats.</p>${filtres}${dll(l.map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${p.age} ans · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))} · ${Contrats.statut(p)}</small></div></li>`).join('') || '<li class="mut">Personne : tout le monde est sous contrat.</li>')}`;
     }
     const libres = S.P.filter(p => p.t === -1), a = libres.filter(p => auPoste(p) && (!lib2v || Contrats.accepte2v(S, p))).sort((x, y) => E.ovr(y) - E.ovr(x)).slice(0, 80);
     return `${onglets}${sommaireCap(true)}${libres.length ? filtres : ''}${a.length && !large.matches ? parPoste(a, n => `</ul><h3 class="grp9"><span>${n}</span><span>par saison</span></h3><ul class="mv9 ct23">`, p => `<li><b class="cote9">${E.ovr(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${p.age} ans · pot. ${pot9(p)}</small></button><span class="sal23"><b>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</b><small>${ans(Math.min(6, Contrats.dureeVoulue(p)))}</small></span></li>`).replace('</ul>', '') + '</ul>' : a.length ? `<div class="scroll"><table><tr><th>Joueur</th><th>Pos</th><th>Cote</th><th>Pot.</th><th>Âge</th><th>Demande</th></tr>${parPoste(a, n => `<tr class="poste9"><th colspan="6">${n}</th></tr>`, p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${pot9(p)}</td><td>${p.age}</td><td>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</td></tr>`)}</table></div>` : libres.length ? `<p>Aucun agent libre ${lib2v ? 'n’accepte un contrat à deux volets' : 'à cette position'}${lib2v && posFin ? ' à cette position' : ''}.</p>` : '<p>Aucun agent libre pour le moment. Le marché se remplit à l’entre-saison.</p>'}`;
@@ -18967,17 +19088,27 @@ if (typeof module !== 'undefined') module.exports = Pages;
     return Ferme.premier19(S, p) ? 'Choix de 1re ronde de 19 ans : grand club, club-école ou junior.' : `À ${p.age} ans : grand club ou junior, pas le club-école.`;
   }
   
+  let decider53 = false, poste53 = 'C';
   function esp() {
-    const a = Repechage.espoirs(S, S.me), avis = a.map(p => [p, Repechage.conseil(S, p)]), agir = avis.filter(x => x[1]), calme = avis.filter(x => !x[1]).map(x => x[0]);
+    const a = Repechage.espoirs(S, S.me), avis = a.map(p => [p, Repechage.conseil(S, p)]), agir = avis.filter(x => x[1]);
     const unis = Espoirs.universitaires(S), carteUni = p => { const [t, c] = Espoirs.chance(S, p); return `<li><button data-a="player:${p.i}"><b>${full(p)}</b><small>${p.p} · ${p.age} ans</small><span class="pot36"><small>Potentiel</small>${pot9(p)}</span></button><p class="${c}">${t}</p><span class="row">${boutonUni(p)}</span></li>`; };
     const carte = ([p, [quoi, mot]]) => { const l = [...new Set([quoi, ...Repechage.options(S, p)])].slice(0, 2);
       return `<li><button data-a="player:${p.i}"><b>${full(p)}</b><small>${p.p} · ${p.age} ans</small><span class="pot36"><small>Potentiel</small>${pot9(p)}</span></button><p>${mot}</p>${boutonsEspoir(p, l)}</li>`; };
     const ligne = p => { const x = Parcours.saisons(S, p, 1)[0], s = x?.s, tard = !(p.k?.an > 0) && p.age >= 22;
       return `<li><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${x ? ` · ${esc(x.ville)} · ${p.p === 'G' ? `${s[1]} V` : `${s[1] + s[2]} PTS`}` : ''}</small>${tard ? `<small class="alerte9">Droits jusqu’en juin ${Repechage.finDroits(S, p)}</small>` : ''}</button><b class="lt36">${pot9(p)}</b></li>`; };
-    return `${agir.length ? `<h2>À décider <span class="mut">${agir.length}</span></h2><button class="btn large-plein" data-a="avisjr">Laisser mon adjoint s’en occuper</button><ul class="jr36">${agir.map(carte).join('')}</ul>` : ''}
-    ${unis.length ? `<h2>Universitaires libres <span class="mut">${unis.length}</span></h2><p class="mut">Jamais repêchés. Ils choisissent leur club vers le ${day(S.uni.fin, { day: 'numeric', month: 'long' })}.</p><ul class="jr36">${unis.map(carteUni).join('')}</ul>` : ''}
-    <h2>Mes espoirs</h2>${calme.length ? `<div class="tete36"><span>${agir.length ? 'Rien à faire pour eux' : 'Rien à décider aujourd’hui'}</span><span>Potentiel</span></div><ul class="mv9 ca36">${calme.map(ligne).join('')}</ul>` : a.length ? '' : '<p>Aucun espoir. Ils arrivent au repêchage, après les séries.</p>'}
-    ${grilleChoix()}`;
+    const nd = agir.length + unis.length;
+    
+    if (decider53 && nd) return `<p><button class="lien53" data-a="decider53">‹ Plan de relève</button></p>${agir.length ? `<h2>À décider <span class="mut">${agir.length}</span></h2><button class="btn large-plein" data-a="avisjr">Laisser mon adjoint s’en occuper</button><ul class="jr36">${agir.map(carte).join('')}</ul>` : ''}
+    ${unis.length ? `<h2>Universitaires libres <span class="mut">${unis.length}</span></h2><p class="mut">Jamais repêchés. Ils choisissent leur club vers le ${day(S.uni.fin, { day: 'numeric', month: 'long' })}.</p><ul class="jr36">${unis.map(carteUni).join('')}</ul>` : ''}`;
+    decider53 = false;
+    const perdus = Repechage.finissants(S, S.me).filter(p => agir.some(x => x[0] === p)).length;
+    const Q = Plans.POSTES.map(([c, n]) => [Plans.poste(S, c), n]), dit = x => x.trous ? ['neg', x.trous > 1 ? `${x.trous} trous` : '1 trou'] : x.etat === 'solide' ? ['pos', 'Solide'] : ['moy', 'Correct'];
+    const jeune = x => x.releve ? `<button class="${x.pret ? 'ok' : 'or'}" data-a="player:${x.releve.i}"><em>${E.ovr(x.releve)}</em><span><b>${nm(x.releve)}</b><small>Potentiel ${pot9(x.releve)}</small><small class="${x.pret ? 'pos' : 'moy'}">${ans(x.releve.age)} · ${x.pret ? 'prêt' : 'plus tard'}</small></span></button>` : `<div class="vide53 ${x.part ? 'red' : ''}"><span><b>Personne</b><small>${x.part ? 'Poste à combler' : 'Rien ne presse'}</small></span></div>`;
+    const rangee = x => `<li><button data-a="player:${x.p.i}"><em>${E.ovr(x.p)}</em><span><b>${nm(x.p)}</b><small>${x.p.age} ans</small><small class="${x.p.k.an <= 1 && !x.p.k.prol ? 'neg' : ''}">${x.p.k.prol ? 'Prolongé' : x.p.k.an <= 1 ? 'Finit en juin' : `Il reste ${ans(x.p.k.an)}`}</small></span></button>${jeune(x)}</li>`;
+    const colonne = ([x, n]) => `<section class="po53${x.c === poste53 ? ' ici53' : ''}"><h2>${n}</h2><div class="tt53"><span>En poste</span><span>Prend la relève</span></div><ul class="pl53">${x.lignes.map(rangee).join('')}</ul>${x.autres.length ? `<details class="autres-scores"><summary>${x.autres.length > 1 ? `${x.autres.length} autres espoirs` : '1 autre espoir'}</summary><ul class="mv9 ca36">${x.autres.map(ligne).join('')}</ul></details>` : ''}</section>`;
+    return `${nd ? `<div class="ac53"><div><b>${nd > 1 ? `${nd} décisions à prendre` : '1 décision à prendre'}</b><small>${perdus ? `Tu perds les droits ${perdus > 1 ? `de ${perdus} espoirs` : 'd’un espoir'} en juin.` : agir.length ? 'Des espoirs attendent ta réponse.' : 'Des universitaires cherchent un club.'}</small></div><button class="btn" data-a="decider53">Voir</button></div>` : ''}
+    <div class="pt53">${Q.map(([x, n]) => { const [k, m] = dit(x); return `<button data-a="poste53:${x.c}" aria-pressed="${x.c === poste53}" aria-label="${n}">${{ C: 'Centres', AG: 'AG', AD: 'AD', D: 'Défense', G: 'Gardiens' }[x.c]}<small class="${k}">${m}</small></button>`; }).join('')}</div>
+    <div class="mur53">${Q.slice(0, 3).map(colonne).join('')}</div><div class="mur53">${Q.slice(3).map(colonne).join('')}<section class="ch53">${grilleChoix()}</section></div>`;
   }
   
   const DELAI = [2600, 900], TEMPS = 180;
@@ -19398,7 +19529,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     <div class="fins21"><section><div class="tuiles21">${tuile('Équipe', `${Contrats.places(S, S.me)} / ${Contrats.MAX_EFFECTIF}`)}${tuile('Club-école', `${ecole.length} / ${Ferme.MAX}`)}${tuile('Retenues libres', `${3 - retenues} / 3`)}</div></section>
     <section><ul class="ls">${cle([`Déjà engagé pour ${an}`, M$(suivant)])}${cle([`Espace en ${an}`, `<span class="${libre1 < 0 ? 'neg' : ''}">${M$(libre1)}</span>`])}${postes.filter(x => x[1]).map(dit).join('')}</ul>
     ${zero.length ? `<details class="zeros21"><summary>${zero.length > 1 ? `${zero.length} autres postes, tous à zéro` : '1 autre poste, à zéro'}</summary><ul class="ls">${zero.map(dit).join('')}</ul></details>` : ''}</section></div>
-    ${grilleChoix()}${projection()}`;
+    ${projection()}`;
   }
   function grilleChoix(t = S.me) {
     const annees = [...new Set(S.choix.map(c => c.an))].sort((a, b) => a - b).slice(0, 3), rondes = Array.from({ length: Repechage.RONDES }, (_, i) => i + 1);
@@ -20362,6 +20493,8 @@ if (typeof module !== 'undefined') module.exports = Pages;
     diaggardien: i => { me().gs = { yr: S.yr, d: S.d, g: +i }; Diagnostic.taire(S); save(); draw(); toast(`${P(+i).l} sera devant le filet au prochain match.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
+    avant53, duel53: (q, n) => { Plans.choisir(S, q, +n); save(); const y = dlg.scrollTop; avant53(); dlg.scrollTop = y; },
+    decider53: () => { decider53 = !decider53; draw(true); }, poste53: c => { poste53 = c; draw(); },
     passerfilm: () => film?.passer(), animations: v => { try { localStorage.setItem(CLE_ANIM, v); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } draw(); },
     pause: () => { if (film) return film.basculer(); if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); filmsVus = (M.films || []).length; paint(); ctl(); },
     tarret: () => { if (M && !M.over && M.tempsArret(my)) { if (clock) { clearTimeout(clock); clock = null; } paint(); ctl(); } },
@@ -20475,7 +20608,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     chambre: () => { motChambre = null; gesteChambre = 'rien'; chambre(); }, chambremot: v => { const y = dlg.scrollTop; motChambre = v; chambre(); dlg.scrollTop = y; }, chambregeste: v => { const y = dlg.scrollTop; gesteChambre = v; chambre(); dlg.scrollTop = y; },
     chambreparler: () => { const r = Chambre.parler(S, motChambre, gesteChambre); if (!r.ok) return toast(r.raison); motChambre = null; save(); draw(); apresChambre(r); },
     mouvauto: () => mouvementsAuto(), mouvfaire: q => { if (planMvt) faireMouvements(q === 'surs' ? planMvt.plan.filter(m => !m.risques.length) : planMvt.plan); },
-    mvt: v => { mvt = v; armeMvt = null; draw(); }, poste9: v => { poste9 = v; draw(); },
+    mvt: v => { mvt = v; armeMvt = null; draw(); },
     
     descendre: i => { i = +i; if (Ferme.ballottage(P(i)) && armeMvt !== i) { armeMvt = i; draw(); return toast('Il doit passer au ballottage : touche encore pour confirmer.'); } armeMvt = null; renvoyer(i); },
     renvoyer19: i => renvoyer(+i, true),

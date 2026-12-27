@@ -87,7 +87,7 @@ const Pages = (() => {
     if (corps.querySelector(FIXES)) {
       corps.classList.add('fixe47');
       corps.querySelectorAll('.cote47 > .haut47, .pc8-cols > section, .table9 .rangs, .courrier .liste').forEach((e, n) => monter(e, `${cle}:${n}`, { petit: true }));
-    } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt') ? 1 : 3 });
+    } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt, .mur53') ? 1 : 3 });
     refaire();
   }
   /* Une fiche trop haute s'élargit sur deux ou trois colonnes, puis se lit par pages */
