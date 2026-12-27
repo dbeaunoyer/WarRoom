@@ -1,7 +1,23 @@
 {
- "version": "3.46.0",
- "points": [],
+ "version": "3.47.0",
+ "points": [
+  [
+   "Outdoor games",
+   "Two or three per season, in a stadium, between randomly drawn teams. An article announces them."
+  ],
+  [
+   "A different ice",
+   "Bluish and scratched up, with wooden boards, and snow on some nights."
+  ]
+ ],
  "historique": [
+  [
+   "3.47.0",
+   [
+    "Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game",
+    "The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"
+   ]
+  ],
   [
    "3.45.0",
    [
