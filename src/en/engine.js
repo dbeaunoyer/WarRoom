@@ -1469,13 +1469,20 @@ const E = (() => {
   }
   /* ---------- L'ancien club ----------
      Une fois par jour, on note qui a changé de club et dans quel état d'esprit. */
+  // Son parcours : les échanges entre les autres clubs, les signatures et le ballottage. Mes propres échanges y sont déjà
+  function deplacement(S, p, de, c) {
+    const an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, v = S.teams[c].city;
+    const d = p.fil?.at(-1); if (d && d[0] === an && !d[2] && d[1].includes(v)) return;
+    (p.fil ||= []).push([an, p.troc ? `Traded from ${S.teams[de].city} to ${v}` : p.recl === 2 ? `Claimed off waivers by ${v}` : `Signs with ${v}`, 1]);
+  }
   function suivreClubs(S) {
     const j = S.yr * 1000 + S.d; if (S.clubsVus === j) return; S.clubsVus = j;
     for (const p of S.P) {
       const c = p.t === -4 ? p.ferme : p.t; if (!(c >= 0)) continue;
       if (p.dc !== undefined && p.dc !== c) p.ex = { t: p.dc, yr: S.yr, d: S.d, n: 0, c: p.troc ? 'echange' : 'parti', h: p.demande || p.trahi !== undefined ? 'fache' : p.troc && (p.moral ?? 70) >= 60 ? 'blesse' : 'neutre' };
       if (p.ex?.h === 'blesse' && p.ex.d === S.d && p.ex.yr === S.yr) vivre(S, p, 'echange');
-      p.dc = c; delete p.troc;
+      if (p.dc !== undefined && p.dc !== c) deplacement(S, p, p.dc, c);
+      p.dc = c; delete p.troc; if (p.recl === 2) p.recl = 1;
     }
   }
   /* ---------- Ce qu'il vit ----------

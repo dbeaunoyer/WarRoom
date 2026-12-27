@@ -537,6 +537,8 @@ ${details()}`;
     if (S && !lg && !Camp.actif(S) && News.avantSaison(S)) save();
     // La Coupe gagnée s'ouvre toute seule, une fois, dès que rien d'autre n'est ouvert
     if (S && !lg && S.P && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !Coupe.remise(S)) setTimeout(() => { if (S && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !enPorte() && !document.querySelector('dialog[open]')) { S.vuCoupe = S.yr; etape34 = 1; save(); soiree34(); } }, 500);
+    // Une partie d'avant les finances : on demande une seule fois comment gérer l'argent, au Bureau, quand rien d'autre n'est ouvert
+    if (S && !lg && S.P && tab === 'bureau' && jamaisDemande()) setTimeout(() => { if (S && !lg && tab === 'bureau' && jamaisDemande() && !(S.reac && !S.reac.vu) && !enPorte() && !simu && !document.querySelector('dialog[open]')) { S.finDit = 1; save(); act.offre49(); } }, 700);
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu && !$('maj9').open) montrerReac(); }, 450);
     document.body.classList.remove('pc47');
     if (!lireLangue()) return choixLangue();
@@ -733,6 +735,7 @@ ${details()}`;
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Reply by ${day(m.fin)}</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}${indice9(Courrier.effets(S, m)[n])}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Decline<small class="ind9"><i>${esc(m.de)} won’t like it</i></small></button></div>` : `<p class="rep">${m.reponse ? `You replied: “${esc(m.reponse)}” ` : ''}${esc(m.suite || 'This request has expired.')}</p>`;
     else if (m.etat === 'expire' || ((m.choix || m.options) && m.etat !== 'recu' && !m.reponse)) geste = `<p class="rep">Too late. ${esc(m.suite || 'The deadline has passed.')}</p>`;
     else if (m.choix) geste = m.etat === 'recu' ? `<div class="tons">${Chronique.choix(m).map((c, n) => `<button class="btn alt" data-a="histoire:${m.id}:${n}">${esc(c)}${indice9(Chronique.effets(S, m)[n])}</button>`).join('')}</div>` : `<p class="rep">You replied: “${esc(m.reponse)}” ${esc(m.suite)}</p>`;
+    else if (m.parti && !m.reponse) geste = '<p class="rep">He is no longer with your club. This message was sent before he left.</p>';
     else if (m.role === 'Player' && p && p.t === S.me && (p.demande || Vestiaire.texto(S, p))) geste = gestesDepart(p);
     else if (m.labo) geste = '<button class="btn" data-a="labo">Assign their work</button>';
     else if (m.bilan) geste = '<button class="btn" data-a="bilandg:ech">See my review</button>';
@@ -3339,8 +3342,9 @@ ${details()}`;
   }
   // Au début d'une carrière : comment gérer l'argent
   let mode49 = 1, noms49 = null, cours49 = false;
+  const jamaisDemande = () => !S.finDit && !S.finVu && !S.fin && !S.fveut && !Camp.actif(S) && ['season', 'intersaison'].includes(S.ph);
   function choisirMode(cours) {
-    fenetre('Team finances', `<div class="ch9"><p class="mut">Choose how you want to handle the money. You can change your mind in Settings.</p>${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}<div class="row"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choose' : 'Start'}</button></div></div>`);
+    fenetre('Team finances', `<div class="ch9"><p class="mut">Choose how you want to handle the money. You can change your mind in Settings.</p>${cours && !Finances.ouvert(S) ? '<div class="mot49"><small>Your season is already underway</small>Simple or Full starts next season.</div>' : ''}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}<div class="row" style="margin-top:12px"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choose' : 'Start'}</button></div></div>`);
   }
   function plafond49() {
     const r = E.roster(S, S.me), plaf = Contrats.plafond(S.yr, S), masse = Contrats.masse(S, S.me), esp = Contrats.espace(S, S.me), al = Contrats.allegement(S, S.me), ecole = Ferme.liste(S, S.me), frais = Contrats.frais(S, S.me);
@@ -4239,7 +4243,7 @@ ${details()}`;
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { autres52 = false; if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('New league rolled.'); },
     new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; choisirMode(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
-    offre49: () => { cours49 = true; mode49 = 1; choisirMode(true); }, offre49ok: () => { S.finVu = 1; Finances.choisir(S, mode49); if (dlg.open) dlg.close(); if (mode49) { sub.fin = 'bud'; tab = 'fin'; } save(); draw(true); },
+    offre49: () => { cours49 = true; mode49 = 1; choisirMode(true); }, offre49ok: () => { S.finVu = 1; const r = Finances.choisir(S, mode49); if (dlg.open) dlg.close(); if (mode49 && r?.tout) { sub.fin = 'bud'; tab = 'fin'; } save(); draw(true); if (mode49 && r && !r.tout) toast(`${Finances.MODES[mode49]} mode starts next season.`); },
     rencontre49: () => rencontre49(), proprio49: k => { const x = Finances.repondre(S, k); if (dlg.open) dlg.close(); if (!x) return; save(); draw(); toast(k === 'p' ? 'Promise made: the playoffs.' : 'They’re giving you time.'); },
     prix49: k => { const o = Finances.fixerPrix(S, k); if (!o) return; save(); draw(); toast(`Average ticket price: ${dol49(o.prix)}.`); },
     com49: n => confirmer49('com', n), inv49: k => confirmer49('inv', k), com49ok: n => { const c = Finances.signer(S, +n); dlg.close(); if (!c) return; save(); draw(); toast(`Deal signed with ${c.n}.`); }, inv49ok: k => { const ok = Finances.batir(S, k); dlg.close(); if (!ok) return; save(); draw(); toast('Construction begins.'); },

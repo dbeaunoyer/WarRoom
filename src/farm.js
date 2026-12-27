@@ -179,7 +179,7 @@ const Ferme = (() => {
         if (x === t) continue;
         const pareils = Eng.roster(S, x).filter(q => Eng.cat(q) === c), pire = Math.min(...pareils.map(q => Eng.ovr(q)));
         if (Eng.ovr(p) > pire + 2 && C.coup(p) <= C.espace(S, x) && Eng.roster(S, x).length < C.limiteEffectif(S) && R() < .6) {
-          p.t = x; p.recl = 1; remplacer(S, t, i); S.teams[x].L = Eng.autoLines(S, x);
+          p.t = x; p.recl = 2; remplacer(S, t, i); S.teams[x].L = Eng.autoLines(S, x);
           return { ok: true, reclame: x };
         }
       }

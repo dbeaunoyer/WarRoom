@@ -12212,4 +12212,11 @@
 "resté {0}":"stayed {0}",
 "monté en {0}":"now {0}",
 "reste en {0}":"stays {0}",
-"Autres":"More"}
+"Autres":"More",
+"Échangé de {0} à {1}":"Traded from {0} to {1}",
+"Réclamé au ballottage par {0}":"Claimed off waivers by {0}",
+"Signe avec {0}":"Signs with {0}",
+"Il n’est plus avec ton club. Ce message date d’avant son départ.":"He is no longer with your club. This message was sent before he left.",
+"Il n’est plus avec ton club.":"He is no longer with your club.",
+"Ta saison est déjà commencée":"Your season is already underway",
+"Simple ou Complet commence la saison prochaine.":"Simple or Full starts next season."}

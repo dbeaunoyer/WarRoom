@@ -57,3 +57,15 @@ test('Ligue : une seule rangée d’onglets sur téléphone, les séries devant 
   assert.match(rendre('season', false, tous, 'pal'), /aria-pressed="true"[^>]*>pal/, 'le bouton prend le nom de l’écran ouvert');
   assert.strictEqual(rendre('season', false, tous, 'class', true), 'subs6', 'ordinateur inchangé'); assert.strictEqual(rendre('season', false, tous.slice(0, 4)), 'subs4', 'pas de menu pour un seul écran');
 });
+
+test('Un joueur parti ne laisse plus de plainte dans la boîte de réception, et son parcours garde chaque club', () => {
+  const Co = require('../src/courrier.js'), g = partie(4);
+  const p = E.roster(g, g.me).filter(x => x.p !== 'G')[3], n = E.roster(g, g.me).filter(x => x.p !== 'G')[4];
+  p.demande = n.demande = true; Co.relever(g);
+  const de = i => g.mail.find(m => m.joueur === i && m.role === 'Joueur');
+  assert.strictEqual(de(p.i).etat, 'recu');
+  E.suivreClubs(g); const vers = (g.me + 5) % g.teams.length; p.t = vers; p.troc = 1; g.d++; Co.relever(g);
+  assert.deepStrictEqual([de(p.i).etat, de(p.i).lu, de(p.i).parti], ['archive', true, true]); assert.strictEqual(de(n.i).etat, 'recu', 'celui qui reste garde son message');
+  E.suivreClubs(g); assert.match(p.fil.at(-1)[1], new RegExp(`^Échangé de .+ à ${g.teams[vers].city}$`));
+  p.t = -1; g.d++; E.suivreClubs(g); p.t = g.me; g.d++; E.suivreClubs(g); assert.strictEqual(p.fil.at(-1)[1], `Signe avec ${g.teams[g.me].city}`);
+});

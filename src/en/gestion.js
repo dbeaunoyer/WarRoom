@@ -92,7 +92,7 @@ const Gestion = (() => {
   const interesse = (S, t, p) => Eng.roster(S, t).length < C.limiteEffectif(S) && C.coup(p) <= C.espace(S, t)
     && Eng.ovr(p) > Math.min(...Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p)).map(q => Eng.ovr(q))) + 2;
   function transferer(S, p, t) {
-    const de = p.t; p.t = t; p.recl = 1; p.ltir = false; delete p.ltirS; delete p.ltirA; p.reclame = false; delete p.ir; delete p.vv; delete p.papier;
+    const de = p.t; p.t = t; p.recl = 2; p.ltir = false; delete p.ltirS; delete p.ltirA; p.reclame = false; delete p.ir; delete p.vv; delete p.papier;
     if (de >= 0 && !Eng.humain(S, de)) S.teams[de].L = Eng.autoLines(S, de);
     if (!Eng.humain(S, t)) S.teams[t].L = Eng.autoLines(S, t);
     const pris = new Set(Eng.roster(S, t).filter(x => x !== p).map(x => x.n));

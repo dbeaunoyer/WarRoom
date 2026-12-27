@@ -134,16 +134,23 @@ const Courrier = (() => {
   const depuis = (S, d) => d === undefined || d > S.d ? Infinity : S.d - d;
   const plein = S => S.ph === 'season' && duJour(S) >= PAR_JOUR;
   // Ce qui attendait sort dans l'ordre, au plus une semaine plus tard ; hors saison, tout sort d'un coup
+  const chezMoi = (S, i) => { const p = S.P[i]; return !!p && (p.t === S.me || (p.t === -4 && p.ferme === S.me)); };
+  /* Un joueur parti n'écrit plus : ses plaintes, ses demandes et l'appel de son agent quittent la boîte de réception.
+     Les mots de remerciement et les messages de retraite restent. */
+  const deChezNous = m => m.mien || m.parler || m.pour != null || m.cible != null || (m.role === 'Player' && MALHEUREUX.some(x => x[0] === m.suj));
+  function rangerPartis(S) {
+    for (const m of S.mail) if (m.etat === 'recu' && m.joueur != null && !m.retr && deChezNous(m) && !chezMoi(S, m.joueur)) Object.assign(m, { etat: 'archive', lu: true, parti: true, suite: 'He is no longer with your club.' });
+  }
   function livrer(S) {
     const f = S.courrier.file; if (!f) return;
-    while (f.length && (f[0].yr !== S.yr || S.ph !== 'season' || !plein(S) || S.d - f[0].d >= 7)) { const x = f.shift(); if (x.yr === S.yr) deposer(S, x.m); }
+    while (f.length && (f[0].yr !== S.yr || S.ph !== 'season' || !plein(S) || S.d - f[0].d >= 7)) { const x = f.shift(); if (x.yr === S.yr && !(x.ici && !chezMoi(S, x.m.joueur))) deposer(S, x.m); }
     if (!f.length) delete S.courrier.file;
   }
   function poste(S, cle, m) {
     const c = S.courrier;
     if (c.vu[cle]) return null;
     c.vu[cle] = 1;
-    if (PATIENTS.test(cle) && S.ph === 'season' && (c.file?.length || plein(S))) { (c.file ||= []).push({ yr: S.yr, d: S.d, m }); return null; }
+    if (PATIENTS.test(cle) && S.ph === 'season' && (c.file?.length || plein(S))) { (c.file ||= []).push({ yr: S.yr, d: S.d, m, ...(m.joueur != null && chezMoi(S, m.joueur) ? { ici: 1 } : {}) }); return null; }
     return deposer(S, m);
   }
   function deposer(S, m) {
@@ -298,7 +305,7 @@ const Courrier = (() => {
   function relever(S) {
     assurer(S);
     const avant = S.courrier.n, c = S.courrier, an = S.yr, moi = S.teams[S.me];
-    depistage(S); centrale(S); plafonds(S);
+    rangerPartis(S); depistage(S); centrale(S); plafonds(S);
     // Un message d'information de plus de deux semaines ne compte plus comme non lu
     for (const m of S.mail) if (!m.lu && !attend(S, m) && (m.yr !== S.yr || Eng.auj(S) - m.d > 14)) m.lu = true;
     // Le médecin écrit quand le retour d'un de tes joueurs bouge beaucoup
@@ -332,7 +339,7 @@ const Courrier = (() => {
     }
 
     for (const p of eff(S)) {
-      if (p.demande && !c.vu[`dem:${an}:${p.i}`]) { const [suj, a, b] = tour(S, 'dem', MALHEUREUX); poste(S, `dem:${an}:${p.i}`, { dos: 'direction', de: nom(p), role: 'Player', joueur: p.i, suj, corps: [a, b] }); }
+      if (p.demande && !c.vu[`dem:${an}:${p.i}`]) { const [suj, a, b] = tour(S, 'dem', MALHEUREUX); poste(S, `dem:${an}:${p.i}`, { dos: 'direction', de: nom(p), role: 'Player', joueur: p.i, mien: true, suj, corps: [a, b] }); }
     }
 
     // Un joueur annoncé disponible, ou dont le nom circule, finit par écrire
@@ -347,7 +354,7 @@ const Courrier = (() => {
     // Un agent à la fois écrit pour un contrat qui se termine
     if (S.ph === 'season' && !plein(S) && depuis(S, c.agent) >= 14) {
       const p = eff(S).filter(p => p.k && p.k.an === 1 && !p.k.prol && !c.vu[`agent:${an}:${p.i}`]).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
-      if (p) { c.agent = S.d; const [suj, x, y] = tour(S, 'agent', AGENT)(p); poste(S, `agent:${an}:${p.i}`, { dos: 'agent', de: `${nom(p)}’s agent`, role: 'Agent', joueur: p.i, nego: true, suj, corps: [x, y] }); }
+      if (p) { c.agent = S.d; const [suj, x, y] = tour(S, 'agent', AGENT)(p); poste(S, `agent:${an}:${p.i}`, { dos: 'agent', de: `${nom(p)}’s agent`, role: 'Agent', joueur: p.i, nego: true, mien: true, suj, corps: [x, y] }); }
     }
 
     if (S.ph === 'season' && !plein(S) && S.classe?.length && depuis(S, c.tuyau) >= 18) {
