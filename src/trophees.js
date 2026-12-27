@@ -44,7 +44,7 @@ const Trophees = (() => {
     const force = S.teams.map(t => [Eng.teamOvr(S, t.id).all, t.id]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
     const surprise = t => force.indexOf(t) - T.findIndex(x => x.t === t);
     const ville = t => `${S.teams[t].city}`;
-    S.awc = [['Trophée du Président', `${S.teams[T[0].t].city} ${S.teams[T[0].t].nick}`, `${T[0].pts} points`, 'meilleure fiche en saison', T[0].t]];
+    S.awc = [['Trophée de la Saison', `${S.teams[T[0].t].city} ${S.teams[T[0].t].nick}`, `${T[0].pts} points`, 'meilleure fiche en saison', T[0].t]];
     if (S.bancs) {
       const t = top(T.map(x => x.t), t => surprise(t) * 2 + club(t).pts / 4);
       S.awc.push(['Trophée de l’Entraîneur', Bancs().coach(S, t).nom, `${ville(t)}, ${club(t).pts} points`, 'entraîneur de l’année', t]);
@@ -69,13 +69,13 @@ const Trophees = (() => {
     return p;
   }
   // Les parties commencées avant gardent les anciens noms : on les remplace une fois
-  const ANCIENS = { 'Trophée Art Rose': 'Trophée du Marqueur', 'Trophée Maurice Ricard': 'Trophée du Franc-tireur', 'Trophée Harte': 'Trophée du Joueur utile', 'Trophée Ted Lindsey': 'Trophée des Joueurs', 'Trophée Morris': 'Trophée du Défenseur', 'Trophée Vézeau': 'Trophée du Gardien', 'Trophée Jenkins': 'Trophée de la Muraille', 'Trophée Caldwell': 'Trophée de la Recrue', 'Trophée Selby': 'Trophée de l’Attaquant défensif', 'Trophée Lady Bing': 'Trophée du Gentilhomme', 'Trophée Masterson': 'Trophée de la Persévérance', 'Trophée King Clancey': 'Trophée de l’Engagement', 'Trophée Marc Mercier': 'Trophée du Leadership', 'Trophée Willy O’Roy': 'Trophée de l’Ouverture', 'Trophée Conn Smith': 'Trophée des Séries', 'Trophée Prince de Gaule': 'Trophée de l’Est', 'Coupe Clarence-Campeau': 'Trophée de l’Ouest', 'Trophée Jim Grégoire': 'Trophée du DG', 'Trophée Jack Adamson': 'Trophée de l’Entraîneur', 'Coupe Stanford': 'Coupe War Room' };
+  const ANCIENS = { 'Trophée Art Rose': 'Trophée du Marqueur', 'Trophée Maurice Ricard': 'Trophée du Franc-tireur', 'Trophée Harte': 'Trophée du Joueur utile', 'Trophée Ted Lindsey': 'Trophée des Joueurs', 'Trophée Morris': 'Trophée du Défenseur', 'Trophée Vézeau': 'Trophée du Gardien', 'Trophée Jenkins': 'Trophée de la Muraille', 'Trophée Caldwell': 'Trophée de la Recrue', 'Trophée Selby': 'Trophée de l’Attaquant défensif', 'Trophée Lady Bing': 'Trophée du Gentilhomme', 'Trophée Masterson': 'Trophée de la Persévérance', 'Trophée King Clancey': 'Trophée de l’Engagement', 'Trophée Marc Mercier': 'Trophée du Leadership', 'Trophée Willy O’Roy': 'Trophée de l’Ouverture', 'Trophée Conn Smith': 'Trophée des Séries', 'Trophée Prince de Gaule': 'Trophée de l’Est', 'Coupe Clarence-Campeau': 'Trophée de l’Ouest', 'Trophée Jim Grégoire': 'Trophée du DG', 'Trophée Jack Adamson': 'Trophée de l’Entraîneur', 'Coupe Stanford': 'Coupe War Room', 'Trophée du Président': 'Trophée de la Saison' };
   const neuf = x => ANCIENS[x] || (x === 'Champion de la Coupe Stanford' ? 'Champion de la Coupe War Room' : x);
   function renommer(S) {
-    if (S.noms2) return false;
+    if (S.noms2 === 3) return false;
     for (const x of [...(S.aw || []), ...(S.awc || [])]) x[0] = neuf(x[0]);
     for (const p of S.P) for (const f of p.fil || []) f[1] = neuf(f[1]);
-    return S.noms2 = true;
+    S.noms2 = 3; return true;
   }
   return { saison, series, renommer };
 })();
