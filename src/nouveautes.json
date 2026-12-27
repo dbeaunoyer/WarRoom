@@ -2,20 +2,20 @@
   "version": "3.43.0",
   "points": [
     [
-      "Le plafond des autres clubs",
-      "Dans Ligue, Équipes : la place qui reste à chacun, et deux menus pour filtrer et classer la liste."
+      "Point de presse",
+      "Ton entraîneur devant les médias après les gros moments. Choisis ses réponses, ou laisse-le parler."
     ],
     [
-      "La fiche d’une équipe",
-      "Sa fiche, son rang, son plafond, ses blessés et ses choix au repêchage, d’un coup d’œil."
+      "Tout le monde réagit",
+      "Le vestiaire, le joueur nommé, le proprio et l’autre entraîneur. Des rivalités et des amitiés naissent."
     ],
     [
-      "Les séries d’un joueur",
-      "Dans sa fiche, onglet Stats : ses statistiques en séries, année par année."
+      "Le fil du match",
+      "Dans le sommaire, les buts et les punitions se suivent dans l’ordre."
     ],
     [
-      "Le classement au complet",
-      "Au téléphone, trois vues : points, buts et forme des cinq derniers matchs."
+      "Mieux connaître la ligue",
+      "Plafond, blessés et choix de chaque club, séries passées d’un joueur, et classement complet au téléphone."
     ]
   ]
 }

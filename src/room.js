@@ -133,7 +133,7 @@ const Vestiaire = (() => {
   /* ---------- Rencontres ---------- */
   const peutRencontrer = (S, p) => p.t === S.me && (p.vuDG === undefined || S.d - p.vuDG >= 10 || S.d < p.vuDG);
   // Le caractère découle des attributs et de l'âge ; il décide de ce qui porte
-  const caractere = p => { const c = Eng.nerf(p); return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
+  const caractere = p => { const c = Eng.nerf(p); return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 && Eng.matchsVie(p) < 90 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
   const PORTRAITS = {
     competiteur: 'Compétiteur orgueilleux : il carbure aux défis, les fleurs le touchent peu.',
     sensible: 'Sensible : il a besoin de se sentir appuyé et se braque sous la pression.',

@@ -134,7 +134,7 @@ const Vestiaire = (() => {
   /* ---------- Rencontres ---------- */
   const peutRencontrer = (S, p) => p.t === S.me && (p.vuDG === undefined || S.d - p.vuDG >= 10 || S.d < p.vuDG);
   // Le caractère découle des attributs et de l'âge ; il décide de ce qui porte
-  const caractere = p => { const c = Eng.nerf(p); return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
+  const caractere = p => { const c = Eng.nerf(p); return c >= 13 ? 'competiteur' : c <= 9 ? 'sensible' : p.age <= 22 && Eng.matchsVie(p) < 90 ? 'jeune' : p.age >= 32 ? 'veteran' : 'egal'; };
   const PORTRAITS = {
     competiteur: 'Proud competitor: he runs on challenges, compliments barely reach him.',
     sensible: 'Sensitive: he needs to feel supported and shuts down under pressure.',
@@ -445,7 +445,7 @@ const Vestiaire = (() => {
   const question = S => S.conf ? { texte: QUESTIONS[S.conf.n].q.replace('{joueur}', S.conf.i != null ? `${S.P[S.conf.i].f} ${S.P[S.conf.i].l}` : 'Your player'), choix: QUESTIONS[S.conf.n].choix.map(c => c[0]), effets: QUESTIONS[S.conf.n].choix.map(([, moral, conf]) => indice({ moral, conf })) } : null;
   /* L'indice sous une réponse : à qui elle plaît, à qui elle déplaît. « beaucoup » à partir de 4 points. */
   function indice({ fans = 0, conf = 0, moral = 0, joueur, lui = 0, gage }) {
-    const l = [['to the room', moral], ['to the fans', fans], ['to the owner', conf], [joueur ? `to ${joueur.l}` : '', lui]].filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+    const l = [['the room', moral], ['the fans', fans], ['the owner', conf], [joueur ? joueur.l : '', lui]].filter(x => x[1]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
     const dire = (verbe, x) => { if (!x.length) return ''; const fort = x.filter(y => Math.abs(y[1]) >= 4).map(y => y[0]), peu = x.filter(y => Math.abs(y[1]) < 4).map(y => y[0]), et = y => y.join(' and '); return fort.length ? `${verbe} ${et(fort)} a lot${peu.length ? `, ${et(peu)} a little` : ''}` : `${verbe} ${et(peu)}`; };
     return { plus: dire('Pleases', l.filter(x => x[1] > 0)), moins: dire('Upsets', l.filter(x => x[1] < 0)), gage: gage ? 'You’re committing: he expects you to keep your word' : '' };
   }

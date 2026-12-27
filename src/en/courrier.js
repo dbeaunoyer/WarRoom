@@ -44,7 +44,7 @@ const Courrier = (() => {
     ['banc', 'Can I get a chance?', ['I’ve been watching from the press box for several nights.', 'I’m not asking for a favor, just one game.'], [['Your turn is coming, stay ready.', 4, 'OK. I’ll be ready.'], ['Force the coach’s hand in practice.', 1, 'Got it. You’ll see me.'], ['Right now, the group ahead of you is getting it done.', -5, 'Fair enough. At least I know.']]],
     ['chaud', 'It’s clicking!', ['I’ve rarely seen the ice this well.', 'Tell the coach not to touch my line.'], [['Keep it up, we’re enjoying the show.', 3, 'Thanks. That’s good to hear.'], ['I’ll pass it along.', 5, 'You’re the best.'], ['The coach decides the lines.', -2, 'Yeah. I get it.']]],
     ['froid', 'I’m trying to find my game', ['The puck isn’t going in and I’m overthinking it.', 'Any advice, even something small?'], [['Simplify your game, the rest will follow.', 4, 'I’ll try that tonight.'], ['I have full confidence in you.', 6, 'I needed that.'], ['You need to produce, it’s that simple.', -6, 'Message received.']]],
-    ['jeune', 'First steps', ['I wanted to thank you for the chance.', 'My mom kept the ticket from my first game.'], [['You earned it.', 6, 'I won’t let you down.'], ['Keep your feet on the ground.', 1, 'Yes, sir.'], ['Nothing is guaranteed.', -3, 'I know. I’m working.']]],
+    ['premier', 'First steps', ['I wanted to thank you for the chance.', 'My mom kept the ticket from my first game.'], [['You earned it.', 6, 'I won’t let you down.'], ['Keep your feet on the ground.', 1, 'Yes, sir.'], ['Nothing is guaranteed.', -3, 'I know. I’m working.']]],
     ['veteran', 'A word about the kids', ['Two or three guys need some guidance.', 'I can take them under my wing, if you want.'], [['Go ahead, it’s your room too.', 5, 'Count on me.'], ['Focus on your own game.', -3, 'Whatever you say.'], ['Talk to the coach about it.', 0, 'I’ll see him tomorrow.']]],
     ['meneur', 'The mood in the room', ['The guys are tired but they’re holding up.', 'A team night would do us good.'], [['Set it up, I’m buying.', 6, 'The guys are going to love it.'], ['After the next win.', 2, 'We’ll go get it.'], ['This isn’t the time.', -4, 'Sounds good.']]],
     ['gardien', 'In net', ['I feel ready to string some starts together.', 'I wanted you to know.'], [['The coach knows, and I’m backing you.', 4, 'Thanks for the trust.'], ['Rest is part of the job.', 0, 'All right, I’ll prepare just the same.'], ['Win, and the net is yours.', 2, 'Works for me.']]],
@@ -72,14 +72,14 @@ const Courrier = (() => {
     const club = Eng.roster(S, S.me), fort = l => l.sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
     const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
     const lim = Math.round(S.sched.length * .81) - S.r, masse = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
-    return { tout: true, serie_noire: recents.length === 3 && recents.every(x => !x), serie_chaude: recents.length === 3 && recents.every(x => x), blesse: fort(club.filter(p => p.inj >= 7 && Eng.ovr(p) >= 75)), gardien: fort(club.filter(p => p.p === 'G' && !p.inj)), recrue: fort(club.filter(p => p.age <= 20 && !p.inj)), meneur: S.P[S.capitaine]?.t === S.me ? S.P[S.capitaine] : null, limite: lim > 0 && lim <= 8, plafond: masse.espace(S, S.me) < 2500 };
+    return { tout: true, serie_noire: recents.length === 3 && recents.every(x => !x), serie_chaude: recents.length === 3 && recents.every(x => x), blesse: fort(club.filter(p => p.inj >= 7 && Eng.ovr(p) >= 75)), gardien: fort(club.filter(p => p.p === 'G' && !p.inj)), recrue: fort(club.filter(p => p.age <= 20 && !p.inj && Eng.matchsVie(p) <= 90)), meneur: S.P[S.capitaine]?.t === S.me ? S.P[S.capitaine] : null, limite: lim > 0 && lim <= 8, plafond: masse.espace(S, S.me) < 2500 };
   }
   // Qui aurait une raison d'écrire, selon la situation
   function auteur(S, si) {
     const club = Eng.roster(S, S.me).filter(p => !p.inj), L = S.teams[S.me].L, habilles = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), pj = p => p.s?.[0] || 0;
     const parMatch = p => Eng.pts(p.s) / pj(p), patineurs = club.filter(p => p.p !== 'G' && pj(p) >= 5);
     const l = { banc: club.filter(p => !habilles.has(p.i) && Eng.ovr(p) >= 62), chaud: patineurs.filter(p => parMatch(p) >= .9), froid: patineurs.filter(p => Eng.ovr(p) >= 75 && parMatch(p) < .3),
-      jeune: club.filter(p => p.age <= 21), veteran: club.filter(p => p.age >= 33), meneur: club.filter(p => p.i === S.capitaine), gardien: club.filter(p => p.p === 'G' && L.G[0] === p.i), tout: club.filter(p => habilles.has(p.i)) }[si] || [];
+      jeune: club.filter(p => p.age <= 21), premier: club.filter(p => p.age <= 24 && pj(p) && Eng.matchsVie(p) <= 20), veteran: club.filter(p => p.age >= 33), meneur: club.filter(p => p.i === S.capitaine), gardien: club.filter(p => p.p === 'G' && L.G[0] === p.i), tout: club.filter(p => habilles.has(p.i)) }[si] || [];
     return l.length ? pick(l) : null;
   }
   // La formule la moins vue parmi celles qui ont un sujet en ce moment

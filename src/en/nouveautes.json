@@ -2,20 +2,20 @@
   "version": "3.43.0",
   "points": [
     [
-      "Every team’s cap",
-      "In League, Teams: the space each team has left, and two menus to filter and sort the list."
+      "Media availability",
+      "Your coach faces reporters after the big moments. Choose the answers, or let your coach talk."
     ],
     [
-      "A team’s page",
-      "Record, rank, cap space, injuries and draft picks at a glance."
+      "Everyone reacts",
+      "The room, the player you named, the owner and the other coach. Rivalries and friendships are born."
     ],
     [
-      "A player’s playoffs",
-      "In his profile, Stats tab: his playoff numbers, year by year."
+      "The flow of the game",
+      "In the box score, goals and penalties now follow in order."
     ],
     [
-      "The full standings",
-      "On phones, three views: points, goals and form over the last five games."
+      "Know the league better",
+      "Every team’s cap, injuries and picks, a player’s past playoffs, and full standings on phones."
     ]
   ]
 }

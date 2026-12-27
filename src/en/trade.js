@@ -806,6 +806,7 @@ const Trade = (() => {
     if (fait && !fait.rien) (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).adjoint(S, fait);
     Rec.apres(S, matchs);
     (typeof Vie !== 'undefined' ? Vie : require('./vie.js')).jour(S, matchs, ph);
+    (typeof Micro !== 'undefined' ? Micro : require('./micro.js')).jour(S, matchs);
     (typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js')).jour(S);
     const vus = A.apres(S, presents), offre = marche(S, avant);
     DG().jour(S);
