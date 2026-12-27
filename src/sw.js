@@ -9,6 +9,7 @@ self.addEventListener('message', e => { if (e.data === 'anglais') e.waitUntil(ca
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || (u.origin !== self.location.origin && !DEHORS.includes(u.hostname))) return;
-  e.respondWith(fetch(r).then(x => { if (x.ok || x.type === 'opaque') { const copie = x.clone(); caches.open(CACHE).then(c => c.put(r, copie)); } return x; })
+  // La page est toujours revérifiée : une vieille page gardée par le navigateur demanderait des fichiers d'une autre version
+  e.respondWith((r.mode === 'navigate' ? fetch(r, { cache: 'no-cache' }) : fetch(r)).then(x => { if (x.ok || x.type === 'opaque') { const copie = x.clone(); caches.open(CACHE).then(c => c.put(r, copie)); } return x; })
     .catch(async () => (await caches.match(r, { ignoreSearch: r.mode === 'navigate' })) || (r.mode === 'navigate' && await caches.match('./')) || Response.error()));
 });

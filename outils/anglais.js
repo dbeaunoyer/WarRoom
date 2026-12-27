@@ -66,7 +66,7 @@ function page() {
   h = h.replace(/<script src="([\w]+\.js\?v=)/g, '<script src="en/$1').replace('en/langue.js', 'langue.js').replace('<html lang="fr-CA">', '<html lang="en">');
   const t = s => { const k = s.trim(); return francais(k) ? s.replace(k, () => traduire('index.html', k)) : s; };
   h = h.split(/(<style>[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->)/).map((b, i) => {
-    if (/^<style/.test(b)) return b; if (/^<!--/.test(b)) return ''; if (/^<script>/.test(b)) return b;
+    if (/^<style/.test(b)) return b; if (/^<!--/.test(b)) return ''; if (/^<script>/.test(b)) return b.replace(/(const PHRASES = \[)(.*?)(\];)/, (_, d, l, f) => d + l.replace(/'([^']+)'/g, (_, k) => JSON.stringify(traduire('index.html', k))) + f);
     return b.replace(/>([^<]+)</g, (_, s) => `>${t(s)}<`).replace(/\b(aria-label|title|placeholder|alt|content)="([^"]*)"/g, (m0, a, s) => /^(default-src|width=|https?:|#|[\d.]+$|\w+$)/.test(s) ? m0 : `${a}="${t(s)}"`);
   }).join('');
   const js = /<script>([\s\S]*?)<\/script>/.exec(h)[1];

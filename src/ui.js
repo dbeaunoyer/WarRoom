@@ -513,8 +513,6 @@
     const l = /^fr/i.test(navigator.language || '') ? LANGUES : [...LANGUES].reverse();
     app.innerHTML = `<div class="porte lng9" data-ab="WR">${PAYS9}<img src="icone-192.png" alt="" width="72" height="72"><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${l.map(([k]) => `<span lang="${k}">${k === 'fr' ? 'Choisis ta langue' : 'Choose your language'}</span>`).join('')}</p>${l.map(([k, n, d]) => `<button lang="${k}" data-a="langue:${k}"><i aria-hidden="true">${k.toUpperCase()}</i><span><b>${n}</b><small>${d}</small></span></button>`).join('')}<p class="mut ou9"><span lang="${l[0][0]}">${l[0][0] === 'fr' ? 'Tu peux changer plus tard dans les Réglages.' : 'You can change this later in Settings.'}</span></p></div>`;
   }
-  // La patinoire vue de haut, en filigrane derrière l'écran d'entrée
-  const GLACE51 = `<svg viewBox="0 0 850 2000"><g fill="none" stroke-width="9"><rect x="8" y="8" width="834" height="1984" rx="270" stroke="#7d93a8"/><g stroke="#c8405a"><path d="M60 110H790M60 1890H790" stroke-width="6"/><path d="M8 1000H842" stroke-width="17"/>${[[205, 310], [645, 310], [205, 1690], [645, 1690]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="150"/><circle cx="${x}" cy="${y}" r="9" fill="#c8405a"/>`).join('')}</g><g stroke="#3f78c8"><path d="M8 750H842M8 1250H842" stroke-width="17"/><circle cx="425" cy="1000" r="150"/><path d="M365 110a60 60 0 0 0 120 0M365 1890a60 60 0 0 1 120 0"/></g></g></svg>`;
   // L'autre langue, à portée de main avant même d'avoir un compte
   const autre51 = () => { const [k, n] = LANGUES.find(x => x[0] !== LG); return `<button class="lang51" lang="${k}" data-a="langue:${k}">${n}</button>`; };
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
@@ -528,7 +526,7 @@
       : panne ? `<p class="mot51" role="alert">La connexion en ligne ne répond pas. Tu pourras te connecter plus tard.</p>${sans(true)}`
       : dansAppli() ? `<p class="mot51">Pour te connecter avec Google, ouvre le menu <b>⋯</b> ou <b>⋮</b>, puis <b>Ouvrir dans le navigateur</b>.</p>${creer}${sans()}`
       : `${google}${creer}${sans()}`;
-    app.innerHTML = `<div class="porte entree51" data-ab="WR"><div class="glace51" aria-hidden="true">${GLACE51}</div>${autre51()}<div class="coeur51"><small>Deviens directeur général</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p class="acc51">Bâtis ton club, du camp aux séries.</p>${corps}${essai && !panne ? `<p class="mot51" role="alert">${esc(essai)}</p>` : ''}</div><div class="bas51"><span>Fait au Québec</span>${PAYS9}</div></div>`;
+    app.innerHTML = `<div class="porte entree51" data-ab="WR"><div class="glace51" aria-hidden="true"></div>${autre51()}<div class="coeur51"><small>Deviens directeur général</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p class="acc51">Bâtis ton club, du camp aux séries.</p>${corps}${essai && !panne ? `<p class="mot51" role="alert">${esc(essai)}</p>` : ''}</div><div class="bas51"><span>Fait au Québec</span>${PAYS9}</div></div>`;
   }
   /* Le compte par courriel : créer, se connecter, mot de passe oublié. Un vrai formulaire, pour que le téléphone propose et retienne le mot de passe. */
   const MOTS50 = {
@@ -587,20 +585,21 @@
   const picto = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PICTOS[k]}"/></svg>`;
   const etapes19 = l => `<ol class="et19">${l.map(([d, t, s], n) => `<li><i aria-hidden="true">${n + 1}</i><span class="pi19">${d}</span><span><b>${t}</b><small>${s}</small></span></li>`).join('')}</ol>`;
   const etapesNavig = () => etapes19([['<b aria-hidden="true">⋯</b>', 'Ouvre le menu ⋯ ou ⋮', 'Dans un coin de l’écran'], [picto('nav'), 'Ouvrir dans le navigateur', surApple() ? 'Le jeu s’ouvre dans Safari' : 'Le jeu s’ouvre dans Chrome']]);
-  const etapesApple = () => dansAppli() ? etapesNavig() : etapes19([
-    [picto('partager'), 'Touche Partager', surIPad() ? 'En haut, à côté de l’adresse' : /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent) ? 'À côté de l’adresse' : 'En bas, parfois sous ⋯'],
+  // Où est le bouton ? Safari 26 l'a rangé sous ⋯, à droite en bas ; avant, il était au centre ; sur iPad et dans Chrome, en haut
+  const safari51 = () => +(navigator.userAgent.match(/Version\/(\d+)/) || [])[1] || 0, enHaut51 = () => surIPad() || /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  const fleche51 = () => enHaut51() ? 'haut' : safari51() === 26 ? 'droite' : safari51() < 26 ? 'centre' : '';
+  const etapesApple = () => etapes19([
+    enHaut51() || safari51() < 26 ? [picto('partager'), 'Touche Partager', enHaut51() ? 'En haut, à côté de l’adresse' : 'Au centre, en bas de l’écran'] : ['<b aria-hidden="true">⋯</b>', 'Touche ⋯, puis Partager', safari51() === 26 ? 'En bas de l’écran, à droite' : 'Dans la barre de Safari'],
     [picto('plus'), 'Sur l’écran d’accueil', 'Fais défiler la liste au besoin'],
     ['<img src="icone-192.png" alt="">', 'Touche Ajouter', 'Puis ouvre War Room par l’icône']]);
-  // 'appli' : navigateur de Facebook ou Messenger ; 'offre' ; 'compte' : sa partie d'abord ; 'etapes' ; 'invite' : Android et ordinateur
+  // 'appli' : navigateur de Facebook ou Messenger ; 'offre' : iPhone et iPad, tout sur un écran ; 'invite' : Android et ordinateur
   const ECRANS19 = {
     invite: () => ['Installe War Room', '<p>Une icône sur ton écran, le jeu en plein écran et sans réseau.</p>', [['oui', 'Installer'], ['non', 'Plus tard']]],
     appli: () => [surApple() ? 'Passe dans Safari' : 'Passe dans ton navigateur', `<p>Tu es dans le navigateur d’une autre application. Le plein écran et ta sauvegarde marchent mieux dans ${surApple() ? 'Safari' : 'Chrome'}.</p>${etapesNavig()}`, [['copier', 'Copier le lien'], ['non', 'Jouer ici quand même']]],
-    offre: () => ['Joue en plein écran', '<p>Mets War Room sur ton écran d’accueil. Sans barre d’adresse, et même hors ligne.</p>', [['suite', 'Montre-moi comment'], ['non', 'Plus tard']]],
-    compte: () => ['Garde ta partie', `<p>Sur iPhone et iPad, l’icône a sa propre sauvegarde. Connecte-toi d’abord, et ta partie t’y attendra.</p><button class="google" data-i="google">${LOGO_G}<span>Se connecter avec Google</span></button>`, [['courriel', 'Créer un compte'], ['etapes', 'Continuer sans compte']], '<p class="mut">Sans compte, l’icône ouvre une nouvelle partie.</p>'],
-    etapes: () => ['Ajoute l’icône', etapesApple(), [['non', 'Compris']]]
+    offre: () => ['Joue en plein écran', `${sansSauvegarde() ? '<div class="avant51"><span>Crée un compte d’abord pour retrouver ta partie dans l’icône.</span><button class="btn" data-i="courriel">Créer un compte</button></div>' : ''}${etapesApple()}`, [['non', 'Plus tard']], fleche51() ? `<i class="fl51 ${fleche51()}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M5 13l7 7 7-7"/></svg></i>` : '']
   };
   const sansSauvegarde = () => !!S && Nuage.actif() && !compte;
-  let apresCompte = false, deuxTemps = false;
+  let apresCompte = false;
   function ecranInstall(quoi) {
     let d = $('inst');
     if (!d) {
@@ -611,24 +610,20 @@
     }
     // Vu une fois à l'arrivée, puis une dernière fois après un premier match
     d.dataset.vu = quoi === 'appli' || quoi === 'invite' ? '1' : '2';
-    const [titre, corps, boutons, pied19 = ''] = ECRANS19[quoi](), pas = deuxTemps && { compte: 1, etapes: 2 }[quoi];
-    d.innerHTML = `<div class="inst9">${pas ? `<span class="pas19">Étape ${pas} de 2</span>` : '<img src="icone-192.png" alt="" width="64" height="64">'}<h2 id="inst-titre">${titre}</h2>${corps}<p class="mut" role="status" id="inst-mot" hidden></p>
+    const [titre, corps, boutons, pied19 = ''] = ECRANS19[quoi]();
+    d.innerHTML = `<div class="inst9">${quoi === 'offre' ? '' : '<img src="icone-192.png" alt="" width="64" height="64">'}<h2 id="inst-titre">${titre}</h2>${corps}<p class="mut" role="status" id="inst-mot" hidden></p>
       ${boutons.map(([k, t], n) => `<button class="btn ${n || boutons.length === 1 ? 'alt ' : ''}large-plein" data-i="${k}">${t}</button>`).join('')}${pied19}</div>`;
     if (!d.open) d.showModal();
   }
   const motInstall = t => { const e = $('inst-mot'); if (e) { e.textContent = t; e.hidden = false; } };
-  const versEtapes = () => { deuxTemps = sansSauvegarde(); ecranInstall(deuxTemps ? 'compte' : 'etapes'); };
   const GESTES19 = {
     non: d => d.close(),
     oui: d => { invite?.prompt(); invite = null; d.close(); },
-    suite: versEtapes,
-    etapes: () => ecranInstall('etapes'),
     courriel: () => { compteCourriel(); apresCompte = true; },
-    google: () => { apresCompte = true; motInstall('La fenêtre Google s’ouvre…'); const rate = () => { apresCompte = false; motInstall('La connexion n’a pas abouti. Réessaie, ou continue sans compte.'); }; try { Nuage.connecter().catch(rate); } catch { rate(); } },
     copier: () => { const lien = location.origin + location.pathname, rate = () => motInstall(`Copie bloquée ici. L’adresse : ${lien}`); try { navigator.clipboard.writeText(lien).then(() => motInstall('Lien copié. Colle-le dans la barre d’adresse de ton navigateur.'), rate); } catch { rate(); } }
   };
   // Une fois connecté, on reprend aux étapes, là où il était rendu
-  const suiteCompte = () => { if (!apresCompte || !compte) return; apresCompte = false; if ($('inst')) ecranInstall('etapes'); };
+  const suiteCompte = () => { if (!apresCompte || !compte) return; apresCompte = false; if ($('inst')) ecranInstall('offre'); };
   const CLE_INSTALL = 'warroom.install';
   let attente19;
   const matchJoue = () => { const x = S && (S.yr > 1 ? { w: 1, l: 0, o: 0 } : E.table(S).find(t => t.t === S.me)); return !!x && x.w + x.l + x.o > 0; };
@@ -4367,7 +4362,7 @@
     exporter: () => exporter(), importer: () => importer(), restaurer: () => { if (!copie) return; if (dlg.open) dlg.close(); S = copie; copie = tirage = avantMorte = null; undo = []; tab = 'bureau'; save(); draw(true); toast('Partie restaurée.'); },
     nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
-    aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : versEtapes() : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
+    aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : ecranInstall('offre') : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
