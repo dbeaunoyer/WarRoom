@@ -558,7 +558,9 @@ const E = (() => {
   // Les séquences de jeu : le poids de l'écart entre les clubs, la cadence des tirs et la valeur d'une chance selon la situation
   /* Le poids du talent : qui prend le tir, qui fait la passe, et ce qu'une vedette ajoute au danger de sa ligne.
      Réglé pour que le meneur finisse autour de 120 points et qu'une poignée de joueurs en ait 100. */
-  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .12 };
+  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
+  // Le rythme d’une ligue neuve, avant que la première saison donne sa vraie moyenne de buts
+  const CAL = .92;
   const ECART_FORCE = .045, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
@@ -852,7 +854,7 @@ const E = (() => {
       // Devant des joueurs épuisés ou désarmés, les chances se multiplient
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       r *= PERIODE[this.per] || 1;
-      r *= this.S.cal || 1;
+      r *= this.S.cal || CAL;
       return { r, q };
     }
     /* ---------- Les séquences de jeu ----------
@@ -1755,7 +1757,7 @@ const E = (() => {
       // Le pourcentage d'arrêts aussi, autour de ,900 : la relève des gardiens ne suit pas toujours celle des marqueurs. Moins de buts par tir, donc plus de tirs
       const g = S.P.filter(p => p.p === 'G' && p.s[0]), tirs = g.reduce((t, p) => t + p.s[4], 0), buts = g.reduce((t, p) => t + p.s[5], 0), avant = S.cag || 1;
       if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.1 / (buts / tirs), .9), .7, 1.15).toFixed(3);
-      S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .9, 1.45).toFixed(3);
+      S.cal = +clamp((S.cal || CAL) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
     }
     S.rangP = table(S).map(x => x.t); // la priorité au ballottage jusqu'au 1er novembre
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};

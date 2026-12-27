@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1845],["coachs",1929],["visages",2126],["personnel",2185],["contracts",2675],["depistage",3353],["draft",3584],["entrevues",4055],["semaine",4200],["parcours",4546],["potentiel",4824],["espoirs",4944],["farm",5073],["gestion",5423],["news",5750],["repliques",6107],["room",6246],["chambre",6808],["relations",7170],["backstage",7424],["ambiance",7559],["recits",7671],["pause",7883],["reprise",8168],["anime",8413],["vie",8653],["micro",8950],["finances",9333],["rentree",9612],["coupe",9892],["retraite",10003],["incertains",10388],["camp",10491],["reaction",10670],["jugement",10941],["contreoffre",11009],["trade",11258],["conseiller",12113],["diagnostic",12280],["negotiation",12386],["draftroom",12779],["threeway",13064],["courrier",13234],["discipline",13748],["bilan",13865],["bruit",14010],["suites",14177],["travail",14266],["appels",14329],["carriere",14582],["chronique",14928],["ligue",15198],["nuage",15409],["secours",15521],["place",15555],["logos",15588],["langue",15658],["dehors",15743],["pages",15805],["ui",15924]];
+var PLAN = [["engine",2],["trophees",1847],["coachs",1931],["visages",2128],["personnel",2187],["contracts",2677],["depistage",3355],["draft",3586],["entrevues",4057],["semaine",4202],["parcours",4548],["potentiel",4826],["espoirs",4946],["farm",5075],["gestion",5425],["news",5752],["repliques",6109],["room",6248],["chambre",6810],["relations",7172],["backstage",7426],["ambiance",7561],["recits",7673],["pause",7885],["reprise",8170],["anime",8415],["vie",8655],["micro",8952],["finances",9335],["rentree",9614],["coupe",9894],["retraite",10005],["incertains",10390],["camp",10493],["reaction",10672],["jugement",10943],["contreoffre",11011],["trade",11260],["conseiller",12115],["diagnostic",12282],["negotiation",12388],["draftroom",12781],["threeway",13066],["courrier",13236],["discipline",13750],["bilan",13867],["bruit",14012],["suites",14179],["travail",14268],["appels",14331],["carriere",14584],["chronique",14930],["ligue",15200],["nuage",15411],["secours",15523],["place",15557],["logos",15590],["langue",15660],["dehors",15745],["pages",15807],["ui",15926]];
 
 
 
@@ -560,7 +560,9 @@ var E = (() => {
   
   
 
-  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .12 };
+  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
+  
+  const CAL = .92;
   const ECART_FORCE = .045, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
@@ -854,7 +856,7 @@ var E = (() => {
       
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       r *= PERIODE[this.per] || 1;
-      r *= this.S.cal || 1;
+      r *= this.S.cal || CAL;
       return { r, q };
     }
     
@@ -1757,7 +1759,7 @@ var E = (() => {
       
       const g = S.P.filter(p => p.p === 'G' && p.s[0]), tirs = g.reduce((t, p) => t + p.s[4], 0), buts = g.reduce((t, p) => t + p.s[5], 0), avant = S.cag || 1;
       if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.1 / (buts / tirs), .9), .7, 1.15).toFixed(3);
-      S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .9, 1.45).toFixed(3);
+      S.cal = +clamp((S.cal || CAL) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
     }
     S.rangP = table(S).map(x => x.t); 
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
