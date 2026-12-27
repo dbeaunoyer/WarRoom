@@ -543,7 +543,7 @@ const E = (() => {
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
   // Les arbitres ont leur style : le même pour un match donné
-  const ARBITRES = [['Marc Joannette', 1.3, 'sévère, il siffle tout'], ['Kelly Sutherland', 1, 'dans la moyenne'], ['Wes McCauley', .8, 'il laisse jouer'], ['Jean Hébert', 1.15, 'pointilleux sur les bâtons'], ['Chris Rooney', .9, 'tolérant sur la robustesse'], ['Francis Charron', 1, 'dans la moyenne']];
+  const ARBITRES = [['Réal Tousignant', 1.3, 'sévère, il siffle tout'], ['Garth Pennington', 1, 'dans la moyenne'], ['Walt Hendry', .8, 'il laisse jouer'], ['Jean-Yves Latour', 1.15, 'pointilleux sur les bâtons'], ['Curt Maddox', .9, 'tolérant sur la robustesse'], ['Fabien Lacasse', 1, 'dans la moyenne']];
   const arbitre = (S, h) => ARBITRES[(S.yr * 3 + S.d * 5 + h) % ARBITRES.length];
   const paire = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
   // Liens entre joueurs (S.liens, clé = paire de joueurs) : un duo se forme sur la même ligne, une rivalité naît des gestes salauds.

@@ -1,1 +1,9 @@
-{"version": "3.39.0", "points": [["Semaine du repêchage refaite", "Combine, trois entrevues et trois débats : chaque étape corrige vraiment ta liste."], ["C’est ton tour", "Ta liste au repêchage, avec une seule raison par joueur et ce que ta semaine a changé."], ["Des dépisteurs avec une opinion", "Chacun a sa spécialité, les pays qu’il connaît et son palmarès."], ["Un potentiel plus vrai", "Une fourchette de lettres qui se précise, des paris et des valeurs sûres, et un dossier d’espoir en clair."]]}
+{
+  "version": "3.40.0",
+  "points": [
+    [
+      "Les dernières secondes",
+      "Sous la minute, le tableau montre les dixièmes : 50.2, 44.2, jusqu’à 0.0. L’horloge coule plus lentement."
+    ]
+  ]
+}
