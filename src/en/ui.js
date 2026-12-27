@@ -1630,7 +1630,7 @@ ${details()}`;
     const p = Pe.trouver(S, id); if (!p) return toast('This person is no longer in the league.'); const m = Pe.METIERS[p.m], moi = p.t === S.me && !p.chef, y = dlg.open ? dlg.scrollTop : 0;
     if (p.chef) return ficheChef(1000 + (S.bancX || []).findIndex(k => k.pid === p.id));
     if (moi) {
-      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj).slice(0, 4) : [], v = Pe.veut(S, p, 2);
+      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj) : [], v = Pe.veut(S, p, 2);
       const pire = ouverts[0], arme = armeP === p.id, blesses = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).length : 0;
       fenetre(m.n, `<div class="ch9">${bande34(p.nom, `${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'year')} old · ${p.dep === S.yr ? 'first season here' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.yr - p.dep + 1)} season with the team`}`, S.me)}${chiffres34([['Overall', Pe.cote(p)], ['Salary', k$(p.sal)], ['Contract', ans(p.an), p.an === 1 ? 'neg' : '']])}${barres25(p)}
         <div class="et34">${effet34(Pe.change(S, p), bilan25(p, ''))}

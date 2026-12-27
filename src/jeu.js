@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1846],["coachs",1929],["visages",2125],["personnel",2183],["contracts",2672],["depistage",3349],["draft",3579],["entrevues",4049],["semaine",4193],["parcours",4538],["potentiel",4815],["espoirs",4934],["farm",5062],["gestion",5411],["news",5737],["repliques",6093],["room",6231],["chambre",6792],["relations",7153],["backstage",7406],["ambiance",7540],["recits",7651],["pause",7862],["reprise",8146],["anime",8390],["vie",8629],["micro",8925],["finances",9307],["rentree",9585],["coupe",9864],["retraite",9974],["incertains",10358],["camp",10460],["reaction",10638],["jugement",10908],["contreoffre",10975],["trade",11223],["conseiller",12077],["diagnostic",12243],["negotiation",12348],["draftroom",12740],["threeway",13024],["courrier",13193],["discipline",13706],["bilan",13822],["bruit",13966],["suites",14132],["travail",14220],["appels",14282],["carriere",14534],["chronique",14879],["ligue",15148],["nuage",15358],["secours",15469],["place",15502],["logos",15534],["langue",15603],["dehors",15688],["pages",15749],["ui",15867]];
+var PLAN = [["engine",2],["trophees",1848],["coachs",1931],["visages",2127],["personnel",2185],["contracts",2674],["depistage",3351],["draft",3581],["entrevues",4051],["semaine",4195],["parcours",4540],["potentiel",4817],["espoirs",4936],["farm",5064],["gestion",5413],["news",5739],["repliques",6095],["room",6233],["chambre",6794],["relations",7155],["backstage",7408],["ambiance",7542],["recits",7653],["pause",7864],["reprise",8148],["anime",8392],["vie",8631],["micro",8927],["finances",9309],["rentree",9587],["coupe",9866],["retraite",9976],["incertains",10360],["camp",10462],["reaction",10640],["jugement",10910],["contreoffre",10977],["trade",11225],["conseiller",12079],["diagnostic",12245],["negotiation",12350],["draftroom",12742],["threeway",13026],["courrier",13195],["discipline",13708],["bilan",13824],["bruit",13968],["suites",14134],["travail",14222],["appels",14284],["carriere",14536],["chronique",14881],["ligue",15150],["nuage",15360],["secours",15471],["place",15504],["logos",15536],["langue",15605],["dehors",15690],["pages",15751],["ui",15869]];
 
 
 var E = (() => {
@@ -224,10 +224,12 @@ var E = (() => {
   const unCote = (S, u) => { const l = u.map(i => S.P[i]).filter(p => p && p.p !== 'D'); return l.length > 2 && l.every(p => MAIN(p) === MAIN(l[0])); };
   
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
+  
+  const freinBlesses = n => n < 3 ? 1 : [.8, .55, .3, .15][n - 3] ?? .1;
   const BLESSURES = [
-    ['contusion après un tir bloqué', 2, 8, 100],
+    ['contusion après un tir bloqué', 2, 8, 150],
     ['lacération causée par une lame de patin', 3, 21, 15],
-    ['spasmes au dos', 4, 14, 40],
+    ['spasmes au dos', 4, 14, 60],
     ['commotion cérébrale', 5, 28, 80],
     ['commotion cérébrale (symptômes persistants)', 30, 120, 15],
     ['entorse acromio-claviculaire (grade I)', 14, 21, 40],
@@ -235,7 +237,7 @@ var E = (() => {
     ['entorse acromio-claviculaire (grade III)', 35, 56, 20],
     ['séparation de l’épaule (grade IV ou plus), opérée', 120, 180, 5],
     ['luxation de l’épaule, opérée', 120, 180, 7],
-    ['élongation des adducteurs (grade 1)', 7, 21, 70],
+    ['élongation des adducteurs (grade 1)', 7, 21, 90],
     ['élongation des adducteurs (grade 2)', 21, 42, 45],
     ['élongation des adducteurs (grade 3)', 42, 70, 15],
     ['déchirure du labrum de la hanche, opérée', 90, 120, 8],
@@ -249,7 +251,7 @@ var E = (() => {
     ['entorse haute de la cheville (syndesmose)', 42, 90, 30],
     ['rupture du tendon d’Achille', 340, 380, 3],
     ['pied fracturé par une rondelle', 28, 84, 28],
-    ['doigt fracturé', 7, 14, 40],
+    ['doigt fracturé', 7, 14, 60],
     ['main fracturée', 28, 56, 25],
     ['poignet fracturé', 42, 84, 14],
     ['clavicule fracturée', 42, 84, 12],
@@ -1267,7 +1269,7 @@ var E = (() => {
           }
           this.expulser(k, i, u, w, min, matchs, R() < .4);
         }
-        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
+        if (R() < .0015 * frequenceBlessures(this.S) * freinBlesses((s.infirm ??= this.S.P.filter(p => p.t === s.t && p.inj > 0).length) + s.hurt.size) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         
         else if (R() < .0004) { const i = pick(u[k]), mot = pick(['est ébranlé et retraite au vestiaire', 'reçoit une rondelle et boite jusqu’au banc', 'subit un malaise et quitte pour être examiné']); if (!s.sit[i] && !s.hurt.has(i)) { s.sit[i] = { left: ri(5, 18) * 60, mot: `${this.nm(i)} est de retour au jeu.` }; this.pushLog('inj', k, `${this.nm(i)} ${mot}.`); } }
         if (R() < .00005) { const g = s.g; if (this.swapGoalie(k, true)) this.blesser(k, g); }
@@ -17651,7 +17653,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const p = Pe.trouver(S, id); if (!p) return toast('Cette personne n’est plus dans la ligue.'); const m = Pe.METIERS[p.m], moi = p.t === S.me && !p.chef, y = dlg.open ? dlg.scrollTop : 0;
     if (p.chef) return ficheChef(1000 + (S.bancX || []).findIndex(k => k.pid === p.id));
     if (moi) {
-      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj).slice(0, 4) : [], v = Pe.veut(S, p, 2);
+      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj) : [], v = Pe.veut(S, p, 2);
       const pire = ouverts[0], arme = armeP === p.id, blesses = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).length : 0;
       fenetre(m.n, `<div class="ch9">${bande34(p.nom, `${p.age} ans · ${p.dep === S.yr ? 'première saison ici' : `${S.yr - p.dep + 1}e saison avec le club`}`, S.me)}${chiffres34([['Cote', Pe.cote(p)], ['Salaire', k$(p.sal)], ['Contrat', ans(p.an), p.an === 1 ? 'neg' : '']])}${barres25(p)}
         <div class="et34">${effet34(Pe.change(S, p), bilan25(p, ''))}

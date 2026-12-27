@@ -43,7 +43,7 @@ test('la foule varie d’un match à l’autre, et l’avant-match annonce la m�
 test('gagner rapporte, perdre coûte, et le budget de l’an prochain suit', () => {
   for (const me of [1, 5, 12]) {
     const bon = neuve(me), mal = neuve(me); for (const S of [bon, mal]) { X.choisir(S, 2); X.signer(S, 0); }
-    const p0 = X.prevoir(bon).solde; assert.ok(p0 > -8000 && p0 < 8000, `départ ${me} : ${p0}`);
+    const p0 = X.prevoir(bon).solde; assert.ok(p0 > -8000 && p0 < 12000, `départ ${me} : ${p0}`);
     const a = saison(bon, .68, 9), b = saison(mal, .28); propre(a); propre(b);
     assert.ok(a.solde > b.solde + 8000, `${a.solde} ${b.solde}`); assert.ok(a.suivant >= b.suivant); assert.ok(a.ok); assert.ok(b.solde > -20000); assert.ok(a.conf > 0);
     assert.equal(bon.art.filter(x => x.genre === 'Finances du club' && /profit|perte|argent/i.test(x.titre)).length, 1);

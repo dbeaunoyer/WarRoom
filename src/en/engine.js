@@ -224,10 +224,12 @@ const E = (() => {
   const unCote = (S, u) => { const l = u.map(i => S.P[i]).filter(p => p && p.p !== 'D'); return l.length > 2 && l.every(p => MAIN(p) === MAIN(l[0])); };
   // Nom, durée minimale et maximale en jours, fréquence relative
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
+  // Une infirmerie déjà pleine se remplit moins vite : la malchance ne doit pas vider un club
+  const freinBlesses = n => n < 3 ? 1 : [.8, .55, .3, .15][n - 3] ?? .1;
   const BLESSURES = [
-    ['bruise from a blocked shot', 2, 8, 100],
+    ['bruise from a blocked shot', 2, 8, 150],
     ['skate blade laceration', 3, 21, 15],
-    ['back spasms', 4, 14, 40],
+    ['back spasms', 4, 14, 60],
     ['concussion', 5, 28, 80],
     ['concussion (lingering symptoms)', 30, 120, 15],
     ['AC joint sprain (grade I)', 14, 21, 40],
@@ -235,7 +237,7 @@ const E = (() => {
     ['AC joint sprain (grade III)', 35, 56, 20],
     ['separated shoulder (grade IV or higher), repaired surgically', 120, 180, 5],
     ['dislocated shoulder, repaired surgically', 120, 180, 7],
-    ['groin strain (grade 1)', 7, 21, 70],
+    ['groin strain (grade 1)', 7, 21, 90],
     ['groin strain (grade 2)', 21, 42, 45],
     ['groin strain (grade 3)', 42, 70, 15],
     ['torn hip labrum, repaired surgically', 90, 120, 8],
@@ -249,7 +251,7 @@ const E = (() => {
     ['high ankle sprain (syndesmosis)', 42, 90, 30],
     ['torn Achilles tendon', 340, 380, 3],
     ['foot fractured by a puck', 28, 84, 28],
-    ['fractured finger', 7, 14, 40],
+    ['fractured finger', 7, 14, 60],
     ['fractured hand', 28, 56, 25],
     ['fractured wrist', 42, 84, 14],
     ['fractured collarbone', 42, 84, 12],
@@ -1267,7 +1269,7 @@ const E = (() => {
           }
           this.expulser(k, i, u, w, min, matchs, R() < .4);
         }
-        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
+        if (R() < .0015 * frequenceBlessures(this.S) * freinBlesses((s.infirm ??= this.S.P.filter(p => p.t === s.t && p.inj > 0).length) + s.hurt.size) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         // Petit coup ou malaise : le joueur retraite puis revient
         else if (R() < .0004) { const i = pick(u[k]), mot = pick(['is shaken up and heads to the locker room', 'takes a puck and limps to the bench', 'feels unwell and leaves to be examined']); if (!s.sit[i] && !s.hurt.has(i)) { s.sit[i] = { left: ri(5, 18) * 60, mot: `${this.nm(i)} is back in the game.` }; this.pushLog('inj', k, `${this.nm(i)} ${mot}.`); } }
         if (R() < .00005) { const g = s.g; if (this.swapGoalie(k, true)) this.blesser(k, g); }

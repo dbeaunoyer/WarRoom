@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1847],["coachs",1931],["visages",2128],["personnel",2187],["contracts",2677],["depistage",3355],["draft",3586],["entrevues",4057],["semaine",4202],["parcours",4548],["potentiel",4826],["espoirs",4946],["farm",5075],["gestion",5425],["news",5752],["repliques",6109],["room",6248],["chambre",6810],["relations",7172],["backstage",7426],["ambiance",7561],["recits",7673],["pause",7885],["reprise",8170],["anime",8415],["vie",8655],["micro",8952],["finances",9335],["rentree",9614],["coupe",9894],["retraite",10005],["incertains",10390],["camp",10493],["reaction",10672],["jugement",10943],["contreoffre",11011],["trade",11260],["conseiller",12115],["diagnostic",12282],["negotiation",12388],["draftroom",12781],["threeway",13066],["courrier",13236],["discipline",13750],["bilan",13867],["bruit",14012],["suites",14179],["travail",14268],["appels",14331],["carriere",14584],["chronique",14930],["ligue",15200],["nuage",15411],["secours",15523],["place",15557],["logos",15590],["langue",15660],["dehors",15745],["pages",15807],["ui",15926]];
+var PLAN = [["engine",2],["trophees",1849],["coachs",1933],["visages",2130],["personnel",2189],["contracts",2679],["depistage",3357],["draft",3588],["entrevues",4059],["semaine",4204],["parcours",4550],["potentiel",4828],["espoirs",4948],["farm",5077],["gestion",5427],["news",5754],["repliques",6111],["room",6250],["chambre",6812],["relations",7174],["backstage",7428],["ambiance",7563],["recits",7675],["pause",7887],["reprise",8172],["anime",8417],["vie",8657],["micro",8954],["finances",9337],["rentree",9616],["coupe",9896],["retraite",10007],["incertains",10392],["camp",10495],["reaction",10674],["jugement",10945],["contreoffre",11013],["trade",11262],["conseiller",12117],["diagnostic",12284],["negotiation",12390],["draftroom",12783],["threeway",13068],["courrier",13238],["discipline",13752],["bilan",13869],["bruit",14014],["suites",14181],["travail",14270],["appels",14333],["carriere",14586],["chronique",14932],["ligue",15202],["nuage",15413],["secours",15525],["place",15559],["logos",15592],["langue",15662],["dehors",15747],["pages",15809],["ui",15928]];
 
 
 
@@ -225,10 +225,12 @@ var E = (() => {
   const unCote = (S, u) => { const l = u.map(i => S.P[i]).filter(p => p && p.p !== 'D'); return l.length > 2 && l.every(p => MAIN(p) === MAIN(l[0])); };
   
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
+  
+  const freinBlesses = n => n < 3 ? 1 : [.8, .55, .3, .15][n - 3] ?? .1;
   const BLESSURES = [
-    ['bruise from a blocked shot', 2, 8, 100],
+    ['bruise from a blocked shot', 2, 8, 150],
     ['skate blade laceration', 3, 21, 15],
-    ['back spasms', 4, 14, 40],
+    ['back spasms', 4, 14, 60],
     ['concussion', 5, 28, 80],
     ['concussion (lingering symptoms)', 30, 120, 15],
     ['AC joint sprain (grade I)', 14, 21, 40],
@@ -236,7 +238,7 @@ var E = (() => {
     ['AC joint sprain (grade III)', 35, 56, 20],
     ['separated shoulder (grade IV or higher), repaired surgically', 120, 180, 5],
     ['dislocated shoulder, repaired surgically', 120, 180, 7],
-    ['groin strain (grade 1)', 7, 21, 70],
+    ['groin strain (grade 1)', 7, 21, 90],
     ['groin strain (grade 2)', 21, 42, 45],
     ['groin strain (grade 3)', 42, 70, 15],
     ['torn hip labrum, repaired surgically', 90, 120, 8],
@@ -250,7 +252,7 @@ var E = (() => {
     ['high ankle sprain (syndesmosis)', 42, 90, 30],
     ['torn Achilles tendon', 340, 380, 3],
     ['foot fractured by a puck', 28, 84, 28],
-    ['fractured finger', 7, 14, 40],
+    ['fractured finger', 7, 14, 60],
     ['fractured hand', 28, 56, 25],
     ['fractured wrist', 42, 84, 14],
     ['fractured collarbone', 42, 84, 12],
@@ -1268,7 +1270,7 @@ var E = (() => {
           }
           this.expulser(k, i, u, w, min, matchs, R() < .4);
         }
-        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
+        if (R() < .0015 * frequenceBlessures(this.S) * freinBlesses((s.infirm ??= this.S.P.filter(p => p.t === s.t && p.inj > 0).length) + s.hurt.size) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         
         else if (R() < .0004) { const i = pick(u[k]), mot = pick(['is shaken up and heads to the locker room', 'takes a puck and limps to the bench', 'feels unwell and leaves to be examined']); if (!s.sit[i] && !s.hurt.has(i)) { s.sit[i] = { left: ri(5, 18) * 60, mot: `${this.nm(i)} is back in the game.` }; this.pushLog('inj', k, `${this.nm(i)} ${mot}.`); } }
         if (R() < .00005) { const g = s.g; if (this.swapGoalie(k, true)) this.blesser(k, g); }
@@ -17555,7 +17557,7 @@ ${details()}`;
     const p = Pe.trouver(S, id); if (!p) return toast('This person is no longer in the league.'); const m = Pe.METIERS[p.m], moi = p.t === S.me && !p.chef, y = dlg.open ? dlg.scrollTop : 0;
     if (p.chef) return ficheChef(1000 + (S.bancX || []).findIndex(k => k.pid === p.id));
     if (moi) {
-      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj).slice(0, 4) : [], v = Pe.veut(S, p, 2);
+      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj) : [], v = Pe.veut(S, p, 2);
       const pire = ouverts[0], arme = armeP === p.id, blesses = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).length : 0;
       fenetre(m.n, `<div class="ch9">${bande34(p.nom, `${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'year')} old · ${p.dep === S.yr ? 'first season here' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.yr - p.dep + 1)} season with the team`}`, S.me)}${chiffres34([['Overall', Pe.cote(p)], ['Salary', k$(p.sal)], ['Contract', ans(p.an), p.an === 1 ? 'neg' : '']])}${barres25(p)}
         <div class="et34">${effet34(Pe.change(S, p), bilan25(p, ''))}

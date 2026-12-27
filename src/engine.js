@@ -223,10 +223,12 @@ const E = (() => {
   const unCote = (S, u) => { const l = u.map(i => S.P[i]).filter(p => p && p.p !== 'D'); return l.length > 2 && l.every(p => MAIN(p) === MAIN(l[0])); };
   // Nom, durée minimale et maximale en jours, fréquence relative
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
+  // Une infirmerie déjà pleine se remplit moins vite : la malchance ne doit pas vider un club
+  const freinBlesses = n => n < 3 ? 1 : [.8, .55, .3, .15][n - 3] ?? .1;
   const BLESSURES = [
-    ['contusion après un tir bloqué', 2, 8, 100],
+    ['contusion après un tir bloqué', 2, 8, 150],
     ['lacération causée par une lame de patin', 3, 21, 15],
-    ['spasmes au dos', 4, 14, 40],
+    ['spasmes au dos', 4, 14, 60],
     ['commotion cérébrale', 5, 28, 80],
     ['commotion cérébrale (symptômes persistants)', 30, 120, 15],
     ['entorse acromio-claviculaire (grade I)', 14, 21, 40],
@@ -234,7 +236,7 @@ const E = (() => {
     ['entorse acromio-claviculaire (grade III)', 35, 56, 20],
     ['séparation de l’épaule (grade IV ou plus), opérée', 120, 180, 5],
     ['luxation de l’épaule, opérée', 120, 180, 7],
-    ['élongation des adducteurs (grade 1)', 7, 21, 70],
+    ['élongation des adducteurs (grade 1)', 7, 21, 90],
     ['élongation des adducteurs (grade 2)', 21, 42, 45],
     ['élongation des adducteurs (grade 3)', 42, 70, 15],
     ['déchirure du labrum de la hanche, opérée', 90, 120, 8],
@@ -248,7 +250,7 @@ const E = (() => {
     ['entorse haute de la cheville (syndesmose)', 42, 90, 30],
     ['rupture du tendon d’Achille', 340, 380, 3],
     ['pied fracturé par une rondelle', 28, 84, 28],
-    ['doigt fracturé', 7, 14, 40],
+    ['doigt fracturé', 7, 14, 60],
     ['main fracturée', 28, 56, 25],
     ['poignet fracturé', 42, 84, 14],
     ['clavicule fracturée', 42, 84, 12],
@@ -1266,7 +1268,7 @@ const E = (() => {
           }
           this.expulser(k, i, u, w, min, matchs, R() < .4);
         }
-        if (R() < .0015 * frequenceBlessures(this.S) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
+        if (R() < .0015 * frequenceBlessures(this.S) * freinBlesses((s.infirm ??= this.S.P.filter(p => p.t === s.t && p.inj > 0).length) + s.hurt.size) * (1 + (o.T.phys - 3) * .15) * (1 - .025 * (s.pers?.prv || 0))) this.blesser(k, wpick(u[k], i => fragile(this.p(i))));
         // Petit coup ou malaise : le joueur retraite puis revient
         else if (R() < .0004) { const i = pick(u[k]), mot = pick(['est ébranlé et retraite au vestiaire', 'reçoit une rondelle et boite jusqu’au banc', 'subit un malaise et quitte pour être examiné']); if (!s.sit[i] && !s.hurt.has(i)) { s.sit[i] = { left: ri(5, 18) * 60, mot: `${this.nm(i)} est de retour au jeu.` }; this.pushLog('inj', k, `${this.nm(i)} ${mot}.`); } }
         if (R() < .00005) { const g = s.g; if (this.swapGoalie(k, true)) this.blesser(k, g); }

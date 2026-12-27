@@ -1785,7 +1785,7 @@
     const p = Pe.trouver(S, id); if (!p) return toast('Cette personne n’est plus dans la ligue.'); const m = Pe.METIERS[p.m], moi = p.t === S.me && !p.chef, y = dlg.open ? dlg.scrollTop : 0;
     if (p.chef) return ficheChef(1000 + (S.bancX || []).findIndex(k => k.pid === p.id));
     if (moi) {
-      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj).slice(0, 4) : [], v = Pe.veut(S, p, 2);
+      const apte = p.m === 'att' || p.m === 'def' ? Pe.coteChef(p) : 0, ouverts = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).sort((a, b) => b.inj - a.inj) : [], v = Pe.veut(S, p, 2);
       const pire = ouverts[0], arme = armeP === p.id, blesses = p.m === 'med' ? E.roster(S, S.me).filter(x => x.inj).length : 0;
       fenetre(m.n, `<div class="ch9">${bande34(p.nom, `${p.age} ans · ${p.dep === S.yr ? 'première saison ici' : `${S.yr - p.dep + 1}e saison avec le club`}`, S.me)}${chiffres34([['Cote', Pe.cote(p)], ['Salaire', k$(p.sal)], ['Contrat', ans(p.an), p.an === 1 ? 'neg' : '']])}${barres25(p)}
         <div class="et34">${effet34(Pe.change(S, p), bilan25(p, ''))}

@@ -18,7 +18,7 @@ test('un contrat qui finit se prolonge jusqu’au repêchage, et tient après le
 test('les clubs de l’ordinateur dépensent leur argent et respectent le plancher', () => {
   const S = neuve(3), pl = C.plafond(S.yr, S);
   const part = () => S.teams.filter(t => t.id !== 3).map(t => C.masse(S, t.id) / pl).sort((a, b) => a - b);
-  let l = part(); assert.ok(l[0] >= .8, `au départ, ${l[0]}`); assert.ok(l.at(-1) <= 1);
+  let l = part(); assert.ok(l[0] >= C.plancher(S.yr, S) / pl, `au départ, ${l[0]}`); assert.ok(l.at(-1) <= 1);
   // Un club vidé de ses gros salaires remonte au-dessus du plancher pendant la saison
   for (const p of E.roster(S, 5)) if (p.k.sal > 3000) p.k.sal = 1000;
   assert.ok(C.masse(S, 5) < C.plancher(S.yr, S));

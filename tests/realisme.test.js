@@ -39,3 +39,9 @@ test('les vedettes dominent : la meilleure ligne marque nettement plus que la qu
   const l = S.P.filter(p => p.p !== 'G' && p.s[0] >= 15).map(p => [E.ovr(p), (p.s[1] + p.s[2]) / p.s[0]]).sort((a, b) => b[0] - a[0]), m = a => a.reduce((t, x) => t + x[1], 0) / a.length;
   assert.ok(m(l.slice(0, 20)) > .85, `${m(l.slice(0, 20))} point par match pour les vingt meilleurs`); assert.ok(m(l.slice(0, 20)) > 3 * m(l.slice(300, 500)));
 });
+
+test('les blessés : une infirmerie pleine se remplit moins vite', () => {
+  const S = partie(4); S.sim = true; let gros = 0, n = 0, tot = 0;
+  for (let i = 0; i < 45; i++) { E.finishDay(S); for (const t of S.teams) { const b = S.P.filter(p => p.t === t.id && p.inj > 0).length; n++; tot += b; if (b >= 7) gros++; } }
+  assert.ok(tot / n > 1 && tot / n < 3.6, `${tot / n} blessés par club`); assert.ok(gros / n < .02, `${gros} fois sur ${n} avec sept blessés ou plus`);
+});

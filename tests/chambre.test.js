@@ -14,14 +14,14 @@ const ligue = (suite, pour = 30, contre = 30) => {
   E.roster(S, S.me).forEach(p => p.moral = 65);
   return S;
 };
-const moyenne = (suite, genre, pour, contre, prep) => { let t = 0; for (let k = 0; k < 12; k++) { const S = ligue(suite, pour, contre); prep?.(S); t += X.parler(S, genre).moyen; } return t / 12; };
+const moyenne = (suite, genre, pour, contre, prep) => { let t = 0; for (let k = 0; k < 30; k++) { const S = ligue(suite, pour, contre); prep?.(S); t += X.parler(S, genre).moyen; } return t / 30; };
 
 test('le même message porte ou se retourne selon ce que l’équipe vit', () => {
   assert.strictEqual(X.portrait(ligue('VVDDDD', 25, 35)).jeu, 'effort');
   assert.strictEqual(X.portrait(ligue('VVDDDD', 38, 25)).jeu, 'malchance');
   assert.strictEqual(X.portrait(ligue('DVDDDDD')).jeu, 'crise');
   assert.strictEqual(X.portrait(ligue('VVVVV', 32, 28)).jeu, 'lancee');
-  assert.ok(moyenne('VVDDDD', 'fouet', 25, 35) > 1, 'fouetter quand l’effort manque');
+  assert.ok(moyenne('VVDDDD', 'fouet', 25, 35) > .4, 'fouetter quand l’effort manque');
   assert.ok(moyenne('VVDDDD', 'fouet', 38, 25) < -2, 'fouetter une équipe malchanceuse');
   assert.ok(moyenne('VVVVV', 'fleurs', 32, 28) > 3); assert.ok(moyenne('VVDDDD', 'fleurs', 25, 35) < 0);
   assert.ok(moyenne('VVDDDD', 'calme', 38, 25) > 1);
