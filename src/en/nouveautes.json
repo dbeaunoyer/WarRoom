@@ -1,17 +1,21 @@
 {
-  "version": "3.48.0",
+  "version": "3.49.0",
   "points": [
     [
-      "Your press conference",
-      "Before the first game, you announce the goal for the season. The standings decide in the spring."
+      "Team finances",
+      "Three modes to pick from: the cap only, a simple budget, or running it all yourself."
     ],
     [
-      "Change your mind at midseason",
-      "Raise or lower your goal, only once. Everyone will notice."
+      "Tickets and sponsors",
+      "In Full mode, set ticket prices, sign a sponsor and pick an investment."
     ],
     [
-      "Join after a season",
-      "The league plays a year without you, then you pick your club knowing what it leaves behind."
+      "Attendance that changes",
+      "The crowd depends on your results, ticket prices, the opponent and the day."
+    ],
+    [
+      "In your current game",
+      "Turn them on in Settings. They begin the following season."
     ]
   ]
 }

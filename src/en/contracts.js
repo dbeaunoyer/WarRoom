@@ -491,7 +491,7 @@ const Contrats = (() => {
       // Un jeune de la grande équipe : de vraies minutes le font avancer, les gradins le freinent
       const jeune = p.t >= 0 && p.age <= 23 && p.pot > Eng.ovr(p);
       if (jeune && joues < 20) p.mi = 1;
-      progresser(p); p.graveAn = !!p.grave;
+      progresser(p); (typeof Finances !== 'undefined' ? Finances : require('./finances.js')).pousser(S, p, R); p.graveAn = !!p.grave;
       if (jeune && joues >= 50 && p.dmin >= 14 && R() < .3 && Eng.ovr(p) < Math.min(p.pot, 85)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.dmin;
       if (p.k.type === 'AHL') { p.t = -2; delete p.lah; continue; }

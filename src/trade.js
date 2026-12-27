@@ -777,7 +777,7 @@ const Trade = (() => {
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
   function jouer(S, live) {
     const moi = S.me, chacun = f => Eng.humains(S).map(t => [t, Eng.chez(S, t, f)]);
-    chacun(() => { V.assurer(S); V.pauses(S); F.suivre(S); });
+    chacun(() => { V.assurer(S); V.pauses(S); F.suivre(S); (typeof Finances !== 'undefined' ? Finances : require('./finances.js')).assurer(S); });
     D.centrale(S); chacun(() => D.depister(S)); F.jouer(S);
     chacun(() => { V.assurer(S); G.assurer(S); });
     if (!live) (typeof Incertains !== 'undefined' ? Incertains : require('./incertains.js')).auto(S);
@@ -786,7 +786,7 @@ const Trade = (() => {
     G.jour(S); chacun(() => (typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js')).article(S));
     if (S.d !== d0) chacun(() => V.apresMatch(S, d0));
     Pz.jour(S);
-    const offres = new Map(chacun(() => dg(S, matchs, ph, avant.get(S.me), presents.get(S.me))));
+    const offres = new Map(chacun(() => { (typeof Finances !== 'undefined' ? Finances : require('./finances.js')).jour(S, matchs, ph, d0); return dg(S, matchs, ph, avant.get(S.me), presents.get(S.me)); }));
     return { matchs, offre: offres.get(moi) };
   }
   // Les agents qui avaient demandé du temps répondent, un jour de match ou d'entraînement

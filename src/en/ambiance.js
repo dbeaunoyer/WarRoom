@@ -22,7 +22,9 @@ const Ambiance = (() => {
     const h = g.h, { arena, places } = S.teams[h], R = soir(S, 5), jour = new Date(Date.UTC(2026, 9, 1) + S.d * 864e5).getUTCDay();
     let plein = .55 + (h === S.me ? (S.fans ?? 50) / 260 : (33 - rang(S, h)) / 130) + (jour === 5 || jour === 6 ? .1 : 0) + (g.ser ? .3 : 0) + R() * .08;
     plein = Math.min(1, plein);
-    return { arena, places, gens: Math.round(places * plein / 10) * 10, ambiance: plein >= .98 ? 'full house' : plein >= .82 ? 'big crowd' : plein >= .66 ? 'decent crowd' : 'sparse crowd' };
+    // Quand le club suit ses finances, la foule attendue est celle qui paiera ses billets
+    const vraie = (typeof Finances !== 'undefined' ? Finances : require('./finances.js')).attendus(S, g); if (vraie != null) plein = vraie / places;
+    return { arena, places, gens: vraie ?? Math.round(places * plein / 10) * 10, ambiance: plein >= .98 ? 'full house' : plein >= .82 ? 'big crowd' : plein >= .66 ? 'decent crowd' : 'sparse crowd' };
   }
   function gardien(S, t) {
     const L = S.teams[t].L, T = S.teams[t].T, prev = S.lastG?.[t];

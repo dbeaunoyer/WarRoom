@@ -1,17 +1,21 @@
 {
-  "version": "3.48.0",
+  "version": "3.49.0",
   "points": [
     [
-      "Ta conférence de presse",
-      "Avant le premier match, c’est toi qui annonces l’objectif de la saison. Le classement tranche au printemps."
+      "Les finances du club",
+      "Trois modes au choix : le plafond seulement, un budget simple, ou tout gérer toi-même."
     ],
     [
-      "Changer d’idée à la mi-saison",
-      "Hausse ou baisse ton objectif, une seule fois. Tout le monde va le remarquer."
+      "Billets et commanditaires",
+      "En mode Complet, fixe le prix des billets, signe un commanditaire et choisis un investissement."
     ],
     [
-      "Arriver après une saison",
-      "La ligue joue une année sans toi, puis tu choisis ton club en voyant ce qu’il laisse."
+      "Une assistance qui varie",
+      "La foule change selon tes résultats, le prix des billets, l’adversaire et le jour."
+    ],
+    [
+      "Dans ta partie en cours",
+      "Active-les dans Réglages. Elles commencent la saison suivante."
     ]
   ]
 }
