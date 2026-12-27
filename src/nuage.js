@@ -1,4 +1,4 @@
-/* La sauvegarde en ligne avec un compte Google (Firebase). Chaque compte n'a accès qu'à sa partie.
+/* La sauvegarde en ligne avec un compte Google, ou un courriel et un mot de passe (Firebase). Chaque compte n'a accès qu'à sa partie.
    La configuration d'une application web Firebase est publique : ce sont les règles de la base qui protègent. */
 const Nuage = (() => {
   const CONFIG = {
@@ -74,7 +74,7 @@ const Nuage = (() => {
       ligues = u ? salon(F, fs, u.uid) : null;
       if (!u) return quand(null, null);
       const ref = chemin => F.doc(fs, `parties/${u.uid}/${chemin}`);
-      quand({ nom: u.displayName || u.email, courriel: u.email }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
+      quand({ nom: u.displayName || 'DG', courriel: u.email, mdp: parCourriel(u), verifie: u.emailVerified }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
     });
   }
   // Efface la partie solo gardée en ligne, puis le compte du jeu ; si Google exige une connexion récente, on se déconnecte
@@ -84,6 +84,15 @@ const Nuage = (() => {
     for (const d of tous.docs) await fichiers.F.deleteDoc(ref(`saves/${d.id}`));
     try { await outils.deleteUser(u); } catch { await outils.signOut(auth); }
   }
+  // Le mot de passe va directement à Firebase : le jeu ne le garde nulle part
+  const parCourriel = u => (u.providerData || []).some(p => p.providerId === 'password');
+  const entrer = (c, m) => outils.signInWithEmailAndPassword(auth, c.trim(), m);
+  const creer = async (c, m, langue) => { auth.languageCode = langue; const r = await outils.createUserWithEmailAndPassword(auth, c.trim(), m); await outils.sendEmailVerification(r.user).catch(() => { }); return r; };
+  const oublier = (c, langue) => { auth.languageCode = langue; return outils.sendPasswordResetEmail(auth, c.trim()); };
+  const confirmer = async langue => { const u = auth.currentUser; await u.reload(); if (u.emailVerified) return true; auth.languageCode = langue; await outils.sendEmailVerification(u); return false; };
+  // Ce qui a accroché, en une clé simple ; on ne dit jamais si un courriel a un compte quand la connexion échoue
+  const ERREURS = { 'email-already-in-use': 'pris', 'invalid-email': 'courriel', 'missing-email': 'courriel', 'weak-password': 'court', 'missing-password': 'court', 'password-does-not-meet-requirements': 'court', 'too-many-requests': 'trop', 'network-request-failed': 'reseau', 'invalid-credential': 'faux', 'invalid-login-credentials': 'faux', 'wrong-password': 'faux', 'user-not-found': 'faux' };
+  const motif = e => ERREURS[String(e?.code || '').replace('auth/', '')] || 'autre';
   const connecter = () => outils.signInWithPopup(auth, new outils.GoogleAuthProvider());
   const deconnecter = () => outils.signOut(auth);
 
@@ -96,6 +105,6 @@ const Nuage = (() => {
     return enLigne > ici ? 'charger' : 'envoyer';
   }
 
-  return { actif, base, demarrer, connecter, deconnecter, effacer, decider, salon, ligues: () => ligues, MORCEAU };
+  return { actif, base, demarrer, connecter, entrer, creer, oublier, confirmer, motif, deconnecter, effacer, decider, salon, ligues: () => ligues, MORCEAU };
 })();
 if (typeof module !== 'undefined') module.exports = Nuage;

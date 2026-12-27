@@ -513,6 +513,8 @@
     const l = /^fr/i.test(navigator.language || '') ? LANGUES : [...LANGUES].reverse();
     app.innerHTML = `<div class="porte lng9" data-ab="WR">${PAYS9}<img src="icone-192.png" alt="" width="72" height="72"><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${l.map(([k]) => `<span lang="${k}">${k === 'fr' ? 'Choisis ta langue' : 'Choose your language'}</span>`).join('')}</p>${l.map(([k, n, d]) => `<button lang="${k}" data-a="langue:${k}"><i aria-hidden="true">${k.toUpperCase()}</i><span><b>${n}</b><small>${d}</small></span></button>`).join('')}<p class="mut ou9"><span lang="${l[0][0]}">${l[0][0] === 'fr' ? 'Tu peux changer plus tard dans les Réglages.' : 'You can change this later in Settings.'}</span></p></div>`;
   }
+  // L'autre langue, à portée de main avant même d'avoir un compte
+  const autre51 = () => { const [k, n] = LANGUES.find(x => x[0] !== LG); return `<button class="lang51" lang="${k}" data-a="langue:${k}">${n}</button>`; };
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
     if (!lireLangue()) return choixLangue();
@@ -521,11 +523,54 @@
     // Google refuse souvent la connexion dans le navigateur de Messenger, Facebook ou Instagram : on y joue d'abord sans compte
     const corps = compte === undefined && !panne ? '<p class="mut">Vérification de ton compte…</p>'
       : panne ? `<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p>${sans(true)}`
-      : dansAppli() ? `<p class="ou9">Tu es dans le navigateur d’une autre application. Pour garder ta partie, ouvre le menu <b>⋯</b> ou <b>⋮</b>, puis <b>Ouvrir dans le navigateur</b>.</p>${sans(true)}${google}<p class="mut ou9">Ici, Google refuse souvent la connexion.</p>`
-      : `${google}${sans()}<p class="mut ou9">Sans compte, ta partie reste sur cet appareil. Tu peux te connecter plus tard dans les Réglages.</p>`;
-    app.innerHTML = `<div class="porte" data-ab="WR">${PAYS9}<small>Simulation de directeur général de hockey</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${dansAppli() || panne ? 'Dirige un club, du camp aux séries.' : 'Avec un compte, ta partie te suit sur tous tes appareils.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
+      : dansAppli() ? `<p class="ou9">Tu es dans le navigateur d’une autre application. Pour garder ta partie, ouvre le menu <b>⋯</b> ou <b>⋮</b>, puis <b>Ouvrir dans le navigateur</b>.</p>${btnCourriel}${liens51}<p class="mut ou9">Ici, la connexion Google ne marche pas souvent. Un compte avec ton courriel fonctionne.</p>`
+      : `${google}${btnCourriel}${liens51}<p class="mut ou9">Sans compte, ta partie reste sur cet appareil. Tu peux te connecter plus tard dans les Réglages.</p>`;
+    app.innerHTML = `<div class="porte" data-ab="WR">${autre51()}${PAYS9}<small>Deviens directeur général</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${dansAppli() || panne ? 'Dirige un club, du camp aux séries.' : 'Avec un compte, ta partie te suit sur tous tes appareils.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
   }
-  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button></div>`;
+  /* Le compte par courriel : créer, se connecter, mot de passe oublié. Un vrai formulaire, pour que le téléphone propose et retienne le mot de passe. */
+  const MOTS50 = {
+    pris: 'Ce courriel a déjà un compte. Connecte-toi, ou utilise Google.', courriel: 'Vérifie ton courriel : il manque quelque chose.', court: 'Ton mot de passe doit avoir au moins 8 caractères.', faux: 'Le courriel ou le mot de passe ne marche pas.',
+    trop: 'Trop d’essais. Attends quelques minutes, puis réessaie.', reseau: 'Pas de connexion. Réessaie quand le réseau revient.', autre: 'La connexion n’a pas abouti. Réessaie dans un moment.' };
+  const VUES50 = {
+    creer: ['Crée ton compte', 'Ta partie te suivra sur tous tes appareils.', 'Créer mon compte', [['entrer', 'J’ai déjà un compte']]],
+    entrer: ['Se connecter', 'Avec ton courriel et ton mot de passe.', 'Se connecter', [['oubli', 'Mot de passe oublié ?'], ['creer', 'Créer un compte']]],
+    oubli: ['Mot de passe oublié', 'On t’envoie un lien pour en choisir un autre.', 'Envoyer le lien', [['entrer', 'Retour']]]
+  };
+  function compteCourriel(vue = 'creer', garde = '') {
+    let d = $('cpt50');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'cpt50'; d.setAttribute('aria-labelledby', 'cpt50-titre');
+      d.addEventListener('close', () => { if (!compte) apresCompte = false; d.remove(); });
+      d.addEventListener('click', e => {
+        const b = e.target.closest('[data-c]'); if (!b) return; e.stopPropagation(); const k = b.dataset.c;
+        if (k === 'fermer') return d.close();
+        if (k === 'voir') { const m = $('cpt50-m'), cache = m.type === 'password'; m.type = cache ? 'text' : 'password'; b.textContent = cache ? 'Cacher' : 'Afficher'; b.setAttribute('aria-pressed', cache); return; }
+        compteCourriel(k, $('cpt50-c').value);
+      });
+      d.addEventListener('submit', e => { e.preventDefault(); envoyer50(d); });
+      document.body.append(d);
+    }
+    const [titre, mot, bouton, liens] = VUES50[vue]; d.dataset.vue = vue;
+    d.innerHTML = `<form class="inst9 cpt50" novalidate><button type="button" class="x50" data-c="fermer" aria-label="Fermer">×</button><h2 id="cpt50-titre">${titre}</h2><p>${mot}</p>
+      <label for="cpt50-c">Ton courriel</label><input id="cpt50-c" name="email" type="email" inputmode="email" autocomplete="${vue === 'creer' ? 'email' : 'username'}" autocapitalize="none" spellcheck="false" value="${esc(garde)}">
+      ${vue === 'oubli' ? '' : `<label for="cpt50-m">Mot de passe</label><span class="mdp50"><input id="cpt50-m" name="password" type="password" autocomplete="${vue === 'creer' ? 'new-password' : 'current-password'}"><button type="button" data-c="voir" aria-pressed="false">Afficher</button></span>${vue === 'creer' ? '<small>Au moins 8 caractères.</small>' : ''}`}
+      <p class="err50" role="alert" id="cpt50-mot" hidden></p><button class="btn large-plein" id="cpt50-ok">${bouton}</button>
+      <div class="liens50">${liens.map(([k, t]) => `<button type="button" data-c="${k}">${t}</button>`).join('')}</div></form>`;
+    if (!d.open) d.showModal(); $('cpt50-c').value ? $('cpt50-m')?.focus() : $('cpt50-c').focus();
+  }
+  async function envoyer50(d) {
+    const vue = d.dataset.vue, c = $('cpt50-c').value.trim(), m = $('cpt50-m')?.value || '', ok = $('cpt50-ok'), dit = (t, bien) => { const e = $('cpt50-mot'); if (!e) return; e.textContent = t; e.hidden = false; e.className = bien ? 'ok50' : 'err50'; };
+    if (ok.disabled) return; if (!/^\S+@\S+\.\S+$/.test(c)) return dit(MOTS50.courriel); if (vue === 'creer' && m.length < 8 || vue === 'entrer' && !m) return dit(vue === 'creer' ? MOTS50.court : MOTS50.faux);
+    ok.disabled = true;
+    try {
+      if (vue === 'oubli') { await Nuage.oublier(c, LG).catch(e => { if (Nuage.motif(e) !== 'faux') throw e; }); dit('Si ce courriel a un compte, le lien arrive bientôt. Regarde aussi dans les indésirables.', true); return; }
+      await (vue === 'creer' ? Nuage.creer(c, m, LG) : Nuage.entrer(c, m));
+      const garde = apresCompte; d.close(); apresCompte = garde; if (compte) suiteCompte();
+      toast(vue === 'creer' ? 'Compte créé. Confirme ton courriel avec le lien reçu, au besoin dans les indésirables.' : 'Te voilà connecté.');
+    } catch (e) { dit(MOTS50[Nuage.motif(e)]); } finally { ok.disabled = false; }
+  }
+  const btnCourriel = '<button class="btn alt" data-a="courriel">Créer un compte</button>', liens51 = '<div class="liens50"><button data-a="courriel:entrer">J’ai déjà un compte</button><button data-a="sanscompte">Jouer sans compte</button></div>';
+  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>${btnCourriel}</div>`;
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
   let invite = null;
   const blocInstall = () => invite ? '<div class="compte"><span>Ajoute War Room à ton écran d’accueil : une icône, et ça marche sans réseau.</span><button class="btn alt" data-a="installer">Installer</button></div>' : '';
@@ -548,7 +593,7 @@
     invite: () => ['Installe War Room', '<p>Une icône sur ton écran, le jeu en plein écran et sans réseau.</p>', [['oui', 'Installer'], ['non', 'Plus tard']]],
     appli: () => [surApple() ? 'Passe dans Safari' : 'Passe dans ton navigateur', `<p>Tu es dans le navigateur d’une autre application. Le plein écran et ta sauvegarde marchent mieux dans ${surApple() ? 'Safari' : 'Chrome'}.</p>${etapesNavig()}`, [['copier', 'Copier le lien'], ['non', 'Jouer ici quand même']]],
     offre: () => ['Joue en plein écran', '<p>Mets War Room sur ton écran d’accueil. Sans barre d’adresse, et même hors ligne.</p>', [['suite', 'Montre-moi comment'], ['non', 'Plus tard']]],
-    compte: () => ['Garde ta partie', `<p>Sur iPhone et iPad, l’icône a sa propre sauvegarde. Connecte-toi d’abord, et ta partie t’y attendra.</p><button class="google" data-i="google">${LOGO_G}<span>Se connecter avec Google</span></button>`, [['etapes', 'Continuer sans compte']], '<p class="mut">Sans compte, l’icône ouvre une nouvelle partie.</p>'],
+    compte: () => ['Garde ta partie', `<p>Sur iPhone et iPad, l’icône a sa propre sauvegarde. Connecte-toi d’abord, et ta partie t’y attendra.</p><button class="google" data-i="google">${LOGO_G}<span>Se connecter avec Google</span></button>`, [['courriel', 'Créer un compte'], ['etapes', 'Continuer sans compte']], '<p class="mut">Sans compte, l’icône ouvre une nouvelle partie.</p>'],
     etapes: () => ['Ajoute l’icône', etapesApple(), [['non', 'Compris']]]
   };
   const sansSauvegarde = () => !!S && Nuage.actif() && !compte;
@@ -575,6 +620,7 @@
     oui: d => { invite?.prompt(); invite = null; d.close(); },
     suite: versEtapes,
     etapes: () => ecranInstall('etapes'),
+    courriel: () => { compteCourriel(); apresCompte = true; },
     google: () => { apresCompte = true; motInstall('La fenêtre Google s’ouvre…'); const rate = () => { apresCompte = false; motInstall('La connexion n’a pas abouti. Réessaie, ou continue sans compte.'); }; try { Nuage.connecter().catch(rate); } catch { rate(); } },
     copier: () => { const lien = location.origin + location.pathname, rate = () => motInstall(`Copie bloquée ici. L’adresse : ${lien}`); try { navigator.clipboard.writeText(lien).then(() => motInstall('Lien copié. Colle-le dans la barre d’adresse de ton navigateur.'), rate); } catch { rate(); } }
   };
@@ -3495,7 +3541,9 @@
       choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
       lg ? '' : rang('Tes premiers pas', S.pas ? 'Le guide est ouvert dans ton Bureau' : 'Six étapes pour découvrir le jeu', 'pas:revoir', S.pas ? 'Recommencer' : 'Revoir')])}
     ${groupe('Sauvegarde', [
-      !Nuage.actif() ? '' : compte ? rang('Compte Google', esc(compte.courriel), 'deconnecter', 'Se déconnecter') : rang('Compte Google', 'Retrouve ta partie sur tous tes appareils', 'connecter', `${LOGO_G}Se connecter`),
+      !Nuage.actif() ? '' : compte ? rang(compte.mdp ? 'Compte' : 'Compte Google', esc(compte.courriel), 'deconnecter', 'Se déconnecter') : rang('Compte Google', 'Retrouve ta partie sur tous tes appareils', 'connecter', `${LOGO_G}Se connecter`),
+      !Nuage.actif() || compte ? '' : rang('Compte par courriel', 'Pas besoin de compte Google', 'courriel', 'Créer un compte'),
+      compte?.mdp && !compte.verifie ? rang('Confirme ton courriel', 'Utile si tu oublies ton mot de passe', 'confirmer50', 'Renvoyer le lien') : '',
       rang('Ta partie', `<span id="st">${stat}</span>`),
       lg ? '' : rang('Copies de secours', 'Gardées toutes seules après chaque journée', 'secours', 'Voir ›'),
       lg ? '' : rang('Télécharger une copie', 'Un fichier, si ton navigateur efface tes données', 'exporter', 'Télécharger'),
@@ -4425,10 +4473,12 @@
     replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
+    courriel: vue => compteCourriel(vue || 'creer'),
+    confirmer50: () => Nuage.confirmer(LG).then(ok => { if (ok) { compte.verifie = true; draw(); } toast(ok ? 'Ton courriel est confirmé.' : 'Lien envoyé. Regarde aussi dans les indésirables.'); }).catch(e => toast(MOTS50[Nuage.motif(e)])),
     connecter: () => {
       const rate = e => { essai = `La connexion n’a pas abouti (${e.code || e.message}).` + (e.code === 'auth/popup-blocked' ? ' Autorise les fenêtres pop-up pour ce site, puis réessaie.' : '') + (/native code/.test(String(window.open)) ? '' : ' Fonction d’ouverture remplacée.'); if (enPorte()) porte(); else toast(essai); };
       Nuage.connecter().catch(rate);
-      essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée ? Joue sans compte et connecte-toi plus tard.'; if (enPorte()) porte();
+      essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée ? Crée un compte avec ton courriel, ou joue sans compte.'; if (enPorte()) porte();
     },
     langue: k => { retenirLangue(k); if ((k === 'en') === ANGLAIS) return draw(true); if (S && !lg) save(); location.href = k === 'en' ? 'en.html' : './'; },
     sanscompte: () => { retenirSans(true); draw(true); },

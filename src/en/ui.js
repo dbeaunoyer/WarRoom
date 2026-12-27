@@ -361,6 +361,8 @@ ${details()}`;
     const l = /^fr/i.test(navigator.language || '') ? LANGUES : [...LANGUES].reverse();
     app.innerHTML = `<div class="porte lng9" data-ab="WR">${PAYS9}<img src="icone-192.png" alt="" width="72" height="72"><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${l.map(([k]) => `<span lang="${k}">${k === 'fr' ? 'Choisis ta langue' : 'Choose your language'}</span>`).join('')}</p>${l.map(([k, n, d]) => `<button lang="${k}" data-a="langue:${k}"><i aria-hidden="true">${k.toUpperCase()}</i><span><b>${n}</b><small>${d}</small></span></button>`).join('')}<p class="mut ou9"><span lang="${l[0][0]}">${l[0][0] === 'fr' ? 'Tu peux changer plus tard dans les Réglages.' : 'You can change this later in Settings.'}</span></p></div>`;
   }
+  // L'autre langue, à portée de main avant même d'avoir un compte
+  const autre51 = () => { const [k, n] = LANGUES.find(x => x[0] !== LG); return `<button class="lang51" lang="${k}" data-a="langue:${k}">${n}</button>`; };
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
     if (!lireLangue()) return choixLangue();
@@ -369,11 +371,54 @@ ${details()}`;
     // Google refuse souvent la connexion dans le navigateur de Messenger, Facebook ou Instagram : on y joue d'abord sans compte
     const corps = compte === undefined && !panne ? '<p class="mut">Checking your account…</p>'
       : panne ? `<p role="alert">The online service isn’t responding. You can play on this device and sign in later.</p>${sans(true)}`
-      : dansAppli() ? `<p class="ou9">You’re in another app’s browser. To keep your game, open the <b>⋯</b> or <b>⋮</b>menu, then <b>Open in browser</b>.</p>${sans(true)}${google}<p class="mut ou9">Google often refuses to sign in from here.</p>`
-      : `${google}${sans()}<p class="mut ou9">Without an account, your game stays on this device. You can sign in later in Settings.</p>`;
-    app.innerHTML = `<div class="porte" data-ab="WR">${PAYS9}<small>Hockey general manager simulation</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${dansAppli() || panne ? 'Run a team, from training camp to the playoffs.' : 'With an account, your game follows you on all your devices.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
+      : dansAppli() ? `<p class="ou9">You’re in another app’s browser. To keep your game, open the <b>⋯</b> or <b>⋮</b>menu, then <b>Open in browser</b>.</p>${btnCourriel}${liens51}<p class="mut ou9">Google sign-in often fails here. An account with your email works.</p>`
+      : `${google}${btnCourriel}${liens51}<p class="mut ou9">Without an account, your game stays on this device. You can sign in later in Settings.</p>`;
+    app.innerHTML = `<div class="porte" data-ab="WR">${autre51()}${PAYS9}<small>Become the general manager</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${dansAppli() || panne ? 'Run a team, from training camp to the playoffs.' : 'With an account, your game follows you on all your devices.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
   }
-  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Online save: <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Sign out</button></div>` : `<div class="compte"><span>Your game stays on this device.</span><button class="google" data-a="connecter">${LOGO_G}<span>Sign in with Google</span></button></div>`;
+  /* Le compte par courriel : créer, se connecter, mot de passe oublié. Un vrai formulaire, pour que le téléphone propose et retienne le mot de passe. */
+  const MOTS50 = {
+    pris: 'This email already has an account. Sign in, or use Google.', courriel: 'Check your email address: something is missing.', court: 'Your password needs at least 8 characters.', faux: 'That email or password doesn’t work.',
+    trop: 'Too many tries. Wait a few minutes, then try again.', reseau: 'No connection. Try again when you’re back online.', autre: 'Sign-in didn’t go through. Try again in a moment.' };
+  const VUES50 = {
+    creer: ['Create your account', 'Your game will follow you on all your devices.', 'Create my account', [['entrer', 'I already have an account']]],
+    entrer: ['Sign in', 'With your email and password.', 'Sign in', [['oubli', 'Forgot your password?'], ['creer', 'Create an account']]],
+    oubli: ['Forgot your password', 'We’ll send you a link to choose a new one.', 'Send the link', [['entrer', 'Back']]]
+  };
+  function compteCourriel(vue = 'creer', garde = '') {
+    let d = $('cpt50');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'cpt50'; d.setAttribute('aria-labelledby', 'cpt50-titre');
+      d.addEventListener('close', () => { if (!compte) apresCompte = false; d.remove(); });
+      d.addEventListener('click', e => {
+        const b = e.target.closest('[data-c]'); if (!b) return; e.stopPropagation(); const k = b.dataset.c;
+        if (k === 'fermer') return d.close();
+        if (k === 'voir') { const m = $('cpt50-m'), cache = m.type === 'password'; m.type = cache ? 'text' : 'password'; b.textContent = cache ? 'Hide' : 'Show'; b.setAttribute('aria-pressed', cache); return; }
+        compteCourriel(k, $('cpt50-c').value);
+      });
+      d.addEventListener('submit', e => { e.preventDefault(); envoyer50(d); });
+      document.body.append(d);
+    }
+    const [titre, mot, bouton, liens] = VUES50[vue]; d.dataset.vue = vue;
+    d.innerHTML = `<form class="inst9 cpt50" novalidate><button type="button" class="x50" data-c="fermer" aria-label="Close">×</button><h2 id="cpt50-titre">${titre}</h2><p>${mot}</p>
+      <label for="cpt50-c">Your email</label><input id="cpt50-c" name="email" type="email" inputmode="email" autocomplete="${vue === 'creer' ? 'email' : 'username'}" autocapitalize="none" spellcheck="false" value="${esc(garde)}">
+      ${vue === 'oubli' ? '' : `<label for="cpt50-m">Password</label><span class="mdp50"><input id="cpt50-m" name="password" type="password" autocomplete="${vue === 'creer' ? 'new-password' : 'current-password'}"><button type="button" data-c="voir" aria-pressed="false">Show</button></span>${vue === 'creer' ? '<small>At least 8 characters.</small>' : ''}`}
+      <p class="err50" role="alert" id="cpt50-mot" hidden></p><button class="btn large-plein" id="cpt50-ok">${bouton}</button>
+      <div class="liens50">${liens.map(([k, t]) => `<button type="button" data-c="${k}">${t}</button>`).join('')}</div></form>`;
+    if (!d.open) d.showModal(); $('cpt50-c').value ? $('cpt50-m')?.focus() : $('cpt50-c').focus();
+  }
+  async function envoyer50(d) {
+    const vue = d.dataset.vue, c = $('cpt50-c').value.trim(), m = $('cpt50-m')?.value || '', ok = $('cpt50-ok'), dit = (t, bien) => { const e = $('cpt50-mot'); if (!e) return; e.textContent = t; e.hidden = false; e.className = bien ? 'ok50' : 'err50'; };
+    if (ok.disabled) return; if (!/^\S+@\S+\.\S+$/.test(c)) return dit(MOTS50.courriel); if (vue === 'creer' && m.length < 8 || vue === 'entrer' && !m) return dit(vue === 'creer' ? MOTS50.court : MOTS50.faux);
+    ok.disabled = true;
+    try {
+      if (vue === 'oubli') { await Nuage.oublier(c, LG).catch(e => { if (Nuage.motif(e) !== 'faux') throw e; }); dit('If this email has an account, the link is on its way. Check your spam folder too.', true); return; }
+      await (vue === 'creer' ? Nuage.creer(c, m, LG) : Nuage.entrer(c, m));
+      const garde = apresCompte; d.close(); apresCompte = garde; if (compte) suiteCompte();
+      toast(vue === 'creer' ? 'Account created. Confirm your email with the link we sent, and check your spam folder.' : 'You’re signed in.');
+    } catch (e) { dit(MOTS50[Nuage.motif(e)]); } finally { ok.disabled = false; }
+  }
+  const btnCourriel = '<button class="btn alt" data-a="courriel">Create an account</button>', liens51 = '<div class="liens50"><button data-a="courriel:entrer">I already have an account</button><button data-a="sanscompte">Play without an account</button></div>';
+  const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Online save: <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Sign out</button></div>` : `<div class="compte"><span>Your game stays on this device.</span><button class="google" data-a="connecter">${LOGO_G}<span>Sign in with Google</span></button>${btnCourriel}</div>`;
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
   let invite = null;
   const blocInstall = () => invite ? '<div class="compte"><span>Add War Room to your home screen: one icon, and it works offline.</span><button class="btn alt" data-a="installer">Install</button></div>' : '';
@@ -396,7 +441,7 @@ ${details()}`;
     invite: () => ['Install War Room', '<p>An icon on your screen, full screen and offline.</p>', [['oui', 'Install'], ['non', 'Later']]],
     appli: () => [surApple() ? 'Switch to Safari' : 'Switch to your browser', `<p>You’re in another app’s browser. Full screen and saving work better in ${surApple() ? 'Safari' : 'Chrome'}.</p>${etapesNavig()}`, [['copier', 'Copy the link'], ['non', 'Play here anyway']]],
     offre: () => ['Play in full screen', '<p>Put War Room on your home screen. No address bar, and it works offline.</p>', [['suite', 'Show me how'], ['non', 'Later']]],
-    compte: () => ['Keep your game', `<p>On iPhone and iPad, the icon has its own save. Sign in first and your game will be waiting there.</p><button class="google" data-i="google">${LOGO_G}<span>Sign in with Google</span></button>`, [['etapes', 'Continue without an account']], '<p class="mut">Without an account, the icon opens a new game.</p>'],
+    compte: () => ['Keep your game', `<p>On iPhone and iPad, the icon has its own save. Sign in first and your game will be waiting there.</p><button class="google" data-i="google">${LOGO_G}<span>Sign in with Google</span></button>`, [['courriel', 'Create an account'], ['etapes', 'Continue without an account']], '<p class="mut">Without an account, the icon opens a new game.</p>'],
     etapes: () => ['Add the icon', etapesApple(), [['non', 'Got it']]]
   };
   const sansSauvegarde = () => !!S && Nuage.actif() && !compte;
@@ -423,6 +468,7 @@ ${details()}`;
     oui: d => { invite?.prompt(); invite = null; d.close(); },
     suite: versEtapes,
     etapes: () => ecranInstall('etapes'),
+    courriel: () => { compteCourriel(); apresCompte = true; },
     google: () => { apresCompte = true; motInstall('The Google window is opening…'); const rate = () => { apresCompte = false; motInstall('Sign-in didn’t go through. Try again, or continue without an account.'); }; try { Nuage.connecter().catch(rate); } catch { rate(); } },
     copier: () => { const lien = location.origin + location.pathname, rate = () => motInstall(`Copying is blocked here. The address: ${lien}`); try { navigator.clipboard.writeText(lien).then(() => motInstall('Link copied. Paste it in your browser’s address bar.'), rate); } catch { rate(); } }
   };
@@ -3343,7 +3389,9 @@ ${details()}`;
       choix('Office on phone', nouveauTel() ? 'The essentials on one screen.' : 'The old layout.', `<div class="sg9">${[['nouveau', 'New'], ['classique', 'Classic']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
       lg ? '' : rang('First steps', S.pas ? 'The guide is open in your Office' : 'Six steps to discover the game', 'pas:revoir', S.pas ? 'Restart' : 'Review')])}
     ${groupe('Saving', [
-      !Nuage.actif() ? '' : compte ? rang('Google account', esc(compte.courriel), 'deconnecter', 'Sign out') : rang('Google account', 'Find your game on all your devices', 'connecter', `${LOGO_G}Sign in`),
+      !Nuage.actif() ? '' : compte ? rang(compte.mdp ? 'Account' : 'Google account', esc(compte.courriel), 'deconnecter', 'Sign out') : rang('Google account', 'Find your game on all your devices', 'connecter', `${LOGO_G}Sign in`),
+      !Nuage.actif() || compte ? '' : rang('Email account', 'No Google account needed', 'courriel', 'Create an account'),
+      compte?.mdp && !compte.verifie ? rang('Confirm your email', 'Helps if you forget your password', 'confirmer50', 'Resend the link') : '',
       rang('Your game', `<span id="st">${stat}</span>`),
       lg ? '' : rang('Backups', 'Kept automatically after every day', 'secours', 'View ›'),
       lg ? '' : rang('Download a copy', 'A file, in case your browser erases your data', 'exporter', 'Download'),
@@ -4273,10 +4321,12 @@ ${details()}`;
     replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
+    courriel: vue => compteCourriel(vue || 'creer'),
+    confirmer50: () => Nuage.confirmer(LG).then(ok => { if (ok) { compte.verifie = true; draw(); } toast(ok ? 'Your email is confirmed.' : 'Link sent. Check your spam folder too.'); }).catch(e => toast(MOTS50[Nuage.motif(e)])),
     connecter: () => {
       const rate = e => { essai = `Sign-in didn’t go through (${e.code || e.message}).` + (e.code === 'auth/popup-blocked' ? ' Allow pop-up windows for this site, then try again.' : '') + (/native code/.test(String(window.open)) ? '' : ' Open function replaced.'); if (enPorte()) porte(); else toast(essai); };
       Nuage.connecter().catch(rate);
-      essai = 'The Google window won’t open or is stuck? Play without an account and sign in later.'; if (enPorte()) porte();
+      essai = 'Google window won’t open or is stuck? Create an account with your email, or play without one.'; if (enPorte()) porte();
     },
     langue: k => { retenirLangue(k); if ((k === 'en') === ANGLAIS) return draw(true); if (S && !lg) save(); location.href = k === 'en' ? 'en.html' : './'; },
     sanscompte: () => { retenirSans(true); draw(true); },
