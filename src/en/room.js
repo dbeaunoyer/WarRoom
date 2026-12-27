@@ -531,7 +531,7 @@ const Vestiaire = (() => {
       });
       if (ph === 'season') {
         const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1;
-        const pas = ((gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4)) * MARCHES[S.me].f;
+        const pas = ((gagne ? .5 : -.5) + (rang <= (S.obj.jour ?? S.obj.rang) ? .3 : -.4)) * MARCHES[S.me].f;
         S.confiance = borne(S.confiance + (pas < 0 && enReconstruction(S) ? pas * .4 : pas));
         const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
         const serie = recents.length === 3 && recents.every(x => x === recents[0]);
@@ -545,10 +545,13 @@ const Vestiaire = (() => {
     // Bilan du propriétaire à la fin de la saison régulière
     if (ph === 'season' && S.ph !== 'season' && !S.bilanFait) {
       S.bilanFait = true;
+      // L'objectif annoncé en conférence de presse a son propre verdict
+      if (!(typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).finSaison(S)) {
       const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, atteint = S.obj.rang === 16 ? Eng.enSeries(S, S.me) : rang <= S.obj.rang;
       S.confiance = borne(S.confiance + (atteint ? 15 : enReconstruction(S) ? -6 : -20));
       Eng.noterDg(S, atteint ? 8 : -6, atteint ? 'Season goal reached' : 'Season goal missed');
       Presse.publier(S, { genre: 'Owner', titre: atteint ? 'Mission accomplished, says the owner' : 'The owner is disappointed', corps: [`Season goal: ${S.obj.texte.toLowerCase()}. The team finishes ${rang === 1 ? '1st' : (v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(rang)}.`, atteint ? 'Management has full confidence going forward.' : S.confiance < 25 ? 'Behind the scenes, they say the next misstep will be the last.' : 'Changes are expected this summer.'] });
+      }
     }
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);

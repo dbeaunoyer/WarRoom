@@ -530,7 +530,7 @@ const Vestiaire = (() => {
       });
       if (ph === 'season') {
         const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1;
-        const pas = ((gagne ? .5 : -.5) + (rang <= S.obj.rang ? .3 : -.4)) * MARCHES[S.me].f;
+        const pas = ((gagne ? .5 : -.5) + (rang <= (S.obj.jour ?? S.obj.rang) ? .3 : -.4)) * MARCHES[S.me].f;
         S.confiance = borne(S.confiance + (pas < 0 && enReconstruction(S) ? pas * .4 : pas));
         const recents = S.res.slice(0, S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean).slice(-3).map(z => z.s[z.h === S.me ? 0 : 1] > z.s[z.h === S.me ? 1 : 0]);
         const serie = recents.length === 3 && recents.every(x => x === recents[0]);
@@ -544,10 +544,13 @@ const Vestiaire = (() => {
     // Bilan du propriétaire à la fin de la saison régulière
     if (ph === 'season' && S.ph !== 'season' && !S.bilanFait) {
       S.bilanFait = true;
+      // L'objectif annoncé en conférence de presse a son propre verdict
+      if (!(typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).finSaison(S)) {
       const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, atteint = S.obj.rang === 16 ? Eng.enSeries(S, S.me) : rang <= S.obj.rang;
       S.confiance = borne(S.confiance + (atteint ? 15 : enReconstruction(S) ? -6 : -20));
       Eng.noterDg(S, atteint ? 8 : -6, atteint ? 'Objectif de la saison atteint' : 'Objectif de la saison manqué');
       Presse.publier(S, { genre: 'Propriétaire', titre: atteint ? 'Mission accomplie, dit le propriétaire' : 'Le propriétaire est déçu', corps: [`Objectif de la saison : ${S.obj.texte.toLowerCase()}. L’équipe termine au ${rang === 1 ? '1er' : rang + 'e'} rang.`, atteint ? 'La direction a sa pleine confiance pour la suite.' : S.confiance < 25 ? 'En coulisses, on dit que le prochain faux pas sera le dernier.' : 'On s’attend à des correctifs cet été.'] });
+      }
     }
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);

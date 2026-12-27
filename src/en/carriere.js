@@ -305,18 +305,37 @@ const Carriere = (() => {
     Presse.publier(S, { genre: 'Owner', titre: `Fired: ${ville(S, S.me)} changes general managers`, corps: ['The owner’s patience has run out. Two teams at the bottom of the standings could call you.'] });
     return true;
   }
+  /* Arriver après une saison jouée sans moi. Le bureau repart à neuf : rien de cette saison-là ne m'appartient. */
+  function bilanClub(S, t) {
+    const T = Eng.table(S), k = T.findIndex(x => x.t === t), x = T[k], serie = Eng.enSeries(S, t), ronde = (S.po || []).filter(r => r.some(s => s.a === t || s.b === t)).length;
+    const hors = T.filter(z => !Eng.enSeries(S, z.t)).map(z => z.t).reverse(), l = Eng.roster(S, t).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+    return { rang: k + 1, w: x.w, l: x.l, o: x.o, pts: x.pts, serie, ronde, champ: S.champ === t, lot: hors.indexOf(t) + 1, prem: (S.choix || []).filter(c => c.an === S.yr && c.ronde === 1 && c.t === t).length, espace: C.espace(S, t), fins: l.filter(p => p.k?.an === 1 && !p.k.prol).length, as: l[0]?.i };
+  }
+  const parcours = x => x.champ ? 'league champion' : !x.serie ? 'missed the playoffs' : ['out in the first round', 'out in the second round', 'out in the semifinals', 'lost in the final'][x.ronde - 1] || 'out in the first round';
+  function arriver(S, t, city, nick) {
+    for (const k of Eng.BUREAU) delete S[k];
+    S.news = [];
+    const x = bilanClub(S, t); S.congedie = { clubs: [t] }; accepter(S, t); delete S.postes;
+    if (city) S.teams[t].city = city; if (nick) S.teams[t].nick = nick;
+    const rang = Eng.power(S).indexOf(t) + 1; S.confiance = 60; S.fans = 50; S.depart = { t, yr: S.yr + 1, rang };
+    if (S.hist?.[0]?.yr === S.yr) Object.assign(S.hist[0], { my: x.rang, rec: `${x.w}-${x.l}-${x.o}`, pts: x.pts });
+    const as = S.P[x.as], v = S.teams[t].city, fin = `${2025 + S.yr}-${2026 + S.yr}`;
+    Presse.publier(S, { genre: 'Owner', titre: `${v} has a new general manager`, corps: [`The club has a new boss after the ${fin} season. The record left on the desk: ${x.w}-${x.l}-${x.o}, ${((n,m)=>n+" "+(+n===1?m:m+"s"))(x.pts,'point')}, ${x.rang === 1 ? '1st' : (v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(x.rang)} place, ${parcours(x)}.`,
+      as ? `The club’s best player is still ${as.f} ${as.l}. ${x.fins > 1 ? `${x.fins} contracts expire` : x.fins ? 'One contract expires' : 'No contract expires'} this summer.` : '', x.prem ? `At the draft, the club has ${x.prem > 1 ? `${x.prem} choix` : 'a pick'} in the first round.` : 'The club has no first-round pick at the next draft.', 'First on the list: the lottery, the draft and free agency.'].filter(Boolean) });
+    return S;
+  }
   function accepter(S, t) {
     if (!S.congedie?.clubs.includes(t)) return false;
     (S.postes ||= []).push({ t: S.me, jusqua: S.yr });
     S.me = t; S.congedie = null;
     Object.assign(S, { confiance: 58, fans: 48, offres: [], promesses: [], suivis: [], retro: [], mail: [], majeurs: [], indemnites: [], regain: 0, bal: [], hostiles: [], demandeAn: null, objAn: null, chambre: null });
-    delete S.courrier; delete S.depart;
+    delete S.courrier; delete S.depart; delete S.rentree;
     if (S.pers) { for (const k of ['chef', 'att', 'hum', 'interim', 'refus', 'conv', 'froid']) delete S.pers[k]; Object.assign(S.pers, { dits: [], chefs: [], cpt: {}, vu: {} }); (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).arriver(S); }
     for (const p of Eng.roster(S, t)) { delete p.demande; p.moral = 68; }
     S.capitaine = Eng.roster(S, t).sort((a, b) => b.age + Eng.ovr(b) - a.age - Eng.ovr(a))[0].i;
     Presse.note(S, `A new start with the ${ville(S, t)} ${S.teams[t].nick}.`);
     return true;
   }
-  return { potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter };
+  return { potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

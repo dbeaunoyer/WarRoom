@@ -1,13 +1,17 @@
 {
-  "version": "3.47.0",
+  "version": "3.48.0",
   "points": [
     [
-      "Outdoor games",
-      "Two or three per season, in a stadium, between randomly drawn teams. An article announces them."
+      "Your press conference",
+      "Before the first game, you announce the goal for the season. The standings decide in the spring."
     ],
     [
-      "A different ice",
-      "Bluish and scratched up, with wooden boards, and snow on some nights."
+      "Change your mind at midseason",
+      "Raise or lower your goal, only once. Everyone will notice."
+    ],
+    [
+      "Join after a season",
+      "The league plays a year without you, then you pick your club knowing what it leaves behind."
     ]
   ]
 }

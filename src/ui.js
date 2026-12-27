@@ -131,9 +131,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.47.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.48.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.48.0', ['Ta conférence de presse : avant le premier match, tu annonces toi-même l’objectif de la saison devant les journalistes. Le vestiaire, les partisans et le propriétaire réagissent, et le classement donne le verdict au printemps', 'À la mi-saison, tu peux hausser ou baisser ton objectif, une seule fois', 'Arriver après une saison : la ligue joue une année sans toi, puis tu choisis ton club en voyant son classement, ses choix au repêchage et son plafond']],
     ['3.47.0', ['Matchs extérieurs : deux ou trois par saison, dans un stade, entre des clubs tirés au hasard. Un article les annonce en début de saison, un autre avant chaque match', 'La glace d’un match extérieur est différente : bleutée et rayée, avec des bandes de bois, et de la neige certains soirs']],
     ['3.45.0', ['Ligue, Équipes : un tableau de statistiques des 32 clubs. Tirs, unités spéciales, mises au jeu, punitions, matchs serrés, forme. Ton club et la fiche des autres clubs montrent leur rang', 'Joueurs : points et tirs par match, tours du chapeau, buts en prolongation, passes en infériorité, départs des gardiens. Meneurs : buts en avantage, buts gagnants, tirs, temps de glace, punitions et recrues', 'Gaucher ou droitier : un défenseur du mauvais côté joue sur son revers, une unité d’un seul côté marque moins, et les défenseurs droitiers valent plus cher', 'Simulation plus réaliste : gardiens mieux reposés, temps de glace mieux réparti, deuxième période plus ouverte, prolongations plus décisives']],
     ['3.44.0', ['Chaque entraîneur a son visage : 86 têtes différentes, au point de presse et dans sa fiche. Tu changes de coach, tu changes de tête', '22 nouveaux entraîneurs, dont 7 femmes. La liste ressemble maintenant à celle des directeurs généraux de la ligue']],
@@ -644,7 +645,7 @@
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
-    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     $('top').hidden = $('nav').hidden = false;
     const esp = Contrats.espace(S, S.me);
     const maSerie = E.serieDe(S, S.me);
@@ -870,36 +871,44 @@
   const subs = (key, a) => `<div class="sub">${a.map(([i, n]) => `<button data-a="sub:${key}:${i}" aria-pressed="${sub[key] === i}">${n}</button>`).join('')}</div>`;
 
   // La ligue est tirée avant le choix du club : les cotes et les objectifs affichés sont les vrais
-  let tirage = null, defi = '';
+  let tirage = null, defi = '', avantMorte = null; // avantMorte : la ligue telle qu'elle était avant de jouer une première saison
   const DEFIS = [['', 'Tous'], ['a', 'Viser la coupe'], ['s', 'Faire les séries'], ['r', 'Reconstruire']], nomDefi = k => DEFIS.find(x => x[0] === k)[1];
   function start() {
     tirage ||= E.newLeague(null);
     $('top').hidden = $('nav').hidden = true; const choisi = pickMe !== null, t = E.TEAMS[pickMe ?? 0]; colors(t);
-    const rang = i => tirage.pred.indexOf(i) + 1, vise = i => Vestiaire.viser(rang(i)), nb = k => E.TEAMS.filter((_, i) => !k || vise(i).k === k).length;
+    const morte = !!avantMorte, ordre = morte ? E.power(tirage) : tirage.pred, rang = i => ordre.indexOf(i) + 1, vise = i => Vestiaire.viser(rang(i)), nb = k => E.TEAMS.filter((_, i) => !k || vise(i).k === k).length;
     const force = o => Object.entries({ 'Attaque': o.f, 'Défense': o.d, 'Gardiens': o.g }).map(([n, v]) => `<div class="fo11"><span>${n}</span><u aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, (v - 60) * 3.4))}%"></i></u><b>${Math.round(v)}</b></div>`).join('');
+    // Après une saison jouée : ce que le club laisse à son prochain DG
+    const an = `${2025 + tirage.yr}-${2026 + tirage.yr}`, legs = i => { const x = Carriere.bilanClub(tirage, i), as = tirage.P[x.as]; return `<ul class="legs48">${[['Fiche', `${x.w}-${x.l}-${x.o}`], ['Classement', `${ords(x.rang)}, ${x.pts} points`], ['Printemps', Carriere.parcours(x)], ['Repêchage', `${x.prem > 1 ? `${x.prem} choix de 1re ronde` : x.prem ? '1 choix de 1re ronde' : 'Aucun choix de 1re ronde'}${x.lot && x.lot < 17 ? `, ${ords(x.lot)} à la loterie` : ''}`], ['Plafond', `${M$(x.espace)} ${x.espace < 0 ? 'de dépassement' : 'libres'}`], ['Contrats', x.fins > 1 ? `${x.fins} finissent cet été` : x.fins ? '1 finit cet été' : 'Aucun ne finit'], ...(as ? [['Meilleur joueur', `${nm(as)}, ${E.ovr(as)}`]] : [])].map(([n, v]) => `<li><span>${n}</span><b>${v}</b></li>`).join('')}</ul>`; };
     const fiche = i => { const o = E.teamOvr(tirage, i), v = vise(i), d = Vestiaire.delai(rang(i)); return `<div class="fi11"><div class="nb11">${Math.round(o.all)}<small>${ords(rang(i))} sur 32</small></div><div>${force(o)}</div></div>
       <div class="ob11"><b>${nomDefi(v.k)}</b><span>Objectif : ${v.texte.toLowerCase()}.</span><span>${d ? `Le propriétaire te laisse ${d === 3 ? 'trois' : 'deux'} saisons pour bâtir.` : 'Les résultats comptent dès la première saison.'}</span></div>`; };
-    const tuile = (c, i) => { const v = vise(i); return `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span class="h11"><strong>${Math.round(E.teamOvr(tirage, i).all)}</strong><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></span><span class="o11"><i class="${v.k}"></i>${nomDefi(v.k)}</span></button>`; };
-    const groupes = defi ? `<div class="pickt">${tirage.pred.filter(i => vise(i).k === defi).map(i => tuile(E.TEAMS[i], i)).join('')}</div>`
+    const tuile = (c, i) => { const v = vise(i); return `<button style="--eq:${c.c1};--eq2:${c.c2}" data-a="pick:${i}" aria-pressed="${i === pickMe}" data-ab="${esc(c.ab)}"><span class="h11"><strong>${Math.round(E.teamOvr(tirage, i).all)}</strong><span>${esc(c.city)}</span><b>${esc(c.nick)}</b></span><span class="o11"><i class="${v.k}"></i>${morte ? fini(i) : nomDefi(v.k)}</span></button>`; };
+    const T0 = morte ? E.table(tirage) : [], fini = i => { const k = T0.findIndex(x => x.t === i); return `${ords(k + 1)}, ${T0[k].pts} points`; }, champ = morte && tirage.teams[tirage.champ];
+    const groupes = defi ? `<div class="pickt">${ordre.filter(i => vise(i).k === defi).map(i => tuile(E.TEAMS[i], i)).join('')}</div>`
       : E.DIVISIONS.map((d, k) => `<h3 class="div-titre">Association de l’${E.ASSOCIATIONS[k >> 1]} · ${d}</h3><div class="pickt">${E.TEAMS.map((c, i) => c.div !== k ? '' : tuile(c, i)).join('')}</div>`).join('');
     app.innerHTML = `<section class="affiche entree" style="--a:${t.c1};--b:${t.c1}" data-b1="${choisi ? esc(t.ab) : ''}">
       <small>${choisi ? 'Ton club' : 'Simulation de directeur général de hockey'}</small>
       ${choisi ? `<div class="elu"><span>${esc(t.city)}</span><b>${esc(t.nick)}</b></div>${fiche(pickMe)}
       <div class="co"><label for="fc">Ville<input type="text" id="fc" maxlength="18" value="${esc(t.city)}"></label><label for="fn">Nom de l’équipe<input type="text" id="fn" maxlength="18" value="${esc(t.nick)}"></label></div>
-      <p><b>Par où veux-tu commencer ?</b> Tu peux encore changer de club plus bas.</p>
-      <div class="row"><button class="btn" data-a="new">Au début de la saison</button><button class="btn alt" data-a="new:morte">À la saison morte</button></div>
-      <p class="mut">À la saison morte, une première saison est déjà jouée : tu arrives pour la loterie, le repêchage et les agents libres. Les forces auront bougé.</p>` : `<h1>Prends les commandes</h1>
+      ${morte ? `${legs(pickMe)}<div class="row"><button class="btn" data-a="new">Prendre ce club</button><button class="btn alt" data-a="octobre">Revenir en octobre ${2025 + tirage.yr}</button></div>
+      <p class="mut">Tu commences par la loterie, le repêchage et les agents libres.</p>` : `<p><b>Par où veux-tu commencer ?</b> Tu peux encore changer de club plus bas.</p>
+      <div class="row"><button class="btn" data-a="new">Commencer en octobre</button><button class="btn alt" data-a="morte">Arriver après la saison ${an}</button></div>
+      <p class="mut">Arriver après : la saison ${an} se joue sans toi, puis tu choisis ton club en voyant le classement, les choix au repêchage et le plafond de chacun.</p>`}` : morte ? `<h1>Choisis ton club</h1>
+      <p>La saison ${an} est terminée, et ${`<b>${esc(champ.city)}</b>`} a gagné la Coupe. Chaque club affiche sa cote d’aujourd’hui et son rang final.</p>
+      <p>Tu arrives pour la loterie, le repêchage et les agents libres.</p>
+      <div class="row"><button class="btn alt" data-a="octobre">Revenir en octobre ${2025 + tirage.yr}</button></div>` : `<h1>Prends les commandes</h1>
       <p>Trente-deux clubs, 84 matchs, seize places en séries. Le chiffre est la cote globale du club. Dessous, ce que le propriétaire attend de toi.</p>
-      <p><b>Choisis ton club ci-dessous.</b> Les joueurs sont inventés, et les forces changent à chaque nouvelle ligue.</p>`}
+      <p><b>Choisis ton club ci-dessous.</b> Les joueurs sont inventés, et les forces changent à chaque nouvelle ligue.</p>
+      <div class="row"><button class="btn alt" data-a="morte">Arriver après la saison ${an}</button></div>`}
     </section>
     ${choisi ? blocLigue() + blocCompte() : ''}
     <h2 id="clubs11">${choisi ? 'Changer de club' : 'Choisis ton club'}</h2>
     <div class="de11">${DEFIS.map(([k, n]) => `<button data-a="defi:${k}" aria-pressed="${k === defi}"><b>${n}</b><small>${nb(k)} clubs</small></button>`).join('')}</div>
-    <p class="ti11"><button class="btn alt" data-a="tirer">Tirer une autre ligue</button></p>
+    ${morte ? '' : '<p class="ti11"><button class="btn alt" data-a="tirer">Tirer une autre ligue</button></p>'}
     ${groupes}
     ${choisi ? '' : blocLigue() + blocCompte()}<p><button class="btn alt" data-a="importer">Restaurer une copie de ma partie</button></p>
     ${pied()}`;
-    if (large.matches) { document.body.classList.add('pc47'); Pages.ranger(app, `depart:${defi}`); }
+    if (large.matches) { document.body.classList.add('pc47'); Pages.ranger(app, `depart:${defi}:${morte}`); }
   }
 
   const last5 = (b, k) => { const w = b.s[k] > b.s[1 - k]; return `<span class="${w ? 'V' : b.x ? 'P' : 'D'}">${w ? 'V' : b.x && !b.po ? 'DP' : 'D'} ${b.s[k]}-${b.s[1 - k]}</span>`; };
@@ -1208,6 +1217,8 @@
       if (autres.length) add('Grippe dans l’alignement', `${qui(autres)} : diminué ce soir. Pour le reposer, mets quelqu’un à sa place.`, 'voir:trios', 'Voir les trios');
     }
     { const p = Relations.aSaluer(S); if (p) add(`${esc(p.l)} revient chez toi`, 'Son premier match ici depuis son départ.', 'accueil', 'Choisir'); }
+    if (Rentree.attendue(S)) add('Ta conférence de presse', 'Les journalistes veulent connaître ton objectif de la saison.', 'rentree', 'Y aller');
+    if (Rentree.revision(S)) add('Mi-saison : ton objectif', 'Le garder, le hausser ou le baisser. Une seule fois.', 'objectif', 'Décider', 0, 1);
     { Micro.avant(S); const x = Micro.attend(S); if (x) add(x.qui === 'joueur' ? `${esc(P(x.i).l)} s’est vidé le cœur` : x.qui === 'dg' ? 'Les journalistes te convoquent' : 'Point de presse', esc(x.titre), 'micro', x.qui === 'joueur' ? 'Écouter' : 'Y aller'); }
     { const x = Vie.attend(S); if (x) add(esc(x.titre), esc(x.t), 'moment', 'Voir'); }
     { const a = Chambre.alerte(S); if (a) add(esc(a.titre), esc(a.texte), 'chambre', a.bouton || 'Descendre', a.urgent); }
@@ -1315,13 +1326,13 @@
     const strip = tri.length ? `<div class="strip">${tri.slice(0, 6).map(score).join('')}</div>${tri.length > 6 ? `<details class="autres-scores"><summary>Les ${tri.length - 6} autres matchs</summary><div class="strip">${tri.slice(6).map(score).join('')}</div></details>` : ''}` : '';
     const alertes = [
       inj.length ? `<span><b>Infirmerie :</b> ${inj.length} blessé${inj.length > 1 ? 's' : ''}</span>` : tired.length ? `<span><b>${esc(tired[0].l)}</b> fatigué : condition ${Math.round(tired[0].c)} %</span>` : '',
-      `<span><b>Objectif du proprio :</b> ${esc(S.obj.texte.toLowerCase())}${S.ph === 'season' && S.r ? `, tu es ${ords(rang)}` : ''}</span>`,
+      `<span><b>${S.obj.dit ? 'Ton objectif' : 'Objectif du proprio'} :</b> ${esc(S.obj.texte.toLowerCase())}${S.ph === 'season' && S.r ? `, tu es ${ords(rang)}` : ''}</span>`,
     ].join('');
     const presse = q ? `<div class="micro"><div class="titre-bloc">Point de presse</div><p>« ${esc(q.texte)} »</p><div class="row">${q.choix.map((x, n) => `<button class="btn alt" data-a="presse:${n}">${esc(x)}${indice9(q.effets[n])}</button>`).join('')}</div></div>` : '';
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
     const soir = soiree(), volet = x => `<div class="cols"><section>${x[0]}</section><section>${x[1]}</section></div>`;
     if (sub.bureau === 'hier') return strip + sirene() + volet([`<h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}`, soir.reseaux]);
-    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteDg()}${carteBilan()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}${jg('Crédibilité auprès des médias', Bruit.credit(S))}
+    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteBut()}${carteDg()}${carteBilan()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}${jg('Crédibilité auprès des médias', Bruit.credit(S))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
     // Aujourd'hui : le match et ce qui attend une décision
@@ -2649,6 +2660,40 @@
     fenetre('Point de presse', `<div class="ch9">${tete}<div class="pas44" role="img" aria-label="Question ${x.no} sur ${x.total}">${Array.from({ length: x.total }, (_, i) => `<i class="${i < x.no ? 'f' : ''}"></i>`).join('')}</div>
       <div class="qj44"><small>${esc(q.de)}, ${esc(q.media)}</small><em>${esc(q.style)}</em><p>${esc(q.texte)}</p></div>
       <div class="mots9 liste9">${q.choix.map(([n, t, e]) => b9(`micrep:${n}`, `« ${esc(t)} »`, indice9(e))).join('')}${b9('micrep:rien', 'Pas de commentaire', '<span>Ils écriront leur propre version.</span>')}</div></div>`);
+  }
+  /* ---------- La conférence du DG avant le premier match ---------- */
+  let entree48 = false; // il s'est assis : on ne montre plus l'invitation
+  function conference() {
+    const x = Rentree.attend(S); if (!x) return toast('Les journalistes sont partis.');
+    for (const c of [x, ...x.choix || []]) for (const k of ['texte', 'dit']) if (c[k]) c[k] = c[k].replace(/ ([?!:])/g, '\u00a0$1');
+    const tete = podium44('dg', 'Le directeur général', `Saison ${2025 + S.yr}-${2026 + S.yr}`), b = (a, n, t) => `<button data-a="${a}"><b>${n}</b>${t}</button>`;
+    if (!entree48 && x.no === 1) return fenetre('Ta conférence de presse', `<div class="ch9">${tete}<p>Toute la presse est là. C’est toi qui annonces l’objectif de la saison, et le classement dira au printemps si tu avais raison.</p>
+      <div class="jr48"><p><small>Le propriétaire espère</small><b>${esc(x.voulu)}</b></p><p><small>Les experts te voient</small><b>${ords(x.rang)} sur ${S.teams.length}</b></p></div>
+      <div class="mots9 liste9">${b('confmoi', 'S’asseoir devant les micros', '<span>Quatre questions. Tout le monde écoute.</span>')}${b('confnon', 'Ne pas y aller', '<span>L’objectif sera celui du propriétaire. Les partisans et les médias n’aimeront pas la chaise vide.</span>')}</div><p class="mut">Tu peux aussi y aller plus tard, avant le premier match.</p></div>`);
+    fenetre('Ta conférence de presse', `<div class="ch9">${tete}<div class="pas44" role="img" aria-label="Question ${x.no} sur ${x.total}">${Array.from({ length: x.total }, (_, i) => `<i class="${i < x.no ? 'f' : ''}"></i>`).join('')}</div>
+      <div class="qj44"><small>${esc(x.de)}, ${esc(x.media)}</small><p>${esc(x.texte)}</p></div>
+      <div class="mots9 liste9 conf48">${x.choix.map(c => b(`confrep:${c.n}`, c.nom ? `${esc(c.nom)}${c.voulu ? ' <em>ce que le proprio espère</em>' : ''}` : `« ${esc(c.dit)} »`, `${c.nom ? `<span>« ${esc(c.dit)} »</span>` : ''}${c.but ? `<small class="but48">${esc(c.but)}</small>` : ''}${indice9(c.effet)}${c.gage ? `<small class="but48">${esc(c.gage)}</small>` : ''}`)).join('')}</div></div>`);
+  }
+  const listeEffets = l => { const signe = d => d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0', coul = d => d > 0 ? '#5fb98a' : d < 0 ? '#e0606a' : 'var(--or)'; return `<ul class="rx9">${l.map(x => `<li style="--k:${coul(x.d)}">${x.i != null ? lk(P(x.i)) : `<b>${esc(x.n)}</b>`}<em style="color:${coul(x.d)}">${signe(x.d)}</em><small>${esc(x.t)}</small></li>`).join('')}</ul>`; };
+  function apresConf(r) {
+    fenetre('Après ta conférence', `<div class="ch9"><section class="une44"><small>La manchette de demain</small><p>${esc(r.titre)}</p></section>
+      <div class="jr48"><p><small>${r.absent ? 'L’objectif du propriétaire' : 'Ton objectif'}</small><b>${esc(S.obj.texte)}</b><span>${esc(r.but)}</span></p></div>
+      <h2>Ce que ça change</h2>${listeEffets(r.lignes)}
+      ${r.coach ? `<h2>Ton entraîneur</h2><div class="qj44"><small>${esc(r.coach.nom)}</small><p>« ${esc(r.coach.dit)} »</p></div>` : ''}
+      ${r.appel != null ? `<p>Une reconstruction, ça fait sonner le téléphone : un club te fait déjà une offre pour ${lk(P(r.appel))}.</p>` : ''}
+      <p class="mut">Tu peux suivre ton objectif dans Bureau, « Mon club ». À la mi-saison, tu pourras le changer une fois.</p>
+      <div class="pied9"><button class="btn" data-a="close">Fermer</button></div></div>`);
+  }
+  function carteBut() {
+    const x = Rentree.suivi(S); if (!x) return Rentree.attendue(S) ? '<h2>Ton objectif</h2><p>Tu l’annonces en conférence de presse avant le premier match.</p><p><button class="btn" data-a="rentree">Y aller</button></p>' : '';
+    const coul = { tenu: '#5fb98a', bon: '#5fb98a', rate: '#e0606a', loin: '#e0606a' }[x.etat] || 'var(--or)';
+    return `<h2>${x.absent ? 'L’objectif du propriétaire' : 'Ton objectif'}</h2><div class="jr48" style="--k:${coul}"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>${x.etat === 'debut' ? esc(x.but) : `Tu es au ${ords(x.rang)} rang. ${esc(x.but)}`}</span></p></div>
+      ${x.visage != null && !x.absent ? `<p>Le visage de ta saison : ${lk(P(x.visage))}.</p>` : ''}${x.change ? `<p class="mut">${x.change === 'h' ? 'Haussé' : 'Baissé'} à la mi-saison.</p>` : ''}${Rentree.revision(S) ? '<p><button class="btn alt" data-a="objectif">Réviser mon objectif</button></p>' : ''}`;
+  }
+  function reviserBut() {
+    const x = Rentree.revision(S); if (!x) return toast('Ton objectif ne peut plus changer cette saison.');
+    fenetre('Mi-saison : ton objectif', `<div class="ch9"><div class="jr48"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>Tu es au ${ords(x.rang)} rang.</span></p></div>
+      <div class="mots9 liste9 conf48">${x.choix.map(c => `<button data-a="objrev:${c.k}"><b>${esc(c.nom)}</b><small class="but48">${esc(c.but)}</small>${indice9(c.effet)}</button>`).join('')}</div><p class="mut">Tu ne peux le faire qu’une fois. Ensuite, c’est le classement qui parle.</p></div>`);
   }
   function apresMicro(r) {
     const signe = d => d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '0', coul = d => d > 0 ? '#5fb98a' : d < 0 ? '#e0606a' : 'var(--or)', li = (n, d, t) => `<li style="--k:${coul(d)}">${n}<em style="color:${coul(d)}">${signe(d)}</em><small>${t}</small></li>`;
@@ -4162,13 +4207,24 @@
     if (Trade.jourLimite(S)) return versLimite();
     annoncer(avant, o);
   }
-  // Une première saison jouée sans toi, puis tu prends le bureau à la soirée du repêchage
-  async function saisonMorte() {
-    const partie = S; ouvrirSimu('La première saison se joue sans toi', false); await souffler();
-    try { for (let n = 0; S.ph !== 'done' && n < 400; n++) { const { matchs } = Trade.jouer(S); avancerSimu(S.ph === 'season' ? partSaison() * .8 : .8 + partSaison() * .2, matchs); await souffler(); if (S !== partie) return; } } finally { fermerSimu(); }
-    Object.assign(S, { confiance: 60, congedie: null, offres: [], promesses: [], majeurs: [] });
-    S.mail.forEach(m => m.lu = true);
-    act.replay();
+  /* Arriver après une saison : la ligue la joue au complet, puis on choisit son club en voyant ce qui s'est passé.
+     Rien n'est sauvegardé avant ce choix, et la ligue d'octobre reste à portée. */
+  async function jouerSansMoi() {
+    if (simu || S) return; const x = tirage ||= E.newLeague(null), copie0 = JSON.stringify(x); if (dlg.open) dlg.close();
+    ouvrirSimu(`La saison ${2025 + x.yr}-${2026 + x.yr} se joue sans toi`, true); const q = s => boiteSimu.querySelector(s), partie = simu; q('button').textContent = 'Annuler'; await souffler();
+    let ok = false;
+    try {
+      E.diriger(x, x.pred[15]); x.news = [];
+      Repechage.marges(x); Contrats.assurer(x); Ferme.assurer(x); Repechage.assurer(x); Parcours.assurer(x); Contrats.volets(x); Contrats.garnirBassin(x); Ferme.completer(x); Repechage.potentiels(x); Vestiaire.assurer(x); Entraineurs.assurer(x); Personnel.assurer(x); Contrats.maj26(x); Carriere.assurer(x); Coulisses.assurer(x); Gestion.assurer(x);
+      for (let n = 0; x.ph !== 'done' && n < 400 && !partie.arret; n++) {
+        Trade.jouer(x); x.congedie = null; x.confiance = 60; const t = E.table(x)[0], part = x.ph === 'season' ? x.r / x.sched.length * .8 : x.ph === 'playoffs' ? .8 + (x.po.length - 1) / 4 * .2 : 1;
+        q('.simd9').textContent = x.ph === 'season' ? new Date(Date.UTC(2025 + x.yr, 9, 2 + x.d)).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', timeZone: 'UTC' }) : 'Les séries'; q('.opb9 i').style.width = `${Math.round(part * 100)}%`;
+        q('.simf9').textContent = `En tête : ${x.teams[t.t].city}, ${t.pts} points`; await souffler();
+      }
+      ok = x.ph === 'done';
+    } finally { fermerSimu(); if (!ok) tirage = JSON.parse(copie0); }
+    if (ok) { avantMorte = copie0; pickMe = null; defi = ''; }
+    start(); scrollTo(0, 0);
   }
   const ask = (q, yes, a) => fenetre(q, `<p>Cette action efface la partie en cours, y compris le palmarès.</p><div class="row"><button class="btn" data-a="${a}">${yes}</button><button class="btn alt" data-a="close">Annuler</button></div>`);
   /* ---------- Copie de la partie dans un fichier ---------- */
@@ -4189,14 +4245,19 @@
     f.click();
   }
   const act = {
-    exporter: () => exporter(), importer: () => importer(), restaurer: () => { if (!copie) return; if (dlg.open) dlg.close(); S = copie; copie = null; undo = []; tab = 'bureau'; save(); draw(true); toast('Partie restaurée.'); },
+    exporter: () => exporter(), importer: () => importer(), restaurer: () => { if (!copie) return; if (dlg.open) dlg.close(); S = copie; copie = tirage = avantMorte = null; undo = []; tab = 'bureau'; save(); draw(true); toast('Partie restaurée.'); },
     nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : versEtapes() : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
-    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
+    new: () => {
+      const c = $('fc').value.trim(), n = $('fn').value.trim(), morte = !!avantMorte;
+      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 };
+      tirage = avantMorte = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (morte) act.replay();
+    },
+    morte: () => jouerSansMoi(), octobre: () => { tirage = JSON.parse(avantMorte); avantMorte = null; defi = ''; start(); scrollTo(0, 0); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
@@ -4369,6 +4430,9 @@
     labo: () => fenetre('Travail individuel', labo9()), laboc: (i, k) => { const x = Travail.commencer(S, +i, +k); if (!x.ok) return toast(x.raison); save(); draw(); fenetre('Travail individuel', labo9()); toast(`${P(+i).l} travaille : ${x.nom.toLowerCase()}.`); },
     mentorat: () => choisirJeune(), mjeune: j => choisirMentor(+j), mjumeler: (m, j) => { const r = Relations.jumeler(S, +m, +j); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast(`${P(+m).l} prend ${P(+j).l} sous son aile.`); }, mseparer: j => { if (!Relations.separer(S, +j)) return; save(); draw(); toast('Jumelage terminé.'); },
     accueil: () => accueil9(), saluer: (i, oui) => { const ok = Relations.saluer(S, +i, oui === '1'); dlg.close(); if (!ok) return; save(); draw(); toast(oui === '1' ? 'La vidéo sera prête pour ce soir.' : 'Un match comme un autre.'); },
+    rentree: () => { entree48 = !!S.rentree?.att?.rep.length; conference(); }, confmoi: () => { entree48 = true; conference(); dlg.scrollTop = 0; }, confnon: () => { const r = Rentree.laisser(S); if (!r) return; save(); draw(); apresConf(r); },
+    confrep: n => { entree48 = true; const r = Rentree.repondre(S, n === 'tous' ? n : +n); save(); if (r) { draw(); apresConf(r); } else conference(); dlg.scrollTop = 0; },
+    objectif: () => reviserBut(), objrev: k => { if (!Rentree.reviser(S, k)) return; save(); dlg.close(); draw(); toast(k === 'g' ? 'Ton objectif reste le même.' : `Nouvel objectif : ${S.obj.texte.toLowerCase()}.`); },
     micro: () => { micPris = false; micro(); }, micmoi: () => { micPris = true; micro(); }, micrep: n => { micPris = true; const r = Micro.repondre(S, n === 'rien' ? n : +n); save(); if (r) { micPris = false; draw(); apresMicro(r); } else { micro(); dlg.scrollTop = 0; } },
     miclui: () => { const r = Micro.laisser(S, true); if (!r) return; save(); draw(); apresMicro(r); }, micreac: k => { const r = Micro.reagir(S, k); if (!r) return; save(); draw(); apresMicro(r); }, micapres: k => { const r = Micro.rattraper(S, k); if (!r) return; save(); draw(); apresMicro(r); },
     moment: () => { choixM = null; moment(); }, momentchoix: k => { const y = dlg.scrollTop; choixM = k; moment(); dlg.scrollTop = y; }, momentok: () => { const r = Vie.decider(S, choixM); if (!r) return; choixM = null; save(); draw(); lendemain24(r); }, momentcap: () => { const r = Vie.laisser(S); if (!r) return; save(); draw(); lendemain24(r); },

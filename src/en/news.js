@@ -341,7 +341,7 @@ const News = (() => {
         rang <= 8 ? 'On paper, this is a contender. Anything short of a long spring would be a disappointment.' : rang <= 16 ? 'A playoff spot is within reach, as long as the best players stay healthy.' : rang <= 24 ? 'It’s a big step. It’ll take surprises to make the playoffs.' : 'A rebuilding year: we’ll mostly be watching the young players’ progress.',
         `The team’s strength: ${poste[0].nom} (${rangs(poste[0].rang)} in the league). What to watch: ${poste[2].nom} (${rangs(poste[2].rang)}).`,
         `The faces of the team: ${miens.slice(0, 3).map(p => `${nom(p)} (${ovr(p)})`).join(', ')}.`,
-        ...(S.obj?.texte ? [`The goal set by the owner: ${S.obj.texte.toLowerCase()}.`] : [])] },
+        ...(S.obj?.texte ? [`${S.obj.dit ? 'The goal announced by the general manager' : 'The goal set by the owner'}: ${S.obj.texte.toLowerCase()}.`] : [])] },
       { titre: 'The ten players to watch this season', corps: [
         ...meilleurs(actifs).slice(0, 10).map((p, i) => `${i + 1}. ${nom(p)} — ${ville(p.t)}, ${ovr(p)}`),
         ...(jeunes.length ? ['Among the young players:', ...jeunes.map(p => `${nom(p)} — ${ville(p.t)}, ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}`)] : [])] },

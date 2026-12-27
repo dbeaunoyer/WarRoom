@@ -307,7 +307,7 @@ const Courrier = (() => {
     // Un de tes jeunes change de trajectoire : ton recruteur te le dit
     for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Scouting', joueur: p.i, suj: `${p.reval.d > 0 ? 'He’s breaking out' : 'He’s leveling off'}: ${p.l}`,
       corps: [p.reval.d > 0 ? `${p.f} ${p.l} has taken a big step. ${p.reval.m ? p.reval.m + ' ' : ''}I’m raising his potential.` : `I have to be honest: ${p.f} ${p.l} isn’t progressing as planned anymore. ${p.reval.m ? p.reval.m + ' ' : ''}I’m lowering his potential.`] });
-    if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Owner’s office', role: moi.city, suj: 'Season goal', corps: [`This season, the instructions fit in one sentence: ${S.obj.texte.toLowerCase()}.`, 'I don’t meddle in your decisions. I judge them in the standings and in the stands.'] });
+    if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Owner’s office', role: moi.city, suj: 'Season goal', corps: (typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).attendue(S) ? [`For this season, I hope for one thing: ${S.obj.texte.toLowerCase()}.`, 'The press is waiting for you before the first game. You are the one who announces the goal. I will judge you on what you say.'] : [`This season, the instructions fit in one sentence: ${S.obj.texte.toLowerCase()}.`, 'I don’t meddle in your decisions. I judge them in the standings and in the stands.'] });
 
     for (const o of S.offres || []) {
       const t = S.teams[o.de], p = o.veut != null ? S.P[o.veut] : null, cle = `offre:${an}:${o.id}`;

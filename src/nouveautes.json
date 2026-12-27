@@ -1,13 +1,17 @@
 {
-  "version": "3.47.0",
+  "version": "3.48.0",
   "points": [
     [
-      "Matchs extérieurs",
-      "Deux ou trois par saison, dans un stade, entre des clubs tirés au hasard. Un article les annonce."
+      "Ta conférence de presse",
+      "Avant le premier match, c’est toi qui annonces l’objectif de la saison. Le classement tranche au printemps."
     ],
     [
-      "Une autre glace",
-      "Bleutée et rayée, avec des bandes de bois, et de la neige certains soirs."
+      "Changer d’idée à la mi-saison",
+      "Hausse ou baisse ton objectif, une seule fois. Tout le monde va le remarquer."
+    ],
+    [
+      "Arriver après une saison",
+      "La ligue joue une année sans toi, puis tu choisis ton club en voyant ce qu’il laisse."
     ]
   ]
 }
