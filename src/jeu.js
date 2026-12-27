@@ -20536,7 +20536,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   }
   document.addEventListener('click', suivreVue);
   
-  document.addEventListener('click', e => { if (autres52 && !e.target.closest?.('.m52,.aut52')) { autres52 = false; document.querySelector('.m52')?.remove(); document.querySelector('.aut52')?.setAttribute('aria-expanded', 'false'); } });
+  document.addEventListener('click', e => { if (autres52 && !e.target.closest?.('.o52')) { autres52 = false; document.querySelector('.m52')?.remove(); document.querySelector('.aut52')?.setAttribute('aria-expanded', 'false'); } });
   addEventListener('popstate', e => {
     if (ignorer) { ignorer = false; return; }
     

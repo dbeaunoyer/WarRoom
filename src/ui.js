@@ -4668,7 +4668,7 @@
   }
   document.addEventListener('click', suivreVue);
   // Toucher ailleurs referme « Autres »
-  document.addEventListener('click', e => { if (autres52 && !e.target.closest?.('.m52,.aut52')) { autres52 = false; document.querySelector('.m52')?.remove(); document.querySelector('.aut52')?.setAttribute('aria-expanded', 'false'); } });
+  document.addEventListener('click', e => { if (autres52 && !e.target.closest?.('.o52')) { autres52 = false; document.querySelector('.m52')?.remove(); document.querySelector('.aut52')?.setAttribute('aria-expanded', 'false'); } });
   addEventListener('popstate', e => {
     if (ignorer) { ignorer = false; return; }
     // Pendant un match, on ne perd rien : retour met le match en pause
