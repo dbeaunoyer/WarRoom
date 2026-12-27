@@ -69,7 +69,7 @@ test('le jeu en un fichier contient tous les modules, et PLAN retrouve la bonne 
   const modules = fs.readdirSync(__dirname + '/../src/').filter(n => n.endsWith('.js') && !['sw.js', 'jeu.js'].includes(n)).map(n => n.slice(0, -3));
   assert.deepStrictEqual(plan.map(x => x[0]).sort(), modules.sort());
   for (const [n, debut] of plan) {
-    const o = lire(`${n}.js`).split('\n'), k = o.findIndex((x, i) => i > 3 && x.length > 30 && !/\/[/*]|\*/.test(x));
+    const o = lire(`${n}.js`).split('\n'), k = o.findIndex((x, i) => i > 3 && /^  const \w+ = /.test(x) && !/\/[/*]/.test(x));
     if (k > 0) assert.strictEqual(l[debut - 1 + k], o[k], n);
   }
   assert.ok(!/^(const|let) /m.test(l.join('\n')), 'au premier niveau, seulement var');
