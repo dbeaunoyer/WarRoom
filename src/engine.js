@@ -205,8 +205,17 @@ const E = (() => {
   const fragile = p => 1 - ecarts(p).dur * .025 - (p.p === 'G' ? 0 : dh(p, 'equ') * .04);
   const ovr = p => Math.round(clamp(36 + raw(p) * 3.75, 30, 99));
   const cat = p => p.p === 'G' ? 'G' : p.p === 'D' ? 'D' : 'F';
-  // Pénalité hors position : ailier au centre pire que centre à l'aile
-  const fit = (p, slot) => { if (slot === '*') return 1; if (p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; return slot === 'C' ? .88 : p.p === 'C' ? .96 : .97; };
+  /* La deuxième position d'un attaquant, un peu plus d'un sur quatre, surtout des centres-ailiers. Un don naturel : la même toute sa carrière, dans toutes les langues,
+     sans rien ajouter à la partie enregistrée. Un centre va du côté de son tir ; un ailier va au centre, ou de l'autre côté. */
+  const pos2 = p => {
+    if (p.p === 'G' || p.p === 'D') return null;
+    const c = ecarts(p); if (c.pos2 !== undefined) return c.pos2;
+    return c.pos2 = p.p === 'C' ? graine(p, 51) > .2 ? (p.h === 'G' ? 'AG' : 'AD') : null : graine(p, 51) > .8 ? 'C' : graine(p, 52) > .74 ? (p.p === 'AG' ? 'AD' : 'AG') : null;
+  };
+  // « AG/C » : sa position naturelle, puis l'autre
+  const postes = p => { const x = pos2(p); return x ? `${p.p}/${x}` : p.p; };
+  // Hors position : un ailier perdu au centre souffre plus qu'un attaquant à l'aile qui n'est pas la sienne
+  const fit = (p, slot) => { if (slot === '*' || p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; if (pos2(p) === slot) return 1; return slot === 'C' ? .88 : .94; };
   // Nom, durée minimale et maximale en jours, fréquence relative
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
   const BLESSURES = [
@@ -289,7 +298,7 @@ const E = (() => {
         if (!dispo(bas) || !dispo(haut)) return;
         const P1 = m.p(haut), P2 = m.p(bas), n1 = note(P1, s.b[haut], s.av[haut]), n2 = note(P2, s.b[bas], s.av[bas]);
         if (n1 === null || n2 === null || n1 < 7.4 || n2 >= 5.9 || n1 - n2 < 2 || ovr(P2) - ovr(P1) > 8) return;
-        if (fit(P1, poste(ja)) < .95 && P1.p !== P2.p || fit(P2, poste(jb)) < .95 && P1.p !== P2.p) return;
+        if (fit(P1, poste(ja)) < .9 && P1.p !== P2.p || fit(P2, poste(jb)) < .9 && P1.p !== P2.p) return;
         const v = n1 - n2 - (ovr(P2) - ovr(P1)) * .08;
         if (!mieux || v > mieux.v) mieux = { v, monte: haut, descend: bas, n1, n2, de: a + 1 + n, vers: a, d: P1.p === 'D' };
       }))));
@@ -357,7 +366,7 @@ const E = (() => {
     const need = (k, n) => { let a = ros.filter(p => cat(p) === k); if (a.length < n) a = a.concat(all.filter(p => cat(p) === k && !a.includes(p)).sort((x, y) => x.inj - y.inj).slice(0, n - a.length)); return a; };
     const pool = need('F', 12);
     if (pool.length < 12) pool.push(...all.filter(p => p.p !== 'G' && !pool.includes(p)).slice(0, 12 - pool.length));
-    const val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
+    const val = (p, s) => raw(p) * fit(p, s) * (s === 'C' && p.p !== 'C' && pos2(p) !== 'C' ? .8 : 1) * (.92 + .08 * p.c / 100), F = [0, 1, 2, 3].map(() => []);
     // Les relations départagent deux joueurs de cote proche, sans jamais combler un grand écart (en points de cote)
     const affinite = (p, ligne) => ligne.reduce((n, i) => { const r = S.liens?.[p.i < i ? `${p.i}-${i}` : `${i}-${p.i}`]; return n + (r?.h >= LIEN.riv ? -2 : r?.f >= LIEN.duo ? 2 : 0) + (S.P[i].pays === p.pays ? .5 : 0); }, 0) / 3.75; // une cote vaut 1/3,75 de la note brute
     const take = (s, ligne = []) => { pool.sort((a, b) => val(b, s) + affinite(b, ligne) - val(a, s) - affinite(a, ligne)); return pool.shift()?.i ?? all[0].i; };
@@ -1788,6 +1797,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
