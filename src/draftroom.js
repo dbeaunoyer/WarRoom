@@ -40,10 +40,10 @@ const Salle = (() => {
   }
   // Évaluation en fourchettes (sur 99) : plus le joueur a été vu, plus elles sont étroites
   function fourchettes(S, p) {
-    const k = D.connu(S, p), flou = 1 - k;
+    const k = D.connu(S, p), flou = 1 - k, faux = D.erreur(S, p);
     return Eng.HAB[p.p === 'G' ? 'gardien' : 'patineur'].map(([famille, l]) => {
       const liste = l.map(([cle, nom]) => {
-        const centre = Eng.hab(p, cle) + (alea(p, 'f' + cle) - .5) * 14 * flou + (p.err || 0) * .3, demi = 2 + flou * 9;
+        const centre = Eng.hab(p, cle) + (alea(p, 'f' + cle) - .5) * 14 * flou + faux * .3, demi = 2 + flou * 9;
         return { nom, bas: Math.min(99, Math.max(25, Math.round(centre - demi))), haut: Math.max(25, Math.min(99, Math.round(centre + demi))) };
       });
       const moy = c => Math.round(liste.reduce((t, x) => t + x[c], 0) / liste.length);

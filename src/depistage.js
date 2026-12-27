@@ -122,7 +122,7 @@ const Depistage = (() => {
       if (refus.has(s.id)) continue;
       const ici = s.ville === null ? 0 : valeur[s.ville];
       const x = LIEUX.map((_, i) => ({ i, t: trajet(S, s, i) })).filter(({ i, t }) => !pris.has(i) && t.cout <= budget && valeur[i] > ici * 1.4)
-        .sort((a, b) => valeur[b.i] / (1 + b.t.jours * .12) - valeur[a.i] / (1 + a.t.jours * .12))[0];
+        .map(x => ({ ...x, v: valeur[x.i] * (1 + .5 * connait(s, LIEUX[x.i].pays)) / (1 + x.t.jours * .12) })).sort((a, b) => b.v - a.v)[0]; // le pays qu'il connaît d'abord
       if (!x || !valeur[x.i]) continue;
       pris.add(x.i); budget -= x.t.cout;
       l.push({ id: s.id, nom: s.nom, ville: x.i, jours: x.t.jours, cout: x.t.cout, espoirs: dispo.filter(p => p.lieu === x.i).sort((a, b) => poids(b) - poids(a)) });
@@ -143,11 +143,72 @@ const Depistage = (() => {
     }
     return n;
   }
+  /* ---------- Qui sait quoi ----------
+     Chaque dépisteur a son carnet (S.dep.vus : espoir → dépisteur → ce qu'il en a vu), un pays qu'il apprend avec les années
+     (s.c, de 0 à 1) et une position qu'il lit mieux que les autres. Son avis ne vaut que ce qu'il a vraiment vu. */
+  const SPES = { F: 'Attaquants', D: 'Défenseurs', G: 'Gardiens' };
+  const specialite = s => s.spe ||= 'FFFDDG'[[...s.nom].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 6];
+  const connait = (s, pays) => s.c?.[pays] ?? (s.fort === pays ? .6 : 0);
+  // Une saison sur place vaut près de 40 points ; ce qu'on ne visite plus s'oublie lentement
+  function apprendrePays(S, la) {
+    for (const s of S.scouts) {
+      const ici = la.includes(s) ? LIEUX[s.ville].pays : null, c = s.c ||= { [s.fort]: .6 };
+      if (ici) c[ici] = Math.min(1, (c[ici] || 0) + .0045);
+      for (const k of Object.keys(c)) { if (k !== ici) c[k] -= .0011; c[k] = Math.round(c[k] * 1e4) / 1e4; if (c[k] <= 0) delete c[k]; }
+      const top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; if (top && c[top] > (c[s.fort] || 0) + .05) s.fort = top;
+    }
+  }
+  // La justesse de son œil sur ce joueur-là : 1 est un dépisteur ordinaire
+  const justesse = (s, p) => s.oeil * (.85 + .3 * connait(s, LIEUX[p.lieu]?.pays)) * (specialite(s) === Eng.cat(p) ? 1.2 : .93);
+  const matchs = n => Math.max(1, Math.round(n * .17));
+  // Ce qu'il faut croire de lui sur ce joueur, de 0 à 1 ; en barres, de 1 à 5
+  const credit = (s, p, n) => Math.min(1, .1 + .9 * Math.pow(Math.min(1, n / 70), .6) * Math.max(0, Math.min(1, (justesse(s, p) - .45) / .95)));
+  const barres = c => 1 + Math.round(c * 4);
+  // Ceux qui ont vraiment vu ce joueur : { s, n, cr }, le plus crédible d'abord
+  function temoins(S, p) {
+    const e = S.dep?.vus?.[p.i], tous = S.scouts || []; let l = e ? tous.map(s => ({ s, n: e[s.id] || 0 })).filter(x => x.n >= 5) : [];
+    // Une saison commencée avant les carnets : ceux qui étaient les mieux placés
+    if (!l.length && S.carnets !== S.yr && (p.vu || 0) >= 15 && p.t === -3 && p.lieu !== undefined && (!p.av && S.classe?.includes(p.i))) {
+      const pays = LIEUX[p.lieu].pays, place = s => (s.ville === p.lieu ? 3 : 0) + (s.ville != null && LIEUX[s.ville].pays === pays ? 2 : 0) + connait(s, pays) + s.oeil * .1;
+      l = [...tous].sort((a, b) => place(b) - place(a)).slice(0, 3).map((s, k) => ({ s, n: Math.max(5, p.vu * [1, .5, .25][k]) }));
+    }
+    return l.map(x => ({ ...x, cr: credit(x.s, p, x.n) })).sort((a, b) => b.cr - a.cr);
+  }
+  /* ---------- Le palmarès ----------
+     À chaque repêchage, un dépisteur se mouille pour quatre joueurs qu'il voit mieux que la centrale (s.paris).
+     Un an plus tard, le choix est bon si le joueur vaut mieux que ceux repêchés autour de lui. */
+  function palmares(s) {
+    if (s.pal) return s.pal;
+    // Sa carrière avant la partie : son âge donne le nombre, son œil donne la réussite
+    let h = [...s.nom].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 11); const jet = () => (h = Math.imul(h ^ h >>> 13, 1274126177) >>> 0) / 4294967296;
+    const n = 6 + Math.floor(jet() * 5) + Math.max(0, Math.floor(((s.age || 40) - 38) / 6)), p = Math.max(.2, Math.min(.85, .5 + (s.oeil - 1.05) * .7));
+    let b = 0; for (let k = 0; k < n; k++) b += jet() < p;
+    return s.pal = [b, n];
+  }
+  const palDit = s => { const [b, n] = palmares(s); return `${b} bon${b > 1 ? 's' : ''} choix sur ${n}`; };
+  const vaut = p => Math.max(p.pot || 0, Eng.ovr(p));
+  // Fin du repêchage : on juge les paris de l'an passé, puis chacun prend les siens. `avis(S, p)` : ce que les témoins pensent
+  function bilanParis(S, avis, central) {
+    const an = 2026 + S.yr, juger = s => {
+      if (!s.paris?.length) return; const pal = palmares(s);
+      s.paris = s.paris.filter(([a, i, rg]) => {
+        if (a >= an) return true; const p = S.P[i]; if (!p) return false;
+        const l = S.P.filter(q => q.rep?.an === a && q !== p && Math.abs(q.rep.rang - rg) <= 12).map(vaut).sort((x, y) => x - y);
+        if (l.length) { pal[1]++; if (vaut(p) > l[Math.floor(l.length / 2)]) pal[0]++; } return false;
+      });
+      if (!s.paris.length) delete s.paris;
+    };
+    for (const s of [...S.scouts, ...(S.libresDep || [])]) juger(s);
+    if (!S.classe) return; const par = {}, l = [...S.classe].sort((a, b) => central(S.P[b]) - central(S.P[a]));
+    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .5 - central(S.P[i])]); });
+    for (const s of S.scouts) { const v = (par[s.id] || []).sort((a, b) => b[2] - a[2]).slice(0, 4); if (v.length) s.paris = [...(s.paris || []), ...v.map(([rg, i]) => [an, i, rg])]; }
+    delete S.dep.vus;
+  }
   const present = (S, s) => s.ville !== null && S.d >= s.arrive;
   // Ce qu'un dépisteur apprend en une journée de matchs sur un espoir
   function apprend(s, lieu) {
     const l = LIEUX[s.ville], x = s.ville === lieu ? 2.2 : l.pays === LIEUX[lieu].pays ? .45 : l.continent === LIEUX[lieu].continent ? .08 : 0;
-    return x * s.oeil * (s.fort === LIEUX[lieu].pays ? 1.2 : 1) * (s.ancien !== undefined ? 1.15 : 1);
+    return x * s.oeil * (1 + .35 * connait(s, LIEUX[lieu].pays)) * (s.ancien !== undefined ? 1.15 : 1);
   }
   function journee(S) {
     assurer(S);
@@ -156,9 +217,13 @@ const Depistage = (() => {
       if (villes.length > 1) envoyer(S, s.id, villes[(villes.indexOf(s.ville) + 1) % villes.length]);
     }
     const la = S.scouts.filter(s => present(S, s)), gains = LIEUX.map((l, i) => la.reduce((n, s) => n + apprend(s, i), 0));
-    return lieu => Math.min(3.2, gains[lieu]);
+    apprendrePays(S, la);
+    const f = lieu => Math.min(3.2, gains[lieu]), parS = la.map(s => [s.id, LIEUX.map((l, i) => apprend(s, i))]);
+    // Chacun note ce qu'il a vu dans son carnet
+    f.noter = p => { const c = (S.dep.vus ||= {})[p.i] ||= {}; for (const [id, g] of parS) if (g[p.lieu] >= .3) c[id] = Math.min(100, Math.round(((c[id] || 0) + g[p.lieu]) * 100) / 100); };
+    return f;
   }
 
-  return { prolonger, veut, dette, mois, garnir, MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, gerer, embaucher, congedier, tournee, present, journee };
+  return { palmares, palDit, bilanParis, SPES, specialite, connait, justesse, matchs, credit, barres, temoins, prolonger, veut, dette, mois, garnir, MAX, BUDGET, LIEUX, PAYS_DEP, tirerLieu, assurer, reste, trajet, envoyer, proposer, gerer, embaucher, congedier, tournee, present, journee };
 })();
 if (typeof module !== 'undefined') module.exports = Depistage;

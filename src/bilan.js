@@ -3,6 +3,7 @@
 const Bilan = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
   const C = () => typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
+  const Dp = () => typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
   const D = () => typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
   const Cr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   const Pr = () => typeof News !== 'undefined' ? News : require('./news.js');
@@ -42,12 +43,13 @@ const Bilan = (() => {
   }
   // À la fermeture du repêchage : mes choix, l'avis de chaque dépisteur et les cinq joueurs partis juste après
   function repechage(S) {
-    const faits = S.rep?.faits || [];
+    const faits = S.rep?.faits || [], Dr = D();
     faits.forEach((f, n) => {
       if (f.t !== S.me) return;
       const apres = []; for (const y of faits.slice(n + 1)) { if (y.t !== S.me) apres.push(y.i); if (apres.length === 5) break; }
-      ajouter(S, { k: 'rep', yr: depuis(S), i: f.i, rang: f.n, an: S.P[f.i].rep?.an, apres, avis: D().rapport(S, S.P[f.i]).avis.map(a => [a.nom, Math.round(a.vu)]) });
+      ajouter(S, { k: 'rep', yr: depuis(S), i: f.i, rang: f.n, an: S.P[f.i].rep?.an, apres, avis: Dr.rapport(S, S.P[f.i]).avis.map(a => [a.nom, Math.round(a.vu)]) });
     });
+    Dr.classer(S, faits.filter(f => f.t === S.me).map(f => S.P[f.i]));
   }
 
   /* ---------- Juger ---------- */
@@ -131,6 +133,7 @@ const Bilan = (() => {
   }
   // Qui voit juste : l'avis du jour du repêchage contre ce que le joueur est devenu
   function depisteurs(S) {
+    if (S.scouts?.length) return S.scouts.map(s => { const [justes, vus] = Dp().palmares(s); return { nom: s.nom, id: s.id, justes, vus, actif: true }; }).sort((a, b) => b.justes / b.vus - a.justes / a.vus || b.vus - a.vus);
     const f = {};
     for (const x of assurer(S)) if (x.k === 'rep' && x.avis && age(S, x) >= 1) { const p = S.P[x.i], vrai = Math.max(p.pot || 0, Eng.ovr(p)); for (const [n, vu] of x.avis) { const y = f[n] ||= { nom: n, vus: 0, justes: 0 }; y.vus++; if (Math.abs(vu - vrai) <= 3) y.justes++; } }
     return Object.values(f).map(y => ({ ...y, actif: (S.scouts || []).some(s => s.nom === y.nom) })).sort((a, b) => b.justes / b.vus - a.justes / a.vus || b.vus - a.vus);

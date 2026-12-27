@@ -21,13 +21,18 @@ const Repechage = (() => {
     if (S.suivis.some(x => !S.P[x])) S.suivis = S.suivis.filter(x => S.P[x]);
   }
   /* La cuvée du prochain repêchage existe dès le début de la saison, pour pouvoir la dépister. */
+  // Les parties commencées avant la 3.39 : la plupart des espoirs étaient déjà rendus à leur maximum
+  function marges(S) {
+    if (S.potE) return; S.potE = 1;
+    for (const p of S.P) if (p.t === -3 && p.age <= 20 && p.pot < 74) p.pot = Math.max(Math.round(Eng.ovr(p) + 2 + 5 * R()), Math.min(76, p.pot + Math.round((74 - p.pot) * .5 * (.5 + R()))));
+  }
   function preparer(S) {
-    Dp.assurer(S);
+    marges(S); Dp.assurer(S);
     // Les espoirs d'une partie commencée avant le dépistage par ville
     if (S.classe) for (const i of S.classe) S.P[i].lieu ??= Dp.tirerLieu();
     separer(S);
     if (S.classe || !(S.ph === 'season' || S.ph === 'done') || (S.anRep ?? 0) >= S.yr) return;
-    S.classe = [];
+    S.classe = []; S.carnets = S.yr; // cette saison-ci, chaque dépisteur tient son carnet
     const c = CUVEES[tirerCuvee(S)];
     for (let i = 0; i < TAILLE; i++) { const [, base, large] = c.find(x => i < x[0]); S.classe.push(espoir(S, base + R() * large).i); }
     // L'année d'une vedette, tout le monde la voit
@@ -57,7 +62,7 @@ const Repechage = (() => {
     const gain = Dp.journee(S);
     for (const i of S.classe) {
       const p = S.P[i];
-      p.vu = Math.min(100, (p.vu || 0) + gain(p.lieu) + (S.suivis.includes(i) ? 1.2 : 0) + .05);
+      p.vu = Math.min(100, (p.vu || 0) + gain(p.lieu) + (S.suivis.includes(i) ? 1.2 : 0) + .05); gain.noter(p);
     }
   }
   function suivre(S, i) {
@@ -77,19 +82,42 @@ const Repechage = (() => {
   // Hasard stable : le même dépisteur redit la même chose du même joueur
   const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
   const PHRASES = ['Je mise gros sur lui.', 'Il me laisse sur ma faim.', 'Le coup de patin ne ment pas.', 'Il disparaît dans les gros matchs.', 'Un compétiteur.', 'À revoir avant de se prononcer.', 'Les outils sont là, la constance moins.'];
+  /* Ce que chaque dépisteur pense d'un espoir. Personne ne parle d'un joueur qu'il n'a pas vu. L'erreur de chacun lui appartient :
+     petite s'il a l'œil, s'il connaît le pays et la position, et s'il l'a vu souvent. */
+  const commune = (p, flou) => (p.err || 0) * Math.max(.2, flou);
+  function opinions(S, p, flou) {
+    return Dp.temoins(S, p).map(({ s, n, cr }) => {
+      const z = fige(p.i, s.id ?? 0) - fige(p.i + 41, (s.id ?? 0) + 17), e = z * 13 / Dp.justesse(s, p) * (1 + 1.2 * (1 - Math.min(1, n / 60)));
+      return { s, n, cr, e, vu: p.pot + commune(p, flou) + e, w: n * Dp.justesse(s, p) ** 2 };
+    });
+  }
+  // L'erreur de ta propre évaluation : la rumeur, puis la moyenne de tes dépisteurs, les plus crédibles d'abord
+  function erreur(S, p, l) {
+    const k = connu(S, p), flou = 1 - k; l ||= opinions(S, p, flou);
+    const e = l.length ? commune(p, flou) + l.reduce((t, x) => t + x.w * x.e, 0) / l.reduce((t, x) => t + x.w, 0) * (1 - flou * .5) : (p.err || 0) * Math.max(.35, flou);
+    // Ton recruteur-chef garde un œil sur la centrale, surtout pour un joueur que tes gens n'ont presque pas vu
+    const w = p.droits !== undefined ? 1 : Math.min(1, k / .45) * .78; return e * w + (p.cen || 0) * (1 - w);
+  }
+  // Fin du repêchage : les carnets se ferment. Mes choix gardent l'avis de chacun (p.av) et la même évaluation que ce jour-là
+  function classer(S, miens) {
+    for (const p of miens) {
+      const l = opinions(S, p, 1 - connu(S, p)).slice(0, 3), e = erreur(S, p); if (!l.length) continue;
+      p.av = l.map(x => [x.s.id ?? 0, x.s.nom, Math.round(x.vu), Dp.matchs(x.n), Math.round(x.cr * 100) / 100]); p.err = Math.round(e / .4 * 10) / 10;
+    }
+    Dp.bilanParis(S, (S, p) => opinions(S, p, 1 - connu(S, p)), central);
+  }
+  const phrase = (table, p, id, vu) => `${PHRASES[Math.floor(fige(p.i + 9, id) * PHRASES.length)]} Je le vois ${mot(table, vu) === 'à peine la grande ligue' ? 'avoir de la misère à percer' : 'comme ' + mot(table, vu)}.`;
   /* L'évaluation de tes dépisteurs : des impressions, qui se précisent mais peuvent se tromper jusqu'au bout. */
   function rapport(S, p) {
-    const k = connu(S, p), flou = 1 - k, err = (p.err || 0) * Math.max(.35, flou);
-    // La semaine du repêchage (combine, entrevues, réunion) corrige ta propre évaluation
+    const k = connu(S, p), flou = 1 - k, l = opinions(S, p, flou), err = erreur(S, p, l);
+    // La semaine du repêchage (combine, entrevues, débats) corrige ta propre évaluation
     const pot = p.pot + err + (S.semaine?.an === S.yr ? S.semaine.aj[p.i] || 0 : 0), niveau = Eng.ovr(p) + err * .4;
     const table = p.p === 'G' ? PROJ_G : p.p === 'D' ? PROJ_D : PROJ;
     const haut = mot(table, pot + 7 * flou), bas = mot(table, pot - 7 * flou);
     const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
-    const avis = k < .15 ? [] : [...(S.scouts || [])].sort((a, b) => (b.ville === p.lieu) - (a.ville === p.lieu) || b.oeil - a.oeil).slice(0, 3).map(s => {
-      const n = s.id ?? 0;
-      const vu = pot + (fige(p.i, n) - .5) * 14 * Math.max(.3, flou);
-      return { nom: s.nom, vu, texte: `${PHRASES[Math.floor(fige(p.i + 9, n) * PHRASES.length)]} Je le vois ${mot(table, vu) === 'à peine la grande ligue' ? 'avoir de la misère à percer' : 'comme ' + mot(table, vu)}.` };
-    });
+    // Une fois repêché, l'avis du jour reste au dossier (p.av)
+    const avis = l.length ? k < .15 ? [] : l.slice(0, 3).map(x => ({ id: x.s.id ?? 0, nom: x.s.nom, vu: x.vu, n: Dp.matchs(x.n), cr: x.cr, texte: phrase(table, p, x.s.id ?? 0, x.vu) }))
+      : (p.av || []).map(([id, nom, vu, n, cr]) => ({ id, nom, vu, n, cr, texte: phrase(table, p, id, vu) }));
     return {
       connu: k, estime: pot + niveau * .5, avis,
       potentiel: haut === bas ? haut : `${bas} à ${haut}`, niveau: k < .15 ? 'peu vu' : mot(MURIT, niveau),
@@ -143,10 +171,10 @@ const Repechage = (() => {
     const moy = (a, b) => { const x = l.slice(a, b); return x.reduce((s, i) => s + S.P[i].pot, 0) / x.length; };
     const tete = moy(0, 5), ronde1 = moy(5, 32), ronde2 = moy(32, 64), reste = moy(64, l.length), pot = n => S.P[l[n]].pot;
     if (pot(0) >= 90 && pot(0) - Math.max(pot(1), pot(2), pot(3), pot(4)) >= 6) return 'vedette';
-    if (reste < 58.8 && ronde1 >= 70.5) return 'deuxRondes';
-    if (reste < 59.8 && ronde1 < 70.5) return 'mince';
-    if (tete >= 82 && ronde1 >= 72 && ronde2 >= 68) return 'garnie';
-    if (reste >= 62 && ronde1 >= 72) return 'profonde';
+    if (reste < 65.4 && ronde1 >= 75.6) return 'deuxRondes';
+    if (reste < 65.4) return 'mince';
+    if (tete >= 83 && ronde1 >= 77.2 && ronde2 >= 73) return 'garnie';
+    if (reste >= 67.1 && ronde1 >= 75.4) return 'profonde';
     return 'normale';
   }
   function accent(pos) {
@@ -215,13 +243,15 @@ const Repechage = (() => {
     return haut ? Math.max(0, valeur(S, haut) - valeur(S, c)) * chance : 0;
   }
 
+  // À 18 ans, personne n'a fini de grandir : chacun garde de la marge, et les rondes du milieu cachent de vrais joueurs
+  const plafondEspoir = (cote, talent, a, b, c) => Math.min(95, Math.round(Math.max(cote + 2 + 5 * c, cote + a * b * 23 + (talent < 8 ? (8 - talent) * 1.1 : (talent - 8) * 1.5 - 2))));
   const cent = x => Math.round(x * 100) / 100; // la sauvegarde garde deux décimales : la partie relue est la même
   function espoir(S, talent) {
     const used = Eng.pris(S.P);
     const p = Eng.newPlayer(S.P.length, -3, pick(POSITIONS), talent, used, new Set());
     p.age = 18; p.sais = 0; p.k = { sal: 0, an: 0, type: 'ELC', cl: null, ret: [] };
     // Le potentiel est la cote qu'il peut atteindre
-    p.pot = Math.min(95, Math.max(Eng.ovr(p), Math.round(Eng.ovr(p) - 2 + R() * R() * 23 + (talent - 8) * 1.5)));
+    p.pot = plafondEspoir(Eng.ovr(p), talent, R(), R(), R());
     p.lieu = Dp.tirerLieu(); p.region = Dp.LIEUX[p.lieu].region; p.vu = 0;
     // Le nom suit la région d'origine
     Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
@@ -433,6 +463,6 @@ const Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

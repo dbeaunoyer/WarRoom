@@ -175,15 +175,26 @@ const Parcours = (() => {
   /* ---------- Le fil de sa saison ---------- */
   const GARDE = 4;
   const de = v => /^[AEIOUYÉÖ]/.test(v) ? `d’${v}` : `de ${v}`;
+  // Les grandes nouvelles d'une même journée partent dans un seul courriel par club
+  let boite = null;
+  function poster(S, l) {
+    for (const t of new Set(l.map(x => x[0].droits))) {
+      const x = l.filter(y => y[0].droits === t), [p, titre, texte] = x[0], bas = s => s[0].toLowerCase() + s.slice(1);
+      Eng.chez(S, t, () => x.length === 1 ? Cour().avis(S, `jr:${S.yr}:${S.d}:${p.i}`, `${p.f} ${p.l} : ${bas(titre)}`, [texte], p.i)
+        : Cour().avis(S, `jr:${S.yr}:${S.d}`, `Des nouvelles de ${x.length} de tes espoirs`, x.map(([q, a, b]) => `${q.f} ${q.l} : ${bas(a)}. ${b}`)));
+    }
+  }
   function noter(S, p, titre, texte, gros) {
     (p.jf ||= []).unshift([saisonDe(S), Eng.auj(S), titre, texte]); p.jf.length = Math.min(p.jf.length, GARDE);
-    if (gros) Eng.chez(S, p.droits, () => Cour().avis(S, `jr:${S.yr}:${S.d}:${p.i}`, `${p.f} ${p.l} : ${titre[0].toLowerCase()}${titre.slice(1)}`, [texte], p.i));
+    if (gros && boite) boite.push([p, titre, texte]);
+    else if (gros) Eng.chez(S, p.droits, () => Cour().avis(S, `jr:${S.yr}:${S.d}:${p.i}`, `${p.f} ${p.l} : ${titre[0].toLowerCase()}${titre.slice(1)}`, [texte], p.i));
   }
   // Seulement sa dernière saison suivie
   const fil = p => (p.jf || []).filter(x => x[0] === p.jf[0][0]);
   const une = (S, p, cle) => { const m = p.jm?.an === S.yr ? p.jm : (p.jm = { an: S.yr, l: [] }); if (m.l.includes(cle)) return false; m.l.push(cle); return true; };
   // Une journée au junior pour les espoirs des DG humains
-  function jour(S) {
+  function jour(S) { boite = []; try { journee(S); } finally { const l = boite; boite = null; poster(S, l); } }
+  function journee(S) {
     assurer(S);
     const fin = S.sched ? S.r / S.sched.length : 0;
     for (const p of S.P) {
@@ -205,7 +216,7 @@ const Parcours = (() => {
   }
   function evenements(S, p, e, ville, fin) {
     const x = R();
-    if (S.r === 3 && p.age >= 18 && p.age - 18 + sort(p.i, 30 + S.yr) > .82 && une(S, p, 'capitaine')) return noter(S, p, 'Nommé capitaine', `Ses coéquipiers à ${ville} l’ont choisi avant le premier match.`, true);
+    if (S.r === 3 && p.age >= 18 && sort(p.i, 30 + S.yr) > (p.age === 18 ? .95 : .86) && une(S, p, 'capitaine')) return noter(S, p, 'Nommé capitaine', `Ses coéquipiers à ${ville} l’ont choisi avant le premier match.`, true);
     if (x < .004 && une(S, p, 'blessure')) {
       const j = ri(8, 40), [quoi, ou] = pick([['au poignet', 'poignet'], ['à l’épaule', 'épaule'], ['à la cheville', 'cheville'], ['au genou', 'genou']]); p.jbl = S.d + j;
       return noter(S, p, `Blessé ${quoi}`, `Absence prévue : ${j < 14 ? 'une dizaine de jours' : `${Math.round(j / 7)} semaines`}.`, j >= 21);

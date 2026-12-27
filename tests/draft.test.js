@@ -38,13 +38,13 @@ test('repêchage : 224 sélections, loterie réservée aux exclus des séries, c
 test('un espoir signé rejoint l’effectif avec un contrat d’entrée', () => {
   const S = partie(0);
   finir(S); D.ouvrir(S); D.finir(S);
-  const p = D.espoirs(S, S.me)[0];
+  const p = D.espoirs(S, S.me).find(p => !(p.k?.an > 0) && !p.hes && !p.refus); // un espoir revenu du junior a déjà son contrat
   assert.ok(p, 'au moins un espoir');
   const n = E.roster(S, S.me).length;
   assert.ok(D.signer(S, p.i).ok);
   assert.strictEqual(E.roster(S, S.me).length, n + 1);
   assert.strictEqual(p.k.type, 'ELC');
-  assert.strictEqual(p.k.an, 3);
+  assert.strictEqual(p.k.an, p.age <= 21 ? 3 : p.age <= 23 ? 2 : 1, `à ${p.age} ans`);
 });
 
 test('échanger un choix seul ou avec un joueur', () => {
@@ -76,7 +76,7 @@ test('le dépistage resserre les évaluations au fil de la saison', () => {
   couvert.vu = 100;
   const r = D.rapport(S, couvert);
   assert.ok(!r.potentiel.includes(' à ') || r.potentiel.startsWith('à peine'), r.potentiel);
-  assert.strictEqual(r.avis.length, 3);
+  assert.ok(r.avis.length >= 1 && r.avis.length <= 3, 'seulement ceux qui l’ont vu');
   assert.strictEqual(r.faiblesses.length, 2);
 });
 

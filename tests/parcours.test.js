@@ -93,3 +93,15 @@ test('le club repêcheur est celui d’avant l’échange, même dans une partie
   Pa.assurer(S); Pa.assurer(S);
   assert.strictEqual(Pa.repeche(S, a).t, 9); assert.strictEqual(Pa.repeche(S, b).t, 5, 'il y avait déjà joué'); assert.notStrictEqual(Pa.repeche(S, c).t, 5);
 });
+
+test('capitaines juniors : rares, et un seul courriel par jour pour tes espoirs', () => {
+  const D = require('../src/draft.js'); let n = 0, joueurs = 0;
+  for (let k = 0; k < 6; k++) {
+    const S = E.newLeague(0); require('../src/contracts.js').assurer(S); require('../src/farm.js').assurer(S); D.assurer(S); Pa.assurer(S);
+    S.P.filter(p => p.t === -3).slice(0, 40).forEach((p, x) => { p.droits = S.me; p.age = 18 + x % 2; }); S.mail = []; S.d = 3; S.r = 3; Pa.jour(S);
+    const l = S.P.filter(p => p.droits === S.me && p.jf?.some(x => x[2] === 'Nommé capitaine')); n += l.length; joueurs += 40;
+    const c = S.mail.filter(m => /capitaine|nouvelles de/.test(m.suj)); assert.ok(c.length <= 1, `${c.length} courriels`); if (l.length) assert.equal(c.length, 1);
+    if (l.length > 1) assert.ok(l.every(p => c[0].corps.some(t => t.includes(p.l))));
+  }
+  assert.ok(n > 5 && n / joueurs < .2, `${n} sur ${joueurs}`);
+});

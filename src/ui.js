@@ -126,9 +126,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.38.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.39.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.39.0', ['La semaine du repêchage, refaite : le combine, trois entrevues et trois débats entre tes dépisteurs. Chaque étape corrige vraiment ta liste', 'C’est ton tour : au repêchage, ta liste avec une seule raison par joueur, et ce que ta semaine a changé', 'Des dépisteurs avec leur propre opinion : chacun a sa spécialité, les pays qu’il connaît et son palmarès, et il ne parle que des joueurs qu’il a vus', 'Des espoirs plus variés : moins de joueurs au plafond dès le repêchage, plus de surprises à développer']],
     ['3.36.0', ['Les droits de tes espoirs : dans la table d’échange, l’onglet Espoirs permet d’offrir ou d’obtenir les droits d’un joueur repêché', 'Un espoir peut hésiter : oublié, bloqué ou inquiet, il peut refuser de signer. Trouve les bons mots, ou échange ses droits', 'Les universitaires libres : en fin de saison, des joueurs jamais repêchés choisissent leur club. Fais ton offre avant les autres', 'Des bonis selon les chiffres : buts, passes, points ou victoires : les bonis d’une recrue se gagnent sur la glace. Suis-les dans sa fiche']],
     ['3.35.0', ['Une vraie année au junior : chacun joue avec son équipe selon les règles de son âge, et ton adjoint te dit quand il y a une décision à prendre', 'Renforts de fin de saison : leur saison junior finie, tes espoirs peuvent te rejoindre ou faire un essai au club-école', 'Un été avec du jeu : l’été, tu peux dépasser le plafond de 10 %. Il faut revenir dessous pour commencer la saison', 'Choix de compensation : un choix de 1re ronde jamais signé te rapporte un choix en 2e ronde au repêchage suivant', 'Règles de 2026 : le ballottage suit le classement de la saison passée jusqu’au 1er novembre, l’ordre du repêchage tient compte des séries, et à 19 ans un choix de 1re ronde peut jouer au club-école']],
     ['3.34.0', ['Match en direct : les buts et les grosses chances se jouent sous tes yeux, avec les vrais joueurs sur la glace. Tu peux passer une action, ou choisir ce que tu vois dans Réglages', 'Bagarres : les deux joueurs quittent vraiment la glace pour cinq minutes. Des mêlées peuvent éclater devant le filet, avec plusieurs punitions sur le même arrêt', 'Gagner la Coupe : la remise du trophée, à qui ton capitaine la passe en premier, et le lendemain de la victoire']],
@@ -1610,10 +1611,13 @@
     const dette = Depistage.dette(S), sal = Depistage.assurer(S).scouts.reduce((n, s) => n + s.salaire, 0);
     return budget25(Depistage.reste(S), S.dep.depense, S.dep.budget, 'Dépistage', [sal !== S.dep.depense ? `Dont ${k$(sal)} en salaires` : '', dette ? `${k$(dette)} à d’anciens dépisteurs l’an prochain` : ''].filter(Boolean).join(' · '));
   }
+  // Ce qui distingue un dépisteur : son pays, sa position, son palmarès
+  const pays39 = s => { const c = s.c || { [s.fort]: .6 }, l = Object.keys(c).filter(k => c[k] >= .25).sort((a, b) => c[b] - c[a]).slice(0, 2); return l.length ? l.join(' et ') : s.fort; };
+  const ligne39 = s => `Connaît : ${pays39(s)}<br>Spécialité : ${Depistage.SPES[Depistage.specialite(s)].toLowerCase()}<br><b>${Depistage.palDit(s)}</b>`;
   function depisteursP() {
     const reste = Depistage.reste(S), par = l => l.map(s => [s, Pe.depisteur(S, s)]).sort((a, b) => Pe.cote(b[1]) - Pe.cote(a[1]));
-    if (vuePers === 'lib') return `<ul class="p25">${par(S.libresDep).map(([s, d]) => `<li><div class="t25">${cote25(Pe.cote(d))}<div><strong>${esc(s.nom)}</strong><small>${d.age} ans${s.dit ? ' · ton ancien' : ''}</small></div><em>${k$(s.salaire)}</em></div>${barresD(s)}${reste25(reste - s.salaire)}<div class="f25"><span>Connaît : ${s.fort}</span><button class="btn" data-a="scout:${s.id}">Voir</button></div></li>`).join('')}</ul>`;
-    return `<ul class="p25">${par(S.scouts).map(([s, d]) => `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(d))}<div><small>Connaît : ${s.fort}</small><strong>${esc(s.nom)}</strong></div><em>${k$(s.salaire)}${duree25(d.an)}</em></div>${barresD(s)}</button></li>`).join('') || '<li><p>Aucun dépisteur.</p></li>'}</ul><div class="row"><button class="btn alt large-plein" data-a="voirdep">Voir leurs voyages</button></div>`;
+    if (vuePers === 'lib') return `<ul class="p25">${par(S.libresDep).map(([s, d]) => `<li><div class="t25">${cote25(Pe.cote(d))}<div><strong>${esc(s.nom)}</strong><small>${d.age} ans${s.dit ? ' · ton ancien' : ''}</small></div><em>${k$(s.salaire)}</em></div>${barresD(s)}${reste25(reste - s.salaire)}<div class="f25"><span>${ligne39(s)}</span><button class="btn" data-a="scout:${s.id}">Voir</button></div></li>`).join('')}</ul>`;
+    return `<ul class="p25">${par(S.scouts).map(([s, d]) => `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(d))}<div><strong>${esc(s.nom)}</strong></div><em>${k$(s.salaire)}${duree25(d.an)}</em></div>${barresD(s)}<p>${ligne39(s)}</p></button></li>`).join('') || '<li><p>Aucun dépisteur.</p></li>'}</ul><div class="row"><button class="btn alt large-plein" data-a="voirdep">Voir leurs voyages</button></div>`;
   }
   // Le gardien d'urgence : pas un employé, mais il a son casier
   function gardienU() {
@@ -1782,9 +1786,9 @@
   // Le calendrier en mois : un coup d'œil sur le rythme, une touche pour changer une journée
   const moisMatchs = () => { const base = S.ph === 'season' ? S.d - E.jourDe(S.r) : 0; return S.sched.map((r, i) => { const g = r.find(g => g.includes(S.me)), o = { i, d: base + E.jourDe(i), h: g[0] === S.me, o: g[0] === S.me ? g[1] : g[0], b: S.res[i]?.find(b => b.h === S.me || b.a === S.me) }; return o; }); };
   const COURT = { repos: 'congé', leger: 'léger', trios: 'chimie', speciales: 'unités', systeme: 'système', intense: 'intense' };
-  // Juin : le combine, les entrevues, la réunion et les deux jours du repêchage
+  // Juin : le combine, les entrevues, les débats et les deux jours du repêchage
   function calJuin() {
-    const an = 2026 + S.yr, vide = new Date(Date.UTC(an, 5, 1)).getUTCDay(), auj = Semaine.jour(S), court = { combine: 'Combine', entrevues: 'Entre­vues', souper: 'Souper', reunion: 'Réunion' };
+    const an = 2026 + S.yr, vide = new Date(Date.UTC(an, 5, 1)).getUTCDay(), auj = Semaine.jour(S), court = { combine: 'Combine', entrevues: 'Entre­vues', reunion: 'Débats' };
     let cases = '<span class="vide"></span>'.repeat(vide);
     for (let q = 1; q <= 30; q++) { const e = Semaine.CALENDRIER.find(([a, b]) => q >= a && q <= b); cases += `<span class="${e ? (e[3] === 'rep' ? 'jr9' : 'js9') : ''} ${q === auj ? 'auj' : ''}"><i>${q}</i>${e ? `<small>${e[3] === 'rep' ? (q === 25 ? '1re ronde' : 'Suite') : court[e[3]]}</small>` : ''}</span>`; }
     return `<div class="mois9">${['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].map(x => `<em>${x}</em>`).join('')}${cases}</div>${S.ph === 'done' && Semaine.actif(S) && S.semaine?.etape !== 'fini' ? '<div class="acts"><button class="btn" data-a="sem:ouvrir">Semaine du repêchage</button></div>' : ''}<h2>La semaine du repêchage</h2>${aVenir()}`;
@@ -2689,7 +2693,7 @@
     const Dp = Depistage, L = Dp.LIEUX, dispo = cuvee(), dehors = S.scouts.filter(s => s.ville !== null).length;
     const tete = budget25(Dp.reste(S), S.dep.depense, S.dep.budget, `${dehors} parti${dehors > 1 ? 's' : ''} sur ${S.scouts.length}`);
     const rang = s => { const l = s.ville === null ? null : L[s.ville], la = Dp.present(S, s), siens = l ? dispo.filter(p => p.lieu === s.ville) : [], vu = siens.length ? Math.round(siens.reduce((t, p) => t + Repechage.connu(S, p), 0) / siens.length * 100) : 0;
-      return `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(Pe.depisteur(S, s)))}<div><small>${!l ? 'Au bureau' : la ? `${l.ville}, ${l.pays}${s.tour ? ' · en tournée' : ''}` : `En route vers ${l.ville}`}</small><strong>${esc(s.nom)}</strong></div>${l ? `<em>${vu}\u00a0%<small>connus</small></em>` : ''}</div><p>${l ? `${siens.length} espoir${siens.length > 1 ? 's' : ''} ici. ` : ''}Connaît surtout : ${s.fort}.</p></button></li>`; };
+      return `<li><button data-a="scout:${s.id}"><div class="t25">${cote25(Pe.cote(Pe.depisteur(S, s)))}<div><small>${!l ? 'Au bureau' : la ? `${l.ville}, ${l.pays}${s.tour ? ' · en tournée' : ''}` : `En route vers ${l.ville}`}</small><strong>${esc(s.nom)}</strong></div>${l ? `<em>${vu}\u00a0%<small>connus</small></em>` : ''}</div><p>${l ? `${siens.length} espoir${siens.length > 1 ? 's' : ''} ici. ` : ''}Connaît surtout : ${pays39(s)}.</p></button></li>`; };
     return `${tete}<button style="margin-top:14px" class="btn large-plein ${S.dep.auto ? 'alt' : ''}" data-a="autodep">${S.dep.auto ? 'Reprendre le contrôle du dépistage' : 'Confier le dépistage à mon adjoint'}</button><p class="mut">${S.dep.auto ? 'Ton adjoint déplace lui-même les dépisteurs, étale le budget et renouvelle leurs contrats.' : 'Ou demande-lui seulement ses idées, à accepter une par une.'}</p>${S.dep.auto ? '' : '<div class="row" style="margin-bottom:8px"><button class="btn alt" data-a="adjdep">Voir les trajets proposés</button></div>'}${refusDep.montre ? trajets(prop) : ''}<ul class="p25">${S.scouts.map(rang).join('') || '<li><p>Aucun dépisteur.</p></li>'}</ul><div class="row"><button class="btn alt large-plein" data-a="depvue:eq">Contrats et agents libres</button></div>`;
   }
   // Les trajets de l'adjoint : chacun s'accepte ou se refuse, rien ne part avant « Envoyer »
@@ -2704,8 +2708,8 @@
     const Dp = Depistage, L = Dp.LIEUX, dispo = cuvee(), combien = i => dispo.filter(p => p.lieu === i).length;
     if (S.pers) {
       const d = Pe.depisteur(S, s), moi = S.scouts.includes(s), l = s.ville === null || s.ville === undefined ? null : L[s.ville], reste = Dp.reste(S) - s.salaire, v = Dp.veut(s);
-      const pc = x => `${x < 0 ? '−' : '+'}${Math.abs(x)} %`, oeil = Math.round((s.oeil - 1) * 100), cout = (12 - d.a[1]) * 3;
-      const tete = `${bande34(s.nom, `${d.age} ans${l ? ` · en mission à ${esc(l.ville)}` : ''}`, moi ? S.me : null)}${chiffres34([['Cote', Pe.cote(d)], ['Salaire', k$(s.salaire)], ['Contrat', ans(Math.max(1, d.an)), moi && d.an === 1 ? 'neg' : '']])}${barresD(s)}<div class="et34">${rangee34(K34(oeil >= 0 ? 1 : oeil < -10 ? -1 : 0), 'Effet', `Évaluation ${pc(oeil)}`, `Coût des voyages ${pc(cout)}`, `<ul class="rx9">${li25(oeil >= 0 ? 1 : oeil < -10 ? -1 : 0, 'Évaluation', 'Plus son œil est bon, plus vite un espoir est évalué.', pc(oeil))}${li25(-cout, 'Coût de ses voyages', 'Des contacts partout, des billets moins chers.', pc(cout))}</ul>`)}${rangee34('var(--ok)', 'Région', s.fort, '+20 % dans ce coin', '')}${moi && d.an <= 2 ? rangee34('var(--or)', 'Demande', `${k$(v)} par saison`, S.dep.auto ? 'Ton adjoint s’en occupe à la fin' : 'Pour 2 ans de plus', '') : ''}</div>${etudes34(d)}`;
+      const pc = x => `${x < 0 ? '−' : '+'}${Math.abs(x)} %`, oeil = Math.round((s.oeil - 1) * 100), cout = (12 - d.a[1]) * 3, palm = Dp.palmares(s), connus = Object.keys(s.c || {}).filter(k => s.c[k] >= .1).sort((a, b) => s.c[b] - s.c[a]).slice(0, 4);
+      const tete = `${bande34(s.nom, `${d.age} ans${l ? ` · en mission à ${esc(l.ville)}` : ''}`, moi ? S.me : null)}${chiffres34([['Cote', Pe.cote(d)], ['Salaire', k$(s.salaire)], ['Contrat', ans(Math.max(1, d.an)), moi && d.an === 1 ? 'neg' : '']])}${barresD(s)}<div class="et34">${rangee34(K34(oeil >= 0 ? 1 : oeil < -10 ? -1 : 0), 'Effet', `Évaluation ${pc(oeil)}`, `Coût des voyages ${pc(cout)}`, `<ul class="rx9">${li25(oeil >= 0 ? 1 : oeil < -10 ? -1 : 0, 'Évaluation', 'Plus son œil est bon, plus vite un espoir est évalué.', pc(oeil))}${li25(-cout, 'Coût de ses voyages', 'Des contacts partout, des billets moins chers.', pc(cout))}</ul>`)}${rangee34(K34(palm[0] / palm[1] >= .55 ? 1 : palm[0] / palm[1] < .4 ? -1 : 0), 'Palmarès', Dp.palDit(s), 'Un choix est bon s’il devient meilleur que ceux repêchés autour de lui', '')}${rangee34('var(--ok)', 'Connaît', pays39(s), 'Il apprend un pays en y travaillant, et l’oublie sinon', connus.length ? `<ul class="rx9">${connus.map(k => li25(s.c[k] >= .5 ? 1 : 0, k, s.c[k] >= .8 ? 'Il connaît tout le monde là-bas.' : s.c[k] >= .5 ? 'Il y est comme chez lui.' : 'Il commence à s’y retrouver.', `${Math.round(s.c[k] * 100)} %`)).join('')}</ul>` : '')}${rangee34('var(--ok)', 'Spécialité', Dp.SPES[Dp.specialite(s)], 'Il se trompe moins sur eux', '')}${moi && d.an <= 2 ? rangee34('var(--or)', 'Demande', `${k$(v)} par saison`, S.dep.auto ? 'Ton adjoint s’en occupe à la fin' : 'Pour 2 ans de plus', '') : ''}</div>${etudes34(d)}`;
       if (!moi) return fenetre('Dépisteur', `<div class="ch9">${tete}<div style="margin-top:12px">${reste25(reste)}</div><div class="pied9"><button class="btn" data-a="embdep:${s.id}" ${reste < 0 || S.scouts.length >= Dp.MAX ? 'disabled' : ''}>${S.scouts.length >= Dp.MAX ? `Maximum de ${Dp.MAX} dépisteurs` : reste < 0 ? 'Budget dépassé' : 'Embaucher'}</button></div></div>`);
       fenetre('Dépisteur', `<div class="ch9">${tete}<h2>Le déplacer</h2><label class="envoi">Envoyer à<select data-dep="${s.id}"><option value="">Choisir une ville…</option>${[...new Set(L.map(l => l.continent))].map(c => `<optgroup label="${c}">${L.map((l, i) => l.continent !== c || i === s.ville ? '' : `<option value="${i}">${l.pays} · ${l.ville} (${combien(i)}) · ${Dp.trajet(S, s, i).cout} k$</option>`).join('')}</optgroup>`).join('')}</select></label><p class="mut">Entre parenthèses : le nombre d’espoirs dans la ville.</p>${l ? `<div class="deux25"><button class="btn alt" data-a="tournee:${s.id}" aria-pressed="${s.tour}">${s.tour ? 'Arrêter la tournée' : 'Tournée du pays'}</button></div>` : ''}${armeP === `v${s.id}` ? `<p class="mut">${d.an > 1 ? `Tu le paies encore ${ans(d.an)}, ${k$(s.salaire)} par saison, sauf s’il est engagé ailleurs.` : 'Son salaire de cette saison reste payé.'}</p>` : ''}</div>`);
       dlg.classList.add('pers34');
@@ -2752,7 +2756,7 @@
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
     fenetre('Dossier d’espoir', `${identite(p)}<p>${p.uni ? 'Jamais repêché. Il est libre de choisir son club.' : dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>${dossierJunior(p)}
-    <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)}</figcaption></figure>`).join('')}</div>
+    <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)} · l’a vu ${a.n} fois${jauge9(Depistage.barres(a.cr))}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.sem ? souvenir(p) : S.semaine?.an === S.yr && S.semaine.etape !== 'accueil' && S.classe?.includes(p.i) ? `<h2>Semaine du repêchage</h2>${boites4(Semaine.boites(S, p.i))}<p class="mut">${esc(Semaine.contradiction(S, p.i))}</p>${barresCombine(p.i)}` : ''}
     <h2>Habiletés estimées</h2>${rapportHab(p)}
@@ -2800,87 +2804,59 @@
   let salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: 0 };
   const nieme = n => n === 1 ? '1er' : n + 'e';
   const mmssBas = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  /* ---------- La semaine du repêchage : combine, entrevues, souper, réunion, ta liste ---------- */
-  let semOuvre = false, semTab = 'retenir', semTest = 0, semQui = null, semPlus = false;
+  /* ---------- La semaine du repêchage : combine, entrevues, débats, bilan ---------- */
+  let semOuvre = false, semQui = null, semTout = false;
   const pu = ([t, k]) => `<span class="pu9 ${k}">${esc(t)}</span>`;
-  const pastilles3 = i => { const x = Semaine.pastilles(S, i); return [x.combine, x.entrevue, x.medical]; };
   const boites4 = l => `<div class="q49">${l.map(([t, b, d, k]) => `<div class="${k}"><small>${t}</small><b>${esc(b)}</b>${esc(d)}</div>`).join('')}</div>`;
   const teteSem = (petit, titre) => `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + S.yr}"><div><small>${petit}</small><b>${titre}</b></div></section>`;
-  // Une rangée : rang à la centrale, joueur, détail, pastille ou bouton
-  const rangSem = (i, detail, bout = '', cls = '') => { const p = P(i); return `<li class="${cls}"><i>${Repechage.rangs(S).get(i)}</i><span>${lk(p, full(p))}<small>${p.p} · ${detail}</small></span>${bout}</li>`; };
-  const mvt9 = i => { const n = S.combine.mvt[i]; return n ? `<span class="pu9 ${n > 0 ? 'v' : 'd'}" title="Mouvement à la centrale">${n > 0 ? '▲' : '▼'} ${Math.abs(n)}</span>` : ''; };
-  const projete = i => Repechage.rapport(S, P(i)).potentiel;
+  const etapes9 = n => `<ol class="etp9">${['Combine', 'Entrevues', 'Débats', 'Bilan'].map((x, k) => `<li class="${k <= n ? 'on' : ''}" ${k === n ? 'aria-current="step"' : ''}>${x}</li>`).join('')}</ol>`;
+  const mvt39 = n => pu(n ? [`${n > 0 ? '▲' : '▼'} ${Math.abs(n)}`, n > 0 ? 'v' : 'd'] : ['=', '']);
+  // Une rangée : son rang sur ta liste, son nom, une seule raison, une pastille
+  const rangSem = (i, rang, detail, bout = '', cls = '') => { const p = P(i); return `<li class="${cls}"><i>${rang}</i><span>${lk(p, full(p))} <em>${p.p}</em><small>${esc(detail)}</small></span>${bout}</li>`; };
+  const projete = i => Repechage.rapport(S, P(i)).potentiel, maj1 = t => t.charAt(0).toUpperCase() + t.slice(1), suite9 = (a, b) => maj1(a) + (b ? ` · ${b.charAt(0).toLowerCase()}${b.slice(1)}` : '');
   const bas9 = (principal, plus = '') => `<div class="actions sem-bas">${principal}${plus}<button class="btn alt" data-a="sem:auto">Laisser mon recruteur-chef finir</button></div>`;
   function semaineVue() {
     const s = S.semaine;
     if (!s || !Semaine.enCours(S) || (s.etape === 'accueil' && !semOuvre)) return null;
-    return `<div class="sem9">${{ accueil: semAccueil, combine: semCombine, invites: semInvites, entrevues: semEntrevues, souper: semSouper, reunion: semReunion, liste: semListe }[s.etape]()}</div>`;
+    return `<div class="sem9">${{ accueil: semAccueil, combine: semCombine, entrevues: semEntrevues, reunion: semDebats, liste: semBilan }[s.etape]()}</div>`;
   }
-  const aVenir = () => `<ul class="sl9">${Semaine.CALENDRIER.map(([a, b, n]) => `<li><i>${a}</i><span><b>${n}</b><small>${{ Combine: 'Les 100 meilleurs espoirs, testés et examinés', Entrevues: 'Tu reçois cinq joueurs, trois questions chacun', Souper: 'Un seul invité, sans table entre vous', 'Réunion des dépisteurs': 'Ils se contredisent, tu tranches', 'Repêchage, 1re ronde': 'Tes notes te suivent dans la salle', 'Repêchage, suite': 'Rondes 2 à 7' }[n]}${b > a ? ` · jusqu’au ${b}` : ''}</small></span></li>`).join('')}</ul>`;
+  const aVenir = () => `<ul class="sl9">${Semaine.CALENDRIER.map(([a, , n]) => `<li><i>${a}</i><span><b>${n}</b><small>${{ Combine: 'Les 100 meilleurs espoirs, testés et examinés', Entrevues: 'Trois joueurs, deux questions chacun', 'Débats des dépisteurs': 'Trois fois, ils se contredisent et tu tranches', 'Repêchage, 1re ronde': 'Ta liste te suit dans la salle', 'Repêchage, suite': 'Rondes 2 à 7' }[n]}</small></span></li>`).join('')}</ul>`;
   function semAccueil() {
-    const choix = [['complete', 'La semaine complète', 'Combine, cinq entrevues, un souper et six débats.'], ...(Semaine.premiere(S) ? [] : [['essentiel', 'L’essentiel', 'Le combine en bref, deux entrevues et trois débats. Environ deux minutes.']]), ['deleguer', 'Laisser mon recruteur-chef s’en occuper', 'Il fait tout et te remet sa liste.']];
-    return `${teteSem('Du 14 au 26 juin', 'Semaine du repêchage')}<div class="cols"><section><h2>Comment tu veux la vivre ?</h2><div class="sem-modes">${choix.map(([k, n, d], j) => `<button class="${j ? '' : 'or'}" data-a="sem:mode:${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div><p class="mut">Tout ce que tu apprends te suit dans la salle du repêchage, à côté de chaque nom.</p></section><section><h2>À venir</h2>${aVenir()}</section></div>`;
+    const choix = [['complete', 'Vivre la semaine', 'Le combine, trois entrevues et trois débats. Environ deux minutes.'], ['deleguer', 'Laisser mon recruteur-chef s’en occuper', 'Il fait tout et te remet sa liste.']];
+    return `${teteSem('Du 14 au 26 juin', 'Semaine du repêchage')}<div class="cols"><section><h2>Comment tu veux la vivre ?</h2><div class="sem-modes">${choix.map(([k, n, d], j) => `<button class="${j ? '' : 'or'}" data-a="sem:mode:${k}"><b>${n}</b><span>${d}</span></button>`).join('')}</div><p class="mut">Chaque étape corrige ta liste. Elle te suit ensuite dans la salle du repêchage.</p></section><section><h2>À venir</h2>${aVenir()}</section></div>`;
   }
   function semCombine() {
-    const c = S.combine, onglets = `<div class="tabs9">${[['retenir', 'À retenir'], ['test', 'Par test'], ['suivis', 'Mes suivis']].map(([k, n]) => `<button data-a="sem:tab:${k}" aria-pressed="${semTab === k}">${n}</button>`).join('')}</div>`;
-    const bas = bas9(`<button class="btn" data-a="sem:suite">${S.semaine.mode === 'essentiel' ? 'Rencontrer deux joueurs' : 'Choisir mes invités'}</button>`);
-    let corps;
-    if (semTab === 'test') {
-      const [nom, , trait] = Semaine.TESTS[semTest], tri = [...c.ids].sort((a, b) => c.r[a][semTest] - c.r[b][semTest]), l = (a, k) => `<ul class="sl9">${a.map(i => `<li><i>${c.r[i][semTest]}</i><span>${lk(P(i), full(P(i)))}<small>${P(i).p} · ${Semaine.nieme(Repechage.rangs(S).get(i))} à la centrale</small></span>${k(i)}</li>`).join('')}</ul>`;
-      corps = `<div class="tabs9 cinq">${Semaine.TESTS.map(([n], k) => `<button data-a="sem:test:${k}" aria-pressed="${k === semTest}">${n}</button>`).join('')}</div><p class="mut">${nom} mesure : ${trait.toLowerCase()}. Un rang sur 100, avec une part de hasard.</p><div class="cols"><section><h2>Les meilleurs</h2>${l(tri.slice(0, 10), mvt9)}</section><section><h2>Les derniers</h2>${l(tri.slice(-5).reverse(), mvt9)}</section></div>`;
-    } else if (semTab === 'suivis') {
-      const l = (S.suivis || []).filter(i => Semaine.teste(S, i));
-      corps = l.length ? `<ul class="sl9">${l.map(i => rangSem(i, esc(Semaine.mot(S, i)), mvt9(i), 'on')).join('')}</ul>` : '<p>Aucun des joueurs que tu suis n’était au combine. Tu peux en suivre cinq pendant la saison, dans Dépistage.</p>';
-    } else {
-      const r = Semaine.aRetenir(S), l = (a, k = '') => `<ul class="sl9">${a.map(i => rangSem(i, esc(Semaine.mot(S, i)), k === 'med' ? pu([Semaine.medic(P(i)).zone, 'd']) : mvt9(i), k)).join('')}</ul>`;
-      corps = `<div class="cols"><section><h2>Ils ont impressionné</h2>${l(r.bons, 'on')}<h2>Ils ont déçu</h2>${l(r.mauvais)}</section><section><div class="avis9"><b>Ton préparateur physique</b><p>${esc(Semaine.prepa(S))}</p></div>${r.medical.length ? `<h2>Alertes médicales</h2>${l(r.medical, 'med')}` : ''}</section></div>`;
-    }
-    return `${teteSem('14 et 15 juin', 'Le combine')}${onglets}${corps}${bas}`;
+    const r = Semaine.bilanCombine(S), l = (titre, a, f) => a.length ? `<h2>${titre}</h2><ul class="sl9">${a.map(f).join('')}</ul>` : '';
+    const bouge = ([i, n, m]) => rangSem(i, n, Semaine.surprise(S, i, m > 0), mvt39(m)), med = ([i, n]) => { const a = Semaine.alerte(S, i); return rangSem(i, n, a.texte, pu(a.risque ? ['Risque', 'd'] : ['À suivre', ''])); };
+    return `${teteSem('Étape 1 de 3 · 14 juin', 'Le combine')}${etapes9(0)}<p class="mut">À gauche : son nouveau rang sur ta liste. À droite : de combien il a bougé.</p>
+      <div class="cols"><section>${l('Ils montent', r.hausse, bouge)}</section><section>${l('Ils descendent', r.baisse, bouge)}${l('Le médecin est inquiet', r.medecin, med)}</section></div>${bas9('<button class="btn" data-a="sem:suite">Passer aux entrevues</button>')}`;
   }
-  function semInvites() {
-    const s = S.semaine, max = Semaine.nInvites(S), sug = Semaine.suggestions(S).filter(i => !s.invites.includes(i)), plein = s.invites.length >= max;
-    const b = (i, on) => `<button class="btn ${on ? '' : 'alt'} mini9" data-a="sem:inviter:${i}" ${!on && plein ? 'disabled' : ''}>${on ? 'Retirer' : 'Inviter'}</button>`;
-    const detail = i => esc(Semaine.contradiction(S, i) || `${projete(i)} · ${Semaine.mot(S, i)}`);
-    const reste = Semaine.liste(S).filter(i => Semaine.teste(S, i) && !s.invites.includes(i) && !sug.includes(i));
-    return `${teteSem('Entrevues du 17 juin', 'Tes invités')}<p class="mut">Tu reçois ${max} espoirs. Un seul aura droit au souper. Vise ceux que tu pourrais vraiment repêcher : tu devrais parler vers le ${nieme(Semaine.rangPrevu(S))} rang.</p>
-      <div class="cols"><section><h2>Invités ${s.invites.length} / ${max}</h2>${s.invites.length ? `<ul class="sl9">${s.invites.map(i => rangSem(i, detail(i), b(i, 1), 'on')).join('')}</ul>` : '<p class="mut">Personne pour le moment.</p>'}</section>
-      <section><h2>Suggérés par ton recruteur-chef</h2>${plein ? '<p class="mut">Tes places sont prises. Retire quelqu’un pour en inviter un autre.</p>' : `<ul class="sl9">${sug.map(i => rangSem(i, detail(i), b(i))).join('')}</ul>`}</section></div>
-      <details class="plus" ${semPlus ? 'open' : ''}><summary>Tous les joueurs du combine</summary><ul class="sl9 sem-deux">${reste.map(i => rangSem(i, detail(i), b(i))).join('')}</ul></details>
-      ${bas9(`<button class="btn" data-a="sem:suite">${s.invites.length ? 'Commencer les entrevues' : 'Ne rencontrer personne'}</button>`)}`;
-  }
-  const TRAITS_DITS = { c: 'compétitivité', t: 'habitudes de travail', f: 'sang-froid', e: 'esprit d’équipe' };
   function semEntrevues() {
-    const s = S.semaine, fini = i => (s.ent[i]?.q.length || 0) >= Semaine.N_QUESTIONS;
+    const s = S.semaine, fini = i => !Semaine.restent(S, i), rg = Semaine.rangPrevu(S);
     if (!s.invites.includes(semQui)) semQui = s.invites.find(i => !fini(i)) ?? s.invites[0];
-    const i = semQui, p = P(i), n = s.invites.indexOf(i), qs = Semaine.questions(S, i), e = s.ent[i], suivant = s.invites.find(j => !fini(j) && j !== i), x = Semaine.resume(S, i);
-    const bulle = (qui, texte, moi) => `<div class="bul9 ${moi ? 'moi' : ''}"><small>${qui}</small>${texte}</div>`, psy = t => `<div class="avis9"><b>Ton psychologue</b><p>${esc(t)}</p></div>`;
-    const fil = e.q.map(y => `${bulle(Entrevues.FAMILLES[Entrevues.QUESTIONS[y.n][0]], esc(Entrevues.QUESTIONS[y.n][2]), 1)}${bulle(esc(full(p)), `${y.geste ? `<em>${esc(y.geste)}</em> ` : ''}${esc(y.rep)}${y.plus ? ` ${esc(y.plus.replace(/^« | »$/g, ''))}` : ''}`)}${psy(y.note)}${y.rel ? `${bulle('Tu insistes', esc(e.rel.q), 1)}${bulle(esc(full(p)), esc(e.rel.rep.replace(/^« ([^«»]*) »$/, '$1')))}${psy(e.rel.note)}` : ''}`).join('');
-    const choix = qs.length ? `<h2>Ta ${['première question', 'deuxième question', 'dernière question'][e.q.length]}</h2><div class="sem-modes">${qs.map((q, k) => `<button data-a="sem:poser:${k}"><b>« ${esc(q.texte)} »</b><span>${q.famille} · révèle : ${TRAITS_DITS[Entrevues.QUESTIONS[q.n][1]]}</span></button>`).join('')}</div>` : '';
-    const relance = Semaine.relancable(S, i) ? `<button class="btn alt" data-a="sem:relancer">Insister sur sa réponse${e.q.length < Semaine.N_QUESTIONS ? ' (une seule fois)' : ''}</button>` : '';
-    const bilan = !qs.length && x ? `<div class="avis9 fin9"><b>Ce que tu en retiens : ${esc(x.texte.toLowerCase())}</b><p>${x.traits.length > 1 ? `${esc(x.traits.slice(1).join(', '))}. ` : ''}Une impression, pas une certitude.</p></div>` : '';
-    return `${teteSem(`Entrevue ${n + 1} de ${s.invites.length} · 17 juin`, esc(full(p)))}<div class="tabs9 cinq">${s.invites.map(j => `<button data-a="sem:qui:${j}" aria-pressed="${j === i}">${esc(P(j).l)}${fini(j) ? ' ✓' : ''}</button>`).join('')}</div>
-      <div class="cols sem-ent"><section>${fil || `<p class="mut">${esc(full(p))} s’assoit. ${esc(Semaine.contradiction(S, i))}</p>`}${bilan}${relance ? `<div class="row">${relance}</div>` : ''}${choix}</section><section><h2>Son dossier</h2>${boites4(Semaine.boites(S, i).filter(b => ['Combine', 'Médical'].includes(b[0])))}<p>${p.p} · ${Salle.profil(p).taille}, ${Salle.profil(p).poids} lb · ${esc(Salle.profil(p).club)} · ${Salle.saison(p, S)}</p><p class="mut">Projection : ${projete(i)}. ${esc(Salle.reputation(p).texte)}</p>${barresCombine(i)}</section></div>
-      ${bas9(suivant !== undefined && !qs.length ? `<button class="btn" data-a="sem:qui:${suivant}">Suivant : ${esc(P(suivant).l)}</button>` : `<button class="btn ${qs.length || suivant !== undefined ? 'alt' : ''}" data-a="sem:suite">Terminer les entrevues</button>`)}`;
+    const i = semQui, p = P(i), e = s.ent[i], reste = Semaine.restent(S, i), suivant = s.invites.find(j => !fini(j) && j !== i), faits = Semaine.sujetsDe(S, i);
+    const bulle = (qui, texte, moi) => `<div class="bul9 ${moi ? 'moi' : ''}"><small>${qui}</small>${texte}</div>`;
+    const fil = (e?.q || []).map(x => { const v = Semaine.verdict(x); return `${bulle(`Ta question · ${Semaine.SUJETS[x.k][0].toLowerCase()}`, esc(Entrevues.QUESTIONS[x.n][2]), 1)}${bulle(esc(full(p)), `${x.geste ? `<em>${esc(x.geste)}</em> ` : ''}${esc(x.rep)}${x.plus ? ` ${esc(x.plus.replace(/^« | »$/g, ''))}` : ''}`)}<div class="avis9 fin9 ${v.ton}"><b>${esc(v.titre)}</b><p>${esc(v.texte)}</p>${x.a ? '' : pu([x.m ? `${x.m > 0 ? '▲' : '▼'} ${Math.abs(x.m)} sur ta liste` : 'Même rang sur ta liste', x.m > 0 ? 'v' : x.m < 0 ? 'd' : ''])}</div>`; }).join('');
+    const sujets = `<ul class="sl9 suj9">${Object.entries(Semaine.SUJETS).map(([k, [n, q]]) => `<li><span><b>${n}</b><small>${q}</small></span>${faits.includes(k) ? pu(['Vérifié', 'v']) : reste ? `<button class="btn alt mini9" data-a="sem:poser:${k}">Demander</button>` : pu(['Pas demandé', 'nx'])}</li>`).join('')}</ul>`;
+    const al = Semaine.alerte(S, i);
+    return `${teteSem('Étape 2 de 3 · 17 juin', 'Les entrevues')}${etapes9(1)}<p class="mut">${rg ? `Des joueurs qui pourraient être libres à ton ${nieme(rg)} choix.` : 'Tu n’as pas de choix cette année, mais on ne sait jamais.'}</p><div class="tabs9">${s.invites.map(j => `<button data-a="sem:qui:${j}" aria-pressed="${j === i}">${esc(P(j).l)}${fini(j) ? ' ✓' : ''}</button>`).join('')}</div>
+      <div class="cols"><section>${fil || `<ul class="sl9">${rangSem(i, Semaine.liste(S).indexOf(i) + 1, `${maj1(projete(i))}${al ? ` · ${al.texte.toLowerCase()}` : ''}`)}</ul><p class="mut">${esc(Salle.reputation(p).texte)}</p>`}</section><section><h2>${faits.length ? 'Ce qui te reste à vérifier' : 'Ce que tu peux vérifier'}</h2>${sujets}<p class="mut">${reste ? `${reste > 1 ? 'Deux questions' : 'Encore une question'} pour lui.` : 'Il est parti. À qui le tour ?'}</p></section></div>
+      ${bas9(suivant !== undefined ? `<button class="btn ${reste ? 'alt' : ''}" data-a="sem:qui:${suivant}">Suivant : ${esc(P(suivant).l)}</button>` : `<button class="btn ${reste ? 'alt' : ''}" data-a="sem:suite">Passer aux débats</button>`)}`;
   }
-  function semSouper() {
-    const s = S.semaine, x = s.scene;
-    if (!x) return `${teteSem('18 juin', 'Le souper')}<p class="mut">Un seul invité. Loin de la table d’entrevue, les masques tombent. Les autres clubs vont peut-être le remarquer : ça peut te nuire, ou servir de fausse piste.</p><ul class="sl9">${s.invites.map(i => rangSem(i, esc(Semaine.resume(S, i)?.traits.join(', ') || Semaine.resume(S, i)?.texte || 'Pas questionné'), `<button class="btn mini9" data-a="sem:souper:${i}">Inviter</button>`)).join('')}</ul>${bas9('')}`;
-    const p = P(s.souper);
-    return `${teteSem('18 juin', `Souper avec ${esc(p.l)}`)}<div class="sem-scene">${x.textes.map(t => `<p>${esc(t)}</p>`).join('')}<div class="avis9"><b>Ton psychologue</b><p>${esc(x.fin)}</p></div></div>${bas9('<button class="btn" data-a="sem:suite">Passer à la réunion des dépisteurs</button>')}`;
-  }
-  function semReunion() {
+  function semDebats() {
     const s = S.semaine, n = s.debats.findIndex(d => d.choix == null), d = s.debats[n];
-    // Une semaine commencée avant l'ajout des listes personnelles n'a pas de rangs
-    const rangs = d.rangs ? `<div class="rangs9"><table><thead><tr><th>Chacun sa liste</th>${[d.a.nom.split(' ').pop(), d.b.nom.split(' ').pop(), 'Recruteur-chef'].map(t => `<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>${[d.x, d.y].map((i, k) => `<tr><th>${esc(P(i).l)}</th>${d.rangs.map(r => `<td class="${r[k] < r[1 - k] ? 'h' : ''}">${nieme(r[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '';
-    const carte = i => { const p = P(i); return `<div class="duel9">${lk(p, full(p))}<small>${p.p} · ${nieme(Repechage.rangs(S).get(i))} à la centrale</small><div class="pl9">${pastilles3(i).map(pu).join('')}</div>${Semaine.contradiction(S, i) ? `<small>${esc(Semaine.contradiction(S, i))}</small>` : ''}</div>`; };
-    const qui = i => [d.a, d.b].find(c => c.i === i);
-    return `${teteSem(`21 juin · débat ${n + 1} de ${s.debats.length}`, 'Qui passe devant ?')}<div class="duels9">${carte(d.x)}${carte(d.y)}</div>${rangs}
-      <div class="sem-fil">${d.dits.map(([i, t]) => `<div class="bul9 ${i === d.y ? 'droite' : ''}"><small>${esc(qui(i).nom)} · ${esc(qui(i).de)} · l’a vu ${qui(i).n} fois · pour ${esc(P(i).l)}</small>${esc(t)}</div>`).join('')}</div>
-      <h2>À toi de trancher</h2><div class="duels9">${[d.x, d.y].map(i => `<button class="btn" data-a="sem:trancher:${n}:${i}">${esc(P(i).l)} devant</button>`).join('')}</div><p class="mut">On garde les deux noms au dossier : dans quelques années, on saura qui avait raison.</p>${bas9('')}`;
+    const carte = i => { const p = P(i), c = [d.a, d.b].find(x => x.i === i); return `<div class="duel9">${lk(p, full(p))}<small>${p.p} · ${nieme(d.rg[i])} sur ta liste</small><p>« ${esc(c.dit)} »</p><small>${esc(c.nom)}</small>${jauge9(c.b)}<small class="vu9">L’a vu ${c.n} fois</small></div>`; };
+    return `${teteSem(`Étape 3 de 3 · 21 juin · débat ${n + 1} sur ${s.debats.length}`, 'Qui passe devant ?')}${etapes9(2)}<p class="mut">Tes deux dépisteurs ne s’entendent pas. Celui qui connaît le mieux son joueur a raison trois fois sur quatre.</p><div class="duels9">${carte(d.x)}${carte(d.y)}</div>
+      <h2>À toi de trancher</h2><div class="duels9">${[d.x, d.y].map(i => `<button class="btn" data-a="sem:trancher:${n}:${i}">${esc(P(i).l)}</button>`).join('')}</div>${bas9('')}`;
   }
-  function semListe() {
-    const l = Semaine.liste(S).slice(0, 40), rangee = (i, k) => `<li><i>${k}</i><span>${lk(P(i), full(P(i)))}<small>${P(i).p} · ${nieme(Repechage.rangs(S).get(i))} à la centrale · ${projete(i)}</small><span class="pl9">${pastilles3(i).map(pu).join('')}</span></span></li>`;
-    return `${teteSem('22 juin · terminé', 'Ta liste')}<p class="mut">Cette liste te suit dans la salle du repêchage.</p>${[1, 2, 3].map(e => { const g = l.map((i, k) => [i, k + 1]).filter(([i]) => Semaine.etage(S, i) === e); return g.length ? `<h2>${Semaine.ETAGES[e]}</h2><ul class="sl9 sem-deux">${g.map(([i, k]) => rangee(i, k)).join('')}</ul>` : ''; }).join('')}<div class="actions sem-bas"><button class="btn" data-a="sem:fin">${lg ? 'Garder cette liste' : 'Aller au repêchage'}</button></div>`;
+  // Ce que vaut l'avis d'un dépisteur sur ce joueur, sur cinq
+  const jauge9 = b => `<span class="jg9" role="img" aria-label="Connaissance du joueur : ${b} sur 5">${[1, 2, 3, 4, 5].map(k => `<i class="${k <= b ? 'on' : ''}"></i>`).join('')}</span>`;
+  function semBilan() {
+    const l = Semaine.changements(S), c = Semaine.cibles(S);
+    const detail = (i, m) => Semaine.raison(S, i, true) || (m ? 'Les autres ont bougé autour de lui' : 'Toujours ton premier');
+    const cible = c ? `<h2>À retenir à ton ${nieme(c.rang)} choix</h2><ul class="sl9">${c.viser.map(([i, n], k) => rangSem(i, n, suite9(projete(i), Semaine.atout(S, i)), pu(['À viser', 'v']), k ? '' : 'on')).join('')}${c.risque ? rangSem(c.risque[0], c.risque[1], `Bon joueur, mais ${Semaine.alerte(S, c.risque[0]).texte.toLowerCase()}`, pu(['Risque', 'd'])) : ''}</ul>` : '';
+    const tout = semTout ? `<h2>Toute ta liste</h2><ul class="sl9 sem-deux">${Semaine.liste(S).slice(0, 60).map((i, k) => rangSem(i, k + 1, suite9(projete(i), Semaine.raison(S, i)), mvt39(Semaine.mvt(S, i)))).join('')}</ul>` : '';
+    return `${teteSem('22 juin · terminé', 'Ce que tu as appris')}${etapes9(3)}<div class="cols"><section><h2>Ta liste a changé</h2><ul class="sl9">${l.map(([i, n, m]) => rangSem(i, n, detail(i, m), mvt39(m))).join('')}</ul></section><section>${cible}<p class="mut">Dans quelques années, ton bilan de DG te dira si tu avais raison.</p></section></div>${tout}<div class="actions sem-bas"><button class="btn" data-a="sem:fin">${lg ? 'Garder cette liste' : 'Aller au repêchage'}</button><button class="btn alt" data-a="sem:tout" aria-expanded="${semTout}">${semTout ? 'Cacher ma liste' : 'Voir toute ma liste'}</button></div>`;
   }
   // Les cinq tests d'un joueur, en rang sur 100
   function barresCombine(i) {
@@ -2889,19 +2865,15 @@
   }
   const souvenir = p => p.sem?.t === S.me ? `<h2>Ce que tu savais au repêchage ${p.sem.an}</h2>${boites4(p.sem.b)}` : '';
   function gesteSemaine(q, a, b) {
-    const s = S.semaine; semPlus = !!document.querySelector('.sem9 details.plus[open]');
-    if (q === 'ouvrir') { Semaine.ouvrir(S); semOuvre = true; tab = 'bureau'; save(); return draw(true); }
-    if (q === 'tab') { semTab = a; return draw(); }
-    if (q === 'test') { semTest = +a; return draw(); }
+    const s = S.semaine;
+    if (q === 'ouvrir') { Semaine.ouvrir(S); semOuvre = true; semTout = false; tab = 'bureau'; save(); return draw(true); }
     if (q === 'qui') { semQui = +a; return draw(true); }
+    if (q === 'tout') { semTout = !semTout; return draw(); }
     if (!s) return;
-    if (q === 'mode') { Semaine.choisir(S, a); semTab = 'retenir'; if (a === 'deleguer') toast('Ton recruteur-chef a préparé ta liste.'); }
+    if (q === 'mode') { Semaine.choisir(S, a); semTout = false; if (a === 'deleguer') toast('Ton recruteur-chef a préparé ta liste.'); }
     else if (q === 'suite') Semaine.suivant(S);
     else if (q === 'auto') { Semaine.auto(S); toast('Ton recruteur-chef a terminé la semaine.'); }
-    else if (q === 'inviter') { const r = Semaine.inviter(S, +a); if (!r.ok) return toast(r.raison); save(); return draw(); }
-    else if (q === 'poser') { Semaine.poser(S, semQui, +a); save(); return draw(); }
-    else if (q === 'relancer') { Semaine.relancer(S, semQui); save(); return draw(); }
-    else if (q === 'souper') Semaine.souper(S, +a);
+    else if (q === 'poser') { Semaine.poser(S, semQui, a); save(); return draw(); }
     else if (q === 'trancher') { Semaine.trancher(S, +a, +b); if (s.debats.every(d => d.choix != null)) Semaine.suivant(S); }
     else if (q === 'fin') { Semaine.suivant(S); if (!lg) return act.replay(); toast('Ta liste est prête.'); }
     save(); draw(true);
@@ -2934,28 +2906,35 @@
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
     const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
-    // Ce que la semaine t'a appris, à côté de chaque nom, étage par étage
-    const sem = S.semaine?.an === S.yr, vus = new Set(), titre = (p, f) => { const e = sem && Semaine.etage(S, p.i); if (!e || vus.has(e)) return ''; vus.add(e); return f(Semaine.ETAGES[e]); };
-    const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th>Joueur</th><th>Pos</th><th>Projection</th>${sem ? '<th>Combine</th><th>Entrevue</th><th>Médical</th>' : '<th>Club</th><th>Saison</th><th>Centrale</th>'}</tr>${liste.slice(0, 10).map(p => { const x = Salle.profil(p); return `${titre(p, t => `<tr class="etg9"><td colspan="6">${t}</td></tr>`)}<tr class="${p === vise ? 'me' : ''}"><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td>${sem ? pastilles3(p.i).map(y => `<td>${pu(y)}</td>`).join('') : `<td>${esc(x.club)}</td><td>${Salle.saison(p, S)}</td><td>${nieme(rangs.get(p.i))}</td>`}</tr>`; }).join('')}</table></div>`;
+    // Ta liste, une seule raison par joueur : ce que la semaine t'a appris de plus important
+    const sem = S.semaine?.an === S.yr, pourquoi = p => (sem && Semaine.raison(S, p.i)) || (Repechage.connu(S, p) < .15 ? 'presque jamais vu' : `${nieme(rangs.get(p.i))} à la centrale`), bouge = p => sem && Semaine.risque(S, p.i) ? pu(['Risque', 'd']) : sem ? mvt39(Semaine.mvt(S, p.i)) : '';
+    const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th></th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Ce que tu sais de lui</th><th>Ta semaine</th></tr>${liste.slice(0, 10).map((p, k) => `<tr class="${p === vise ? 'me' : ''}"><td>${k + 1}</td><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${maj1(Repechage.rapport(S, p).potentiel)}</td><td>${esc(maj1(pourquoi(p)))}</td><td>${bouge(p)}</td></tr>`).join('')}</table></div>`;
     let dossier = '';
     const etroit = telephone();
     if (vise) {
       const x = Salle.profil(vise, S), rap = Repechage.rapport(S, vise);
-      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${sem ? `${boites4(Semaine.boites(S, vise.i))}<p class="mut">${x.saison} · ${nieme(rangs.get(vise.i))} à la centrale. ${esc(Semaine.contradiction(S, vise.i))}</p>` : ''}${motDuChef(vise, x)}${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p>${sem ? '' : `<p><b>Réputation.</b> ${x.entrevue}</p>`}${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)}</span></p>`).join('')}${!moi && !lg && S.piste && !S.piste.coule && miens.length ? `<p class="mut">Une fois par repêchage, tu peux faire croire que tu le veux. Les clubs juste devant toi pourraient le prendre.</p><button class="btn alt" data-a="couler:${vise.i}">Couler son nom à un journaliste</button>` : ''}</div>`);
+      dossier = bloc(`Dossier : ${esc(vise.f)} ${esc(vise.l)}`, `${vise.p} · ${x.taille}, ${x.poids} lb · ${esc(x.club)}`, `<div class="pad">${sem ? `${boites4(Semaine.boites(S, vise.i))}<p class="mut">${x.saison} · ${nieme(rangs.get(vise.i))} à la centrale. ${esc(Semaine.contradiction(S, vise.i))}</p>` : ''}${motDuChef(vise, x)}${rapportHab(vise)}<p class="mut">${Salle.visionnements(S, vise)} visionnements : les fourchettes rétrécissent quand tes dépisteurs le voient souvent.</p>${sem ? '' : `<p><b>Réputation.</b> ${x.entrevue}</p>`}${rap.avis.map(a => `<p>« ${esc(a.texte)} » <span class="mut">${esc(a.nom)} · l’a vu ${a.n} fois</span></p>`).join('')}${!moi && !lg && S.piste && !S.piste.coule && miens.length ? `<p class="mut">Une fois par repêchage, tu peux faire croire que tu le veux. Les clubs juste devant toi pourraient le prendre.</p><button class="btn alt" data-a="couler:${vise.i}">Couler son nom à un journaliste</button>` : ''}</div>`);
     }
     const faits = tableChoix(r.faits.slice(-(etroit ? 4 : 8)).reverse());
     // Sur téléphone : une carte par espoir, le dossier s'ouvre sous celui qu'on touche
     const cartes = () => {
       const l = liste.slice(0, 10);
       if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
-      return `<ul class="espoirs-tel">${l.map(p => { const x = Salle.profil(p), ouvert = salle.vu === p.i; return `${titre(p, t => `<li class="etl9">${t}</li>`)}<li class="${p === vise ? 'vise' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><b>${esc(p.f)} ${esc(p.l)}</b><em>${p.p}</em><span>${Repechage.rapport(S, p).potentiel}</span><small>${esc(x.club)} · ${Salle.saison(p, S)} · ${nieme(rangs.get(p.i))} à la centrale</small>${sem ? `<span class="pl9">${pastilles3(p.i).map(pu).join('')}</span>` : ''}</button>${ouvert ? dossier : ''}</li>`; }).join('')}</ul>`;
+      const rang = p => { const ouvert = salle.vu === p.i, x = pourquoi(p); return `<li class="${p === vise ? 'on' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><i>${liste.indexOf(p) + 1}</i><span><b>${esc(p.f)} ${esc(p.l)}</b> <em>${p.p}</em><small>${esc(suite9(Repechage.rapport(S, p).potentiel, x))}</small></span>${bouge(p)}</button>${ouvert ? dossier : ''}</li>`; };
+      return `<ul class="sl9 salle9">${l.slice(0, 6).map(rang).join('')}</ul><details class="plus" ${l.indexOf(vise) >= 6 ? 'open' : ''}><summary>Les suivants</summary><ul class="sl9 salle9">${l.slice(6).map(rang).join('')}</ul></details>`;
     };
     // Avant ton tour comme pendant : l'échange et la montée sont en haut, pas sous la liste
     const nego = `<div class="nego35">${monte?.donne ? `<button class="btn alt" data-a="salle:monter">Prendre le ${nieme(r.n + 1)} choix<small>contre ton ${esc(noms(monte.donne))}</small></button>` : ''}<button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>`;
-    if (etroit) return `${tete}${nego}<div class="salle-tel">${bloc(moi ? 'C’est ton tour' : 'Choix précédents', '', moi ? '<p class="pad mut">Touche un espoir pour voir son dossier.</p>' : faits)}
-      ${offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : ''}
+    const offresTel = offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : '';
+    const coulisses = `<details class="plus"><summary>Dépisteurs, rumeurs et loterie</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>`;
+    // Ton tour, sur téléphone : ta liste d'abord, les trois gestes juste en dessous
+    if (etroit && moi) return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>Ronde ${t.ronde} · ${nieme(r.n + 1)} choix${lg ? '' : ` · <span id="horloge">${mmssBas(salle.reste)}</span>`}</small><b>C’est ton tour</b></div></section><p class="mut">Ta liste, dans l’ordre. Touche un nom pour voir son dossier.</p>${offresTel ? `<details class="off9"><summary>${offres.length} offre${offres.length > 1 ? 's' : ''} pour ton choix</summary><div class="salle-tel">${offresTel}</div></details>` : ''}${cartes()}
+      <div class="actions sem-bas"><button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>
+      <div class="salle-tel">${coulisses}</div>`;
+    if (etroit) return `${tete}${nego}<div class="salle-tel">${bloc('Choix précédents', '', faits)}
+      ${offresTel}
       ${bloc('Ta liste', 'encore disponibles', cartes())}
-      <details class="plus"><summary>Dépisteurs, rumeurs et loterie</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>
+      ${coulisses}
       ${commandes}</div>`;
     return `${tete}${commandes}<div class="table-nego"><div>
     ${moi ? bloc('Ta liste', 'touche un nom pour voir son dossier', maListe) + dossier : bloc('Choix précédents', '', faits) + bloc('Ta liste', 'encore disponibles', maListe) + dossier}
@@ -3104,7 +3083,7 @@
     fenetre('Ton bilan de DG', `<div class="nbs9"><div>${noteB(g.n === '—' ? null : g.n)}<span>Global</span></div>${g.par.map(x => `<div>${noteB(x.n)}<span>${x.titre}</span></div>`).join('')}</div>
       <div class="puces">${Object.entries(Bilan.TITRES).map(([c, n]) => `<button data-a="bilandg:${c}" aria-pressed="${c === vueBilan}">${n}</button>`).join('')}</div>
       ${l.length ? `<ul class="bil9">${l.slice(0, 40).map(y => `<li>${noteB(y.now)}<div><strong>${y.x.i != null ? lk(P(y.x.i)) : esc(y.titre)}</strong> <span class="mut">${esc(y.saison)}</span>${detail(y.x)}<p>${esc(y.texte)}</p>${Object.keys(y.x.v).length ? `<small>${Bilan.ANS.filter(a => y.x.v[a]).map(a => `Après ${ans(a)} : <b>${y.x.v[a]}</b>`).join(' · ')}</small>` : ''}</div></li>`).join('')}</ul>` : `<p class="mut">${vide}</p>`}
-      ${vueBilan === 'rep' && sc.length ? `<h2>Qui voit juste</h2><p class="mut">L’avis de chaque dépisteur le jour du repêchage, contre ce que le joueur est devenu.</p><ul class="ls">${sc.map(y => `<li><span class="g">${esc(y.nom)}${y.actif ? '' : ' <span class="mut">(parti)</span>'}</span><b>${y.justes} sur ${y.vus}</b></li>`).join('')}</ul>` : ''}`);
+      ${vueBilan === 'rep' && sc.length ? `<h2>Qui voit juste</h2><p class="mut">Chaque année, un dépisteur se mouille pour quatre joueurs. Le choix est bon s’il devient meilleur que ceux repêchés autour de lui.</p><ul class="ls">${sc.map(y => `<li><span class="g">${esc(y.nom)}${y.actif ? '' : ' <span class="mut">(parti)</span>'}</span><b>${y.justes} sur ${y.vus}</b></li>`).join('')}</ul>` : ''}`);
   }
   // Ce que les autres DG disent de toi à la table
   function carteNego() {
