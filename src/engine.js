@@ -216,6 +216,11 @@ const E = (() => {
   const postes = p => { const x = pos2(p); return x ? `${p.p}/${x}` : p.p; };
   // Hors position : un ailier perdu au centre souffre plus qu'un attaquant à l'aile qui n'est pas la sienne
   const fit = (p, slot) => { if (slot === '*' || p.p === slot) return 1; if (cat(p) !== (slot === 'D' ? 'D' : slot === 'G' ? 'G' : 'F')) return .7; if (pos2(p) === slot) return 1; return slot === 'C' ? .88 : .94; };
+  /* Gaucher ou droitier. Une paire se lit gauche, droite : un défenseur du mauvais côté joue la rondelle sur son revers.
+     Une unité d'avantage numérique qui n'a que des gauchers (ou des droitiers) parmi ses avants menace d'un seul côté. */
+  const COTE = .95, MAIN = p => p.h === 'D' ? 'D' : 'G';
+  const malPlace = (p, x) => p.p === 'D' && MAIN(p) !== (x ? 'D' : 'G');
+  const unCote = (S, u) => { const l = u.map(i => S.P[i]).filter(p => p && p.p !== 'D'); return l.length > 2 && l.every(p => MAIN(p) === MAIN(l[0])); };
   // Nom, durée minimale et maximale en jours, fréquence relative
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
   const BLESSURES = [
@@ -372,7 +377,7 @@ const E = (() => {
     const take = (s, ligne = []) => { pool.sort((a, b) => val(b, s) + affinite(b, ligne) - val(a, s) - affinite(a, ligne)); return pool.shift()?.i ?? all[0].i; };
     for (const L of F) { const c = take('C'), g = take('AG', [c]), d = take('AD', [c, g]); L.push(g, c, d); }
     const six = need('D', 6).sort((a, b) => val(b, 'D') - val(a, 'D')).slice(0, 6), D = [];
-    for (let k = 0; k < 3; k++) { const a = six.shift(); if (a) six.sort((x, y) => val(y, 'D') + affinite(y, [a.i]) - val(x, 'D') - affinite(x, [a.i])); D.push([a?.i, six.shift()?.i]); }
+    for (let k = 0; k < 3; k++) { const a = six.shift(), duo = p => val(p, 'D') + affinite(p, [a.i]) + (MAIN(p) !== MAIN(a) ? .55 : 0); if (a) six.sort((x, y) => duo(y) - duo(x)); const b = six.shift(); D.push(a && b && MAIN(a) === 'D' && MAIN(b) === 'G' ? [b.i, a.i] : [a?.i, b?.i]); }
     const ds = D.flat();
     const G = need('G', 2).sort((a, b) => raw(b) - raw(a)).map(p => p.i);
     return { F, D, G, ...units(S, F.flat(), ds) };
@@ -384,6 +389,8 @@ const E = (() => {
   function sixiemes(S, t) { const L = S.teams[t].L, v = i => { const a = S.P[i].a; return a[0] + a[1] + a[2]; }; L.SX ||= [[...L.F.flat(), ...L.D.flat()].sort((x, y) => v(y) - v(x)).slice(0, 3)]; return L.SX[0]; }
   function units(S, f, d) {
     const by = (a, v) => [...a].sort((x, y) => v(S.P[y]) - v(S.P[x])), pf = by(f, ppVal), pd = by(d, ppVal), kf = by(f, pkVal), kd = by(d, pkVal);
+    // Quatre gauchers en première unité : le meilleur droitier de la deuxième prend la dernière place s'il n'est pas trop loin
+    if (unCote(S, pf.slice(0, 4))) { const j = pf.slice(4, 8).findIndex(i => MAIN(S.P[i]) !== MAIN(S.P[pf[0]])) + 4; if (j > 3 && ppVal(S.P[pf[3]]) - ppVal(S.P[pf[j]]) < 3) [pf[3], pf[j]] = [pf[j], pf[3]]; }
     return { SO: [by([...f, ...d], soVal).slice(0, 5)], PP: [[...pf.slice(0, 4), pd[0]], [...pf.slice(4, 8), pd[1]]], PK: [[kf[0], kf[1], kd[0], kd[1]], [kf[2], kf[3], kd[2], kd[3]]] };
   }
   // Alignement réellement utilisable : remplace les blessés sans toucher à celui que le DG a choisi
@@ -708,16 +715,18 @@ const E = (() => {
       else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.35, .335, .315][x]);
         const eux = this.sd[1].ln;
         if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.conf === 'def') { l = this.defensif(s, L.F, [0, 1, 2]); d = this.defensif(s, L.D, [0, 1, 2]); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
-        s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], L.D[d % 2][0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
+        s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], [...L.D[d % 2]].sort((a, b) => raw(this.p(b)) - raw(this.p(a)))[0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
       u = u.filter(ok).slice(0, n + (s.pulled ? 1 : 0)); const want = n + (s.pulled ? 1 : 0);
       // Le gardien au banc : le patineur de plus suit la liste de priorité du DG
       if (s.pulled) for (const i of L.SX?.[0] || []) if (u.length < want && ok(i) && !u.includes(i)) u.push(i);
       if (u.length < want) for (const i of [...L.F.flat(), ...L.D.flat()]) { if (u.length >= want) break; if (ok(i) && !u.includes(i)) u.push(i); }
       return u;
     }
+    // Un défenseur du mauvais côté de sa paire joue sur son revers
+    revers(s, i) { return this.p(i).p === 'D' && s.L.D.some(l => { const x = l.indexOf(i); return x >= 0 && malPlace(this.p(i), x); }); }
     rate(s, u) {
       const f = [], d = []; u.forEach((i, x) => (this.p(i).p === 'D' ? d : f).push(i));
-      const sl = ['AG', 'C', 'AD'], lien = i => { const g = f.includes(i) ? f : d; let x = 0; if (g.some(j => j !== i && this.duoDe(i, j))) x += .01; if (g.some(j => j !== i && this.compatDe(i, j))) x += .005; return x; }, e = (i, k) => this.ef(s, i, k) * (1 + lien(i)) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
+      const sl = ['AG', 'C', 'AD'], lien = i => { const g = f.includes(i) ? f : d; let x = 0; if (g.some(j => j !== i && this.duoDe(i, j))) x += .01; if (g.some(j => j !== i && this.compatDe(i, j))) x += .005; return x; }, e = (i, k) => this.ef(s, i, k) * (1 + lien(i)) * (s.ln >= 0 && d.length === 2 && d.includes(i) && this.revers(s, i) ? COTE : 1) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
       const off = i => .25 * e(i, 0) + .25 * e(i, 1) + .2 * e(i, 2) + .15 * e(i, 3) + .15 * e(i, 4), df = i => .5 * e(i, 8) + .2 * e(i, 4) + .15 * e(i, 6) + .1 * e(i, 7) + .05 * e(i, 9);
       const o = f.length ? avg(f.map(off)) * .7 + (d.length ? avg(d.map(off)) : 9) * .3 : avg(d.map(off)), q = (f.length ? avg(f.map(df)) : 10) * .4 + (d.length ? avg(d.map(df)) : 9) * .6;
       return { o, d: q };
@@ -816,6 +825,7 @@ const E = (() => {
         if (n[k] === 3) { r *= 1.4; q *= 2.15; } if (n[k] === 4) { r *= 1.05; q *= 1.12; }
       } else if (n[k] > n[1 - k]) {
         const two = n[k] - n[1 - k] > 1; r *= two ? 2.2 : 1.62; q *= two ? 1.7 : 1.22;
+        if (unCote(this.S, u[k])) q *= .93;
         q *= 1 + .13 * f.pp + .1 * (this.S.teams[s.t].prep?.spe || 0); if (V.pk === 'agr') { r *= .86; q *= 1.12; } if (V.pk === 'dia') r *= .97; q *= 1 - .11 * g.pk - .08 * (this.S.teams[o.t].prep?.spe || 0);
       } else { r *= V.pp === 'umb' ? .17 : .21; q *= 1.15; }
       // L'entraîneur : son attaque contre la défense adverse, et ses unités spéciales à 5 contre 4
@@ -857,7 +867,7 @@ const E = (() => {
         if (z === 'D') {
           temps -= 6;
           const i = wpick(u[k], x => (this.p(x).p === 'D' ? 2 : .8) * (this.ef(s, x, 1) + 4)), pr = .88 + .011 * ((this.ef(s, i, 1) + this.ef(s, i, 3) + this.ef(s, i, 4)) / 3 - 12) - .009 * (this.moyenne(o, u, [4, 7]) - 11)
-            - (V.fore === 'agr' ? .06 + .05 * d.fx.fore : V.fore === 'trap' ? -.045 : 0) + (plus > 0 ? .06 : 0) + (this.coince === k ? -.12 : 0);
+            - (s.ln >= 0 && this.revers(s, i) ? .07 : 0) - (V.fore === 'agr' ? .06 + .05 * d.fx.fore : V.fore === 'trap' ? -.045 : 0) + (plus > 0 ? .06 : 0) + (this.coince === k ? -.12 : 0);
           if (R() < clamp(pr, .55, .95)) { this.noterJeu(k, 'sortie', i); this.ron = { k, z: 'N', vite: V.fore === 'agr' && R() < .11 ? 1 : 0 }; }
           else if (plus < 0 && R() < .75) { this.ron = { k: o, z: 'D' }; temps -= 5; } // en désavantage, on dégage
           else { const v = wpick(u[o].filter(force).length ? u[o].filter(force) : u[o], x => this.ef(d, x, 8) + this.ef(d, x, 4)); this.noterJeu(k, 'perte', i); this.noterJeu(o, 'vol', v); this.ron = { k: o, z: 'O', cadeau: { de: i, a: v } }; }
@@ -1813,6 +1823,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

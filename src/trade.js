@@ -16,6 +16,7 @@ const Trade = (() => {
   const DUREE = 12, MAX = 3, REPOS = 30;
 
   const talent = p => Math.exp((Eng.ovr(p) - 60) / 9) * (p.age <= 23 ? 1.2 : p.age <= 29 ? 1 : p.age <= 32 ? .85 : .65)
+    * (p.p === 'D' && p.h === 'D' ? 1.08 : 1) // les défenseurs droitiers sont rares
     * (p.age < 28 ? 1 + Math.max(0, (p.pot || 0) - Eng.ovr(p)) * .02 : 1); // un jeune avec de la marge vaut plus
   // Un contrat avantageux rend le joueur plus intéressant, un contrat trop lourd moins (S et retenue facultatifs)
   const valeur = (p, S, pct = 0) => {

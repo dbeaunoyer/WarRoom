@@ -111,6 +111,8 @@ module.exports['ui.js'] = module.exports['ui.js'].filter(([a]) => a !== "n.repla
 module.exports['ui.js'].push(["[['BP', 'BC', 'Diff', 'PTS']", "[['§GF', '§GA', '§Diff', '§PTS']"], ["[['Dom.', 'Étr.', '5 derniers']", "[['§Home', '§Away', '§Last 5']"],
   ["['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']", "['', '§GP', '§RTG', '§G', '§A', '§PTS', '+/-', '§PIM', '§PPG', '§TOI/G']"], ['return `<h2>Choix au repêchage</h2>', 'return `<h2>§Draft picks</h2>']);
 module.exports['ui.js'].push([`'<p class="mut">Personne.</p>'`, `'<p class="mut">§None.</p>'`]);
+module.exports['ui.js'].push(["? 'gaucher' : 'droitier'", "? '§lefty' : '§righty'"]);
+module.exports['ui.js'].push(['>Fiche</button>', '>§Profile</button>']);
 module.exports['ui.js'].push(["'Prol.': [x => pts45", "'§OT': [x => pts45"], ["'Serrés', 'Prol.']", "'§Close', '§OT']"], ["`${-n} D` : '-'", "`${-n} §L` : '-'"],
   ["'Buts en avantage': 'BAN', 'Buts gagnants': 'BG', Tirs: 'TIR', 'Temps de glace': 'TG', Punitions: 'PUN'", "'§Power-play goals': '§PPG', '§Game winners': '§GWG', '§Shots': '§S', '§Ice time': '§TOI', '§Penalties': '§PIM'"]);
 (module.exports['room.js'] ||= []).push(['`à ${joueur.l}`', 'joueur.l']);
