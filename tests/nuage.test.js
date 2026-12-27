@@ -22,3 +22,12 @@ test('deux appareils : on choisit seulement quand les deux ont avancé', () => {
   assert.strictEqual(N.decider(20, 30, 10), 'choisir');
   assert.strictEqual(N.decider(30, 20, 10), 'choisir');
 });
+
+test('le compte par courriel : chaque refus de Firebase donne un motif clair', () => {
+  const m = c => N.motif({ code: `auth/${c}` });
+  assert.strictEqual(m('email-already-in-use'), 'pris');
+  // Courriel inconnu ou mauvais mot de passe : la même réponse, pour ne pas dire qui a un compte
+  assert.deepStrictEqual(['invalid-credential', 'wrong-password', 'user-not-found'].map(m), ['faux', 'faux', 'faux']);
+  assert.strictEqual(m('network-request-failed'), 'reseau');
+  assert.strictEqual(N.motif(new Error('x')), 'autre');
+});

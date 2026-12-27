@@ -77,7 +77,7 @@ const E = (() => {
   }
 
   // Les noms déjà pris dans une ligue, pour en tirer de nouveaux
-  const pris = P => new Set(P.flatMap(p => [p.l + p.f[0], '@' + p.l, `@${p.l}|${p.pays}`, `=${p.f} ${p.l}`]));
+  const pris = P => { const s = new Set(); for (const p of P) s.add(p.l + p.f[0]).add('@' + p.l).add(`@${p.l}|${p.pays}`).add(`=${p.f} ${p.l}`); return s; };
   /* Les frères : p.frere pointe vers l'autre. Ils ont le même nom et le même pays. */
   const jumeler = (a, b) => { b.pays = a.pays; a.frere = b.i; b.frere = a.i; };
   // Dans un même club, deux homonymes partagent leur pays ; proches en âge, ce sont des frères
@@ -603,6 +603,7 @@ const E = (() => {
     else if (a.joue) { g = b.i; texte = `${a.l} is playing hurt.`; }
     return { g, texte, gardiens: [a.i, b.i] };
   }
+  const valeur = (a, m) => a * m[0] * m[1] * m[2] * m[3] * m[4] * m[5] * m[6] * m[7] * m[8] * m[9] * m[10];
   class Match {
     constructor(S, h, a, playoff) {
       this.S = S; this.arb = arbitre(S, h); this.po = playoff; this.t = 0; this.per = 1; this.over = false; this.x = ''; this.log = []; this.shots = [];
@@ -696,6 +697,8 @@ const E = (() => {
     len() { return this.per <= 3 || this.po ? 1200 : 300; }
     // Valeur d'un attribut selon la condition, la forme et le temps joué dans le match
     ef(s, i, k) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return p.a[k] * (1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0)) * (.86 + .14 * p.c / 100) * (p.grippe ? p.grf ?? .9 : 1) * (p.joue ? p.joue.f ?? .92 : 1) * (s.vide || 1) * (s.banc || 1) * (p.chouchou ? 1.02 : p.froid ? .985 : 1) * (this.retro?.[i] || 1) * (p.cache ? .93 : 1) * (1 + p.fo * .012) * (1 - Math.max(0, toi - lim) * .006); }
+    // Les mêmes facteurs que ef, calculés une fois quand on lit plusieurs attributs. L'ordre compte, au dernier chiffre près : garder les deux pareils.
+    effets(s, i) { const p = this.p(i), toi = (s.b[i][14] || 0) / 60, lim = p.p === 'D' ? 22 : 17; return [1 + ((p.moral ?? 70) - 70) * .0012 + (p.chim || 0), .86 + .14 * p.c / 100, p.grippe ? p.grf ?? .9 : 1, p.joue ? p.joue.f ?? .92 : 1, s.vide || 1, s.banc || 1, p.chouchou ? 1.02 : p.froid ? .985 : 1, this.retro?.[i] || 1, p.cache ? .93 : 1, 1 + p.fo * .012, 1 - Math.max(0, toi - lim) * .006]; }
     // Le sang-froid compte quand le match est serré en fin de rencontre ; en séries, les compétitifs montent d'un cran
     clutch(p) { return this.per >= 3 && Math.abs(this.sd[0].sc - this.sd[1].sc) <= 1 ? ecarts(p).sfr / 12 + (this.po ? traits(p).c * .5 : 0) : 0; }
     // Un avantage en cours : qui en profite, à combien on joue et le temps qui reste. Le gardien retiré ne compte pas.
@@ -727,9 +730,11 @@ const E = (() => {
     revers(s, i) { return this.p(i).p === 'D' && s.L.D.some(l => { const x = l.indexOf(i); return x >= 0 && malPlace(this.p(i), x); }); }
     rate(s, u) {
       const f = [], d = []; u.forEach((i, x) => (this.p(i).p === 'D' ? d : f).push(i));
-      const sl = ['LW', 'C', 'RW'], lien = i => { const g = f.includes(i) ? f : d; let x = 0; if (g.some(j => j !== i && this.duoDe(i, j))) x += .01; if (g.some(j => j !== i && this.compatDe(i, j))) x += .005; return x; }, e = (i, k) => this.ef(s, i, k) * (1 + lien(i)) * (s.ln >= 0 && d.length === 2 && d.includes(i) && this.revers(s, i) ? COTE : 1) * (s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1);
-      const off = i => .25 * e(i, 0) + .25 * e(i, 1) + .2 * e(i, 2) + .15 * e(i, 3) + .15 * e(i, 4), df = i => .5 * e(i, 8) + .2 * e(i, 4) + .15 * e(i, 6) + .1 * e(i, 7) + .05 * e(i, 9);
-      const o = f.length ? avg(f.map(off)) * .7 + (d.length ? avg(d.map(off)) : 9) * .3 : avg(d.map(off)), q = (f.length ? avg(f.map(df)) : 10) * .4 + (d.length ? avg(d.map(df)) : 9) * .6;
+      const sl = ['LW', 'C', 'RW'], lien = i => { const g = f.includes(i) ? f : d; let x = 0; if (g.some(j => j !== i && this.duoDe(i, j))) x += .01; if (g.some(j => j !== i && this.compatDe(i, j))) x += .005; return x; };
+      const cotes = i => { const a = this.p(i).a, m = this.effets(s, i), l = 1 + lien(i), r = s.ln >= 0 && d.length === 2 && d.includes(i) && this.revers(s, i) ? COTE : 1, p = s.ln >= 0 && f.includes(i) ? fit(this.p(i), sl[s.L.F[s.ln]?.indexOf(i)] || '*') : 1, e = k => valeur(a[k], m) * l * r * p, e4 = e(4);
+        return { off: .25 * e(0) + .25 * e(1) + .2 * e(2) + .15 * e(3) + .15 * e4, df: .5 * e(8) + .2 * e4 + .15 * e(6) + .1 * e(7) + .05 * e(9) }; };
+      const cf = f.map(cotes), cd = d.map(cotes), off = x => x.off, df = x => x.df;
+      const o = f.length ? avg(cf.map(off)) * .7 + (d.length ? avg(cd.map(off)) : 9) * .3 : avg(cd.map(off)), q = (f.length ? avg(cf.map(df)) : 10) * .4 + (d.length ? avg(cd.map(df)) : 9) * .6;
       return { o, d: q };
     }
     // Compatriotes : même pays, même équipe. Liés à l'équipe, donc ils ne suivent pas un échange.
@@ -852,7 +857,7 @@ const E = (() => {
        La rondelle a un parcours : sortie de zone, entrée, présence, tir, retour. this.ron dit qui l'a, où elle est
        (D, N ou O, du point de vue de celui qui l'a), et ce qui vient d'arriver. */
     noterJeu(k, quoi, i) { const c = (this.jeu ||= [{}, {}])[k]; c[quoi] = (c[quoi] || 0) + 1; if (i != null) { const j = (c.par ||= {})[i] ||= {}; j[quoi] = (j[quoi] || 0) + 1; } }
-    moyenne(k, u, ks) { const s = this.sd[k], l = u[k]; return l.reduce((t, i) => t + ks.reduce((x, a) => x + this.ef(s, i, a), 0) / ks.length, 0) / (l.length || 1); }
+    moyenne(k, u, ks) { const s = this.sd[k], l = u[k]; return l.reduce((t, i) => { const a = this.p(i).a, m = this.effets(s, i); return t + ks.reduce((x, c) => x + valeur(a[c], m), 0) / ks.length; }, 0) / (l.length || 1); }
     engager(u, z) { const c = this.sd.map((s, k) => Math.max(...u[k].map(i => this.ef(s, i, 10)))); const k = R() < clamp(.5 + (c[0] - c[1]) * .022, .25, .75) ? 0 : 1; this.ron = { k, z: z == null ? 'N' : z === k ? 'O' : 'D' }; }
     sequence(u, n, rt, stop) {
       const F = this.sd.map((s, k) => this.facteurs(k, u, n, rt)), force = i => this.p(i).p !== 'D';
@@ -1196,7 +1201,7 @@ const E = (() => {
       this.pushLog('pen', x.k, `Scrum after the hit on ${x.qui}. ${this.nm(m[0])} and ${this.nm(m[1])} get 2 minutes each.`);
     }
     extras(u, n) {
-      if (this.gele != null) { const k = this.gele; this.gele = null; if (this.per < 4 && R() < .0065 * (1 + this.chaud * .9) * (this.riv(u) ? 1.6 : 1) * (1 + (this.sd[0].T.phys + this.sd[1].T.phys - 6) * .12)) this.melee(u, k); }
+      if (this.gele != null) { const k = this.gele; this.gele = null; if (this.per < 4) { const r = R(), seuil = x => .0065 * (1 + this.chaud * .9) * x * (1 + (this.sd[0].T.phys + this.sd[1].T.phys - 6) * .12); if (r < seuil(1.6) && r < seuil(this.riv(u) ? 1.6 : 1)) this.melee(u, k); } }
       if (this.riposte) this.repondre(u);
       if (this.cible) this.reglerCompte(u);
       const chaleur = this.chaud;
@@ -1246,7 +1251,7 @@ const E = (() => {
           if (double && w === 'high-sticking') { const v = pick(u[1 - k].filter(x => !o.hurt.has(x) && !o.sit[x])); if (v !== undefined) { o.sit[v] = { left: ri(3, 8) * 60, mot: `${this.nm(v)} is back with a few stitches.` }; this.pushLog('info', 1 - k, `${this.nm(v)} is cut in the face and goes to get stitched up.`); } }
           if (!banc && R() < .03) { s.sit[i] = { left: 600 + min * 60, mot: `${this.nm(i)} has served his misconduct and returns to the bench.` }; this.pens.push([k, this.per, this.t + STEP, i, 'misconduct', 10]); s.b[i][4] += 10; this.pushLog('pen', k, `${this.nm(i)} also gets a 10-minute misconduct.`); }
         }
-        if (k === 0 && this.per < 4 && R() < .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * .85 * (this.riv(u) ? 1.5 : 1) * (1 + chaleur)) this.jeter(u, '');
+        if (k === 0 && this.per < 4) { const r = R(), seuil = x => .0009 * (this.sd[0].T.phys + this.sd[1].T.phys) / 6 * .85 * x * (1 + chaleur); if (r < seuil(1.5) && r < seuil(this.riv(u) ? 1.5 : 1)) this.jeter(u, ''); }
         // Geste dangereux : 5 minutes et expulsion, parfois suivie d'une suspension
         if (s.pen.length < 2 && R() < .00013 * (1 + (s.T.phys - 3) * .3)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), [w, min, max] = wpick(GESTES, x => x[3]), matchs = R() < .4 ? ri(min, max) : 0;

@@ -1,21 +1,21 @@
 {
-  "version": "3.49.0",
+  "version": "3.50.0",
   "points": [
     [
-      "Les finances du club",
-      "Trois modes au choix : le plafond seulement, un budget simple, ou tout gérer toi-même."
+      "Un compte sans Google",
+      "Crée ton compte avec un courriel et un mot de passe. Ta partie te suit sur tous tes appareils."
     ],
     [
-      "Billets, commanditaire, travaux",
-      "En mode Complet, chaque choix a un prix : de l’argent tout de suite ou des partisans plus tard."
+      "Une nouvelle entrée",
+      "L’écran d’accueil et le chargement ont leur patinoire, et tu changes de langue dès l’entrée."
     ],
     [
-      "Une assistance qui varie",
-      "La foule change selon tes résultats, le prix des billets, l’adversaire et le jour."
+      "Des journées plus rapides",
+      "Les matchs se simulent plus vite, avec exactement les mêmes résultats."
     ],
     [
-      "Le club peut être vendu",
-      "Deux grosses pertes de suite et un nouveau propriétaire arrive, avec ses propres idées."
+      "Plein écran sur iPhone",
+      "Les étapes pour ajouter l’icône tiennent maintenant sur un seul écran."
     ]
   ]
 }

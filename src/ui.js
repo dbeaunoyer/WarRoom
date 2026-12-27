@@ -131,9 +131,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.49.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.50.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.50.0', ['Un compte sans Google : un courriel et un mot de passe suffisent', 'L’écran d’entrée et le chargement ont maintenant leur patinoire', 'Les journées se simulent plus vite', 'Sur iPhone, l’installation tient sur un seul écran']],
     ['3.49.0', ['Les finances du club, en trois modes. Désactivé : le plafond salarial seulement. Simple : un budget donné par le propriétaire. Complet : tu gères aussi les billets, le commanditaire et les investissements', 'L’assistance change à chaque match à domicile, selon l’humeur des partisans, le prix des billets, l’adversaire et le jour. Tu la vois après le match', 'À la fin de la saison, le bilan décide de ton prochain budget et touche la confiance du propriétaire', 'Deux années de grosses pertes de suite et le club est mis en vente. Le nouveau propriétaire peut te donner plus d’argent, couper ton budget ou investir davantage', 'Pour une partie déjà commencée : Réglages, Finances du club. Simple et Complet commencent la saison suivante']],
     ['3.48.0', ['Ta conférence de presse : avant le premier match, tu annonces toi-même l’objectif de la saison devant les journalistes. Le vestiaire, les partisans et le propriétaire réagissent, et le classement donne le verdict au printemps', 'À la mi-saison, tu peux hausser ou baisser ton objectif, une seule fois', 'Arriver après une saison : la ligue joue une année sans toi, puis tu choisis ton club en voyant son classement, ses choix au repêchage et son plafond']],
     ['3.47.0', ['Matchs extérieurs : deux ou trois par saison, dans un stade, entre des clubs tirés au hasard. Un article les annonce en début de saison, un autre avant chaque match', 'La glace d’un match extérieur est différente : bleutée et rayée, avec des bandes de bois, et de la neige certains soirs']],

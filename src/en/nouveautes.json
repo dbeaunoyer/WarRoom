@@ -1,21 +1,21 @@
 {
-  "version": "3.49.0",
+  "version": "3.50.0",
   "points": [
     [
-      "Team finances",
-      "Three modes to pick from: the cap only, a simple budget, or running it all yourself."
+      "An account without Google",
+      "Create your account with an email and a password. Your game follows you on all your devices."
     ],
     [
-      "Tickets, sponsor, projects",
-      "In Full mode, every choice has a price: money now or fans later."
+      "A new entrance",
+      "The home and loading screens now have their own rink, and you can switch language right away."
     ],
     [
-      "Attendance that changes",
-      "The crowd depends on your results, ticket prices, the opponent and the day."
+      "Faster days",
+      "Games simulate faster, with exactly the same results."
     ],
     [
-      "Your team can be sold",
-      "Two big losses in a row and a new owner arrives, with their own ideas."
+      "Full screen on iPhone",
+      "The steps to add the icon now fit on a single screen."
     ]
   ]
 }
