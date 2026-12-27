@@ -1530,7 +1530,7 @@
     };
     const ligne = p => {
       const non = mvt === 'pro' ? Ferme.empeche(S, p.i) : null;
-      const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : p.ir && mvt === 'pro' ? '<b class="alerte9">rétabli, attend une place</b>' : p.papier && mvt === 'ecole' ? 'doit jouer un match ici' : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '' : mvt === 'pro' ? '<span class="libre22">descend sans risque</span>' : p.k.type === 'AHL' ? p.ato ? 'à l’essai jusqu’à l’été' : 'contrat LAH' : '';
+      const note = p.inj ? `<b class="neg">blessé ${p.inj} j</b>` : p.ir && mvt === 'pro' ? '<b class="alerte9">rétabli, attend une place</b>' : p.papier && mvt === 'ecole' ? 'doit jouer un match ici' : non ? (p.k.cl === 'NMC' ? 'clause de non-mouvement' : 'ne peut pas descendre') : mvt === 'pro' && Ferme.ballottage(p) ? '' : mvt === 'pro' ? '<span class="libre22">descend sans risque</span>' : p.k.type === 'AHL' ? p.ato ? 'à l’essai jusqu’à l’été' : 'contrat de club-école' : '';
       return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${note ? ` · ${note}` : ''}</small></button>${bouton(p)}</li>`;
     };
     const hors = max ? pro.length - Contrats.places(S, S.me) : 0, quota = Ferme.rappels(S);
@@ -2592,8 +2592,8 @@
   }
   function ferme() {
     const r = Ferme.liste(S, S.me).sort((a, b) => E.ovr(b) - E.ovr(a)), sk = [...r.filter(p => E.cat(p) === 'F'), ...r.filter(p => E.cat(p) === 'D')], g = r.filter(p => p.p === 'G'), l = S.lah;
-    const debut = p => `<td>${lk(p)}${p.k.type === 'AHL' ? ` <small class="mut">${p.ato ? 'Essai' : 'LAH'}</small>` : ''}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${pot9(p)}</td><td>${p.age}</td>`, s = p => p.lah || [0, 0, 0, 0];
-    const nomT = p => `<td>${lk(p)}<small>${p.p} · ${p.age} ans · cote ${E.ovr(p)}${p.k.type === 'AHL' ? p.ato ? ' · à l’essai' : ' · contrat LAH' : ''}</small></td>`;
+    const debut = p => `<td>${lk(p)}${p.k.type === 'AHL' ? ` <small class="mut">${p.ato ? 'Essai' : 'Club-école'}</small>` : ''}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${pot9(p)}</td><td>${p.age}</td>`, s = p => p.lah || [0, 0, 0, 0];
+    const nomT = p => `<td>${lk(p)}<small>${p.p} · ${p.age} ans · cote ${E.ovr(p)}${p.k.type === 'AHL' ? p.ato ? ' · à l’essai' : ' · contrat de club-école' : ''}</small></td>`;
     if (!large.matches) return `${jeunesEcole(r)}<h2>${esc(Ferme.nomClub(S, S.me))} <span class="mut">${l.v}-${l.d}-${l.dp}</span></h2>
     <table class="meneurs club9"><tr><th>Patineur</th><th>PJ</th><th>B</th><th>A</th><th>PTS</th></tr>${sk.sort((a, b) => s(b)[1] + s(b)[2] - s(a)[1] - s(a)[2]).map(p => `<tr>${nomT(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td>${s(p)[2]}</td><td><b>${s(p)[1] + s(p)[2]}</b></td></tr>`).join('')}</table>
     <h2>Gardiens</h2><table class="meneurs club9"><tr><th>Gardien</th><th>PJ</th><th>V</th><th>% ARR</th></tr>${g.map(p => `<tr>${nomT(p)}<td>${s(p)[0]}</td><td>${s(p)[1]}</td><td><b>${s(p)[2] ? pct(1 - s(p)[3] / s(p)[2]) : '-'}</b></td></tr>`).join('')}</table>`;
@@ -3134,7 +3134,7 @@
     const liste = a => a.map(i => `${full(P(i))}`).join(', ');
     return `<h2>Entre-saison ${S.yr - 1}-${S.yr}</h2>${sommaireCap()}
     ${Retraite.bilanEte(S) ? '<p><button class="btn alt" data-a="retraites">Les retraites de l’été</button></p>' : b.retraites.length ? `<p>Retraite : ${liste(b.retraites)}.</p>` : ''}${Repechage.espoirs(S, S.me).length ? `<p>${Repechage.espoirs(S, S.me).length} espoirs à surveiller : <button class="lk" data-a="voir:esp">voir la liste</button></p>` : ''}
-    ${Coulisses.aEmbaucher(S).length ? `<h2>Anciens à embaucher</h2><ul class="ls">${Coulisses.aEmbaucher(S).map(a => `<li><span class="g">${full(P(a.i))}</span><span class="row"><button class="btn alt" data-a="embauche:${a.i}:coach">Entraîneur LAH</button><button class="btn alt" data-a="embauche:${a.i}:depisteur">Dépisteur</button></span></li>`).join('')}</ul>` : ''}
+    ${Coulisses.aEmbaucher(S).length ? `<h2>Anciens à embaucher</h2><ul class="ls">${Coulisses.aEmbaucher(S).map(a => `<li><span class="g">${full(P(a.i))}</span><span class="row"><button class="btn alt" data-a="embauche:${a.i}:coach">Entraîneur au club-école</button><button class="btn alt" data-a="embauche:${a.i}:depisteur">Dépisteur</button></span></li>`).join('')}</ul>` : ''}
     ${bilanJuillet()}${hostiles()}
     ${attente.length ? `<h2>Contrats échus</h2><ul class="ls">${attente.map(p => `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${E.ovr(p)} · ${p.age} ans · ${Contrats.statut(p)}</span></span><button class="btn" data-a="player:${p.i}">Gérer</button></li>`).join('')}</ul>` : ''}
     <div class="row" style="margin-top:14px"><button class="btn alt" data-a="voir:ctr">Mes contrats et rachats</button><button class="btn alt" data-a="voir:lib">Agents libres</button><button class="btn alt" data-a="completer">Compléter l’effectif</button></div>
