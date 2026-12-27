@@ -127,7 +127,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.43.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.43.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.43.0', ['Point de presse après les gros moments : premier match, séries, grosse victoire ou défaite, match robuste. Choisis les réponses de ton entraîneur, ou laisse-le parler', 'Le DG est convoqué à la date limite, un joueur peut pointer du doigt, et l’autre entraîneur répond : des rivalités et des amitiés naissent', 'Sommaire d’un match : les buts et les punitions dans l’ordre', 'Ligue, Équipes : la place qui reste à chaque club sous le plafond salarial, et deux menus pour choisir lesquels voir et dans quel ordre', 'Fiche d’une équipe : sa fiche, son rang, sa place sous le plafond, ses blessés et ses choix au repêchage', 'Fiche d’un joueur : ses séries, année par année', 'Classement au téléphone : les buts, puis la forme à domicile et à l’étranger']],

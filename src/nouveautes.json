@@ -1,21 +1,4 @@
 {
-  "version": "3.43.0",
-  "points": [
-    [
-      "Point de presse",
-      "Ton entraîneur devant les médias après les gros moments. Choisis ses réponses, ou laisse-le parler."
-    ],
-    [
-      "Tout le monde réagit",
-      "Le vestiaire, le joueur nommé, le proprio et l’autre entraîneur. Des rivalités et des amitiés naissent."
-    ],
-    [
-      "Le fil du match",
-      "Dans le sommaire, les buts et les punitions se suivent dans l’ordre."
-    ],
-    [
-      "Mieux connaître la ligue",
-      "Plafond, blessés et choix de chaque club, séries passées d’un joueur, et classement complet au téléphone."
-    ]
-  ]
+  "version": "3.43.1",
+  "points": []
 }

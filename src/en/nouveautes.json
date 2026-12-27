@@ -1,21 +1,4 @@
 {
-  "version": "3.43.0",
-  "points": [
-    [
-      "Media availability",
-      "Your coach faces reporters after the big moments. Choose the answers, or let your coach talk."
-    ],
-    [
-      "Everyone reacts",
-      "The room, the player you named, the owner and the other coach. Rivalries and friendships are born."
-    ],
-    [
-      "The flow of the game",
-      "In the box score, goals and penalties now follow in order."
-    ],
-    [
-      "Know the league better",
-      "Every team’s cap, injuries and picks, a player’s past playoffs, and full standings on phones."
-    ]
-  ]
+  "version": "3.43.1",
+  "points": []
 }
