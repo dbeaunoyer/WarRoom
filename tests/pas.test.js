@@ -5,5 +5,5 @@ test('Tes premiers pas : chaque écran proposé existe et le guide reste faculta
   const nav = new Set([...s.slice(s.indexOf('const NAV = ')).matchAll(/\['([a-z]+)', '[A-ZÉ]/g)].slice(0, 12).map(m => m[1]));
   for (const [, t] of bloc.matchAll(/tab = '([a-z]+)'/g)) assert.ok(nav.has(t), t);
   assert.match(s, /if \(!S\.pas \|\| lg\) return '';/);
-  assert.match(s, /if \(quand !== 'morte'\) S\.pas = \{ v: 0 \};/);
+  assert.match(s, /if \(!morte\) S\.pas = \{ v: 0 \};/);
 });
