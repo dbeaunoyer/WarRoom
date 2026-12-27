@@ -99,8 +99,8 @@ module.exports = {
   ],
 };
 // Les colonnes de statistiques : même code, autres abréviations
-{ const T = { V: 'W', D: 'L', DP: 'OTL', B: 'G', BL: 'SO', TB: 'BLK' }, l = require('fs').readFileSync(require('path').join(__dirname, '../src/ui.js'), 'utf8').split('\n');
-  for (const x of l.filter(x => /^  const COLS_[PG] = |^    [pg]: \[\['(Points|Fiche)'/.test(x))) module.exports['ui.js'].push([x, x.replace(/'(V|D|DP|B|BL|TB)'(?=[,\]])/g, (_, a) => `'§${T[a]}'`)]); }
+{ const T = { V: 'W', D: 'L', DP: 'OTL', B: 'G', BL: 'SO', TB: 'BLK', '3B': 'HAT', BPR: 'OTG', PIN: 'SHA', '%V': 'W%' }, l = require('fs').readFileSync(require('path').join(__dirname, '../src/ui.js'), 'utf8').split('\n');
+  for (const x of l.filter(x => /^  const COLS_[PG] = |^    [pg]: \[\['(Points|Fiche)'/.test(x))) module.exports['ui.js'].push([x, x.replace(/'(V|D|DP|B|BL|TB|3B|BPR|PIN|%V)'(?=[,\]])/g, (_, a) => `'§${T[a]}'`)]); }
 // Les notes de version : seulement les dernières, en anglais (outils/nouveautes-en.json)
 { const code = require('fs').readFileSync(require('path').join(__dirname, '../src/ui.js'), 'utf8'), d = code.indexOf('  const NOUVEAUTES = ['), f = code.indexOf('\n  ];', d) + 5;
   module.exports['ui.js'].push([code.slice(d, f), `  const NOUVEAUTES = ${JSON.stringify(require('./nouveautes-en.json').historique.map(([v, l]) => [v, l.map(x => '§' + x)]))};`]); }
@@ -110,4 +110,7 @@ for (const f of ['draft_', 'news_']) delete module.exports[f];
 module.exports['ui.js'] = module.exports['ui.js'].filter(([a]) => a !== "n.replace('antage numérique', 'antage num.')");
 module.exports['ui.js'].push(["[['BP', 'BC', 'Diff', 'PTS']", "[['§GF', '§GA', '§Diff', '§PTS']"], ["[['Dom.', 'Étr.', '5 derniers']", "[['§Home', '§Away', '§Last 5']"],
   ["['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']", "['', '§GP', '§RTG', '§G', '§A', '§PTS', '+/-', '§PIM', '§PPG', '§TOI/G']"], ['return `<h2>Choix au repêchage</h2>', 'return `<h2>§Draft picks</h2>']);
+module.exports['ui.js'].push([`'<p class="mut">Personne.</p>'`, `'<p class="mut">§None.</p>'`]);
+module.exports['ui.js'].push(["'Prol.': [x => pts45", "'§OT': [x => pts45"], ["'Serrés', 'Prol.']", "'§Close', '§OT']"], ["`${-n} D` : '-'", "`${-n} §L` : '-'"],
+  ["'Buts en avantage': 'BAN', 'Buts gagnants': 'BG', Tirs: 'TIR', 'Temps de glace': 'TG', Punitions: 'PUN'", "'§Power-play goals': '§PPG', '§Game winners': '§GWG', '§Shots': '§S', '§Ice time': '§TOI', '§Penalties': '§PIM'"]);
 (module.exports['room.js'] ||= []).push(['`à ${joueur.l}`', 'joueur.l']);

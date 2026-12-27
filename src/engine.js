@@ -461,7 +461,7 @@ const E = (() => {
     conf: { n: 'Confrontations à domicile', o: { def: ['Trio défensif contre leur vedette', 'Comme le club local change en dernier, tes meilleurs défensifs suivent leur premier trio.'], force: ['Force contre force', 'Ton premier trio affronte le leur. Plus d’action des deux côtés.'], libre: ['Rotation normale', 'Les trios sortent à leur tour, sans chercher le duel.'] } },
     g: { n: 'Gardiens', o: { one: ['Toujours le numéro 1', 'Il joue tout, même fatigué.'], b2b: ['Repos aux matchs consécutifs', "Le numéro 2 joue le lendemain d'un match, et environ un match sur quatre."], alt: ['Deux matchs sur trois', 'Le numéro 2 prend un départ sur trois.'] } }
   };
-  const USE = { top: [.39, .31, .18, .12], eq: [.34, .29, .21, .16], roll: [.28, .26, .24, .22] };
+  const USE = { top: [.35, .31, .2, .14], eq: [.3, .27, .24, .19], roll: [.26, .25, .25, .24] };
   // Affinité entre un choix et l'effectif, de -1 à 1
   function tacFit(S, t, k, v) {
     const L = S.teams[t].L, f = L.F.flat().map(i => S.P[i]), d = L.D.flat().map(i => S.P[i]), all = f.concat(d), m = (a, i) => avg(a.map(p => p.a[i])), u = L.PP.flat().map(i => S.P[i]), pk = L.PK.flat().map(i => S.P[i]);
@@ -546,8 +546,10 @@ const E = (() => {
     return { km, fuseaux, facteur: 1 - fatigue * (S.pers ? Pers_().voyage(S, t) : 1) };
   }
   const STEP = 20;
+  // On se tâte en première ; en deuxième, le banc est plus loin de sa zone et les changements coûtent cher
+  const PERIODE = { 1: .92, 2: 1.15, 3: .97 };
   // Les séquences de jeu : le poids de l'écart entre les clubs, la cadence des tirs et la valeur d'une chance selon la situation
-  const ECART_FORCE = .045, CADENCE = .345, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
+  const ECART_FORCE = .045, CADENCE = .33, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -572,8 +574,8 @@ const E = (() => {
   function gardienPrevu(S, t, playoff, L = gameLines(S, t)) {
     const T = S.teams[t].T, prev = S.lastG?.[t], c = S.teams[t].gs, pret = !absent(S, S.P[L.G[1]]);
     let g = L.G[0];
-    // Le calendrier est serré : même un numéro un laisse environ un match sur quatre à son auxiliaire
-    if (!playoff && pret && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 4 === 3)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
+    // Le calendrier est serré : même un numéro un laisse deux matchs sur sept à son auxiliaire
+    if (!playoff && pret && ((T.g === 'b2b' && ((S.gap === 1 && prev === g) || (S.r + t) % 7 % 4 === 2)) || (T.g === 'alt' && (S.r + t) % 3 === 2))) g = L.G[1];
     if (playoff && pret && ajustement(S, t) === 'gardien') g = L.G[1];
     // Un entraîneur adverse n'attend pas : si son partant se cherche et que l'auxiliaire est proche, il alterne
     if (!playoff && !humain(S, t) && pret && g === L.G[0] && prev === g && S.P[g].gar?.v < 0 && ovr(S.P[L.G[1]]) >= ovr(S.P[g]) - 6) g = L.G[1];
@@ -701,9 +703,9 @@ const E = (() => {
     ice(s, n, foe) {
       // Seuls les joueurs habillés ce soir peuvent sauter sur la glace
       const L = s.L, ok = i => s.b[i] && !s.pen.some(p => p.i === i) && !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]; let u;
-      if (n > foe && n >= 4) { u = L.PP[R() < .68 ? 0 : 1]; s.ln = -1; }
+      if (n > foe && n >= 4) { u = L.PP[R() < .64 ? 0 : 1]; s.ln = -1; }
       else if (n < foe) { u = L.PK[R() < .55 ? 0 : 1]; s.ln = -2; }
-      else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.39, .34, .27][x]);
+      else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.35, .335, .315][x]);
         const eux = this.sd[1].ln;
         if (s.k === 0 && n === 5 && foe === 5 && eux === 0 && R() < .7) { if (s.T.conf === 'def') { l = this.defensif(s, L.F, [0, 1, 2]); d = this.defensif(s, L.D, [0, 1, 2]); } else if (s.T.conf === 'force') { l = 0; d = 0; } }
         s.ln = l; u = n === 3 ? [L.F[l % 2][1], L.F[l % 2][R() < .5 ? 0 : 2], L.D[d % 2][0]] : [...L.F[l], ...L.D[d]]; if (n === 4) u = [L.F[l][1], L.F[l][0], ...L.D[d]]; }
@@ -811,7 +813,7 @@ const E = (() => {
       if (n[k] === n[1 - k] && this.sd[1].ln === 0 && V.conf === 'force' && this.sd[0].ln === 0) r *= 1.06;
       if (n[k] === n[1 - k]) {
         r *= 1 + (T.ment - 3) * .045; q *= 1 + (V.ment - 3) * .04; r *= 1 - (V.phys - 3) * .012;
-        if (n[k] === 3) { r *= 1.05; q *= 1.45; } if (n[k] === 4) { r *= 1.05; q *= 1.12; }
+        if (n[k] === 3) { r *= 1.4; q *= 2.15; } if (n[k] === 4) { r *= 1.05; q *= 1.12; }
       } else if (n[k] > n[1 - k]) {
         const two = n[k] - n[1 - k] > 1; r *= two ? 2.2 : 1.62; q *= two ? 1.7 : 1.22;
         q *= 1 + .13 * f.pp + .1 * (this.S.teams[s.t].prep?.spe || 0); if (V.pk === 'agr') { r *= .86; q *= 1.12; } if (V.pk === 'dia') r *= .97; q *= 1 - .11 * g.pk - .08 * (this.S.teams[o.t].prep?.spe || 0);
@@ -831,6 +833,7 @@ const E = (() => {
       if (this.per === 3 && ds > 0) r *= 1.05; if (this.per === 3 && ds < -1) r *= .95; // effet de pointage
       // Devant des joueurs épuisés ou désarmés, les chances se multiplient
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
+      r *= PERIODE[this.per] || 1;
       r *= this.S.cal || 1;
       return { r, q };
     }
@@ -923,7 +926,7 @@ const E = (() => {
       const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T, av = u[k].filter(i => this.p(i).p !== 'D'), avant = av.length ? av : u[k], an = n[k] > n[1 - k];
       let { type } = sit;
       if (!type) { const D = u[k].some(i => this.p(i).p === 'D'); const c = an ? { '131': [.2, .56, .22], umb: [.2, .32, .46], ovl: [.27, .43, .28] }[T.pp] : { ctrl: [.42, .37, .31], vol: [.14, .37, .52] }[T.style] || [.23, .37, .4]; type = wpick(['enclave', 'cercle', 'pointe'], x => ({ enclave: c[0], cercle: c[1], pointe: D ? c[2] : 0 })[x]); }
-      const tir = x => Math.pow(this.ef(s, x, 0) + 1.5, 1.5), z = { echappee: 0, surnombre: 0, revirement: 0, retour: 0, deviation: 0, enclave: 0, cercle: 1, pointe: 2 }[type];
+      const tir = x => Math.pow(this.ef(s, x, 0) + 1.5, 1.25), z = { echappee: 0, surnombre: 0, revirement: 0, retour: 0, deviation: 0, enclave: 0, cercle: 1, pointe: 2 }[type];
       const arr = u[k].filter(i => this.p(i).p === 'D'), passeur = l => l.length ? wpick(l, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 2.6) * (this.p(i).p === 'D' ? .6 : 1)) : null;
       let sh = sit.sh, pass = null;
       if (sh == null) sh = type === 'pointe' && arr.length ? wpick(arr, tir) : type === 'surnombre' ? wpick(avant.filter(i => i !== sit.a).length ? avant.filter(i => i !== sit.a) : avant, tir) : type === 'cercle' || type === 'enclave' ? wpick(u[k], i => tir(i) * (this.p(i).p === 'D' ? (type === 'cercle' ? .5 : .2) : 1)) : wpick(avant, tir);
@@ -949,7 +952,7 @@ const E = (() => {
         const mains = (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4;
         // En échappée, ce sont les mains ; devant le filet, la force et la coordination ; ailleurs, le tir
         const art = type === 'echappee' ? (this.ef(s, sh, 0) + this.ef(s, sh, 2) * 2) / 3 + dh(p, 'fei') : type === 'retour' || type === 'deviation' ? (this.ef(s, sh, 0) + this.ef(s, sh, 6) + this.ef(s, sh, 2)) / 3 + dh(p, 'coo') : this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? mains : 0);
-        const pr = base * Math.exp(.036 * (art + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
+        const pr = base * Math.exp(.031 * (art + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .65); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp(base, .005, .65); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal) this.raterChance(k, type, sh, sit, this.filmer(k, type, x, y, sh, pass, sit, u));
@@ -1086,11 +1089,15 @@ const E = (() => {
         if (p.car?.length && carriere % 100 === 0) this.annonce(k, i, `${carriere}e point en carrière pour ${this.nm(i)}. L’aréna se lève.`);
       }
     }
+    // Les petits compteurs d'un joueur dans ce match : tours du chapeau, buts en prolongation, passes en infériorité, départs
+    menu(i, x) { const m = (this.menus ||= {})[i] ||= [0, 0, 0, 0]; m[x]++; }
     goal(k, sh, a1, helpers, u, n, en, z) {
       const s = this.sd[k], o = this.sd[1 - k]; s.sc++; s.b[sh][1]++;
       const as = []; if (a1 !== null && R() < .97) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .88) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, 2.3) * (this.p(i).p === 'D' ? .7 : 1))); } as.forEach(i => s.b[i][2]++);
       const pp = n[k] > n[1 - k], shd = n[k] < n[1 - k], ty = en ? 'FD' : pp ? 'AN' : shd ? 'IN' : '';
-      if (pp) { s.b[sh][6]++; as.forEach(i => s.b[i][7]++); s.pp[0]++; const m = o.pen.findIndex(p => p.minor); if (m >= 0) { if (o.pen[m].left > 120 + STEP) o.pen[m].left = 120; else o.pen.splice(m, 1); } } if (shd) s.b[sh][8]++;
+      if (pp) { s.b[sh][6]++; as.forEach(i => s.b[i][7]++); s.pp[0]++; const m = o.pen.findIndex(p => p.minor); if (m >= 0) { if (o.pen[m].left > 120 + STEP) o.pen[m].left = 120; else o.pen.splice(m, 1); } } if (shd) { s.b[sh][8]++; as.forEach(i => this.menu(i, 2)); }
+      if (this.per > 3) this.menu(sh, 1);
+      if (s.b[sh][1] === 3) this.menu(sh, 0);
       if (!pp) { u[k].forEach(i => s.b[i][3]++); u[1 - k].forEach(i => o.b[i][3]--); }
       if (!en) o.b[o.g][5]++;
       const total = (i, x) => this.p(i)[this.po ? 'q' : 's'][x] + s.b[i][x];
@@ -1106,6 +1113,8 @@ const E = (() => {
     chasser(k) {
       const s = this.sd[k], o = this.sd[1 - k], g = s.b[s.g], retard = o.sc - s.sc;
       if (s.chasse || k === this.dg || this.per > 3 || retard < 3 || !(g[5] >= 5 || (g[5] === 4 && g[4] <= 18))) return;
+      // La plupart des entraîneurs lui laissent une chance, surtout quand la troisième achève
+      if (R() > (g[5] >= 6 ? .75 : g[5] === 5 ? .4 : .3) * (this.per === 3 ? .6 : 1)) return;
       const sortant = s.g;
       if (!this.swapGoalie(k)) return;
       s.chasse = true;
@@ -1363,7 +1372,9 @@ const E = (() => {
     }
     // Sans DG devant l'écran, l'adjoint conteste quand la reprise lui paraît favorable
     run() { this.dg = undefined; while (!this.over) { if (this.attente) this.decider(this.attente.force === 3); else this.step(); } return this; }
-    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, pn: this.pens, g: [a.g, b.g], st: this.st, stt: this.st.map(i => this.p(i).t), pp: [a.pp, b.pp] }; }
+    box() { const [a, b] = this.sd; return { h: a.t, a: b.t, s: [a.sc, b.sc], x: this.x, sog: [a.sog, b.sog], go: this.goals, pn: this.pens, g: [a.g, b.g], st: this.st, stt: this.st.map(i => this.p(i).t), pp: [a.pp, b.pp], cl: this.totaux() }; }
+    // Le premier but (0 domicile, 1 visiteur, -1 aucun), puis par club : minutes de punition, mises au jeu gagnées, mises en échec
+    totaux() { const t = j => this.sd.map(s => { let n = 0; for (const i in s.b) if (this.p(i).p !== 'G') n += s.b[i][j]; return n; }); return [this.goals[0]?.[0] ?? -1, t(4), t(12), t(10)]; }
   }
 
   /* ---------- Saison ---------- */
@@ -1585,6 +1596,10 @@ const E = (() => {
       if (!m.po) { const d1 = S.P[s.used[0]]; d1.ds = (S.gap >= 5 ? 0 : d1.ds || 0) + 1; for (const i of s.L.G) if (i !== d1.i && S.P[i]) delete S.P[i].ds; }
       for (const i in s.b) { const p = S.P[i], v = s.b[i]; if (key === 's' && (p.p === 'G' ? v[7] : v[14])) passer(p, m.sd[0] === s ? m.sd[0].t : m.sd[1].t); v.forEach((x, j) => p[key][j] += x); noter(p, v, key, s.av[i]); const min = v[p.p === 'G' ? 7 : 14] / 60; if (min) { const en = p.p === 'G' ? p.a[6] : p.a[5]; p.c = clamp(p.c - min * (p.p === 'G' ? .13 : p.p === 'D' ? .29 : .36) * (1.35 - en * .03) * (s.T.fore === 'agr' ? 1.1 : 1), 30, 100); } p.fo = +clamp(p.fo * .93 + N(0, .32), -2.2, 2.2).toFixed(2); }
     });
+    // Les petits compteurs de la saison ; S.menuAn dit qu'ils ont été tenus depuis le premier match de l'année
+    if (!m.po && !S.r) S.menuAn = S.yr;
+    m.sd.forEach(s => m.menu(s.used[0], 3));
+    for (const i in m.menus) { const c = (S.P[i].menu ||= {})[key] ||= [0, 0, 0, 0]; m.menus[i].forEach((n, x) => c[x] += n); }
     // Le sommaire garde les notes des matchs d'un club dirigé par quelqu'un
     if (m.sd.some(s => humain(S, s.t))) b.nt = m.sd.map(s => Object.keys(s.b).map(i => [+i, note(S.P[i], s.b[i], s.av[i])]).filter(x => x[1] !== null).sort((x, y) => y[1] - x[1]));
     m.sd.forEach((s, k) => { if (humain(S, s.t)) (typeof Diagnostic !== 'undefined' ? Diagnostic : require('./diagnostic.js')).noter(S, m, k); });
@@ -1721,7 +1736,7 @@ const E = (() => {
     if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
     S.rangP = table(S).map(x => x.t); // la priorité au ballottage jusqu'au 1er novembre
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
-    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; delete p.eq; delete p.et; p.dern = p.s[0]; if (p.k?.type === 'ELC' && p.age <= 19 && p.q[0]) p.dser = p.q[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; delete p.susp; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
+    S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.menu; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; delete p.eq; delete p.et; p.dern = p.s[0]; if (p.k?.type === 'ELC' && p.age <= 19 && p.q[0]) p.dser = p.q[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; delete p.susp; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
     S.teams.forEach(t => { if (!humain(S, t.id)) { t.L = autoLines(S, t.id); t.T = autoTactics(S, t.id); } }); S.pred = power(S); news(S, `Nouvelle saison. Les experts prédisent une ${S.pred.indexOf(S.me) + 1}e place aux ${S.teams[S.me].nick}.`);
   }
   /* La sauvegarde n'écrit pas les valeurs de départ des joueurs : une ligue de 32 clubs en a des milliers.
@@ -1729,7 +1744,7 @@ const E = (() => {
   const vide = (n) => v => Array.isArray(v) && v.length === n && v.every(x => x === 0);
   const OMIS = [['s', vide(15), () => sStat()], ['s', vide(8), () => gStat()], ['q', vide(15), () => sStat()], ['q', vide(8), () => gStat()], ['inj', v => v === 0, () => 0], ['c', v => v === 100, () => 100],
     ['chim', v => v === 0, () => 0], ['graveAn', v => v === false, () => false], ['rechute', v => v === false, () => false], ['demande', v => v === false, () => false], ['courbe', v => v === 'normale', () => 'normale']];
-  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'nt', 'grippe', 'conge', 'jf', 'jm', 'jeq', 'jbl', 'vie', 'vecu', 'mef', 'eq', 'et', 'ev', 'avi', 'reval']; // sans objet à la retraite
+  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'menu', 'nt', 'grippe', 'conge', 'jf', 'jm', 'jeq', 'jbl', 'vie', 'vecu', 'mef', 'eq', 'et', 'ev', 'avi', 'reval']; // sans objet à la retraite
   /* La saison d'un joueur, club par club. p.eq : son club au dernier match joué ; p.et : ses totaux au moment de chaque départ. */
   function passer(p, t) { if (p.eq !== undefined && p.eq !== t && p.s[0]) (p.et ||= []).push([p.eq, sansFin([...p.s])]); p.eq = t; }
   function etapes(p) {

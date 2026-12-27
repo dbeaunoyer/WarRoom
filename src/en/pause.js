@@ -158,6 +158,22 @@ const Pause = (() => {
     }
     return l;
   }
+  /* Le tableau des clubs : les chiffres de la saison, tirés des sommaires. Les compteurs `cl` manquent aux matchs
+     d'avant leur arrivée : ces colonnes se calculent sur les matchs qui les ont (n), et restent vides sans aucun. */
+  function clubs(S) {
+    const l = cumul(S).map((x, t) => ({ ...x, t, un: [0, 0, 0], pr: [0, 0], pb: [0, 0, 0], der: [], n: 0, pun: 0, mj: 0, mjt: 0, me: 0 }));
+    for (const r of S.res) for (const b of r) for (const k of [0, 1]) {
+      const x = l[k ? b.a : b.h], o = 1 - k, gagne = b.s[k] > b.s[o], q = gagne ? 0 : b.x ? 2 : 1;
+      if (Math.abs(b.s[k] - b.s[o]) === 1) x.un[q]++;
+      if (b.x) x.pr[gagne ? 0 : 1]++;
+      x.der.push(q);
+      const premier = b.cl ? b.cl[0] : b.go?.length ? b.go[0][0] : -1;
+      if (premier === k) x.pb[q]++;
+      if (b.cl) { x.n++; x.pun += b.cl[1][k]; x.mj += b.cl[2][k]; x.mjt += b.cl[2][0] + b.cl[2][1]; x.me += b.cl[3][k]; }
+    }
+    for (const x of l) { let n = 0; const d = x.der.at(-1); while (n < x.der.length && (x.der[x.der.length - 1 - n] === 0) === (d === 0)) n++; x.suite = x.der.length ? (d === 0 ? n : -n) : 0; x.dix = [0, 1, 2].map(q => x.der.slice(-10).filter(y => y === q).length); }
+    return l;
+  }
   function pistes(S) {
     const l = cumul(S);
     if (!l[S.me].pj) return { pistes: [], forces: [] };
@@ -263,6 +279,6 @@ const Pause = (() => {
     deuxMois(S);
     pause(S);
   }
-  return { prevu, jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan, speciales };
+  return { prevu, jour, MONDIAL, ETOILES, points, marqueurs, miens, bilan, speciales, clubs };
 })();
 if (typeof module !== 'undefined') module.exports = Pause;
