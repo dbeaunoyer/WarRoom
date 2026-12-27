@@ -48,6 +48,12 @@ const Jugement = (() => {
     if (deplus > 0) offert -= [...jouait].filter(p => !sortis.has(p) && !joue.has(p)).map(p => Math.exp((Eng.ovr(p) - 60) / 9) * (coupe.includes(p) ? .6 : .35)).sort((a, b) => a - b).slice(0, deplus).reduce((s, v) => s + v, 0);
     const demandes = [...cedes.map(x => x.v), ...choixC].sort((a, b) => b - a), demande = demandes.reduce((s, v, n) => s + v * ([1, .9][n] ?? .88), 0);
     const motifs = []; let ecart = 0;
+    // Un repêchage ne se vide pas dans un seul échange : passé deux choix, chacun coûte plus cher que le précédent
+    const trop = choixC.length - 2;
+    if (trop > 0) { ecart += trop * .12 + Math.max(0, trop - 1) * .1; motifs.push({ x: 1.8, texte: 'Tu nous demandes trop de choix. On ne vide pas notre repêchage dans un seul échange.' }); }
+    // Celui qui cède le meilleur joueur de l'échange ne paie pas en plus avec ses choix
+    const top = l => Math.max(0, ...l.map(x => Eng.ovr(x.p)));
+    if (cedes.length && choixC.length && top(cedes) >= top(recus) && Math.max(...choixC) >= 1.4) { ecart += .15; motifs.push({ x: 1.7, texte: 'On te cède déjà le meilleur joueur de l’échange. N’en demande pas plus.' }); }
     // Sa vedette ne part pas contre un paquet : il lui faut au moins un vrai morceau
     const tete = demandes[0] || 0, plusGros = morceaux[0]?.v || 0;
     if (tete >= 7 && morceaux.length > 1 && plusGros < tete * .45) { ecart += (.45 - plusGros / tete) * 1.2; motifs.push({ x: 1.6, texte: 'Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.' }); }

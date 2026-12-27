@@ -3736,6 +3736,8 @@
 ["Il n’a pas de jambes","He’s got no legs"],
 ["Il s’est assis au banc après cinq minutes.","He sat on the bench after five minutes."],
 ["C’est déjà décidé.","It’s already decided."],
+["Tu nous demandes trop de choix. On ne vide pas notre repêchage dans un seul échange.","You’re asking for too many picks. We don’t empty our draft in a single trade."],
+["On te cède déjà le meilleur joueur de l’échange. N’en demande pas plus.","We’re already giving you the best player in the trade. Don’t ask for more."],
 ["Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.","A bundle of players doesn’t replace a star. We need at least one big piece."],
 ["et {0} autre{1}","and {0} other{1?s}"],
 ["{0} ne jouerai{1}t pas chez nous. Enlève-{2} et offre-nous {3} à la place.","{0} wouldn’t play for us. Take {2} out and offer us {3} instead."],

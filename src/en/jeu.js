@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2142],["personnel",2201],["contracts",2691],["depistage",3423],["draft",3654],["entrevues",4125],["semaine",4270],["parcours",4616],["potentiel",4894],["espoirs",5014],["farm",5143],["gestion",5493],["news",5820],["repliques",6177],["room",6316],["chambre",6878],["relations",7240],["backstage",7494],["ambiance",7629],["recits",7741],["pause",7953],["reprise",8238],["anime",8483],["vie",8723],["micro",9020],["finances",9403],["rentree",9682],["coupe",9962],["retraite",10073],["incertains",10458],["camp",10561],["reaction",10740],["jugement",11011],["contreoffre",11079],["trade",11328],["conseiller",12183],["diagnostic",12350],["negotiation",12456],["draftroom",12849],["threeway",13134],["courrier",13304],["discipline",13825],["bilan",13942],["bruit",14087],["suites",14254],["travail",14343],["appels",14406],["carriere",14659],["chronique",15005],["ligue",15275],["nuage",15486],["secours",15598],["place",15632],["logos",15665],["langue",15735],["dehors",15820],["plans",15882],["pages",15944],["ui",16063]];
+var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2142],["personnel",2201],["contracts",2691],["depistage",3423],["draft",3654],["entrevues",4125],["semaine",4270],["parcours",4616],["potentiel",4894],["espoirs",5014],["farm",5143],["gestion",5493],["news",5820],["repliques",6177],["room",6316],["chambre",6878],["relations",7240],["backstage",7494],["ambiance",7629],["recits",7741],["pause",7953],["reprise",8238],["anime",8483],["vie",8723],["micro",9020],["finances",9403],["rentree",9682],["coupe",9962],["retraite",10073],["incertains",10458],["camp",10561],["reaction",10740],["jugement",11011],["contreoffre",11085],["trade",11334],["conseiller",12191],["diagnostic",12358],["negotiation",12464],["draftroom",12857],["threeway",13142],["courrier",13312],["discipline",13833],["bilan",13950],["bruit",14095],["suites",14262],["travail",14351],["appels",14414],["carriere",14667],["chronique",15013],["ligue",15283],["nuage",15494],["secours",15606],["place",15640],["logos",15673],["langue",15743],["dehors",15828],["plans",15890],["pages",15952],["ui",16071]];
 
 
 
@@ -11060,6 +11060,12 @@ var Jugement = (() => {
     const demandes = [...cedes.map(x => x.v), ...choixC].sort((a, b) => b - a), demande = demandes.reduce((s, v, n) => s + v * ([1, .9][n] ?? .88), 0);
     const motifs = []; let ecart = 0;
     
+    const trop = choixC.length - 2;
+    if (trop > 0) { ecart += trop * .12 + Math.max(0, trop - 1) * .1; motifs.push({ x: 1.8, texte: 'You’re asking for too many picks. We don’t empty our draft in a single trade.' }); }
+    
+    const top = l => Math.max(0, ...l.map(x => Eng.ovr(x.p)));
+    if (cedes.length && choixC.length && top(cedes) >= top(recus) && Math.max(...choixC) >= 1.4) { ecart += .15; motifs.push({ x: 1.7, texte: 'We’re already giving you the best player in the trade. Don’t ask for more.' }); }
+    
     const tete = demandes[0] || 0, plusGros = morceaux[0]?.v || 0;
     if (tete >= 7 && morceaux.length > 1 && plusGros < tete * .45) { ecart += (.45 - plusGros / tete) * 1.2; motifs.push({ x: 1.6, texte: 'A bundle of players doesn’t replace a star. We need at least one big piece.' }); }
     if (inutiles.length) { const n = inutiles.map(p => p.l), l = n.length > 1 ? `${n.slice(0, 2).join(' and ')}${n.length > 2 ? ` and ${n.length - 2} other${(n.length > 3 ? 's' : '')?'s':''}` : ''}` : n[0]; motifs.push({ x: 1.9, texte: `${l} wouldn’t play for us. Take ${n.length > 1 ? 'them' : 'him'} out and offer us ${vendeur ? 'a pick or a prospect' : 'a player who helps us'} instead.` }); }
@@ -11755,6 +11761,8 @@ var Trade = (() => {
     const eux_ = leurs.map(p => vuPar(S, de, p, false)), nous = miens.map(p => vuPar(S, de, p, true)), poids = l => l.reduce((t, p) => t + boulet(S, p), 0);
     const vL = leurs.map((p, n) => valeur(p, S, tiers ? 0 : pct(p)) * eux_[n].m), vCl = cl.map(c => vuChoix(S, de, c, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1));
     const vM = miens.map((p, n) => valeur(p, S, pct(p)) * nous[n].m), vCm = cm.map(c => vuChoix(S, de, c, true) * (D.valeur(S, c) + extra(c)));
+    
+    if (!Eng.humain(S, de)) { const brut = p => Math.exp((Eng.ovr(p) - 60) / 9), bon = p => Eng.ovr(p) >= 80 && !p.rt?.hors; miens.forEach((p, n) => { if (bon(p)) vM[n] = Math.min(vM[n], brut(p) * 1.45); }); leurs.forEach((p, n) => { if (bon(p)) vL[n] = Math.max(vL[n], brut(p) * (p.age >= 35 ? .4 : .6)); }); }
     const ju = Eng.humain(S, de) ? null : Ju.peser(S, de, { recus: miens.map((p, n) => ({ p, v: vM[n] })), cedes: leurs.map((p, n) => ({ p, v: vL[n] })), choixR: vCm, choixC: vCl, sit: situation(S, de) });
     const demande = Math.max(leurs.length + cl.length ? .3 : 0, ju ? ju.demande - poids(leurs) : somme([...vL, ...vCl])), offert = Math.max(0, ju ? ju.offert - poids(miens) : somme([...vM, ...vCm]));
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
