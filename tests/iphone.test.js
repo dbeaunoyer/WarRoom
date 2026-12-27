@@ -19,7 +19,9 @@ test('iPhone : les champs font 16 px, sinon Safari zoome tout seul', () => {
 test('plein écran sur iPhone : l’offre attend un premier match, et rien ne sort d’un navigateur intégré sans marche à suivre', () => {
   const ui = fs.readFileSync(path.join(src, 'ui.js'), 'utf8');
   assert.match(ui, /quoi === 'offre' && \(enPorte\(\) \|\| tab !== 'bureau' \|\| !matchJoue\(\)\)/);
-  for (const k of ['appli', 'offre', 'compte', 'etapes', 'invite']) assert.match(ui, new RegExp(`\\n    ${k}: \\(\\) => \\[`), k);
+  for (const k of ['appli', 'offre', 'invite']) assert.match(ui, new RegExp(`\\n    ${k}: \\(\\) => \\[`), k);
+  // Tout tient sur un écran : le compte d'abord, puis les étapes
+  assert.match(ui, /offre: \(\) => \[.*sansSauvegarde\(\).*data-i="courriel".*etapesApple\(\)/);
   // Un iPad récent se présente comme un Mac : on le reconnaît à son écran tactile
   assert.match(ui, /Macintosh.*maxTouchPoints > 1/);
 });
