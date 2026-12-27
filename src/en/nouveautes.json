@@ -1,21 +1,4 @@
 {
-  "version": "3.45.0",
-  "points": [
-    [
-      "Team stats",
-      "League, Teams: shots, special teams, faceoffs, penalties and form for all 32 teams."
-    ],
-    [
-      "More player stats",
-      "Hat tricks, overtime goals, goalie starts, and six new leader boards."
-    ],
-    [
-      "Lefty or righty",
-      "Put your defensemen on their proper side and mix both on the power play."
-    ],
-    [
-      "A more realistic simulation",
-      "Better-rested goalies, a more wide-open 2nd period, fewer games decided in a shootout."
-    ]
-  ]
+  "version": "3.46.0",
+  "points": []
 }

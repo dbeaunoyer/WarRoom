@@ -127,7 +127,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.45.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.46.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.45.0', ['Ligue, Équipes : un tableau de statistiques des 32 clubs. Tirs, unités spéciales, mises au jeu, punitions, matchs serrés, forme. Ton club et la fiche des autres clubs montrent leur rang', 'Joueurs : points et tirs par match, tours du chapeau, buts en prolongation, passes en infériorité, départs des gardiens. Meneurs : buts en avantage, buts gagnants, tirs, temps de glace, punitions et recrues', 'Gaucher ou droitier : un défenseur du mauvais côté joue sur son revers, une unité d’un seul côté marque moins, et les défenseurs droitiers valent plus cher', 'Simulation plus réaliste : gardiens mieux reposés, temps de glace mieux réparti, deuxième période plus ouverte, prolongations plus décisives']],

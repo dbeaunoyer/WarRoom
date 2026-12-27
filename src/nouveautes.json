@@ -1,21 +1,4 @@
 {
-  "version": "3.45.0",
-  "points": [
-    [
-      "Statistiques d’équipe",
-      "Ligue, Équipes : tirs, unités spéciales, mises au jeu, punitions et forme des 32 clubs."
-    ],
-    [
-      "Plus de stats de joueurs",
-      "Tours du chapeau, buts en prolongation, départs des gardiens, et six nouveaux classements de meneurs."
-    ],
-    [
-      "Gaucher ou droitier",
-      "Place tes défenseurs du bon côté et mélange les deux en avantage numérique."
-    ],
-    [
-      "Une simulation plus réaliste",
-      "Gardiens mieux reposés, 2e période plus ouverte, moins de matchs décidés en tirs de barrage."
-    ]
-  ]
+  "version": "3.46.0",
+  "points": []
 }
