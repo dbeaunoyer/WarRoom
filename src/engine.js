@@ -1759,7 +1759,7 @@ const E = (() => {
       if (fantome(p, S)) return { i: p.i, f: p.f, l: p.l, p: p.p, age: p.age, pays: p.pays, g: p.a.length };
       const x = { ...p }; let z = 0;
       if (x.car?.length) { x.cz = x.car.map(tasser); delete x.car; }
-      if (p.t === -2) for (const k of PERDU) delete x[k];
+      if (p.t === -2) { for (const k of PERDU) delete x[k]; if (!mien(p, S)) delete x.ce; }
       // Chez les autres clubs : les trois dernières blessures et les longues suffisent ; le fil n'a pas à les répéter
       if (!mien(p, S)) {
         if (x.hb?.length > 3) x.hb = x.hb.filter((h, n) => n < 3 || h.j >= 60);

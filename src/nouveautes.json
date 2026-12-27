@@ -12,6 +12,10 @@
     [
       "Choix conditionnels",
       "L’historique des transactions affiche la condition, puis comment elle a fini."
+    ],
+    [
+      "Stats du club-école",
+      "La fiche du joueur montre sa saison au club-école et garde les suivantes, année par année."
     ]
   ]
 }

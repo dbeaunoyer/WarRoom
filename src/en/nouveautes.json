@@ -12,6 +12,10 @@
     [
       "Conditional picks",
       "The transaction history shows the condition, then how it turned out."
+    ],
+    [
+      "Farm team stats",
+      "The player’s file shows his farm team season and keeps the next ones, year by year."
     ]
   ]
 }

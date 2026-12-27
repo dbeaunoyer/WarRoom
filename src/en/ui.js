@@ -130,7 +130,7 @@
   /* Compte Google : la même partie sur tous les appareils */
   const VERSION = '3.42.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
-  const NOUVEAUTES = [["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
+  const NOUVEAUTES = [["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   // Jouer sans compte : l'appareil s'en souvient, jusqu'à une déconnexion
   const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
   const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
@@ -1838,6 +1838,11 @@ ${details()}`;
     <h2>League records</h2>${rec.length ? `<ul class="ls">${rec.map(([k, n]) => { const r = S.records[k]; return `<li><span class="g">${n}<br><span class="mut">${lk(P(r.i), esc(r.qui))} (${esc(T(r.t >= 0 ? r.t : S.me).ab)}) · ${esc(r.detail)}</span></span><b class="gros">${r.v}</b></li>`; }).join('')}</ul>` : '<p class="mut">Records are written game by game.</p>'}
     <h2>Rivalries</h2><ul class="ls">${Recits.rivalites(S).map(x => `<li ${bande(x.t)}><span class="g">${esc(T(x.t).city)}${x.series ? `<br><span class="mut">${x.series} series, ${x.gagnees} won</span>` : ''}</span><b>${x.v} W - ${x.d} L</b></li>`).join('')}</ul>`;
   }
+  function ecole42(p) {
+    const l = Ferme.saisons(S, p); if (!l.length) return '';
+    const g = p.p === 'G', bas = s => g ? `<td>${s[1]}</td><td>${s[2] ? pct(1 - s[3] / s[2]) : '-'}</td>` : `<td>${s[1]}</td><td>${s[2]}</td><td>${s[1] + s[2]}</td>`, total = l[0].s.map((_, k) => l.reduce((n, x) => n + x.s[k], 0));
+    return `<h2>On the farm</h2><table class="tj9 ec42"><thead><tr><th>Season</th><th>Team</th><th>GP</th>${g ? '<th>W</th><th>SV%</th>' : '<th>G</th><th>A</th><th>PTS</th>'}</tr></thead><tbody>${l.slice().reverse().map(x => `<tr${x.encours ? ' class="cours9"' : ''}><td>${x.an}-${String(x.an + 1).slice(-2)}</td><td>${esc(T(x.t).ab)}</td><td>${x.s[0]}</td>${bas(x.s)}</tr>`).join('')}${l.length > 1 ? `<tr class="tot42"><td>Total</td><td></td><td>${total[0]}</td>${bas(total)}</tr>` : ''}</tbody></table>`;
+  }
   function carriere(p) {
     // La saison en cours ferme la liste ; un échange en cours d'année ajoute une ligne par club
     const l = [...Recits.parClub(p.car || []), ...(S.archive === S.yr ? [] : E.etapes(p).map(x => ({ an: `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, ...x, sal: p.k?.sal })))], g = p.p === 'G';
@@ -3375,7 +3380,7 @@ ${details()}`;
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Skills</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">No relationships yet. A duo forms on the same line; a rivalry starts with a dirty play.</p>')}
-    ${volet('st', `${stats}${rondelle24(p)}${carriere(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
+    ${volet('st', `${stats}${rondelle24(p)}${p.t === -4 ? ecole42(p) + carriere(p) : carriere(p) + ecole42(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
     // Les gestes restent au bas de l'écran, sous le pouce
     const gestes = [
       p.t === S.me && [`jaser:${p.i}`, 'Talk to him'],

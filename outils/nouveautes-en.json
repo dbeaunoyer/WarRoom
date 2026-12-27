@@ -12,6 +12,10 @@
   [
    "Conditional picks",
    "The transaction history shows the condition, then how it turned out."
+  ],
+  [
+   "Farm team stats",
+   "The player’s file shows his farm team season and keeps the next ones, year by year."
   ]
  ],
  "historique": [
@@ -20,7 +24,8 @@
    [
     "Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position",
     "The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page",
-    "Transactions: the history shows the condition of a conditional pick, then how it turned out"
+    "Transactions: the history shows the condition of a conditional pick, then how it turned out",
+    "Farm team: the player’s file shows his current season and keeps the next ones, year by year"
    ]
   ],
   [

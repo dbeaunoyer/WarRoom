@@ -115,6 +115,7 @@ const Recits = (() => {
     assurer(S);
     if (S.archive === S.yr) return;
     S.archive = S.yr;
+    (typeof Ferme !== 'undefined' ? Ferme : require('./farm.js')).noterSaison(S);
     // Coupe gagnée mais jamais remise : le capitaine a choisi tout seul
     { const Cu = typeof Coupe !== 'undefined' ? Coupe : require('./coupe.js'); for (const t of Eng.humains(S)) Eng.chez(S, t, () => { if (S.po && S.champ === t) Cu.remettre(S, null, true); }); }
     (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).noterSaison(S);

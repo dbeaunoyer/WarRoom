@@ -130,7 +130,7 @@
   const VERSION = '3.42.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.42.0', ['Deuxième position : plus d’un attaquant sur quatre est aussi à l’aise ailleurs. « AG/C » joue au centre sans rien perdre, les autres sont hors position', 'La chambre : après un échange, choisis comment en parler. Expliquer, remercier, miser sur le nouveau ou tourner la page', 'Transactions : l’historique affiche la condition d’un choix conditionnel, puis comment elle a fini']],
+    ['3.42.0', ['Deuxième position : plus d’un attaquant sur quatre est aussi à l’aise ailleurs. « AG/C » joue au centre sans rien perdre, les autres sont hors position', 'La chambre : après un échange, choisis comment en parler. Expliquer, remercier, miser sur le nouveau ou tourner la page', 'Transactions : l’historique affiche la condition d’un choix conditionnel, puis comment elle a fini', 'Club-école : la fiche du joueur montre sa saison en cours et garde les suivantes, année par année']],
     ['3.41.0', ['War Room en anglais : tout le jeu est traduit. Change de langue quand tu veux dans les Réglages, ta partie te suit']],
     ['3.40.0', ['Match en direct : sous la minute, le tableau montre les dixièmes et l’horloge coule en continu, un peu plus lentement']],
     ['3.39.0', ['La semaine du repêchage, refaite : le combine, trois entrevues et trois débats entre tes dépisteurs. Chaque étape corrige vraiment ta liste', 'C’est ton tour : au repêchage, ta liste avec une seule raison par joueur, et ce que ta semaine a changé', 'Des dépisteurs avec leur propre opinion : chacun a sa spécialité, les pays qu’il connaît et son palmarès, et il ne parle que des joueurs qu’il a vus', 'Des espoirs plus variés : moins de joueurs au plafond dès le repêchage, plus de surprises à développer', 'Un potentiel plus vrai : une fourchette comme « B à D » qui se précise avec le temps. Il monte ou descend selon le temps de glace, le travail et les blessures, et la fiche dit pourquoi', 'Le dossier d’espoir en clair : est-ce qu’il progresse, quelle est sa prochaine étape et où ça peut mener']],
@@ -1984,6 +1984,11 @@
     <h2>Records de la ligue</h2>${rec.length ? `<ul class="ls">${rec.map(([k, n]) => { const r = S.records[k]; return `<li><span class="g">${n}<br><span class="mut">${lk(P(r.i), esc(r.qui))} (${esc(T(r.t >= 0 ? r.t : S.me).ab)}) · ${esc(r.detail)}</span></span><b class="gros">${r.v}</b></li>`; }).join('')}</ul>` : '<p class="mut">Les records s’écrivent au fil des matchs.</p>'}
     <h2>Rivalités</h2><ul class="ls">${Recits.rivalites(S).map(x => `<li ${bande(x.t)}><span class="g">${esc(T(x.t).city)}${x.series ? `<br><span class="mut">${x.series} série${x.series > 1 ? 's' : ''}, ${x.gagnees} gagnée${x.gagnees > 1 ? 's' : ''}</span>` : ''}</span><b>${x.v} V - ${x.d} D</b></li>`).join('')}</ul>`;
   }
+  function ecole42(p) {
+    const l = Ferme.saisons(S, p); if (!l.length) return '';
+    const g = p.p === 'G', bas = s => g ? `<td>${s[1]}</td><td>${s[2] ? pct(1 - s[3] / s[2]) : '-'}</td>` : `<td>${s[1]}</td><td>${s[2]}</td><td>${s[1] + s[2]}</td>`, total = l[0].s.map((_, k) => l.reduce((n, x) => n + x.s[k], 0));
+    return `<h2>Au club-école</h2><table class="tj9 ec42"><thead><tr><th>Saison</th><th>Éq.</th><th>PJ</th>${g ? '<th>V</th><th>% arr.</th>' : '<th>B</th><th>A</th><th>PTS</th>'}</tr></thead><tbody>${l.slice().reverse().map(x => `<tr${x.encours ? ' class="cours9"' : ''}><td>${x.an}-${String(x.an + 1).slice(-2)}</td><td>${esc(T(x.t).ab)}</td><td>${x.s[0]}</td>${bas(x.s)}</tr>`).join('')}${l.length > 1 ? `<tr class="tot42"><td>Total</td><td></td><td>${total[0]}</td>${bas(total)}</tr>` : ''}</tbody></table>`;
+  }
   function carriere(p) {
     // La saison en cours ferme la liste ; un échange en cours d'année ajoute une ligne par club
     const l = [...Recits.parClub(p.car || []), ...(S.archive === S.yr ? [] : E.etapes(p).map(x => ({ an: `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, ...x, sal: p.k?.sal })))], g = p.p === 'G';
@@ -3521,7 +3526,7 @@
     ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
-    ${volet('st', `${stats}${rondelle24(p)}${carriere(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
+    ${volet('st', `${stats}${rondelle24(p)}${p.t === -4 ? ecole42(p) + carriere(p) : carriere(p) + ecole42(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
     // Les gestes restent au bas de l'écran, sous le pouce
     const gestes = [
       p.t === S.me && [`jaser:${p.i}`, 'Lui parler'],

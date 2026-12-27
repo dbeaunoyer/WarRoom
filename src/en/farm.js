@@ -93,8 +93,21 @@ const Ferme = (() => {
     if (p.t === -3 && p.lah) { p.lj = p.lah; (p.js ||= {})[2025 + S.yr] = p.lah.slice(0, p.p === 'G' ? 4 : 3); delete p.lah; }
     p.t = -4; p.ferme = t; delete p.droits;
   }
+  /* Ses saisons au club-école. p.lt : le club où il y joue ; p.lc : ses totaux au moment de changer de club-école ;
+     p.ce : les saisons finies, [année, club, PJ, B, A] ou [année, club, PJ, V, tirs, buts] pour un gardien. */
+  const moinsDe = (a, b) => a.map((x, k) => x - (b[k] || 0));
+  function enCours(S, p) {
+    const an = 2025 + S.yr, t = p.lt ?? (p.t === -4 ? p.ferme : undefined);
+    if (p.t === -3 || t === undefined || !p.lah?.[0] || p.ce?.some(x => x[0] === an)) return [];
+    let avant = []; const n = p.p === 'G' ? 4 : 3, l = [];
+    for (const [t2, s] of [...(p.lc || []), [t, p.lah]]) { const d = moinsDe(s.slice(0, n), avant); if (d[0]) l.push([an, t2, ...d]); avant = s; }
+    return l;
+  }
+  function noterSaison(S) { for (const p of S.P) { const l = enCours(S, p); if (l.length) (p.ce ||= []).push(...l); delete p.lt; delete p.lc; } }
+  const saisons = (S, p) => [...(p.ce || []).map(x => [x, false]), ...enCours(S, p).map(x => [x, S.ph === 'season'])].map(([[an, t, ...s], encours]) => ({ an, t, s, encours }));
   /* La saison finie, ceux qui ont rejoint les pros après leur saison junior redeviennent des espoirs, sauf après 10 matchs avec le grand club */
   function finEssais(S) {
+    noterSaison(S);
     for (const p of S.P) {
       if (p.fj !== S.yr) continue; delete p.fj;
       if (!(p.t >= 0 || p.t === -4) || (p.s?.[0] || 0) + (p.q?.[0] || 0) >= 10) { delete p.lj; continue; }
@@ -318,6 +331,7 @@ const Ferme = (() => {
       const role = roles(S, t.id);
       for (const p of r) {
         p.lah ||= [0, 0, 0, 0];
+        if (p.lt !== t.id) { if (p.lt !== undefined && p.lah[0]) (p.lc ||= []).push([p.lt, [...p.lah]]); p.lt = t.id; }
         if (p.p !== 'G' && role.get(p.i) === 'reserve' && !p.papier && R() < .6) continue;
         if (p.p === 'G') {
           if (p !== partant) continue;
@@ -330,6 +344,6 @@ const Ferme = (() => {
       }
     }
   }
-  return { junior, premier19, ecoleOk, auJunior, versEcole, finEssais, urgence, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, remplacer, planifier, appliquer, jouer };
+  return { junior, premier19, ecoleOk, auJunior, versEcole, finEssais, noterSaison, saisons, urgence, libre, rappels, suivre, finUrgences, roles, ROLES, MAX_PRIO, prioriser,  MAX, liste, nomClub, assurer, completer, ballottage, empeche, renvoyer, rappeler, remplacer, planifier, appliquer, jouer };
 })();
 if (typeof module !== 'undefined') module.exports = Ferme;

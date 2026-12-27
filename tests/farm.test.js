@@ -117,3 +117,20 @@ test('mouvements automatiques : un dépassement du plafond est expliqué, jamais
   assert.ok(b && b.quoi === 'plafond' && b.manque > 0);
   assert.ok(x.plan.every(y => y.haut !== bon.i));
 });
+
+test('les saisons au club-école restent dans la fiche, club par club', () => {
+  const S = partie(2); S.ph = 'season'; const [p] = F.liste(S, 4).filter(x => x.p !== 'G'), g = F.liste(S, 4).find(x => x.p === 'G');
+  p.lah = [20, 5, 7, 0]; p.lt = 4; g.lah = [10, 6, 300, 30]; g.lt = 4;
+  assert.deepStrictEqual(F.saisons(S, p), [{ an: 2025 + S.yr, t: 4, s: [20, 5, 7], encours: true }]);
+  // Échangé au club-école d'une autre équipe : une ligne par club, et le total ne change pas
+  p.ferme = 9; for (let k = 0; k < 12; k++) F.jouer(S);
+  const l = F.saisons(S, p); assert.deepStrictEqual([l[0].t, l[0].s], [4, [20, 5, 7]]); assert.strictEqual(l[1].t, 9);
+  for (const k of [0, 1, 2]) assert.strictEqual(l[0].s[k] + l[1].s[k], p.lah[k]);
+  S.ph = 'done'; F.noterSaison(S); F.noterSaison(S);
+  assert.strictEqual(F.saisons(S, p).length, 2, 'rangé une seule fois'); assert.ok(F.saisons(S, p).every(x => !x.encours)); assert.strictEqual(F.saisons(S, g)[0].s.length, 4);
+  delete p.lah; S.yr++; S.ph = 'season'; assert.strictEqual(F.saisons(S, p).length, 2, 'il reste l’année d’après');
+  // Un espoir au junior n'a pas de saison au club-école
+  const e = S.P.find(x => x.t === -3); e.lah = [30, 9, 9, 0]; assert.deepStrictEqual(F.saisons(S, e), []);
+  // La sauvegarde garde ces saisons
+  assert.deepStrictEqual(E.ouvrir(JSON.stringify(E.compacter(S))).P[p.i].ce, p.ce);
+});
