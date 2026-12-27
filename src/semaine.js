@@ -50,7 +50,7 @@ const Semaine = (() => {
       const p = S.P[i], m = medic(p), forme = .5 - c.r[i].reduce((s, x) => s + x, 0) / 5 / INVITES;
       c.corps[i] = corps(p); c.med[i] = m.n; p.cenA = p.cen || 0;
       // La centrale et les autres DG se laissent impressionner par les athlètes, et reculent devant un dossier médical
-      p.cen = p.cenA + forme * 7 - [0, 1, 3.5][m.n];
+      p.cen = Math.round((p.cenA + forme * 7 - [0, 1, 3.5][m.n]) * 100) / 100;
     }
     const apres = D.rangs(S);
     for (const i of ids) c.mvt[i] = avant.get(i) - apres.get(i);

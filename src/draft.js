@@ -130,7 +130,7 @@ const Repechage = (() => {
     const n = BULLETINS.filter(d => S.d >= d).length, vieux = S.centrale?.yr === S.yr ? S.centrale : null;
     if (vieux && vieux.n >= n) return vieux;
     const avant = rangs(S);
-    if (vieux) for (const i of S.classe) S.P[i].cen = (S.P[i].cen || 0) + (R() - R()) * 6;
+    if (vieux) for (const i of S.classe) S.P[i].cen = cent((S.P[i].cen || 0) + (R() - R()) * 6);
     const apres = rangs(S), l = [...S.classe].sort((a, b) => apres.get(a) - apres.get(b));
     // Le top 5, avec le rang d'avant pour dire qui monte et qui descend
     const chute = vieux ? vieux.top.map(x => x[0]).filter(i => apres.get(i) > 5).map(i => [i, apres.get(i)]) : [];
@@ -215,6 +215,7 @@ const Repechage = (() => {
     return haut ? Math.max(0, valeur(S, haut) - valeur(S, c)) * chance : 0;
   }
 
+  const cent = x => Math.round(x * 100) / 100; // la sauvegarde garde deux décimales : la partie relue est la même
   function espoir(S, talent) {
     const used = Eng.pris(S.P);
     const p = Eng.newPlayer(S.P.length, -3, pick(POSITIONS), talent, used, new Set());
@@ -226,9 +227,9 @@ const Repechage = (() => {
     Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
     // De temps en temps, le petit frère d'un joueur de la ligue arrive au repêchage
     if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && x.pays === p.pays && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
-    p.err = (R() - R()) * 20; p.cen = (R() - R()) * 12;
+    p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 12);
     // Quelques perles que la centrale ne voit pas venir : à toi de les trouver
-    if (R() < .03) { p.pot = Math.min(95, p.pot + ri(5, 9)); p.cen -= 10; } // erreurs de tes dépisteurs et de la centrale
+    if (R() < .03) { p.pot = Math.min(95, p.pot + ri(5, 9)); p.cen = cent(p.cen - 10); } // erreurs de tes dépisteurs et de la centrale
     S.P.push(p);
     return p;
   }

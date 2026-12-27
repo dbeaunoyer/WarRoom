@@ -83,8 +83,10 @@ const Contrats = (() => {
       const cible = plafond(S.yr, S) * (.9 + R() * .06), r = Eng.roster(S, t.id), total = masse(S, t.id);
       if (total > cible) { const base = r.length * minimum(S.yr), f = (cible - base) / (total - base); r.forEach(p => { if (p.k.type !== 'ELC') p.k.sal = arrondi(minimum(S.yr) + (p.k.sal - minimum(S.yr)) * f); }); }
       // Trop bas : on relève les salaires des contrats réguliers
-      const bas = Eng.humain(S, t.id) ? plancher(S.yr, S) * 1.03 : plafond(S.yr, S) * (.83 + R() * .08), somme = masse(S, t.id);
-      if (somme < bas) { const reg = r.filter(p => p.k.type !== 'ELC'), dus = reg.reduce((s, p) => s + p.k.sal, 0); reg.forEach(p => { p.k.sal = borne(arrondi(p.k.sal * (1 + (bas - somme) / dus)), minimum(S.yr), maximum(S.yr, S)); }); }
+      // jamais bien au-dessus de leur valeur : un contrat trop lourd, un autre DG le donnerait
+      const plancherIci = plancher(S.yr, S) * 1.03, vise = Eng.humain(S, t.id) ? plancherIci : plafond(S.yr, S) * (.83 + R() * .08), reg = r.filter(p => p.k.type !== 'ELC');
+      const lever = (bas, max) => { for (let n = 0; n < 4; n++) { const ouverts = reg.filter(p => p.k.sal < max(p)), dus = ouverts.reduce((s, p) => s + p.k.sal, 0), manque = bas - masse(S, t.id); if (manque <= 0 || !dus) return; ouverts.forEach(p => { p.k.sal = borne(arrondi(Math.min(max(p), p.k.sal * (1 + manque / dus))), minimum(S.yr), maximum(S.yr, S)); }); } };
+      lever(vise, p => marche(S, p)); lever(Math.max(plancherIci, Math.min(vise, plafond(S.yr, S) * .81)), p => marche(S, p) * (Eng.ovr(p) >= 80 ? 1.08 : 1.45)); lever(plancherIci, () => Infinity);
     }
     return S;
   }

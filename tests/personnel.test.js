@@ -106,7 +106,7 @@ test('gardien d’urgence : un par club, il s’habille quand personne d’autre
 });
 
 test('gardien d’urgence : il entre si les deux gardiens tombent pendant le match', () => {
-  const S = partie(), g = E.today(S)[0], m = E.mk ? E.mk(S, g) : new E.Match(S, g.h, g.a, false), s = m.sd[0], [a, b] = s.L.G;
+  const S = partie(), g = E.today(S)[0], m = E.mk ? E.mk(S, g) : new E.Match(S, g.h, g.a, false), s = m.sd[0], b = s.L.G.find(i => i !== s.g); // l'adjoint du soir : ce peut être l'un ou l'autre
   s.hurt.add(b); assert.ok(!m.swapGoalie(0)); assert.ok(m.swapGoalie(0, true)); assert.strictEqual(S.P[s.g].ebug, g.h); assert.ok(s.b[s.g]);
 });
 

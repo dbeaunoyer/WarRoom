@@ -66,7 +66,7 @@ test('un nom coulé pousse un club devant moi à le prendre', () => {
 
 test('le téléphone au repêchage : l’appel, la cible et l’échange', () => {
   let conclus = 0;
-  for (let k = 0; k < 12; k++) {
+  for (let k = 0; k < 30; k++) { // l'appel ne vient qu'une fois sur deux ou trois
     const S = salle(), a = Sl.preparerAppel(S); assert.equal(Sl.preparerAppel(S), null); if (!a) continue;
     assert.ok(a.reste > 60 && a.reste <= 165); a.etat = 'ligne'; Sl.repondreAppel(S, 'qui'); assert.ok(a.dit != null);
     const n = S.rep.n, r = Sl.repondreAppel(S, 'oui'); if (!r.conclu) continue; conclus++;
