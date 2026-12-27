@@ -51,7 +51,8 @@ const Langue = (() => {
       if (r !== t && vers === 'en') r = r.replace(/(^|\s),(\d{3})\b/g, '$1.$2').replace(/(\d),(\d\d?)(?!\d)/g, '$1.$2');
       memo.set(t, r); return r;
     };
-    const voir = x => { if (!x || typeof x !== 'object') return; for (const k of Object.keys(x)) { const v = x[k]; if (typeof v === 'string') x[k] = mot(v); else voir(v); if (!Array.isArray(x) && /[^\w:.-]/.test(k) && exact.has(k)) { x[exact.get(k)] = x[k]; delete x[k]; } } };
+    // Un prénom et un nom ne se traduisent jamais (Ville Hakala est finlandais)
+    const voir = x => { if (!x || typeof x !== 'object') return; const nomme = typeof x.f === 'string' && typeof x.l === 'string'; for (const k of Object.keys(x)) { const v = x[k]; if (typeof v === 'string') { if (!nomme) x[k] = mot(v); else if (k === 'f' && v === 'City') x[k] = 'Ville'; else if (k !== 'f' && k !== 'l') x[k] = mot(v); } else voir(v); if (!Array.isArray(x) && /[^\w:.-]/.test(k) && exact.has(k)) { x[exact.get(k)] = x[k]; delete x[k]; } } };
     voir(S); S.langue = vers; return S;
   }
   return { traduire };

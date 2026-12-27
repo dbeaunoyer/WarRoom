@@ -45,3 +45,16 @@ test('répondre à un agent sans négocier touche le moral du joueur, une seule 
   assert.strictEqual(p.moral, 58);
   assert.strictEqual(M.prolongation(S, 9999, 'tard'), null);
 });
+
+test('une offre envoyée répond à l’agent : le courriel ne réclame plus rien', () => {
+  const N = require('../src/negotiation.js'), K = require('../src/contracts.js'), F = require('../src/farm.js');
+  const S = F.assurer(K.assurer(E.newLeague(0))); V.assurer(S); M.assurer?.(S); S.mail ||= []; S.ph = 'season';
+  const p = E.roster(S, S.me).find(x => x.p !== 'G'); p.k = { sal: 3000, an: 1, type: 'STD', cl: null, ret: [] }; p.age = 25;
+  const m = { id: 9999, nego: true, joueur: p.i, etat: 'recu' }; S.mail.push(m);
+  assert.ok(M.attend(S, m));
+  const r = N.envoyer(S, p.i); assert.ok(r.ok && r.differe, JSON.stringify(r));
+  assert.ok(!M.attend(S, m), 'même une vieille partie, sans la marque, ne garde pas la pastille');
+  M.offreFaite(S, p.i, N.dossier(S, p.i).msgs);
+  assert.strictEqual(m.etat, 'repondu'); assert.match(m.reponse, /M\$/);
+  assert.strictEqual(M.prolongation(S, 9999, 'non'), null, 'plus moyen de dire non avec une offre en cours');
+});

@@ -128,7 +128,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.41.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.41.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   // Jouer sans compte : l'appareil s'en souvient, jusqu'à une déconnexion
@@ -677,6 +677,10 @@ ${details()}`;
     else if (m.bilan) geste = '<button class="btn" data-a="bilandg:ech">See my review</button>';
     else if (m.options) geste = m.etat === 'recu' ? `${m.appel ? cause9(p) : ''}<div class="tons">${m.options.map((o, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(o[0])}${indice9(Courrier.effets(S, m)[n])}</button>`).join('')}</div>` : `<p class="rep">You replied: “${esc(m.reponse)}” ${esc(m.suite)}</p>`;
     else if (m.parler && p && p.t === S.me) geste = `<button class="btn" data-a="jaser:${p.i}">Talk to him</button>`;
+    // Une offre est partie : le courriel le dit, au lieu de proposer encore d'ouvrir la négociation
+    else if ((m.nego || m.role === 'Agent') && p && Negociation.attente(S, p.i)) geste = `<p class="rep">Offer sent. The agent: “${esc(Negociation.attente(S, p.i).mot || 'We’re thinking it over.')}”</p><p class="mut">His answer will come by mail in the next few days. Nothing else to do here.</p><button class="btn alt" data-a="negocier:${p.i}">View my offer</button>`;
+    else if (m.nego && p && p.t === S.me && p.k?.prol) geste = '<p class="rep">All settled: he signed his extension.</p>';
+    else if (m.nego && m.etat === 'repondu' && m.offert) geste = `<p class="rep">You already made an offer: ${esc(m.reponse)}</p>${p && p.t === S.me && negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">Back to negotiation</button>` : ''}`;
     else if (m.nego && m.etat === 'repondu') geste = `<p class="rep">You replied: “${esc(m.reponse)}” ${esc(m.suite)}</p>${p && p.t === S.me && negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">Change your mind and negotiate</button>` : ''}`;
     else if (m.nego && p && p.t === S.me && negociable(p)) geste = `<div class="tons"><button class="btn" data-a="negocier:${p.i}">Open negotiations</button>${m.etat === 'recu' ? `<button class="btn alt" data-a="prol:${m.id}:tard">We’ll talk about it later</button><button class="btn alt" data-a="prol:${m.id}:non">No extension</button>` : ''}</div>`;
     // Toute réponse d'un agent permet de rouvrir la table sur-le-champ
@@ -1037,7 +1041,10 @@ ${details()}`;
         const releves = out.map(p => { const x = plan.lignes.find(l => l.i === p.i); return x && x.par != null ? `<i>${qui([p])}</i> → <b>${qui([P(x.par)])}</b>${plan.rappels.includes(x.par) ? ' <small>call-up</small>' : ''}` : `<i>${qui([p])}</i> → <span class="mut">a farm team player fills in for one game${plan.raison ? `. ${esc(plan.raison)}` : ''}</span>`; });
         add(`${out.length} player${(out.length !== 1 ? 's' : '')?'s':''} missing from your lines`, releves.map(x => `<span class="releve9">${x}</span>`).join(''), 'releve', 'Suggest', 1);
       }
-      if (grippes.length) add('Flu in the lineup', `${qui(grippes)}: leave him in the lineup or replace him?`, 'voir:trios', 'View');
+      // Un malade se décide dans sa fenêtre ; un gardien ou un troisième malade se change dans les trios
+      const malades = lg ? [] : Incertains.attente(S).filter(p => p.grippe && !p.inj), autres = lg || E.myGame(S) ? grippes.filter(p => !malades.includes(p) && !Incertains.decision(S, p)) : [];
+      for (const p of malades) add(`${qui([p])} has the flu`, 'Play him at less than 100% and risk spreading it, or rest him?', `incertain:${p.i}`, 'Decide');
+      if (autres.length) add('Flu in the lineup', `${qui(autres)}: under the weather tonight. To rest him, put someone else in his spot.`, 'voir:trios', 'See the lines');
     }
     { const p = Relations.aSaluer(S); if (p) add(`${esc(p.l)} returns to your building`, 'His first game here since he left.', 'accueil', 'Choose'); }
     { const x = Vie.attend(S); if (x) add(esc(x.titre), esc(x.t), 'moment', 'View'); }
@@ -1067,7 +1074,7 @@ ${details()}`;
   }
   function aFaire() {
     const l = choses(), dec28 = l.filter(x => !x.voir), info = l.filter(x => x.voir);
-    return `<section class="afaire"><h2>To decide${dec28.length ? ` <span class="mut">${dec28.length}</span>` : ''}</h2>${dec28.length ? `<ul>${dec28.map(x => `<li class="${x.urgent ? 'urgent' : ''} ${x.act === 'voir:bles' ? 'dit22' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="${x.act}">${x.bouton}</button></li>`).join('')}</ul>` : '<p class="mut">Nothing urgent. You can play.</p>'}${info.length ? `<h2>View <span class="mut">${info.length}</span></h2><div class="voir28">${info.map(x => `<button data-a="${x.act}"><span><b>${x.titre}</b><small>${x.detail}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>` : ''}</section>`;
+    return `<section class="afaire"><h2>To decide${dec28.length ? ` <span class="mut">${dec28.length}</span>` : ''}</h2>${dec28.length ? `<ul>${dec28.map(x => `<li class="${x.urgent ? 'urgent' : ''} ${/^(voir:(bles|trios)|incertain:)/.test(x.act) ? 'dit22' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="${x.act}">${x.bouton}</button></li>`).join('')}</ul>` : '<p class="mut">Nothing urgent. You can play.</p>'}${info.length ? `<h2>View <span class="mut">${info.length}</span></h2><div class="voir28">${info.map(x => `<button data-a="${x.act}"><span><b>${x.titre}</b><small>${x.detail}</small></span><i aria-hidden="true">›</i></button>`).join('')}</div>` : ''}</section>`;
   }
   /* Sur grand écran, le Bureau prend toute la place : l'affiche, quatre chiffres, puis trois colonnes. Le téléphone ne change pas. */
   const large = matchMedia('(min-width:1100px)');
@@ -1334,7 +1341,7 @@ ${details()}`;
       <h2>If you change someone</h2><ul class="rx9">${pareil ? sort('Anyone leaves', x.sortie[0]) : x.sortie.map(s => sort(`${nf(s.i)} sits out`, s)).join('')}</ul>
       ${x.matchs < 19.5 ? `<h2>To raise it</h2><ul class="rx9">${li25(1, 'Keep them together', `${Math.ceil(20 - x.matchs)} more game${(Math.ceil(20 - x.matchs) !== 1 ? 's' : '')?'s':''}${x.plein === x.mot ? ' to reach the maximum' : ` and chemistry would be ${x.plein}`}. “Line chemistry” practices speed it up.`)}</ul>` : ''}</div>`);
   }
-  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${s === '*' ? p.p : s}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Out of action</small>' : p.joue ? '<small class="forme">Playing hurt</small>' : p.c < 80 ? `<small class="forme">${Math.round(p.c)}% fresh</small>` : ''}<div class="bar" title="Fitness" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Injured ${p.inj} d</span>` : p.sus ? `<span class="bad">Suspended ${p.sus} GP</span>` : f < .95 ? '<span class="bad">Out of position</span>' : ''}</button>`; };
+  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${s === '*' ? p.p : s}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Out of action</small>' : p.joue ? '<small class="forme">Playing hurt</small>' : p.grippe ? '<small class="forme">Flu</small>' : p.c < 80 ? `<small class="forme">${Math.round(p.c)}% fresh</small>` : ''}<div class="bar" title="Fitness" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Injured ${p.inj} d</span>` : p.sus ? `<span class="bad">Suspended ${p.sus} GP</span>` : f < .95 ? '<span class="bad">Out of position</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
   const tools = () => `<div class="row outils9" style="margin:10px 0 16px">${Gestion.absents(S).length ? `<button class="btn" data-a="releve">Replace missing players</button>` : ''}${Gestion.revenus(S) ? `<button class="btn" data-a="retablir">Restore previous lineup</button>` : ''}<button class="btn" data-a="auto">Auto lineup</button><button class="btn alt" data-a="undo">Cancel</button></div>`;
   function barre21() {
@@ -1852,12 +1859,13 @@ ${details()}`;
   const jeton = (id, sens) => { const c = Repechage.parId(S, id); return c ? `<div class="jt ${sens}"><span class="lbl">${sens === 'in' ? 'You get' : 'You give up'}</span><b>${esc(Repechage.nomChoix(S, c))}</b><small>${c.droit !== undefined ? 'Drafted by ' : 'Pick from '}${esc(S.teams[c.orig].city)}${rangChoix(c) ? ` · ${rangChoix(c)} in the standings` : ''}</small></div>` : ''; };
   const lot = (i, id, sens) => `<div class="lot">${i != null ? fiche(i, sens) : ''}${id != null ? jeton(id, sens) : ''}</div>`;
   /* Comparaison habileté par habileté : un tableau, la barre part du centre vers le meilleur des deux. */
+  const sansBalise = x => String(x).replace(/<[^>]*>/g, '');
   function faceAface(i, j) {
     const a = P(i), b = P(j), N = a.p === 'G' ? E.GK : E.SK, rangPot = p => 'EDCBA'.indexOf(Potentiel.vu(S, p).lettre);
     const mixte = (a.p === 'G') !== (b.p === 'G');
     // ecart > 0 : le joueur reçu est meilleur ; ech = écart qui remplit la moitié de la barre ; delta = texte de la colonne Écart
     const ligne = (nom, va, vb, ecart, ech, delta) => { const n = Math.min(100, Math.abs(ecart) / ech * 100), c = ecart > 0 ? 'd' : ecart < 0 ? 'g' : '';
-      return `<div class="cmp" role="img" aria-label="${nom}: ${a.l} ${va}, ${b.l} ${vb}"><span>${nom}</span><b class="${c === 'g' ? 'mieux' : ''}">${va}</b><div class="axe">${c ? `<i class="${c}" style="width:${Math.max(4, n) / 2}%"></i>` : ''}</div><b class="${c === 'd' ? 'mieux' : ''}">${vb}</b><em class="${c === 'd' ? 'V' : c === 'g' ? 'D' : 'P'}">${delta}</em></div>`; };
+      return `<div class="cmp" role="img" aria-label="${nom}: ${a.l} ${sansBalise(va)}, ${b.l} ${sansBalise(vb)}"><span>${nom}</span><b class="${c === 'g' ? 'mieux' : ''}">${va}</b><div class="axe">${c ? `<i class="${c}" style="width:${Math.max(4, n) / 2}%"></i>` : ''}</div><b class="${c === 'd' ? 'mieux' : ''}">${vb}</b><em class="${c === 'd' ? 'V' : c === 'g' ? 'D' : 'P'}">${delta}</em></div>`; };
     const num = (nom, va, vb, ecart, ech) => ligne(nom, va, vb, ecart, ech, ecart ? sg(ecart) : '=');
     const sal = Contrats.coup(a) - Contrats.coup(b);
     const paires = mixte ? [] : familles(a).map(([nom, l]) => [nom, moyenne(a, l), moyenne(b, l)]), plus = paires.filter(x => x[2] > x[1]).length, moins = paires.filter(x => x[1] > x[2]).length;
@@ -2201,7 +2209,7 @@ ${details()}`;
       const fin = p => `<span class="${Contrats.autonome(p) || Contrats.statut(p) === 'UFA' ? 'neg' : ''}">${Contrats.statut(p)}</span>`, plus = p => `${p.k.cl ? ` · ${p.k.cl}` : ''}${volet(p)}`;
       const ligne = (p, x, bouton) => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}${bouton ? ` · <b>${p.k.an ? M$(Contrats.coup(p)) : 'unsigned'}</b>` : x ? ` · ${x}` : ''}</small>${bouton ? `<small>${x}</small>` : ''}</button>${bouton || `<span class="sal23"><b>${M$(Contrats.coup(p))}</b><small>${ans(p.k.an)}</small></span>`}</li>`;
       const reste = r.filter(p => !echus.includes(p));
-      return `${sommaireCap()}${echus.length ? `<div class="tq28"><h2>Expiring <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${p.k.an ? 'Extend' : 'Make an offer'}</button>` : '<span class="mut att23">Not yet</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Under contract <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'extended', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
+      return `${sommaireCap()}${echus.length ? `<div class="tq28"><h2>Expiring <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'Offer sent' : p.k.an ? 'Extend' : 'Make an offer'}</button>` : '<span class="mut att23">Not yet</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Under contract <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'extended', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
     }
     return `${sommaireCap()}<div class="tq28"><p class="mut">Tap a player to see his contract. ${((n,m)=>n+" "+(+n===1?m:m+"s"))(r.length,'player')}.</p>${aide28('ctr', 'contract terms')}</div>${tableCtr(echus, 'Expiring')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Under contract' : '')}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
   }
@@ -2241,7 +2249,7 @@ ${details()}`;
     if (p.arb) return h + `<p>Arbitrator’s decision: <b>${M$(p.arb.sal)}</b> for ${ans(p.arb.an)} (you offered ${M$(p.arb.offre)}, the agent asked for ${M$(p.arb.demande)}).</p><button class="btn" data-a="arbaccepter:${p.i}">Accept the decision</button> <button class="btn alt" data-a="arbrefuser:${p.i}">Walk away (he becomes a free agent)</button>`;
     h += `<p class="mut">Waivers: ${Contrats.ballottage(p) ? 'must clear before being sent down' : 'can go down safely'} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(Contrats.mj(p),'game')} played${p.k.an ? ` · ${Contrats.statut(p)} when it expires` : ''}.</p>`;
     if (Gestion.arbitrable(S, p)) h += `<p class="mut">Arbitration eligible: an arbitrator decides between your offer and the agent’s demand. At ${M$(Gestion.SEUIL_DESISTEMENT)} and up, you can walk away.</p><button class="btn alt" data-a="arbitrage:${p.i}:1">Arbitration, 1 yr</button> <button class="btn alt" data-a="arbitrage:${p.i}:2">Arbitration, 2 yrs</button> `;
-    if (negociable(p)) h += `<button class="btn" data-a="negocier:${p.i}">${p.t === S.me ? (p.k.an ? 'Offer an extension' : 'Offer a contract') : 'Offer a contract'}</button> `;
+    if (negociable(p)) h += `<button class="btn" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'View my offer' : p.t === S.me ? (p.k.an ? 'Offer an extension' : 'Offer a contract') : 'Offer a contract'}</button> `;
     if (Contrats.enSuspens(S, p)) h += `${Contrats.autonome(p) ? '' : `<button class="btn alt" data-a="qualifier:${p.i}">Qualifying offer (${M$(Contrats.qualificative(S, p))}, 1 yr)</button> `}<button class="btn alt" data-a="laisser:${p.i}">Let him go</button>`;
     if (p.t === S.me && p.k.an > 0) {
       const r = Contrats.rachat(S, p), peut = S.ph === 'intersaison';
@@ -2308,6 +2316,7 @@ ${details()}`;
   function signer(i) {
     const r = lg ? Negociation.proposer(S, i) : Negociation.envoyer(S, i);
     if (!r.ok) { save(); return toast(r.raison); }
+    Courrier.offreFaite(S, i, Negociation.dossier(S, i).msgs);
     if (r.differe) { dlg.close(); save(); draw(); return toast(`Offer sent. “${r.mot}”`); }
     Reaction.signatures(S);
     if (r.attente) { dlg.close(); save(); draw(); return toast('Offer submitted. Answer in the next hour.'); }
@@ -3740,7 +3749,7 @@ ${details()}`;
     const l = choses(true).filter(x => !x.titre.startsWith('Waivers') && x.act !== 'chambre'), signe = l.map(x => x.titre + x.detail).join('|');
     if (!l.length || signe === vuAvant) return false;
     vuAvant = signe;
-    fenetre(n === 'pret' ? 'Before you say “Ready”' : 'Before you sim', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''} ${x.act === 'voir:bles' ? 'dit22' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'I’m ready anyway' : 'Sim anyway'}</button>`);
+    fenetre(n === 'pret' ? 'Before you say “Ready”' : 'Before you sim', `<ul class="avant9">${l.map(x => `<li class="${x.urgent ? 'urgent' : ''} ${/^(voir:(bles|trios)|incertain:)/.test(x.act) ? 'dit22' : ''}"><div><b>${x.titre}</b><span>${x.detail}</span></div><button class="btn alt" data-a="regler:${x.act}">${x.bouton}</button></li>`).join('')}</ul><button class="btn large-plein" data-a="quandmeme:${n}">${n === 'pret' ? 'I’m ready anyway' : 'Sim anyway'}</button>`);
     return true;
   }
   // La journée de la date limite remplace la simulation : on avance une heure à la fois

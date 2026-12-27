@@ -42,6 +42,11 @@ function defauts(polices) {
     if (polices && !e.children.length && dit(e) && s.overflowX === 'visible' && !/^(inline|contents)$/.test(s.display) && s.transform === 'none' && large9() > 8) l.push(`déborde de sa case : « ${dit(e)} »`);
     if (polices && !e.children.length && !e.closest('[data-a^="mail:"]') && dit(e) && s.textOverflow === 'ellipsis' && s.overflowX !== 'visible' && e.clientWidth && e.scrollWidth > e.clientWidth + 1) l.push(`coupé : « ${dit(e)} »`);
   }
+  // Un menu déroulé montre son contenu sous son titre, jamais à côté
+  for (const e of r.querySelectorAll('details[open]')) {
+    const t = e.querySelector(':scope > summary'); if (!t || !vu(t)) continue; const bas = t.getBoundingClientRect().bottom;
+    for (const x of e.children) if (x !== t && vu(x) && getComputedStyle(x).position === 'static' && x.getBoundingClientRect().top < bas - 3) { l.push(`à côté de son titre : « ${dit(t)} »`); break; }
+  }
   return [...new Set(l)].slice(0, 6);
 }
 
@@ -59,7 +64,13 @@ async function visite(nom, largeur, hauteur, tel, page = 'index.html') {
     await p.goto('http://jeu.test/', { waitUntil: 'domcontentloaded' });
     const faire = async a => { await p.evaluate(x => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, a); await p.waitForTimeout(80); };
     const polices = await p.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 4000))]); return [...document.fonts].some(f => f.status === 'loaded'); });
-    const regarder = async a => { const l = await p.evaluate(defauts, polices); if (l.length) trouve.push(`${nom}, ${a} : ${l.join(' ; ')}`); };
+    const regarder = async a => {
+      const l = await p.evaluate(defauts, polices); if (l.length) trouve.push(`${nom}, ${a} : ${l.join(' ; ')}`);
+      // Puis tout ce qui se déroule, ouvert, et refermé ensuite pour ne rien changer à la visite
+      const n = await p.evaluate(() => { const r = [...document.querySelectorAll('dialog[open]')].pop() || document.querySelector('#app'), l = [...r.querySelectorAll('details:not([open])')]; l.forEach(d => { d.dataset.essai = 1; d.open = true; }); return l.length; });
+      if (!n) return; const m = (await p.evaluate(defauts, polices)).filter(x => !l.includes(x)); if (m.length) trouve.push(`${nom}, ${a}, déroulé : ${m.join(' ; ')}`);
+      await p.evaluate(() => document.querySelectorAll('details[data-essai]').forEach(d => { d.open = false; delete d.dataset.essai; }));
+    };
     if (page === 'index.html') { const b = p.locator('[data-a="langue:fr"]'); await b.waitFor(); await regarder('choix de langue'); await b.click(); }
     await regarder('accueil'); await p.locator('[data-a="sanscompte"]').click(); await p.locator('[data-a="pick:3"]').waitFor(); await regarder('choix du club');
     // Une partie déjà commencée, pour avoir des statistiques, des courriels et des blessés

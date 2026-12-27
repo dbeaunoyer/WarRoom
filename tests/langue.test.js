@@ -26,3 +26,15 @@ test('une partie passe du français à l’anglais, puis revient', () => {
   Langue.traduire(T, PAIRES, 'fr'); const bons = T.l.filter((x, i) => x === exacts[i][0]).length; assert.ok(bons > 380, `${bons} textes sur 400 revenus`);
   Langue.traduire(S, PAIRES, 'en'); assert.equal(S.P[0].nom, 'Émile Tremblay', 'un nom ne se traduit pas'); assert.equal(S.P[0].p, 'D');
 });
+
+test('changer de langue ne change aucun joueur', () => {
+  const F = require('../src/engine.js'), N = require('../src/en/engine.js'), S = F.newLeague(3); S.P[0] = { ...S.P[0], f: 'Ville' };
+  const T = Langue.traduire(JSON.parse(JSON.stringify(S)), PAIRES, 'en');
+  const CLES = { G: ['ref', 'mit', 'cst', 'sfr'], S: ['vit', 'ppr', 'pas', 'pos', 'com', 'dur'] };
+  S.P.forEach((p, i) => {
+    const t = T.P[i]; t.p = { AG: 'LW', AD: 'RW' }[t.p] || t.p; // comme au chargement d'une partie en anglais
+    assert.equal(`${t.f} ${t.l}`, `${p.f} ${p.l}`); assert.equal(N.ovr(t), F.ovr(p));
+    for (const k of CLES[p.p === 'G' ? 'G' : 'S']) assert.equal(N.hab(t, k), F.hab(p, k), `${p.l} (${p.p}), ${k}`);
+  });
+  assert.equal(Langue.traduire({ f: 'City', l: 'Hakala' }, PAIRES, 'fr').f, 'Ville', 'une partie déjà touchée se répare');
+});

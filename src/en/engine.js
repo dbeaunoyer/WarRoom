@@ -179,7 +179,7 @@ const E = (() => {
     ],
   };
   const PARENT = {}; for (const [type, familles] of Object.entries(HAB)) PARENT[type] = familles.flatMap(f => f[1]);
-  const graine = (p, n) => { let h = 2166136261; for (const c of `${p.f} ${p.l} ${p.pays} ${p.p} ${n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h >>> 0) % 2001) / 1000 - 1; };
+  const graine = (p, n) => { let h = 2166136261; for (const c of `${p.f} ${p.l} ${p.pays} ${p.p === 'LW' ? 'AG' : p.p === 'RW' ? 'AD' : p.p} ${n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h >>> 0) % 2001) / 1000 - 1; };
   // Style : les défenseurs ont le frappé, les attaquants le poignet ; les jeunes la vitesse, les vétérans l'équilibre
   const penchant = (p, k) => (p.p === 'D' ? { fpr: 3, fpu: 4, ppr: -4, ppu: -3 } : p.p === 'G' ? {} : { ppr: 2, ppu: 1, fpr: -1, fpu: -2 })[k] + 0 || (p.age < 24 ? { vit: 3, acc: 2, equ: -3 } : p.age > 31 ? { vit: -3, acc: -3, equ: 3 } : {})[k] || 0;
   const cache9 = new WeakMap();

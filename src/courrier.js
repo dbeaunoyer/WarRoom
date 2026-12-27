@@ -456,12 +456,18 @@ const Courrier = (() => {
     return m.suite;
   }
 
+  /* Faire une offre, c'est répondre à l'agent : sa demande de prolongation ne réclame plus rien. */
+  function offreFaite(S, i, msgs = []) {
+    const offre = msgs.filter(x => x[0]).at(-1)?.[1];
+    for (const m of S.mail || []) if (m.nego && m.joueur === i && m.etat === 'recu') { m.etat = 'repondu'; m.offert = 1; m.reponse = offre || ''; m.suite = ''; }
+  }
+
   const ouvert = m => m.etat !== 'archive' && m.etat !== 'supprime';
   const nonLus = S => (S.mail || []).filter(m => !m.lu && m.etat !== 'archive' && m.etat !== 'supprime').length;
 
   // Ce qui attend une réponse de ta part : le seul compte qui mérite un chiffre
   const attend = (S, m) => m.etat === 'recu' && (m.entrevue != null || !!m.options || !!m.choix || m.vrai !== undefined
-    || (!!m.nego && S.P[m.joueur]?.t === S.me) || (m.offre != null && (S.offres || []).some(o => o.id === m.offre)));
+    || (!!m.nego && S.P[m.joueur]?.t === S.me && !S.offresK?.[m.joueur]) || (m.offre != null && (S.offres || []).some(o => o.id === m.offre)));
   const aRepondre = S => (S.mail || []).filter(m => attend(S, m) && ouvert(m)).length;
   // Jours qu'il reste pour répondre, ou null s'il n'y a pas de délai
   const reste = (S, m) => { const fin = m.offre != null ? (S.offres || []).find(o => o.id === m.offre)?.fin : m.fin; return attend(S, m) && fin != null ? Math.max(0, fin - S.d) : null; };
@@ -501,6 +507,6 @@ const Courrier = (() => {
   // Un avis de l'adjoint, une seule fois par clé
   function avis(S, cle, suj, corps, joueur, plus) { assurer(S); return poste(S, cle, { dos: 'direction', de: 'Ton adjoint', role: 'Direction', suj, corps, ...(joueur !== undefined ? { joueur } : {}), ...plus }); }
 
-  return { plein, suivre: (S, o, suj, t) => { assurer(S); return suivre(S, o, suj, t); }, poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, termes, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t, S), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
+  return { plein, suivre: (S, o, suj, t) => { assurer(S); return suivre(S, o, suj, t); }, poste: (S, cle, m) => { assurer(S); return poste(S, cle, m); }, termes, MEDECIN, medecin, effets, avis, ballottage, journalistes, toucherPresse, choix, adjoint, developpement, aRepondre, attend, offreFaite, reste, relationPresse, climatPresse, dg: (S, t, suj, texte, offre) => { assurer(S); const o = (S.offres || []).find(o => o.id === offre); const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'); return poste(S, `dg:${S.yr}:${S.d}:${t}:${suj}`, { dos: 'echange', de: Ca.nomDG(t, S), role: `DG, ${S.teams[t].city}`, eq: t, suj, corps: [`« ${texte} »`], ...(offre !== undefined ? { offre } : {}), ...(o ? { termes: termes(S, o) } : {}) }); }, signale: (S, i, texte) => { assurer(S); const p = S.P[i]; return poste(S, `sig:${S.yr}:${S.d}:${i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: i, suj: `Réponse pour ${p.l}`, corps: [texte] }); }, nomDG, assurer, relever, repondre, prolongation, choix, ouvert, nonLus };
 })();
 if (typeof module !== 'undefined') module.exports = Courrier;
