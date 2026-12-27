@@ -28,6 +28,8 @@ function defauts(polices) {
   const mot = texte.match(/.{0,20}(\bundefined\b|\bNaN\b|\[object|\d[.,]\d{4,}).{0,10}/); if (mot) l.push(`texte brisé : « ${mot[0]} »`);
   if (!texte.trim()) l.push('écran vide');
   if (document.documentElement.scrollWidth > large + 1) l.push(`la page dépasse de ${document.documentElement.scrollWidth - large} px`);
+  // Sur grand écran, le jeu tient dans la fenêtre
+  if (large >= 1100 && document.body.classList.contains('pc47') && document.documentElement.scrollHeight > innerHeight + 1) l.push(`la page défile de ${document.documentElement.scrollHeight - innerHeight} px`);
   if (d && d.scrollWidth > d.clientWidth + 1) l.push('la fenêtre dépasse en largeur');
   for (const e of r.querySelectorAll('*')) {
     if (!vu(e)) continue;

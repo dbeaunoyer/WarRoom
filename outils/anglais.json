@@ -11567,4 +11567,15 @@
 "Mauvais côté":"Wrong side",
 "Seuls les joueurs habillés peuvent servir. En avantage numérique, la passe et le tir comptent le plus. En désavantage, c'est le jeu défensif et le blocage. Mélange gauchers et droitiers à l’avant : une unité d’un seul côté marque moins.":"Only dressed players can be used. On the power play, passing and shooting matter most. On the penalty kill, it’s defensive play and shot blocking. Mix lefty and righty forwards: a one-sided unit scores less.",
 "{0}{1} · cote {2} · pot. {3} · {4} ans":"{0}{1} · {2} OVR · pot. {3} · {4} yrs",
-"{0}{1} · cote {2}{3}{4}{5}":"{0}{1} · {2} OVR{3}{4}{5}"}
+"{0}{1} · cote {2}{3}{4}{5}":"{0}{1} · {2} OVR{3}{4}{5}",
+"Page {0} de {1}":"Page {0} of {1}",
+"Page précédente":"Previous page",
+"Page suivante":"Next page",
+"‹ Précédente":"‹ Previous",
+"Suivante ›":"Next ›",
+"input, select, textarea":"input, select, textarea",
+".entree, .banniere, .groupes, .sub, .tete-mois":".entree, .banniere, .groupes, .sub, .tete-mois",
+".pc8, .table9, .courrier":".pc8, .table9, .courrier",
+".cote47 > .haut47, .pc8-cols > section, .table9 .rangs, .courrier .liste":".cote47 > .haut47, .pc8-cols > section, .table9 .rangs, .courrier .liste",
+".cols, .eff38, .divs47, .pickt":".cols, .eff38, .divs47, .pickt",
+"depart:{0}":"depart:{0}"}

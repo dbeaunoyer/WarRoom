@@ -630,6 +630,7 @@
     // La Coupe gagnée s'ouvre toute seule, une fois, dès que rien d'autre n'est ouvert
     if (S && !lg && S.P && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !Coupe.remise(S)) setTimeout(() => { if (S && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !enPorte() && !document.querySelector('dialog[open]')) { S.vuCoupe = S.yr; etape34 = 1; save(); soiree34(); } }, 500);
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu && !$('maj9').open) montrerReac(); }, 450);
+    document.body.classList.remove('pc47');
     if (!lireLangue()) return choixLangue();
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
@@ -651,13 +652,15 @@
     const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
     plier();
+    // Sur grand écran, tout tient dans la fenêtre
+    if (large.matches) { document.body.classList.add('pc47'); Pages.ranger(app, `${tab}:${JSON.stringify(sub)}:${vueClass}:${vue45}:${vueLignes}`, top); }
     setTimeout(telephoner, 700);
   }
   /* Les longues pages : les listes s'arrêtent après quelques rangées, les sections de tactique se referment */
   const deplie = new Set();
   function plier() {
     const listes = { fin: '.scroll tbody', contacts: '.cont9 ul', ligue: sub.ligue === 'eq' ? '.cols' : sub.ligue === 'hist' ? 'ul.ls' : '', equipe: sub.equipe === 'eff' ? '.scroll tbody' : sub.equipe === 'ctr' ? '.scroll tbody' : sub.equipe === 'vest' || sub.equipe === 'ent' ? '.humeurs' : sub.equipe === 'ferme' ? '.scroll tbody' : '' }[tab];
-    if (listes) app.querySelectorAll(listes).forEach((l, n) => {
+    if (listes && !large.matches) app.querySelectorAll(listes).forEach((l, n) => {
       const rangees = [...l.children].filter(x => !x.querySelector(':scope > th')), cle = `${tab}:${sub[tab] || ''}:${n}`;
       // Les fiches hautes (moral, candidats) se replient plus tôt que les rangées simples
       const garde = l.classList.contains('humeurs') ? 4 : 10;
@@ -891,6 +894,7 @@
     ${groupes}
     ${choisi ? '' : blocLigue() + blocCompte()}<p><button class="btn alt" data-a="importer">Restaurer une copie de ma partie</button></p>
     ${pied()}`;
+    if (large.matches) { document.body.classList.add('pc47'); Pages.ranger(app, `depart:${defi}`); }
   }
 
   const last5 = (b, k) => { const w = b.s[k] > b.s[1 - k]; return `<span class="${w ? 'V' : b.x ? 'P' : 'D'}">${w ? 'V' : b.x && !b.po ? 'DP' : 'D'} ${b.s[k]}-${b.s[1 - k]}</span>`; };
@@ -1277,10 +1281,10 @@
     const ajust = g && g.ser ? carteAjust(g.ser) : '', gardien = g && !lg && !jourLibre() ? avantMatch9() : '';
     const taches = `${bilanLimite()}${aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}`, avant = g ? soir.avant.replace('<details', '<details open') : '';
     // Spectateur en séries : les résultats prennent la première colonne
-    const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + faceAFace(TB) + avant, classementPC(TB) + longTerme()];
-    return `<div class="pc8">${fini ? champion() : affichePC(TB)}
-      <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', rangDe(z, rang))}${tu('Points', z.pts)}${tu('Plafond libre', M$(Contrats.espace(S, S.me)))}</div>
-      <div class="pc8-cols${large2 ? ' dehors' : ''}">${cols.map(c => `<section>${c}</section>`).join('')}</div></div>`;
+    const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + avant, faceAFace(TB), classementPC(TB) + longTerme()].filter(Boolean);
+    return `<div class="pc8${fini || dehors ? ' cote47' : ''}"><div class="haut47">${fini ? champion() : affichePC(TB)}
+      <div class="pc8-tuiles">${tu('Fiche', `${z.w}-${z.l}-${z.o}`)}${tu('Rang', rangDe(z, rang))}${tu('Points', z.pts)}${tu('Plafond libre', M$(Contrats.espace(S, S.me)))}</div></div>
+      <div class="pc8-cols${large2 ? ' dehors' : cols.length > 3 ? ' quatre47' : ''}">${cols.map(c => `<section>${c}</section>`).join('')}</div></div>`;
   }
   function bureauTel(TB, soir, presse) {
     const fini = S.ph === 'done', rang = TB.findIndex(x => x.t === S.me) + 1, z = TB[rang - 1], series = soireeSeries();
@@ -1529,9 +1533,9 @@
     const court = ecranCourt(), haut = court ? '' : aide + tools(), bas = court ? aide : '';
     return `${haut}
     ${court ? '' : '<p class="legende9"><i class="pont9 duo9"></i>Duo<i class="pont9 riv9"></i>Rival <span>· les traits relient deux joueurs voisins</span></p>'}
-    <div class="cols" data-groupe="${ecranCourt() ? groupeTel : ''}"><section class="att9">${court ? '' : `<h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>`}${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} %${court ? '' : ' du temps'}</span>${chim28(l, `F:${k}`)}<span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}${ponts9(l)}</div>`).join('')}</section>
+    <div class="cols${large.matches ? ' trois47' : ''}" data-groupe="${ecranCourt() ? groupeTel : ''}"><section class="att9">${court ? '' : `<h2 style="margin-top:6px">Attaque <span class="mut">cote ${Math.round(o.f)}</span></h2>`}${L.F.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 'er'} trio, ${u[k]} %${court ? '' : ' du temps'}</span>${chim28(l, `F:${k}`)}<span>cote ${cote(l)}</span></div><div class="trio">${l.map((i, j) => slot(i, ['AG', 'C', 'AD'][j], `F:${k}:${j}`)).join('')}${ponts9(l)}</div>`).join('')}</section>
     <section class="def9">${court ? '' : `<h2 style="margin-top:6px">Défense <span class="mut">cote ${Math.round(o.d)}</span></h2>`}${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${k ? 'e' : 're'} paire</span>${chim28(l, `D:${k}`)}<span>cote ${cote(l)}</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}${ponts9(l, true)}</div>`).join('')}
-    ${ecranCourt() ? '</section><section class="gar9">' : '<h2>Gardiens</h2>'}<div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>${L.G.map(P).filter(g => g?.ds >= 4).map(g => `<p class="neg">${esc(g.l)} : ${g.ds} départs de suite. ${me().T.g === 'one' ? 'La fatigue va lui coûter des buts.' : 'Il soufflera au prochain match.'}</p>`).join('')}
+    ${ecranCourt() ? '</section><section class="gar9">' : large.matches ? '</section><section class="gar9"><h2 style="margin-top:6px">Gardiens</h2>' : '<h2>Gardiens</h2>'}<div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'adjoint' : 'partant')).join('')}</div>${L.G.map(P).filter(g => g?.ds >= 4).map(g => `<p class="neg">${esc(g.l)} : ${g.ds} départs de suite. ${me().T.g === 'one' ? 'La fatigue va lui coûter des buts.' : 'Il soufflera au prochain match.'}</p>`).join('')}
     ${ecranCourt() ? '</section><section class="reserv21">' : ''}<h2>Réservistes</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${E.postes(p)} · ${E.ovr(p)}${p.inj ? ` · blessé ${p.inj} j` : ''}</span></li>`).join('')}</ul></section></div>${bas}`;
   }
   function spe() {
@@ -1931,7 +1935,7 @@
     const mini = telephone(), chips = `<div class="sub">${[['div', 'Divisions'], ['assoc', 'Course aux séries'], ['ligue', 'Toute la ligue']].map(([k, n]) => `<button data-a="vc:${k}" aria-pressed="${vueClass === k}">${n}</button>`).join('')}</div>${mini ? vues43() : ''}`;
     if (vueClass === 'ligue') return chips + tabClass(TB, mini);
     const mienne = T(S.me).conf, confs = [mienne, 1 - mienne];
-    if (vueClass === 'div') return chips + confs.flatMap(c => [c * 2, c * 2 + 1]).map(d => `<h3 class="div-titre">${E.DIVISIONS[d]}</h3>${tabClass(TB.filter(x => T(x.t).div === d), mini, 3)}`).join('');
+    if (vueClass === 'div') { const l = confs.flatMap(c => [c * 2, c * 2 + 1]).map(d => `<h3 class="div-titre">${E.DIVISIONS[d]}</h3>${tabClass(TB.filter(x => T(x.t).div === d), mini, 3)}`); return chips + (large.matches ? `<div class="divs47">${l.map(x => `<section>${x}</section>`).join('')}</div>` : l.join('')); }
     const ligne = t => TB.find(x => x.t === t);
     return chips + confs.map(c => {
       const q = E.qualifies(S, c), dedans = [...q.tetes.flat(), ...q.repeches], suite = TB.filter(x => T(x.t).conf === c && !dedans.includes(x.t));
@@ -4520,7 +4524,7 @@
     }
   }
   let aAjuster = 0;
-  new MutationObserver(() => { aAjuster ||= requestAnimationFrame(() => { aAjuster = 0; ajuster(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
+  new MutationObserver(() => { aAjuster ||= requestAnimationFrame(() => { aAjuster = 0; if (large.matches) Pages.fiche(dlg); ajuster(); if (large.matches) Pages.refaire(); }); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
   // Au retour dans l'application, on regarde si l'autre appareil a joué entre-temps
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier().catch(() => { }); else quitter(); });
   // On quitte la page : ce qui attend part tout de suite
