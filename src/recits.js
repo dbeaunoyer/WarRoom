@@ -157,10 +157,13 @@ const Recits = (() => {
     const rang = S.P.reduce((n, x) => n + (x.t >= 0 && x.i !== p.i && (x.p === p.p || (aile(x) && aile(p))) && Eng.ovr(x) > c ? 1 : 0), 1);
     if (c >= 84 && rang <= (sorte === 'ailiers' ? 14 : 8)) return `C’est un des meilleurs ${sorte} de la ligue.`;
     if (c >= 86) return choisir(['C’est une des vedettes de la ligue.', 'Il fait partie de l’élite de la ligue.'], 5);
-    if (c >= 82) return choisir(['C’est un joueur de premier plan.', 'Une équipe peut bâtir autour de lui.'], 5);
-    if (c >= 77) return choisir(['C’est un bon joueur, capable de tenir un rôle important.', 'On peut lui confier de grosses minutes.'], 5).replace('de grosses minutes', p.p === 'G' ? 'beaucoup de départs' : 'de grosses minutes');
-    if (c >= 72) return choisir(['C’est un régulier fiable.', 'Il a sa place dans un alignement de la ligue.'], 5);
-    if (c >= 68) return p.p === 'G' ? 'C’est un gardien auxiliaire honnête.' : 'C’est un joueur de soutien.';
+    // Les seuils suivent la place réelle dans un club : à 77, un attaquant est le septième du sien, pas une vedette
+    if (p.p === 'G') return c >= 82 ? 'C’est un vrai gardien numéro un.' : c >= 77 ? 'Il peut se battre pour le poste de numéro un.' : c >= 72 ? 'Il peut partager le filet.' : c >= 66 ? 'C’est un gardien auxiliaire.' : p.age <= 23 ? 'Il a encore beaucoup à prouver.' : 'C’est un gardien de profondeur.';
+    const d = p.p === 'D';
+    if (c >= (d ? 82 : 83)) return d ? choisir(['C’est un défenseur de premier duo.', 'Il joue contre les meilleurs trios adverses.'], 5) : choisir(['C’est un attaquant de premier trio.', 'Il a sa place sur un premier trio.'], 5);
+    if (c >= (d ? 77 : 78)) return d ? 'Il fait partie des quatre premiers défenseurs d’un club.' : 'C’est un attaquant des deux premiers trios.';
+    if (c >= (d ? 72 : 74)) return d ? 'C’est un défenseur de troisième duo.' : 'C’est un attaquant de troisième trio.';
+    if (c >= 68) return choisir(['C’est un joueur de soutien.', d ? 'Il dépanne au sein d’un troisième duo.' : 'Sa place est sur un quatrième trio.'], 5);
     return p.age <= 23 ? 'Il a encore beaucoup à prouver.' : 'C’est un joueur de profondeur.';
   }
   /* Portrait en phrases : tiré de sa cote, de ses attributs, de son contrat et de l'humeur du moment.
@@ -171,7 +174,7 @@ const Recits = (() => {
     const choisir = (liste, sel) => liste[(p.i * 31 + p.l.length * 7 + sel) % liste.length];
     // Seuls les centres font des mises au jeu
     const tri = N.map((n, j) => [n.toLowerCase(), p.a[j]]).filter(([n]) => p.p === 'C' || n !== 'mises au jeu').sort((a, b) => b[1] - a[1]);
-    const cote = Eng.ovr(p), vedette = cote >= 84, bienPaye = (p.k?.sal || 0) >= 8000;
+    const cote = Eng.ovr(p), vedette = cote >= 86, bienPaye = (p.k?.sal || 0) >= 8000;
     const phrases = [niveau(S, p, choisir), `${choisir(['Ses atouts', 'Ses forces', 'Ce qui le distingue'], 0)} : ${tri[0][0]} et ${tri[1][0]}. ${vedette ? choisir(['Son seul point ordinaire', 'Ce qui lui manque un peu'], 1) : choisir(['Il reste du travail à faire', 'Son point à améliorer', 'On le voit moins à l’aise sur ce plan'], 1)} : ${tri.at(-1)[0]}.`];
     if (!g) {
       const dis = p.a[11], combat = p.a[12];
@@ -188,8 +191,8 @@ const Recits = (() => {
     if (t.argent >= 70) prio.push('le salaire pèse lourd pour lui');
     else if (t.argent <= 40 && bienPaye) prio.push('l’argent passe après le reste malgré son gros contrat');
     else if (t.argent <= 40) prio.push('l’argent n’est pas ce qui le fait courir');
-    if (t.role >= 68) prio.push(cote >= 73 ? 'il tient à un rôle de premier plan' : 'il espère un plus grand rôle');
-    else if (t.role <= 38) prio.push(cote >= 77 ? 'il fait passer l’équipe avant ses minutes de jeu' : 'il accepte un rôle de soutien');
+    if (t.role >= 68) prio.push(cote >= 78 ? 'il tient à un rôle de premier plan' : 'il espère un plus grand rôle');
+    else if (t.role <= 38) prio.push(cote >= 78 ? 'il fait passer l’équipe avant ses minutes de jeu' : 'il accepte un rôle de soutien');
     if (p.t === S.me && t.rester >= 70) prio.push('il se plaît ici');
     else if (p.t === S.me && t.rester <= 35) prio.push('il se voit mal prolonger ici');
     if (prio.length) phrases.push(`À la table des négociations, ${prio.join(', ').replace(/, ([^,]*)$/, ' et $1')}.`);
