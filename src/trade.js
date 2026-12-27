@@ -215,7 +215,22 @@ const Trade = (() => {
      Chaque échange de la ligue, avec la cote et le salaire du moment. À appeler avant que les joueurs changent de club.
      recus = [[équipe, joueurs reçus, choix reçus], ...] */
   const MAX_HISTO = 400;
-  const histo = S => S.histo ||= retrouver(S);
+  const histo = S => noterConditions(S, S.histo ||= retrouver(S));
+  /* Un choix conditionnel le dit : [ronde, année, club d'origine, null, état, choix, club qui doit faire les séries].
+     État : 1 en attente, 2 remplie, 3 non remplie. Retrouve aussi ceux des échanges conclus avant qu'on le note. */
+  function noterConditions(S, l) {
+    for (const c of S.choix || []) {
+      if (!c.cond || c.cond.yr !== S.yr) continue;
+      const pareil = k => k[0] === c.ronde && k[1] === 2026 + c.an && k[2] === c.orig && k[3] == null;
+      if (l.some(x => x.x.some(([, , cs]) => cs.some(k => k[5] === c.id && k[4] === 1)))) continue;
+      const x = l.findLast ? l.findLast(vise) : [...l].reverse().find(vise), k = x && x.x.filter(([t]) => t !== c.cond.de).flatMap(y => y[2]).find(pareil);
+      function vise(x) { return x.x.some(([t]) => t === c.cond.de) && x.x.some(([t, , cs]) => t !== c.cond.de && cs.some(pareil)); }
+      if (k) { k[3] = null; k[4] = 1; k[5] = c.id; k[6] = c.cond.de; }
+    }
+    return l;
+  }
+  // La saison finie, la condition est tranchée : l'historique garde la réponse
+  const conditionFinie = (S, c, remplie) => histo(S).forEach(x => x.x.forEach(([, , cs]) => cs.forEach(k => { if (k[5] === c.id && k[4] === 1) k[4] = remplie ? 2 : 3; })));
   /* Une partie commencée avant l'historique : mes échanges sont au bilan du DG, ceux des autres se retrouvent
      dans les articles et par les joueurs échangés le même jour. `a` : 1 = cotes et salaires d'aujourd'hui, 2 = saison passée, sans salaire. */
   function retrouver(S) {
@@ -254,7 +269,7 @@ const Trade = (() => {
     const d = quand || (j ? `${j} juin ${2026 + S.yr}` : S.ph === 'intersaison' ? `${C.enJuillet(S) ? '1er juillet' : 'Été'} ${2025 + S.yr}` : Ca.actif(S) ? `Septembre ${2025 + S.yr}`
       : `${DG().dateDe(S, Eng.auj(S))} ${new Date(Date.UTC(2025 + S.yr, 9, 2 + Eng.auj(S))).getUTCFullYear()}`);
     const l = histo(S);
-    l.push({ d, x: recus.filter(([, js, cs]) => js.length + cs.length || recus.length === 2).map(([t, js, cs]) => [t, js.map(p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0]), cs.map(c => c.droit !== undefined ? [0, `${S.P[c.droit].f[0]}. ${S.P[c.droit].l}`, c.orig, c.droit] : [c.ronde, 2026 + c.an, c.orig])]) });
+    l.push({ d, x: recus.filter(([, js, cs]) => js.length + cs.length || recus.length === 2).map(([t, js, cs]) => [t, js.map(p => [p.i, `${p.f[0]}. ${p.l}`, p.p, Eng.ovr(p), p.k?.an ? C.coup(p) : 0, p.k?.an || 0]), cs.map(c => c.droit !== undefined ? [0, `${S.P[c.droit].f[0]}. ${S.P[c.droit].l}`, c.orig, c.droit] : c.cond && c.cond.yr === S.yr ? [c.ronde, 2026 + c.an, c.orig, null, 1, c.id, c.cond.de] : [c.ronde, 2026 + c.an, c.orig])]) });
     if (l.length > MAX_HISTO) l.splice(0, l.length - MAX_HISTO);
   }
 
@@ -502,6 +517,7 @@ const Trade = (() => {
       if (poids(leurs, cl) > poids(miens, cm) * 1.12) (S.rancunes ||= {})[de] = S.yr;
     }
     for (const c of [...cm, ...cl]) if ((T.cond || []).includes(c.id) && D.conditionnable(S, c)) c.cond = { de: c.t, yr: S.yr };
+    histo(S);
     for (const c of cm) c.t = de;
     for (const c of cl) c.t = S.me;
     miens.forEach((p, n) => remplacer(S, p, leurs[n] || null));
@@ -827,6 +843,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { choixVu, vuChoix, archiver, histo, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

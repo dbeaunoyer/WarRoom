@@ -1674,7 +1674,8 @@ const E = (() => {
     S.ph = 'playoffs'; S.po = [q.map(([a, b]) => ser(a, b))];
     for (const c of S.choix || []) {
       if (!c.cond || c.cond.yr !== S.yr) continue;
-      const { de } = c.cond; delete c.cond;
+      const { de } = c.cond, remplie = q.flat().includes(de) && S.choix.some(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === de);
+      (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).conditionFinie(S, c, remplie); delete c.cond;
       const haut = q.flat().includes(de) && S.choix.find(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === de);
       if (haut) { haut.t = c.t; c.t = de; }
       news(S, haut ? `Condition remplie : ${S.teams[de].city} est en séries, le choix devient un choix de ${haut.ronde === 1 ? '1re' : haut.ronde + 'e'} ronde pour ${S.teams[haut.t].city}.` : `Condition non remplie : le choix de ${c.ronde}e ronde de ${S.teams[de].city} reste tel quel.`, haut ? haut.t : c.t);

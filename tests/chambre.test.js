@@ -93,3 +93,18 @@ test('la visite se voit au match suivant : plus de mises en échec et de punitio
   const total = g => { let coups = 0, pun = 0; for (let n = 0; n < 26; n++) { const S = ligue('VDVDDD'); if (g) S.chambre = { yr: S.yr, n: 1, glace: { hit: 1.4, pen: 1.35 } }; const M = E.mk(S, { h: S.me, a: 9 }).run(); coups += Object.values(M.sd[0].b).filter(b => b.length === 15).reduce((s, b) => s + b[10], 0); pun += M.pens.filter(p => p[0] === 0).length; } return [coups, pun]; };
   const [c0, p0] = total(false), [c1, p1] = total(true); assert.ok(c1 > c0 * 1.15, `${c0} ${c1}`); assert.ok(p1 > p0, `${p0} ${p1}`);
 });
+
+test('après un échange, plusieurs façons d’en parler, et chacune a son effet', () => {
+  const effet = genre => {
+    let amis = 0, comp = 0, n = 0;
+    for (let g = 1; g <= 6; g++) {
+      const S = K.assurer(V.assurer(D.assurer(C.assurer(E.newLeague(g))))); S.gid = 'chambre'; S.ph = 'season'; S.d = 40; const l = E.roster(S, S.me).filter(p => p.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a)), eux = E.roster(S, 9).filter(p => p.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a));
+      l.forEach(p => p.moral = 60); const parti = l[0], neuf = eux[0]; X.echange(S, [parti], [neuf]); parti.t = 9; neuf.t = S.me; neuf.moral = 60; S.chambre.trans = { i: parti.i, d: S.d, r: neuf.i }; S.chambre.partis = [{ i: parti.i, d: S.d, amis: l.slice(1, 5).map(p => p.i) }];
+      const mo = X.moment(S); assert.deepStrictEqual(mo.choix.map(c => c[0]), ['merci', 'arrivee', 'page']);
+      const r = X.parler(S, genre); assert.ok(r.ok, r.raison); assert.ok(r.scene); assert.strictEqual(S.chambre.n, 0, 'ne brûle pas la visite régulière'); assert.strictEqual(X.moment(S), null, 'une seule fois');
+      amis += r.camps.find(c => c.k === 'amis').d; comp += r.moyen; n++;
+    }
+    return amis / n;
+  };
+  assert.ok(effet('merci') > 3); assert.ok(effet('depart') > 3); assert.ok(effet('page') < 1); assert.ok(effet('arrivee') < effet('merci'));
+});

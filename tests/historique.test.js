@@ -46,3 +46,14 @@ test('une partie d’avant l’historique retrouve ses échanges, sans en invent
   assert.ok(vagues <= 1 + l.length * .1, `${vagues} sans jour`); assert.ok(bons >= (l.length - vagues) * .95, `${bons} dates sur ${l.length}`); assert.ok(l.length >= vrai.length * .5, `${l.length} sur ${vrai.length}`);
   const n = l.length; T.archiver(S, [[3, [patins(S, 3)[2]], []], [4, [], []]]); assert.equal(S.histo.length, n + 1);
 });
+
+test('un choix conditionnel le dit dans l’historique, puis dit comment ça a fini', () => {
+  const S = ligue(); S.ph = 'season'; S.histo = [];
+  const c = S.choix.find(x => x.an === S.yr && x.ronde === 2 && x.t === 5 && x.orig === 5), autre = S.choix.find(x => x.an === S.yr + 1 && x.ronde === 2 && x.t === 5);
+  // Un échange conclu avant qu'on note la condition : elle se retrouve toute seule
+  S.histo.push({ d: 'hier', x: [[S.me, [], [[2, 2026 + c.an, 5], [2, 2026 + autre.an, 5]]], [5, [], [[1, 2027, S.me]]]] });
+  c.cond = { de: 5, yr: S.yr }; c.t = S.me;
+  const k = T.histo(S)[0].x[0][2]; assert.deepEqual(k[0], [2, 2026 + c.an, 5, null, 1, c.id, 5]); assert.equal(k[1].length, 3, 'l’autre choix n’a pas de condition');
+  T.histo(S); assert.equal(S.histo[0].x[0][2][0][4], 1);
+  T.conditionFinie(S, c, true); delete c.cond; assert.equal(T.histo(S)[0].x[0][2][0][4], 2);
+});

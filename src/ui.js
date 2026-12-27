@@ -130,7 +130,7 @@
   const VERSION = '3.42.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.42.0', ['Deuxième position : plus d’un attaquant sur quatre est aussi à l’aise ailleurs. « AG/C » joue au centre sans rien perdre, les autres sont hors position']],
+    ['3.42.0', ['Deuxième position : plus d’un attaquant sur quatre est aussi à l’aise ailleurs. « AG/C » joue au centre sans rien perdre, les autres sont hors position', 'La chambre : après un échange, choisis comment en parler. Expliquer, remercier, miser sur le nouveau ou tourner la page', 'Transactions : l’historique affiche la condition d’un choix conditionnel, puis comment elle a fini']],
     ['3.41.0', ['War Room en anglais : tout le jeu est traduit. Change de langue quand tu veux dans les Réglages, ta partie te suit']],
     ['3.40.0', ['Match en direct : sous la minute, le tableau montre les dixièmes et l’horloge coule en continu, un peu plus lentement']],
     ['3.39.0', ['La semaine du repêchage, refaite : le combine, trois entrevues et trois débats entre tes dépisteurs. Chaque étape corrige vraiment ta liste', 'C’est ton tour : au repêchage, ta liste avec une seule raison par joueur, et ce que ta semaine a changé', 'Des dépisteurs avec leur propre opinion : chacun a sa spécialité, les pays qu’il connaît et son palmarès, et il ne parle que des joueurs qu’il a vus', 'Des espoirs plus variés : moins de joueurs au plafond dès le repêchage, plus de surprises à développer', 'Un potentiel plus vrai : une fourchette comme « B à D » qui se précise avec le temps. Il monte ou descend selon le temps de glace, le travail et les blessures, et la fiche dit pourquoi', 'Le dossier d’espoir en clair : est-ce qu’il progresse, quelle est sa prochaine étape et où ça peut mener']],
@@ -2030,7 +2030,8 @@
     const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}">${esc(n)}</button><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></li>`;
     const de = c => `${/^[aeiouyéèêîô]/i.test(c) ? 'd’' : 'de '}${esc(c)}`, aClub = t => `à ${esc(T(t).city)}`;
     // Le club d'origine d'un choix : dit seulement quand il n'est pas évident
-    const choix = autres => ([r, an, orig, i]) => i !== undefined ? `<li class="cx28"><b>${pot9(P(i))}</b><button data-a="player:${i}">${esc(an)}</button><small>droits</small></li>` : `<li class="cx28"><b>${r === 1 ? '1re' : `${r}e`}</b><span>${an ? `Choix ${an}` : 'Choix au repêchage'}</span><small>${autres.includes(orig) ? '' : de(T(orig).city)}</small></li>`;
+    const rg28 = n => n === 1 ? '1re' : `${n}e`, cond28 = (r, etat, t) => !etat ? '' : `<small class="cond28">${etat === 1 ? `Devient une ${rg28(r - 1)} ronde si ${esc(T(t).city)} fait les séries` : etat === 2 ? `Condition remplie : devenu une ${rg28(r - 1)} ronde` : `Condition non remplie : reste une ${rg28(r)} ronde`}</small>`;
+    const choix = autres => ([r, an, orig, i, etat, , t]) => i != null ? `<li class="cx28"><b>${pot9(P(i))}</b><button data-a="player:${i}">${esc(an)}</button><small>droits</small></li>` : `<li class="cx28"><b>${r === 1 ? '1re' : `${r}e`}</b><span>${an ? `Choix ${an}` : 'Choix au repêchage'}</span><small>${autres.includes(orig) ? '' : de(T(orig).city)}</small>${cond28(r, etat, t)}</li>`;
     const bloc = (cls, t, titre, js, cs, autres) => `<section class="${cls}"><h3>${crest(T(t), 30)}<span>${titre}</span></h3><ul>${js.map(joueur).join('')}${cs.map(choix(autres)).join('') || (js.length ? '' : '<li class="rien27">Rien en retour</li>')}</ul></section>`;
     // À deux clubs, ma transaction se lit de mon côté. À trois, chaque club dit ce qu'il reçoit.
     const corps = x => {
@@ -2494,13 +2495,14 @@
   function chambre() {
     if (!Chambre.possible(S)) return toast(Chambre.attente(S) ? 'Tu y es allé récemment. Laisse-les respirer.' : 'Ce n’est pas le moment.');
     const c = Chambre.climat(S), k = Chambre.conseil(S), mo = Chambre.moment(S), reg = Chambre.regulier(S), dem = Chambre.demande(S), v = Chambre.voix(S);
-    const l = [...(mo ? [[mo.genre, mo.n, mo.d, 1]] : []), ...(reg ? Chambre.MESSAGES : [])], special = mo && motChambre === mo.genre, choisi = l.some(x => x[0] === motChambre), G = reg && choisi && !special ? Chambre.gestes(S) : null;
+    const occ = mo ? [[mo.genre, mo.n, mo.d, 1], ...(mo.choix || []).map(x => [...x, 2])] : [], jours = reg ? Chambre.MESSAGES : [], l = [...occ, ...jours], special = occ.some(x => x[0] === motChambre), range = !!mo?.choix && jours.length > 0,
+      boutons = l => `<div class="mots9">${l.map(([x, n, t, s]) => `<button class="${s ? 'moment9' : ''}" data-a="chambremot:${x}" aria-pressed="${motChambre === x}">${s === 1 && !mo.choix ? '<i>Pour l’occasion</i>' : ''}<b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>`, choisi = l.some(x => x[0] === motChambre), G = reg && choisi && !special ? Chambre.gestes(S) : null;
     if (!G || !G.some(g => g[0] === gesteChambre)) gesteChambre = 'rien';
     fenetre('La chambre', `<div class="ch9"><div class="climat9"><b>${c.moral}</b><strong>${c.titre}</strong><small>${c.texte}${v ? ` ${v}` : ''}</small></div>
       ${clans9(Chambre.clans(S))}
       <div class="avis9"><b>${esc(k.nom)}, ${k.titre}</b><p>${esc(k.texte)}</p></div>
       ${dem ? `<div class="avis9"><b>${esc(P(S.capitaine).f)} ${esc(P(S.capitaine).l)}, ton capitaine</b><p>${dem.veut === 'viens' ? 'Les gars auraient besoin de t’entendre. Descends donc.' : 'Laisse-moi la chambre quelques jours. Je m’en occupe.'}</p></div>` : ''}
-      <h2>Qu’est-ce que tu leur dis ?</h2><div class="mots9">${l.map(([x, n, t, s]) => `<button class="${s ? 'moment9' : ''}" data-a="chambremot:${x}" aria-pressed="${motChambre === x}">${s ? '<i>Pour l’occasion</i>' : ''}<b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>
+      <h2>Qu’est-ce que tu leur dis ?</h2>${range ? `${boutons(occ)}<details class="autre9" ${choisi && !special ? 'open' : ''}><summary>Parler d’autre chose</summary>${boutons(jours)}</details>` : boutons(l)}
       ${G ? `<h2>Avec un geste ?</h2><div class="mots9 gestes9">${G.map(([x, n, t]) => `<button data-a="chambregeste:${x}" aria-pressed="${gesteChambre === x}"><b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>` : ''}
       <div class="pied9"><button class="btn" data-a="chambreparler" ${choisi ? '' : 'disabled'}>${choisi ? 'Entrer dans la chambre' : 'Choisis ton message'}</button><p class="mut">${special ? 'Cette visite ne compte pas dans tes trois semaines.' : reg ? 'Tu ne pourras pas y redescendre avant trois semaines.' : 'Une visite pour l’occasion seulement.'}</p></div></div>`);
   }

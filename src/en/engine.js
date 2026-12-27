@@ -1675,7 +1675,8 @@ const E = (() => {
     S.ph = 'playoffs'; S.po = [q.map(([a, b]) => ser(a, b))];
     for (const c of S.choix || []) {
       if (!c.cond || c.cond.yr !== S.yr) continue;
-      const { de } = c.cond; delete c.cond;
+      const { de } = c.cond, remplie = q.flat().includes(de) && S.choix.some(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === de);
+      (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).conditionFinie(S, c, remplie); delete c.cond;
       const haut = q.flat().includes(de) && S.choix.find(x => x !== c && x.an === c.an && x.ronde === c.ronde - 1 && x.t === de);
       if (haut) { haut.t = c.t; c.t = de; }
       news(S, haut ? `Condition met: ${S.teams[de].city} is in the playoffs, the pick becomes a ${haut.ronde === 1 ? '1st' : (v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(haut.ronde)}-round pick for ${S.teams[haut.t].city}.` : `Condition not met: ${S.teams[de].city}’s ${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(c.ronde)}-round pick stays as is.`, haut ? haut.t : c.t);

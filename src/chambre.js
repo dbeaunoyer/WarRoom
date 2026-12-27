@@ -64,11 +64,18 @@ const Chambre = (() => {
 
   /* ---------- Les moments spéciaux ----------
      Ils ouvrent la porte même si la visite régulière est brûlée, chacun une seule fois, avec son propre message. */
+  // Après un départ, plusieurs façons d'en parler : personne ne les prend de la même manière
+  function suitesDepart(S, t) {
+    const parti = S.P[t.i].l, neuf = t.r !== undefined && S.P[t.r].t === S.me ? S.P[t.r].l : null;
+    return [['merci', `Remercier ${parti}`, 'Souligner tout ce qu’il a donné au club. Ses amis et les vétérans vont l’apprécier, les compétiteurs attendent la suite.'],
+      ...(neuf ? [['arrivee', `Miser sur ${neuf}`, `Dire ce qu’il va apporter. Les compétiteurs embarquent s’ils y croient, les amis ${de(parti)} beaucoup moins.`]] : []),
+      ['page', 'Tourner la page', '« On a un match à gagner. » Les compétiteurs et les vétérans comprennent, les plus sensibles le prennent mal.']];
+  }
   function moment(S) {
     const e = etat(S), libre = x => x && !(e.vus || []).includes(x.cle) ? x : null, nom = i => S.P[i].l;
     if (S.ph === 'playoffs') { const s = Eng.serieDe(S, S.me); if (s && s.w[0] === 3 && s.w[1] === 3) { const x = libre({ genre: 'sept', cle: `7:${S.po.length}`, titre: 'Match numéro 7', texte: 'Une saison sur un seul match. Les gars t’attendent.', n: 'Un seul match', d: 'Tout se joue au prochain. Les compétiteurs vont adorer, les nerveux un peu moins.' }); if (x) return x; } }
     if (S.ph !== 'season') return null;
-    const t = e.trans; if (t && S.d - t.d <= 8 && S.P[t.i].t !== S.me) { const x = libre({ genre: 'depart', cle: `t:${t.d}`, i: t.i, titre: 'La chambre veut comprendre', texte: `${nom(t.i)} est parti, et personne ne leur a expliqué pourquoi.`, n: 'Expliquer la transaction', d: `Leur dire en face pourquoi ${nom(t.i)} n’est plus là. Ses amis surtout l’attendent.` }); if (x) return x; }
+    const t = e.trans; if (t && S.d - t.d <= 8 && S.P[t.i].t !== S.me) { const x = libre({ genre: 'depart', cle: `t:${t.d}`, i: t.i, titre: 'La chambre veut comprendre', texte: `${nom(t.i)} est parti, et personne ne leur a expliqué pourquoi.`, n: 'Expliquer la transaction', d: `Leur dire en face pourquoi ${nom(t.i)} n’est plus là. Ses amis surtout l’attendent.`, choix: suitesDepart(S, t) }); if (x) return x; }
     const r = e.retour; if (r && S.d - r.d <= 6 && S.P[r.i].t === S.me && !S.P[r.i].inj) { const x = libre({ genre: 'retour', cle: `r:${r.i}:${r.d}`, i: r.i, titre: `${nom(r.i)} est de retour`, texte: 'Une belle occasion de rassembler le groupe.', n: `Souligner le retour ${de(nom(r.i))}`, d: 'Un bon mot devant tout le monde. Sans risque, et il s’en souviendra.' }); if (x) return x; }
     const lim = Tr().limite(S); if (Tr().ouvert(S) && S.r >= lim - 5 && S.r < lim) { const x = libre({ genre: 'limite', cle: 'limite', titre: 'La date limite approche', texte: 'Les gars regardent leur téléphone. Tout le monde se demande qui part.', n: 'Promettre que personne ne part', d: 'Tout le monde respire. Mais si tu échanges quelqu’un avant la date limite, ta parole ne vaudra plus grand-chose.' }); if (x) return x; }
     return null;
@@ -142,7 +149,7 @@ const Chambre = (() => {
     linge: { crise: .5, effort: .35, malchance: -.1, correct: -.35, chanceux: -.4, lancee: -.8 },
     calme: { malchance: 1, crise: .55, correct: .5, chanceux: .35, lancee: .35, effort: -.25 },
     poste: { crise: 1, effort: .55, malchance: .35, correct: -.6, chanceux: -.6, lancee: -.8 },
-    sept: {}, depart: {}, retour: {}, limite: {}
+    sept: {}, depart: {}, merci: {}, arrivee: {}, page: {}, retour: {}, limite: {}
   };
   const TOUCHE = {
     fleurs: { competiteur: 3, sensible: 8, veteran: 4, jeune: 7, egal: 5 },
@@ -150,9 +157,10 @@ const Chambre = (() => {
     linge: { competiteur: 6, sensible: 3, veteran: 7, jeune: 4, egal: 5 },
     calme: { competiteur: 2, sensible: 6, veteran: 3, jeune: 5, egal: 3 },
     poste: { competiteur: 9, sensible: 6, veteran: 6, jeune: 7, egal: 6 },
-    sept: { competiteur: 10, sensible: -3, veteran: 7, jeune: 3, egal: 5 }, depart: { competiteur: 2, sensible: 5, veteran: 4, jeune: 3, egal: 3 }, retour: { competiteur: 2, sensible: 5, veteran: 4, jeune: 4, egal: 3 }, limite: { competiteur: 2, sensible: 8, veteran: 6, jeune: 6, egal: 4 }
+    sept: { competiteur: 10, sensible: -3, veteran: 7, jeune: 3, egal: 5 }, depart: { competiteur: 2, sensible: 5, veteran: 4, jeune: 3, egal: 3 },
+    merci: { competiteur: -4, sensible: 6, veteran: 5, jeune: 3, egal: 2 }, arrivee: { competiteur: 7, sensible: 2, veteran: 4, jeune: 5, egal: 4 }, page: { competiteur: 6, sensible: -8, veteran: 6, jeune: -3, egal: 3 }, retour: { competiteur: 2, sensible: 5, veteran: 4, jeune: 4, egal: 3 }, limite: { competiteur: 2, sensible: 8, veteran: 6, jeune: 6, egal: 4 }
   };
-  const HEURTE = { fleurs: { competiteur: 6, sensible: 2, veteran: 6, jeune: 2, egal: 4 }, fouet: { competiteur: 4, sensible: 9, veteran: 7, jeune: 8, egal: 5 }, linge: { competiteur: 5, sensible: 8, veteran: 4, jeune: 6, egal: 4 }, calme: { competiteur: 5, sensible: 1, veteran: 3, jeune: 1, egal: 2 }, poste: { competiteur: 4, sensible: 6, veteran: 6, jeune: 5, egal: 4 } };
+  const HEURTE = { arrivee: { competiteur: 6, sensible: 4, veteran: 6, jeune: 3, egal: 4 }, fleurs: { competiteur: 6, sensible: 2, veteran: 6, jeune: 2, egal: 4 }, fouet: { competiteur: 4, sensible: 9, veteran: 7, jeune: 8, egal: 5 }, linge: { competiteur: 5, sensible: 8, veteran: 4, jeune: 6, egal: 4 }, calme: { competiteur: 5, sensible: 1, veteran: 3, jeune: 1, egal: 2 }, poste: { competiteur: 4, sensible: 6, veteran: 6, jeune: 5, egal: 4 } };
   const DITS = {
     haut: {
       competiteur: ['A cogné son bâton par terre. Il est prêt.', 'S’est levé avant même que tu finisses.', 'T’a regardé dans les yeux et a hoché la tête.', 'A été le premier sur la glace le lendemain.'],
@@ -177,22 +185,27 @@ const Chambre = (() => {
     poste: [['« Si ça ne tourne pas, c’est moi qui pars. » On aurait entendu une mouche voler. Puis ton capitaine se lève.', 'Tu mets ta tête sur le billot. Personne ne s’y attendait, et ça les touche.'], ['Tu mets ta tête sur le billot. Certains sont touchés, d’autres mal à l’aise.', 'Le geste impressionne. Reste à voir sur la glace.'], ['Tu parles de ton poste, et ils se demandent ce que tu leur caches.', 'Tu dramatises une situation qui ne l’était pas. Le malaise s’installe.']],
     sept: [['« Un match. C’est tout. » Tu sors sans rien ajouter. Les bâtons cognent jusque dans le corridor.', 'Tu leur parles de ceux qui auraient tout donné pour être à leur place. Personne ne bouge.'], ['Tu parles du match numéro 7. Certains ont le feu dans les yeux, d’autres les mains moites.', 'Ils savaient déjà ce que ça valait. Tu l’as dit quand même.'], ['La pression monte d’un cran. Peut-être un de trop.', 'Tu parles du match numéro 7, et le silence est lourd.']],
     depart: [['Tu expliques tout, sans détour. Ça ne ramène personne, mais ils apprécient la franchise.', 'Tu réponds à toutes les questions. Même les plus fâchés te serrent la main.'], ['Tu donnes tes raisons. Certains les comprennent, d’autres les écoutent.', 'Ils hochent la tête. Il manque encore quelqu’un dans la chambre.'], ['Tes raisons ne passent pas. Sa place vide parle plus fort que toi.', 'Tu expliques, ils encaissent. Personne ne te regarde.']],
+    merci: [['Tu parles de lui comme il le mérite. Quelques-uns fixent le plancher, puis tout le monde applaudit.', 'Tu racontes une ou deux histoires sur lui. Ça rit, ça renifle un peu, et l’air est plus léger.'], ['Tes bons mots sont sincères. Il manque quand même quelqu’un dans la chambre.', 'Ils apprécient le geste. Certains auraient aimé savoir ce qui s’en vient.'], ['Tes fleurs arrivent un peu tard. On t’écoute par politesse.', 'Tu le remercies devant une chambre silencieuse. « Alors pourquoi l’avoir échangé ? », lance une voix au fond.']],
+    arrivee: [['Tu dis ce que le nouveau va apporter. Les têtes se relèvent, et on lui fait déjà une place.', 'Tu parles de victoires, pas de transaction. Les gars ont hâte de le voir sur la glace.'], ['Tu vantes le nouveau. Une partie de la chambre embarque, l’autre attend de voir.', 'Ils lui donnent la main. Pour le reste, la glace le dira.'], ['Tu vantes le nouveau, mais personne n’y croit vraiment.', 'Tes compliments mettent tout le monde mal à l’aise, le nouveau le premier.']],
+    page: [['« On a un match à gagner. » Les bâtons cognent, et la page est tournée.', 'Tu regardes en avant, sans une excuse. Le message est clair.'], ['Tu passes vite au prochain match. Les uns suivent, les autres sont encore sous le choc.', 'La page est tournée. Pas pour tout le monde.'], ['Tu passes au prochain match, et personne ne te suit.', 'Tu ne dis pas un mot de lui de plus que nécessaire. Ça se remarque.']],
     retour: [['La chambre se lève pour l’applaudir. Il en a les yeux pleins d’eau.', 'Tu lui remets son chandail devant tout le monde. Ça crie, ça rit, ça fait du bien.'], ['Quelques tapes dans le dos, un mot de ta part, et tout le monde retourne à l’ouvrage.', 'Tu soulignes son retour. Un beau petit moment.'], ['Tu soulignes son retour, mais les têtes sont ailleurs.', 'Le moment tombe à plat. Ils ont d’autres soucis.']],
     limite: [['« Personne ne part. » Les épaules tombent d’un seul coup. Ils te croient.', 'Tu donnes ta parole. Quelques téléphones se ferment enfin.'], ['Tu donnes ta parole. Ils attendent de voir.', 'Ils t’écoutent. Certains gardent leur valise à portée de main.'], ['Tu donnes ta parole. Quelqu’un tousse. Ils l’ont déjà entendue, celle-là.', 'Tu promets, mais personne n’a l’air rassuré.']]
   };
   // Ce qu'on en voit sur la glace, au match suivant seulement
   const GLACE = {
     fouet: [{ hit: 1.4, pen: 1.35, pr: 1.03 }, { hit: 1.2, pen: 1.5, pr: .98 }], fleurs: [{ pq: 1.03 }, { pr: .98 }], linge: [{ pr: 1.02, cq: .98 }, { pr: .97 }],
-    calme: [{ pen: .7, cr: .98 }, { pr: .98 }], poste: [{ pr: 1.04, hit: 1.15 }, { pr: .97 }], sept: [{ pr: 1.03, hit: 1.25, pen: 1.1 }, { pr: .98 }], depart: [{}, {}], retour: [{ pq: 1.02 }, {}], limite: [{ pr: 1.01 }, {}]
+    calme: [{ pen: .7, cr: .98 }, { pr: .98 }], poste: [{ pr: 1.04, hit: 1.15 }, { pr: .97 }], sept: [{ pr: 1.03, hit: 1.25, pen: 1.1 }, { pr: .98 }], depart: [{}, {}], merci: [{}, {}], arrivee: [{ pr: 1.02 }, {}], page: [{ hit: 1.15 }, {}], retour: [{ pq: 1.02 }, {}], limite: [{ pr: 1.01 }, {}]
   };
+  // Miser sur le nouveau : la chambre y croit s'il vaut celui qui est parti
+  const miser = (S, t) => { const x = Eng.ovr(S.P[t.r]) - Eng.ovr(S.P[t.i]); return x >= -1 ? .9 : x >= -5 ? .35 : -.4; };
   const frappes = S => Object.fromEntries(club(S).filter(p => p.p !== 'G').map(p => [p.i, (p.s?.[10] || 0) + (p.q?.[10] || 0)]));
   function parler(S, genre, geste = 'rien') {
-    const mo = moment(S), special = mo?.genre === genre;
+    const mo = moment(S), special = !!mo && (mo.genre === genre || !!mo.choix?.some(c => c[0] === genre));
     if (!special && !MESSAGES.some(m => m[0] === genre)) return { ok: false, raison: 'Message inconnu.' };
     if (!special && !regulier(S)) return { ok: false, raison: attente(S) ? `Tu y es allé récemment. Attends encore ${attente(S)} jour${attente(S) > 1 ? 's' : ''}.` : 'Ce n’est pas le moment.' };
     if (special) geste = 'rien'; else if (!gestes(S).some(g => g[0] === geste)) return { ok: false, raison: 'Ce geste n’est pas possible en ce moment.' };
     const x = portrait(S), groupes = clans(S), veut = special ? null : demande(S), e = ouvrir(S), avant = x.moral, k = K().coach(S), mot = K().notes(k).mot, cap = S.P[S.capitaine], meneur = cap && !cap.inj ? V().leadership(cap) : 40, change = [], nom = p => p.l;
-    let q = special ? (e.voix <= -1.5 && genre === 'limite' ? -.4 : .9) : JUSTE[genre][x.jeu];
+    let q = special ? (e.voix <= -1.5 && genre === 'limite' ? -.4 : genre === 'arrivee' ? miser(S, e.trans) : .9) : JUSTE[genre][x.jeu];
     if (genre === 'linge') q = Math.max(q, x.chicanes.length ? 1 : x.tristes.length >= 3 ? .8 : -1);
     if (genre === 'calme' && x.chicanes.length) q = Math.min(q, .4);
     // Ce qui porte ta voix : l'entraîneur, le capitaine, ta parole passée et la rareté de tes visites
@@ -204,8 +217,9 @@ const Chambre = (() => {
       const c = V().caractere(p), t = TOUCHE[genre][c], g = ici(p.i);
       let d = q >= 0 ? (t < 0 ? t * (1.05 - .7 * q) : t * q * porte) : q * (HEURTE[genre]?.[c] || 4) * (2 - porte);
       d += (e.att?.[g?.k] || 0) * .8 + plus(p, c);
-      if (g?.k === 'amis') d += genre === 'depart' ? 6 : genre === 'linge' || genre === 'calme' ? 0 : -2.5;
+      if (g?.k === 'amis') d += genre === 'depart' ? 6 : genre === 'merci' ? 5 : genre === 'arrivee' ? -5 : genre === 'page' ? -6 : genre === 'linge' || genre === 'calme' ? 0 : -2.5;
       if (genre === 'retour' && p.i === mo.i) d += 7;
+      if (genre === 'arrivee' && p.i === e.trans.r) d += 5;
       d = Math.round(borne(d + N(1.6), -12, 12));
       return { i: p.i, c, d };
     });
@@ -269,7 +283,10 @@ const Chambre = (() => {
       (e.partis ||= []).push({ i: p.i, d: S.d, amis }); if (e.partis.length > 6) e.partis.shift();
     }
     const gros = [...partis].sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
-    if (gros && (Eng.ovr(gros) >= 76 || gros.i === S.capitaine || e.partis.at(-1).amis.length >= 2)) e.trans = { i: gros.i, d: S.d };
+    if (gros && (Eng.ovr(gros) >= 76 || gros.i === S.capitaine || e.partis.at(-1).amis.length >= 2)) {
+      const neuf = recus.filter(p => p?.a).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
+      e.trans = { i: gros.i, d: S.d, ...(neuf ? { r: neuf.i } : {}) };
+    }
     if (e.promis && recus.length) { delete e.promis; parole(e, 1); tous(2); Presse().note(S, 'Le DG avait promis du changement à ses joueurs. Il a tenu parole.'); }
     if (e.serment && partis.length) { delete e.serment; parole(e, -2.2); tous(-6); Presse().note(S, `Le DG avait juré que personne ne partirait. ${gros.f} ${gros.l} fait ses valises, et la chambre est en colère.`); }
     // Tu venais de les féliciter : se débarrasser d'un gars aimé fait mal

@@ -130,7 +130,7 @@
   /* Compte Google : la même partie sur tous les appareils */
   const VERSION = '3.42.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
-  const NOUVEAUTES = [["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
+  const NOUVEAUTES = [["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   // Jouer sans compte : l'appareil s'en souvient, jusqu'à une déconnexion
   const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
   const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
@@ -1884,7 +1884,8 @@ ${details()}`;
     const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}">${esc(n)}</button><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></li>`;
     const de = c => `from ${esc(c)}`, aClub = t => `to ${esc(T(t).city)}`;
     // Le club d'origine d'un choix : dit seulement quand il n'est pas évident
-    const choix = autres => ([r, an, orig, i]) => i !== undefined ? `<li class="cx28"><b>${pot9(P(i))}</b><button data-a="player:${i}">${esc(an)}</button><small>rights</small></li>` : `<li class="cx28"><b>${r === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(r)}`}</b><span>${an ? `Pick ${an}` : 'Draft pick'}</span><small>${autres.includes(orig) ? '' : de(T(orig).city)}</small></li>`;
+    const rg28 = n => n === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(n)}`, cond28 = (r, etat, t) => !etat ? '' : `<small class="cond28">${etat === 1 ? `Becomes a ${rg28(r - 1)}-round pick if ${esc(T(t).city)} makes the playoffs` : etat === 2 ? `Condition met: became a ${rg28(r - 1)}-round pick` : `Condition not met: stays a ${rg28(r)}-round pick`}</small>`;
+    const choix = autres => ([r, an, orig, i, etat, , t]) => i != null ? `<li class="cx28"><b>${pot9(P(i))}</b><button data-a="player:${i}">${esc(an)}</button><small>rights</small></li>` : `<li class="cx28"><b>${r === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(r)}`}</b><span>${an ? `Pick ${an}` : 'Draft pick'}</span><small>${autres.includes(orig) ? '' : de(T(orig).city)}</small>${cond28(r, etat, t)}</li>`;
     const bloc = (cls, t, titre, js, cs, autres) => `<section class="${cls}"><h3>${crest(T(t), 30)}<span>${titre}</span></h3><ul>${js.map(joueur).join('')}${cs.map(choix(autres)).join('') || (js.length ? '' : '<li class="rien27">Nothing in return</li>')}</ul></section>`;
     // À deux clubs, ma transaction se lit de mon côté. À trois, chaque club dit ce qu'il reçoit.
     const corps = x => {
@@ -2348,13 +2349,14 @@ ${details()}`;
   function chambre() {
     if (!Chambre.possible(S)) return toast(Chambre.attente(S) ? 'You were there recently. Let them breathe.' : 'This isn’t the time.');
     const c = Chambre.climat(S), k = Chambre.conseil(S), mo = Chambre.moment(S), reg = Chambre.regulier(S), dem = Chambre.demande(S), v = Chambre.voix(S);
-    const l = [...(mo ? [[mo.genre, mo.n, mo.d, 1]] : []), ...(reg ? Chambre.MESSAGES : [])], special = mo && motChambre === mo.genre, choisi = l.some(x => x[0] === motChambre), G = reg && choisi && !special ? Chambre.gestes(S) : null;
+    const occ = mo ? [[mo.genre, mo.n, mo.d, 1], ...(mo.choix || []).map(x => [...x, 2])] : [], jours = reg ? Chambre.MESSAGES : [], l = [...occ, ...jours], special = occ.some(x => x[0] === motChambre), range = !!mo?.choix && jours.length > 0,
+      boutons = l => `<div class="mots9">${l.map(([x, n, t, s]) => `<button class="${s ? 'moment9' : ''}" data-a="chambremot:${x}" aria-pressed="${motChambre === x}">${s === 1 && !mo.choix ? '<i>For the occasion</i>' : ''}<b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>`, choisi = l.some(x => x[0] === motChambre), G = reg && choisi && !special ? Chambre.gestes(S) : null;
     if (!G || !G.some(g => g[0] === gesteChambre)) gesteChambre = 'rien';
     fenetre('The room', `<div class="ch9"><div class="climat9"><b>${c.moral}</b><strong>${c.titre}</strong><small>${c.texte}${v ? ` ${v}` : ''}</small></div>
       ${clans9(Chambre.clans(S))}
       <div class="avis9"><b>${esc(k.nom)}, ${k.titre}</b><p>${esc(k.texte)}</p></div>
       ${dem ? `<div class="avis9"><b>${esc(P(S.capitaine).f)} ${esc(P(S.capitaine).l)}, your captain</b><p>${dem.veut === 'viens' ? 'The guys could use hearing from you. Come on down.' : 'Leave the room to me for a few days. I’ll take care of it.'}</p></div>` : ''}
-      <h2>What do you tell them?</h2><div class="mots9">${l.map(([x, n, t, s]) => `<button class="${s ? 'moment9' : ''}" data-a="chambremot:${x}" aria-pressed="${motChambre === x}">${s ? '<i>For the occasion</i>' : ''}<b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>
+      <h2>What do you tell them?</h2>${range ? `${boutons(occ)}<details class="autre9" ${choisi && !special ? 'open' : ''}><summary>Talk about something else</summary>${boutons(jours)}</details>` : boutons(l)}
       ${G ? `<h2>With a gesture?</h2><div class="mots9 gestes9">${G.map(([x, n, t]) => `<button data-a="chambregeste:${x}" aria-pressed="${gesteChambre === x}"><b>${esc(n)}</b><span>${esc(t)}</span></button>`).join('')}</div>` : ''}
       <div class="pied9"><button class="btn" data-a="chambreparler" ${choisi ? '' : 'disabled'}>${choisi ? 'Walk into the room' : 'Choose your message'}</button><p class="mut">${special ? 'This visit doesn’t count against your three weeks.' : reg ? 'You won’t be able to go back down for three weeks.' : 'A visit for the occasion only.'}</p></div></div>`);
   }
