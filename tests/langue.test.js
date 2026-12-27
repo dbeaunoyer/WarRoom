@@ -38,3 +38,12 @@ test('changer de langue ne change aucun joueur', () => {
   });
   assert.equal(Langue.traduire({ f: 'City', l: 'Hakala' }, PAIRES, 'fr').f, 'Ville', 'une partie déjà touchée se répare');
 });
+
+test('retour au français : les phrases d’un dossier se traduisent une par une, et les anciens dossiers mêlés se réparent', () => {
+  const lire = t => Langue.traduire({ a: t }, PAIRES, 'fr').a;
+  assert.equal(lire('Average across the board. He’s down 18 spots with Central Scouting.'), 'Dans la moyenne partout. Il descend de 18 rangs à la centrale.');
+  assert.equal(lire('He’s up 1 spot with Central Scouting.'), 'Il monte de 1 rang à la centrale.');
+  const S = { P: [{ sem: { b: [['Combine', 'Moyen', 'Moyen de across the board. Jamais entraîné : grosse marge. He’s down 18 rangs à la centrale.', '']] } }, {}] };
+  assert.ok(Langue.mele(S)); assert.equal(Langue.reparer(S, PAIRES), 1);
+  assert.equal(S.P[0].sem.b[0][2], 'Dans la moyenne partout. Jamais entraîné : grosse marge. Il descend de 18 rangs à la centrale.'); assert.ok(!Langue.mele(S));
+});

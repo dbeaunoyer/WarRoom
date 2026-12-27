@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1836],["coachs",1919],["visages",2115],["personnel",2173],["contracts",2662],["depistage",3314],["draft",3544],["entrevues",4014],["semaine",4158],["parcours",4503],["potentiel",4780],["espoirs",4899],["farm",5027],["gestion",5376],["news",5702],["repliques",6058],["room",6196],["chambre",6757],["relations",7118],["backstage",7371],["ambiance",7505],["recits",7616],["pause",7827],["reprise",8111],["anime",8355],["vie",8594],["micro",8890],["finances",9270],["rentree",9548],["coupe",9827],["retraite",9937],["incertains",10321],["camp",10423],["reaction",10601],["jugement",10871],["contreoffre",10938],["trade",11186],["conseiller",12038],["diagnostic",12204],["negotiation",12309],["draftroom",12701],["threeway",12985],["courrier",13154],["discipline",13667],["bilan",13783],["bruit",13927],["suites",14093],["travail",14181],["appels",14243],["carriere",14495],["chronique",14838],["ligue",15107],["nuage",15317],["secours",15428],["place",15461],["logos",15493],["langue",15562],["dehors",15623],["pages",15684],["ui",15802]];
+var PLAN = [["engine",2],["trophees",1836],["coachs",1919],["visages",2115],["personnel",2173],["contracts",2662],["depistage",3314],["draft",3544],["entrevues",4014],["semaine",4158],["parcours",4503],["potentiel",4780],["espoirs",4899],["farm",5027],["gestion",5376],["news",5702],["repliques",6058],["room",6196],["chambre",6757],["relations",7118],["backstage",7371],["ambiance",7505],["recits",7616],["pause",7827],["reprise",8111],["anime",8355],["vie",8594],["micro",8890],["finances",9270],["rentree",9548],["coupe",9827],["retraite",9937],["incertains",10321],["camp",10423],["reaction",10601],["jugement",10871],["contreoffre",10938],["trade",11186],["conseiller",12038],["diagnostic",12204],["negotiation",12309],["draftroom",12701],["threeway",12985],["courrier",13154],["discipline",13667],["bilan",13783],["bruit",13927],["suites",14093],["travail",14181],["appels",14243],["carriere",14495],["chronique",14838],["ligue",15107],["nuage",15317],["secours",15428],["place",15461],["logos",15493],["langue",15562],["dehors",15647],["pages",15708],["ui",15826]];
 
 
 var E = (() => {
@@ -15575,7 +15575,10 @@ var Langue = (() => {
       ordre.push(i);
     }
     lit = t.slice(p); if (lit.length > long.length) long = lit;
-    return long.trim().length < 3 ? null : { re: RegExp(r + esc(lit) + '$', 's'), long, ordre };
+    if (long.trim().length < 3) return null;
+    
+    const s = r + esc(lit) + '$', autres = s.includes('(.*?) (.*?)') ? [2, 3, 4].map(n => RegExp(s.replace('(.*?) (.*?)', `((?:\\S+ ){${n - 1}}\\S+) (.*?)`), 's')) : [];
+    return { re: RegExp(s, 's'), autres, long, ordre };
   }
   function remplir(t, v) {
     return t.replace(TROU, (_, i, mod) => {
@@ -15587,6 +15590,9 @@ var Langue = (() => {
   }
   
   function traduire(S, paires, vers) {
+    
+    const trahi = vers === 'en' ? /(^|\s)(le|la|les|des|une|est|dans|pour|avec|du|et|qui|que)(?=[\s.,]|$)/ : /(^|\s)(the|of|with|for|and|is|was|his|that|who|across|He’s|She’s)(?=[\s.,]|$)/;
+    const phrases = t => t.replace(/([.!?])\s+(?=[A-ZÀ-Ý«“])/g, '$1\n§').split('\n§');
     const exact = new Map(), motifs = [], memo = new Map(), de = vers === 'en' ? 0 : 1;
     
     const reste = vers === 'en' ? /(^|\s)(le|la|les|des|un|une|est|dans|pour|avec|sur|du|pas|de|et|à|en|sans|mon|ton|son|ce|qui|que)\s|\s:|[«»]/i : /(^|\s)(the|a|an|is|in|for|with|on|of|not|to|and|my|your|his|that|who)\s|[“”]/i;
@@ -15602,12 +15608,17 @@ var Langue = (() => {
       const g = memo.get(t); if (g !== undefined) return g; let r = t;
       const s = t.trim(); if (s !== t && s) r = t.replace(s, () => mot(s, n + 1));
       else {
-        if (/\s/.test(t)) for (const [m, b] of motifs) { if (!t.includes(m.long)) continue; const x = m.re.exec(t); if (!x) continue; const v = {}; if (m.ordre.some((i, k) => (v[i] = mot(x[k + 1], n + 1)) === x[k + 1] && reste.test(x[k + 1]))) continue; r = remplir(b, v); break; }
+        if (/\s/.test(t)) for (const [m, b] of motifs) { if (!t.includes(m.long)) continue; const x0 = m.re.exec(t); if (!x0) continue; let x = x0, v = {}; const net = y => m.ordre.every((i, k) => { const z = mot(y[k + 1], n + 1); return !trahi.test(z) && (z !== y[k + 1] || !reste.test(z + ' ')); });
+          if (m.autres.length && !net(x0)) for (const a of m.autres) { const y = a.exec(t); if (y && net(y)) { x = y; break; } }
+          if (m.ordre.some((i, k) => (v[i] = mot(x[k + 1], n + 1)) === x[k + 1] ? reste.test(v[i]) : trahi.test(v[i]))) continue; r = remplir(b, v);
+          
+          if (n < 2 && x.slice(1).some(y => phrases(y).length > 1)) { const l = phrases(t), o = l.map(y => mot(y, n + 1)); if (o.every((y, k) => y !== l[k] && !trahi.test(y))) r = o.join(' '); }
+          break; }
         
         const g9 = r === t && n < 3 ? /^« ([^«]*) »$|^“([^“]*)”$/s.exec(t) : null; if (g9) { const d = g9[1] || g9[2], e9 = mot(d, n + 1); if (e9 !== d) r = vers === 'en' ? `“${e9}”` : `« ${e9} »`; }
         const p9 = r === t && n < 3 ? t.indexOf(vers === 'en' ? ' : ' : ': ') : -1; if (p9 > 0) { const a = t.slice(0, p9), b = t.slice(p9 + (vers === 'en' ? 3 : 2)), c = tete(a, n + 1), d = mot(b, n + 1); if ((c !== a || !reste.test(a + ' ')) && (d !== b || !reste.test(b + ' ')) && !/[\d\s]$/.test(a)) r = `${c}${vers === 'en' ? ': ' : ' : '}${d}`; }
         
-        if (r === t && n < 2) { const l = t.replace(/([.!?])\s+(?=[A-ZÀ-Ý«“])/g, '$1\n§').split('\n§'); if (l.length > 1) r = l.map(x => mot(x, n + 1)).join(' '); }
+        if (r === t && n < 2) { const l = phrases(t); if (l.length > 1) r = l.map(x => mot(x, n + 1)).join(' '); }
       }
       if (r !== t && vers === 'en') r = r.replace(/(^|\s),(\d{3})\b/g, '$1.$2').replace(/(\d),(\d\d?)(?!\d)/g, '$1.$2');
       memo.set(t, r); return r;
@@ -15616,7 +15627,20 @@ var Langue = (() => {
     const voir = x => { if (!x || typeof x !== 'object') return; const nomme = typeof x.f === 'string' && typeof x.l === 'string'; for (const k of Object.keys(x)) { const v = x[k]; if (typeof v === 'string') { if (!nomme) x[k] = mot(v); else if (k === 'f' && v === 'City') x[k] = 'Ville'; else if (k !== 'f' && k !== 'l') x[k] = mot(v); } else voir(v); if (!Array.isArray(x) && /[^\w:.-]/.test(k) && exact.has(k)) { x[exact.get(k)] = x[k]; delete x[k]; } } };
     voir(S); S.langue = vers; return S;
   }
-  return { traduire };
+  
+
+  const MELE = /^(\S+) de (.*?)\s*(He’s up|He’s down) (\d+ rangs? à la centrale\.)$/;
+  const boites = S => (S.P || []).flatMap(p => p.sem?.b || []).filter(b => MELE.test(b[2]));
+  function reparer(S, paires) {
+    const l = boites(S); if (!l.length) return 0;
+    const enAnglais = new Map(paires.map(([a, b]) => [a, b]));
+    for (const b of l) {
+      const [, un, suite, sens, fin] = MELE.exec(b[2]), x = { a: `${enAnglais.get(un) || un} ${suite}` };
+      traduire(x, paires, 'fr'); b[2] = `${x.a} ${sens === 'He’s up' ? 'Il monte' : 'Il descend'} de ${fin}`;
+    }
+    return l.length;
+  }
+  return { traduire, reparer, mele: S => boites(S).length > 0 };
 })();
 if (typeof module !== 'undefined') module.exports = Langue;
 ;
@@ -16477,6 +16501,11 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const g = S; accorde = true;
     try { const paires = await (await fetch(`en/dico.json?v=${VERSION}`)).json(); if (S !== g) return; Langue.traduire(g, paires, LG); save(); draw(); }
     catch {  } finally { accorde = S === g; }
+  }
+  
+  async function reparerLangue() {
+    const g = S; if (LG !== 'fr' || !g || lg || !Langue.mele(g) || !/^https?:/.test(location.protocol)) return;
+    try { const paires = await (await fetch(`en/dico.json?v=${VERSION}`)).json(); if (S === g && Langue.reparer(g, paires)) { save(); if (!dlg.open) draw(); } } catch {  }
   }
   function draw(top) {
     if (S && !lg && !accorde && (S.langue || 'fr') !== LG && /^https?:/.test(location.protocol)) accorderLangue();
@@ -20539,7 +20568,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
     
     if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
-    bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
+    bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); reparerLangue(); compter('jeu');
   })();
 }
 ;

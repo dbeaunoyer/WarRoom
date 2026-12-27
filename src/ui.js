@@ -677,6 +677,11 @@
     try { const paires = await (await fetch(`en/dico.json?v=${VERSION}`)).json(); if (S !== g) return; Langue.traduire(g, paires, LG); save(); draw(); }
     catch { /* sans réseau : au prochain chargement */ } finally { accorde = S === g; }
   }
+  // Des dossiers mêlés par une ancienne version : réparés une fois, à l'ouverture
+  async function reparerLangue() {
+    const g = S; if (LG !== 'fr' || !g || lg || !Langue.mele(g) || !/^https?:/.test(location.protocol)) return;
+    try { const paires = await (await fetch(`en/dico.json?v=${VERSION}`)).json(); if (S === g && Langue.reparer(g, paires)) { save(); if (!dlg.open) draw(); } } catch { /* sans réseau : au prochain chargement */ }
+  }
   function draw(top) {
     if (S && !lg && !accorde && (S.langue || 'fr') !== LG && /^https?:/.test(location.protocol)) accorderLangue();
     Logos.poser(S ? S.teams : E.TEAMS);
@@ -4738,6 +4743,6 @@
     try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
     // Une partie commencée avant le choix de langue reste en français ; l'adresse de la version anglaise vaut un choix
     if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
-    bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
+    bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); reparerLangue(); compter('jeu');
   })();
 }
