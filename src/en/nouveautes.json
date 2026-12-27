@@ -3,11 +3,7 @@
   "points": [
     [
       "Every team’s cap",
-      "In League, Teams: the cap space each team has left."
-    ],
-    [
-      "Find a team faster",
-      "Two menus: show one division, buyers or sellers, and sort by cap space, offense or power play."
+      "In League, Teams: the space each team has left, and two menus to filter and sort the list."
     ],
     [
       "A team’s page",
