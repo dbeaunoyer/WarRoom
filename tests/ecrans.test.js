@@ -63,6 +63,8 @@ async function visite(nom, largeur, hauteur, tel) {
     await regarder('accueil'); await p.locator('[data-a="sanscompte"]').click(); await p.locator('[data-a="pick:3"]').waitFor(); await regarder('choix du club');
     // Une partie déjà commencée, pour avoir des statistiques, des courriels et des blessés
     await p.evaluate(([k, x]) => { localStorage.clear(); localStorage.setItem(k, x); }, [CLE, partie()]); await p.reload({ waitUntil: 'domcontentloaded' });
+// Le navigateur ne connaît pas encore cette version : si elle est importante, son écran s'ouvre d'abord. On le regarde aussi
+    if (/name="maj-importante" content="([\d.]+)"/.exec(fs.readFileSync(path.join(SRC, 'index.html'), 'utf8'))[1] === require('../package.json').version) { const b = p.locator('#maj9 .vas9'); await b.waitFor(); await regarder('mise à jour'); await b.click(); }
     if (await p.locator('[data-a="sanscompte"]').isVisible()) await p.locator('[data-a="sanscompte"]').click(); await p.locator('[data-a="tab:ligue"]').first().waitFor({ state: 'attached' });
     const vus = new Set(); let n = 0;
     for (const t of ONGLETS) {
