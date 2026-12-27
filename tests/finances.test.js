@@ -60,10 +60,14 @@ test('le prix : libre avant le premier match, puis une seule fois', () => {
   const o = X.options(S); assert.ok(o[0].gens > o[1].gens && o[1].gens > o[2].gens); assert.equal(o[1].delta, 0); assert.ok(o[1].choisi);
   S.r = 40; assert.ok(X.fixerPrix(S, 'b')); assert.equal(S.fin.prix, p - 10); assert.equal(X.prixOuvert(S), false); assert.equal(X.fixerPrix(S, 'h'), null);
 });
-test('le commanditaire : trois offres, l’adjoint signe après dix matchs, le boni vient avec les séries', () => {
-  const S = neuve(12); X.choisir(S, 2); assert.equal(new Set(S.fin.off.map(o => o.n)).size, 2); X.signer(S, 1); const boni = S.fin.com.boni; assert.ok(boni > 0); assert.equal(X.signer(S, 0), null);
-  saison(S, .6, 4); assert.equal(X.prevoir(S).rev.com, S.fin.tele + S.fin.com.m + boni); suivante(S); assert.ok(S.fin.off && !S.fin.com);
-  const Z = neuve(12); X.choisir(Z, 2); saison(Z, .5); assert.equal(Z.fin.com.an, 3); assert.ok(Z.art.some(a => /s’associe/.test(a.titre)));
+test('le commanditaire : deux offres de sortes différentes, l’adjoint signe la plus sûre, chaque boni se gagne', () => {
+  const sortes = new Set(), noms = new Set();
+  for (let me = 0; me < 32; me += 2) { const S = neuve(me); X.choisir(S, 2); const [a, b] = S.fin.off; assert.equal(S.fin.off.length, 2); assert.ok(a.t !== b.t && a.n !== b.n && a.m >= b.m); sortes.add(a.t).add(b.t); noms.add(a.n).add(b.n); propre(S.fin.off.map(X.clause)); }
+  assert.equal(sortes.size, 4); assert.ok(noms.size >= 12);
+  const avec = (com, part, series) => { const S = neuve(12); X.choisir(S, 2); S.fin.com = { n: 'Test', m: 5000, an: 2, ...com }; delete S.fin.off; saison(S, part, series); return X.prevoir(S).rev.com - S.fin.tele - 5000; };
+  assert.equal(avec({ t: 'series', x: 4000 }, .6, 4), 4000); assert.equal(avec({ t: 'series', x: 4000 }, .4, 0), 0); assert.ok(avec({ t: 'vic', x: 800 }, .7, 0) > avec({ t: 'vic', x: 800 }, .3, 0) + 1500);
+  assert.equal(avec({ t: 'foule', x: 2500, c: 100 }, .5, 0), 2500); assert.equal(avec({ t: 'foule', x: 2500, c: 99999 }, .5, 0), 0);
+  const Z = neuve(12); X.choisir(Z, 2); const [sure] = Z.fin.off; saison(Z, .5); assert.equal(Z.fin.com.n, sure.n); assert.ok(Z.art.some(a => /s’associe/.test(a.titre)));
 });
 test('les modes : simple et complet attendent la prochaine saison, désactivé agit tout de suite', () => {
   const S = neuve(12); S.r = 20; assert.deepEqual(X.choisir(S, 2), { ok: true, tout: false }); assert.equal(X.actif(S), false); suivante(S); assert.equal(X.mode(S), 2); assert.ok(!S.fveut);
@@ -80,7 +84,7 @@ test('une vedette échangée fait baisser les ventes, puis l’effet s’efface'
 });
 test('investissements : la clinique raccourcit, le centre pousse les jeunes, deux niveaux au plus', () => {
   const S = neuve(12); X.choisir(S, 2); assert.equal(X.soigner(S, 12, 50), 50); X.batir(S, 'clinique'); assert.equal(X.soigner(S, 12, 50), 43); assert.equal(X.soigner(S, 3, 50), 50); assert.equal(X.soigner(S, 12, 5), 5);
-  delete S.fin.invAn; X.batir(S, 'clinique'); delete S.fin.invAn; assert.equal(X.batir(S, 'clinique'), false); X.batir(S, 'centre');
+  S.fin.invN = 0; X.batir(S, 'clinique'); assert.equal(X.soigner(S, 12, 50), 35); S.fin.invN = 0; assert.equal(X.batir(S, 'clinique'), false); X.batir(S, 'centre');
   const j = E.roster(S, 12)[0]; Object.assign(j, { age: 20, pot: 99, a: j.a.map(() => 10) }); const o = E.ovr(j); assert.ok(X.pousser(S, j, () => .01)); assert.ok(E.ovr(j) > o); j.age = 28; assert.equal(X.pousser(S, j, () => .01), false);
 });
 test('cinq saisons de suite : les comptes restent raisonnables et la sauvegarde reste petite', () => {
@@ -94,17 +98,17 @@ test('chaque choix a un vrai contrepoids : le prix haut use les partisans, aucun
   const fin = k => { const S = neuve(12); X.choisir(S, 2); X.fixerPrix(S, k); saison(S, .5); return S; }, b = fin('b'), h = fin('h');
   assert.ok(h.fin.hist[0].solde > b.fin.hist[0].solde); assert.ok(b.fans > h.fans + 15, `${b.fans} ${h.fans}`);
   suivante(b); suivante(h); assert.ok(X.part(b, { neutre: true }) > X.part(h, { neutre: true }));
-  const S = neuve(12); X.choisir(S, 2); const [x, y] = S.fin.off; assert.ok(x.m > y.m && y.m + y.boni > x.m && x.an > y.an);
+ 
 });
 test('deux années de grosses pertes : le club est mis en vente, puis un acheteur change les règles', () => {
   const vus = new Set(), rate = S => { if (S.fin.off) X.signer(S, 0); S.fin.tele -= 40000; assert.equal(saison(S, .3).ok, false); suivante(S); };
-  for (let me = 0; me < 32 && vus.size < 3; me += 3) {
+  for (let me = 0; me < 32 && vus.size < 3; me += 5) {
     const S = neuve(me); X.choisir(S, 2); rate(S); assert.ok(!S.fin.vente); assert.match(X.attente(S), /je vends/);
     S.fin.tele += 40000; rate(S); assert.ok(S.fin.vente >= 25 && S.fin.vente < 50); assert.ok(S.art.some(a => a.titre === 'Le club est à vendre')); assert.equal(X.batir(S, 'loges'), false);
-    S.confiance = 20; const bud = S.fin.budget; S.r = S.fin.vente; X.jour(S, [], 'season'); const k = S.fin.proprio.k, a = X.ACHETEURS[k]; vus.add(k); assert.ok(!S.fin.vente); assert.equal(S.confiance, a.conf); propre(S.art);
-    if (k === 'ambition') assert.ok(S.fin.budget > bud || bud === C.plafond(S.yr, S)); if (k === 'prudence') { assert.equal(S.fin.budget, bud); assert.equal(S.fin.coupe, 4000); }
-    if (k === 'releve') { assert.ok(X.batir(S, 'loges')); assert.ok(X.batir(S, 'centre')); assert.equal(X.batir(S, 'clinique'), false); } else assert.equal(X.batir(S, 'loges'), false);
-    S.fin.tele += 40000; rate(S); assert.ok(!S.fin.vente, 'pas de deuxième vente tout de suite'); assert.equal(S.fin.limite, a.limite); assert.doesNotMatch(X.attente(S), /vends/);
+    S.confiance = 20; const bud = S.fin.budget; S.r = S.fin.vente; X.jour(S, [], 'season'); const k = S.fin.proprio.k, a = X.ACHETEURS[k]; vus.add(k); assert.ok(!S.fin.vente); assert.equal(S.confiance, a.conf);
+    const x = X.rencontre(S); propre(x); propre(S.art); if (me % 2) { const lim = S.fin.limite; X.repondre(S, 'p'); assert.ok(k === 'prudence' ? S.fin.budget === bud : S.fin.budget > bud || S.fin.limite > lim); assert.equal(S.fin.promesse, 1); } else { S.r += 10; X.jour(S, [], 'season'); assert.equal(S.confiance, a.conf + 15); assert.equal(S.fin.coupe, a.moins); }
+    assert.equal(X.rencontre(S), null); if (k === 'releve') assert.ok(X.batir(S, 'loges'));
+    const prom = S.fin.promesse; S.fin.tele += 40000; rate(S); assert.equal(S.fin.hist[0].promis, prom ? -1 : undefined); assert.ok(!S.fin.vente, 'pas de deuxième vente tout de suite'); assert.equal(S.fin.limite, a.limite); assert.doesNotMatch(X.attente(S), /vends/);
   }
   assert.equal(vus.size, 3);
 });
@@ -114,4 +118,14 @@ test('changer de club : les finances repartent à neuf, dans le même mode', () 
 test('quelques vraies journées : le match à domicile garde son assistance', () => {
   const S = neuve(12); S.fveut = 2; for (let n = 0; n < 9; n++) T.jouer(S); assert.equal(X.mode(S), 2); assert.ok(S.fin.gens.length > 0);
   for (const [r, a, n] of S.fin.gens) assert.equal(S.res[r].find(b => b.h === 12 && b.a === a).ass, n); assert.ok(A.avantMatch(S) === null || A.avantMatch(S).gens > 0); propre(S.fin);
+});
+test('un gros profit paie un chantier de plus, et un chantier s’use après quatre saisons', () => {
+  const S = neuve(12); X.choisir(S, 2); X.batir(S, 'loges'); assert.equal(X.reste(S), 0); S.fin.tele += 20000; const b = saison(S, .5); assert.equal(b.extra, 1); suivante(S); assert.equal(X.reste(S), 2);
+  assert.ok(X.batir(S, 'centre')); assert.ok(X.batir(S, 'loges')); assert.equal(X.batir(S, 'clinique'), false); assert.equal(S.fin.loges, 1);
+  for (let n = 0; n < 3; n++) { assert.equal(X.investir(S).find(x => x.k === 'loges').niv, 2); saison(S, .5); suivante(S); }
+  assert.equal(S.fin.inv.loges.length, 1); assert.equal(X.investir(S).find(x => x.k === 'loges').encore, 1); saison(S, .5); suivante(S); assert.equal(S.fin.inv.loges.length, 0); assert.equal(S.fin.inv.centre.length, 0);
+});
+test('au plafond, la promesse à un acheteur ambitieux élargit la limite de pertes', () => {
+  const S = neuve(1); X.choisir(S, 2); S.fin.budget = C.plafond(S.yr, S); S.fin.proprio = { k: 'ambition', yr: S.yr }; S.fin.renc = 0; const l = S.fin.limite; assert.match(X.rencontre(S).choix[0].bon, /pertes/); X.repondre(S, 'p'); assert.equal(S.fin.limite, l + 4000);
+  S.confiance = 50; const b = saison(S, .7, 5); assert.equal(b.promis, 1);
 });
