@@ -3752,7 +3752,18 @@
     choisi = null; paint(); banc(i);
   }
   const ctl = () => { $('ct').innerHTML = film ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finir</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Passer l’action</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : M.per > 1 || M.t ? 'Reprendre' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Temps d’arrêt utilisé' : 'Temps d’arrêt'}</button>`; };
-  const run = () => { if (M.attente || arretR) return; finConseil(); clearTimeout(clock); clock = setTimeout(tick, speed); ctl(); };
+  /* Sous la minute, le tableau montre les dixièmes et l'horloge coule jusqu'au prochain jeu, un peu plus lentement.
+     En pause, elle s'arrête où elle est et repart de là. */
+  let reste40 = 0;
+  const tableau40 = s => s > 0 && s < 60 ? (Math.floor(s * 10) / 10).toFixed(1) : mmss(s);
+  function avancer40(ms) {
+    const fin = Math.max(0, M.len() - M.t), but = Math.max(0, fin - 20), de = Math.min(fin, Math.max(but, reste40));
+    if (M.over || fin > 60) { clock = setTimeout(tick, ms); return; }
+    const duree = Math.max(60, ms * 3 * (de - but) / 20), debut = performance.now(), moi = clock = setTimeout(tick, duree);
+    const couler = () => { if (clock !== moi || !$('ck')) return; reste40 = Math.max(but, de - (de - but) * (performance.now() - debut) / duree); $('ck').textContent = reste40 <= 0 ? '0.0' : tableau40(reste40); requestAnimationFrame(couler); };
+    requestAnimationFrame(couler);
+  }
+  const run = () => { if (M.attente || arretR) return; finConseil(); clearTimeout(clock); avancer40(speed); ctl(); };
   /* ---------- Reprise vidéo pendant le match ---------- */
   let vuesR = 0, arretR = null;
   const couleurs = k => ({ attaque: T(M.sd[k].t).c1, defense: T(M.sd[1 - k].t).c1 });
@@ -3812,7 +3823,7 @@
   }
   function apresTick(per) {
     const g = M.log.slice(seen).some(x => x.big); paint(); const pas = g ? 4 : annonce31 ? 3 : 1;
-    if (M.over || M.per !== per) { clock = null; conseil(); return ctl(); } clock = setTimeout(tick, speed * pas); if (!$('ct').querySelector('[data-a^=speed]')) ctl();
+    if (M.over || M.per !== per) { clock = null; conseil(); return ctl(); } avancer40(speed * pas); if (!$('ct').querySelector('[data-a^=speed]')) ctl();
   }
   // Élan : les tirs récents pèsent plus que les vieux ; un but compte triple, un tir raté à moitié
   function elan(s) {
@@ -3832,7 +3843,7 @@
   function paint() {
     if (film) return; // rien n'est dévoilé pendant l'action
     const s = M.sd, tot = k => s[k].sog.reduce((a, b) => a + b, 0), left = Math.max(0, M.len() - M.t); [0, 1].forEach(k => { $('s' + k).textContent = s[k].sc; $('h' + k).textContent = tot(k) + (tot(k) > 1 ? ' tirs' : ' tir'); });
-    $('ck').textContent = M.over ? 'Final' : mmss(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Prolongation' : M.x === 'TB' ? 'Tirs de barrage' : '') : (M.per > 3 ? 'Prolongation' : ['1re', '2e', '3e'][M.per - 1] + ' période'); const av = M.avantage(); if (!M.over && n[0] !== n[1]) $('str').insertAdjacentHTML('beforeend', `<span class="mn31">${n[1]} contre ${n[0]}${av ? ` · ${mmss(av.reste)}` : ''}</span>`);
+    reste40 = left; $('ck').textContent = M.over ? 'Final' : tableau40(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Prolongation' : M.x === 'TB' ? 'Tirs de barrage' : '') : (M.per > 3 ? 'Prolongation' : ['1re', '2e', '3e'][M.per - 1] + ' période'); const av = M.avantage(); if (!M.over && n[0] !== n[1]) $('str').insertAdjacentHTML('beforeend', `<span class="mn31">${n[1]} contre ${n[0]}${av ? ` · ${mmss(av.reste)}` : ''}</span>`);
     elan(s); annonce31 = annoncer31(annoncerBut()); sommaireDirect(); triosDirect();
     const now = M.shots.filter(d => d.per === M.per);
     $('dots').innerHTML = now.map((d, i) => { const t = T(s[d.k].t), l = i === now.length - 1; return d.r === 'g' ? `<circle cx="${d.x}" cy="${d.y}" r="4.500" fill="${t.c1}" stroke="#15181d" stroke-width="1"/><circle cx="${d.x}" cy="${d.y}" r="1.800" fill="${t.c2}"/>` : `<circle cx="${d.x}" cy="${d.y}" r="${l ? 2.8 : 1.9}" fill="${d.r === 'm' ? '#fff' : t.c1}" stroke="${t.c1}" stroke-width=".8" opacity="${l ? 1 : .6}"/>`; }).join('');
