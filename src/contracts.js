@@ -60,9 +60,34 @@ const Contrats = (() => {
     const c = pick(['NTC', 'M-NTC', 'NMC']);
     return c;
   }
-  function contrat(S, p, sal, an, cl) {
+  /* Les trois clubs qu'un joueur refuse, chacun pour une raison : un club faible, le grand rival du sien,
+     un petit marché ou un club trop loin de chez lui. S.teams et les effectifs suffisent, donc une vieille partie se met à jour toute seule. */
+  const forces = new WeakMap();
+  function faibles(S) {
+    const cle = `${S.yr}:${Math.floor((S.r || 0) / 10)}`, vu = forces.get(S); if (vu?.cle === cle) return vu.l;
+    const f = S.teams.map(t => { const l = S.P.filter(p => p.t === t.id).map(Eng.ovr).sort((a, b) => b - a).slice(0, 18); return { t: t.id, v: l.reduce((a, b) => a + b, 0) / (l.length || 1) }; }).sort((a, b) => a.v - b.v).slice(0, 7).map(x => x.t);
+    forces.set(S, { cle, l: f }); return f;
+  }
+  const loin = (a, b) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * .75);
+  const grandRival = (S, t) => S.teams.filter(x => x.id !== t && x.div === S.teams[t].div).sort((a, b) => loin(S.teams[t], a) - loin(S.teams[t], b))[0]?.id;
+  function refus(S, p, t = p.t) {
+    const l = [], mien = S.teams[t], met = (id, r, de) => { if (id !== undefined && id !== t && l.length < 3 && !l.some(x => x[0] === id)) l.push([id, r, ...(de === undefined ? [] : [de])]); };
+    const f = faibles(S), au = x => x[Math.floor(R() * x.length)];
+    if (mien) met(grandRival(S, t), 'rival', t);
+    met(au(f), 'faible');
+    if (mien && p.age >= 30 && R() < .5) met(au([...S.teams].sort((a, b) => loin(mien, b) - loin(mien, a)).slice(0, 5)).id, 'loin');
+    met(au([...S.teams].sort((a, b) => a.mf - b.mf).slice(0, 8)).id, 'marche');
+    for (let k = 0; l.length < 3 && k < 20; k++) met(au(f), 'faible');
+    return l;
+  }
+  // Les contrats d'avant n'ont que trois clubs au hasard : ils reçoivent une vraie liste
+  function motiver(S) { let n = 0; for (const p of S.P) if (p.k?.cl === 'M-NTC' && !p.k.motifs) { const l = refus(S, p); p.k.liste = l.map(x => x[0]); p.k.motifs = l; n++; } return n > 0; }
+  const motRefus = (S, [, r, de]) => r === 'faible' ? 'club trop faible' : r === 'rival' ? `grand rival de ${S.teams[de].city}` : r === 'loin' ? 'trop loin de sa famille' : 'trop petit marché';
+  // Pourquoi il dit non à ce club-là, ou rien s'il ne le refuse pas
+  const pourquoi = (S, p, t) => { const x = p.k?.cl === 'M-NTC' && p.k.motifs?.find(y => y[0] === t); return x ? motRefus(S, x) : ''; };
+  function contrat(S, p, sal, an, cl, t = p.t) {
     const k = { sal: arrondi(sal), an, de: an, type: 'STD', cl: cl || null, ret: [] };
-    if (cl === 'M-NTC') k.liste = S.teams.map(t => t.id).filter(t => t !== p.t).sort(() => R() - .5).slice(0, 3);
+    if (cl === 'M-NTC') { k.motifs = refus(S, p, t); k.liste = k.motifs.map(x => x[0]); }
     if (p.age >= 35) k.c35 = true;
     return k;
   }
@@ -262,7 +287,7 @@ const Contrats = (() => {
       (S.jf.offres[i] ||= {})[S.me] = { sal, an, cl: cl || null, bonis, sb: nego?.sb || 0, v2, role: nego?.role || 0, ...(par ? { par } : {}) };
       return { ok: true, attente: true };
     }
-    const k = contrat(S, p, sal, an, cl);
+    const k = contrat(S, p, sal, an, cl, S.me);
     if (par && Math.max(...par) !== Math.min(...par)) { k.sal = sal; k.par = [...par]; }
     if (nego?.sb) k.sb = arrondi(k.sal * nego.sb / 100);
     if (bonis) k.bonis = bonis;
@@ -646,6 +671,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { motiver, motRefus, pourquoi, maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

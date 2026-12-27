@@ -12200,4 +12200,15 @@
 "Le jeu ouvre plus vite, surtout sur une connexion lente : tout arrive en un seul fichier":"The game opens faster, especially on a slow connection: everything comes in a single file",
 "Ta partie prend trois fois moins de place sur ton appareil. Une longue carrière tient, sans rien enlever à son historique":"Your game takes three times less space on your device. A long career fits, with nothing removed from its history",
 "gz:":"gz:",
-"partie illisible":"unreadable game"}
+"partie illisible":"unreadable game",
+"club trop faible":"club is too weak",
+"grand rival de {0}":"big rival of {0}",
+"trop loin de sa famille":"too far from his family",
+"trop petit marché":"market is too small",
+"{0} refuse de lever sa clause pour aller là-bas{1}.":"{0} won’t waive his clause to go there{1}.",
+"{0} refuse de lever sa clause pour venir chez toi{1}.":"{0} won’t waive his clause to join you{1}.",
+"{0} si séries":"{0} if playoffs",
+"{0} si {1} en séries":"{0} if {1} makes playoffs",
+"resté {0}":"stayed {0}",
+"monté en {0}":"now {0}",
+"reste en {0}":"stays {0}"}

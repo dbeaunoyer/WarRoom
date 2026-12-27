@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1837],["coachs",1921],["visages",2118],["personnel",2177],["contracts",2667],["depistage",3320],["draft",3551],["entrevues",4022],["semaine",4167],["parcours",4513],["potentiel",4791],["espoirs",4911],["farm",5040],["gestion",5390],["news",5717],["repliques",6074],["room",6213],["chambre",6775],["relations",7137],["backstage",7391],["ambiance",7526],["recits",7638],["pause",7850],["reprise",8135],["anime",8380],["vie",8620],["micro",8917],["finances",9298],["rentree",9577],["coupe",9857],["retraite",9968],["incertains",10353],["camp",10456],["reaction",10635],["jugement",10906],["contreoffre",10974],["trade",11223],["conseiller",12076],["diagnostic",12243],["negotiation",12349],["draftroom",12742],["threeway",13027],["courrier",13197],["discipline",13711],["bilan",13828],["bruit",13973],["suites",14140],["travail",14229],["appels",14292],["carriere",14545],["chronique",14889],["ligue",15159],["nuage",15370],["secours",15482],["place",15516],["logos",15549],["langue",15619],["dehors",15704],["pages",15766],["ui",15885]];
+var PLAN = [["engine",2],["trophees",1845],["coachs",1929],["visages",2126],["personnel",2185],["contracts",2675],["depistage",3353],["draft",3584],["entrevues",4055],["semaine",4200],["parcours",4546],["potentiel",4824],["espoirs",4944],["farm",5073],["gestion",5423],["news",5750],["repliques",6107],["room",6246],["chambre",6808],["relations",7170],["backstage",7424],["ambiance",7559],["recits",7671],["pause",7883],["reprise",8168],["anime",8413],["vie",8653],["micro",8950],["finances",9333],["rentree",9612],["coupe",9892],["retraite",10003],["incertains",10388],["camp",10491],["reaction",10670],["jugement",10941],["contreoffre",11009],["trade",11258],["conseiller",12113],["diagnostic",12280],["negotiation",12386],["draftroom",12779],["threeway",13064],["courrier",13234],["discipline",13748],["bilan",13865],["bruit",14010],["suites",14177],["travail",14266],["appels",14329],["carriere",14582],["chronique",14928],["ligue",15198],["nuage",15409],["secours",15521],["place",15555],["logos",15588],["langue",15658],["dehors",15743],["pages",15805],["ui",15924]];
 
 
 
@@ -558,7 +558,10 @@ var E = (() => {
   
   const PERIODE = { 1: .92, 2: 1.15, 3: .97 };
   
-  const ECART_FORCE = .045, CADENCE = .33, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
+  
+
+  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .12 };
+  const ECART_FORCE = .045, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -715,7 +718,7 @@ var E = (() => {
     ice(s, n, foe) {
       
       const L = s.L, ok = i => s.b[i] && !s.pen.some(p => p.i === i) && !s.hurt.has(i) && !s.bench.has(i) && !s.sit[i]; let u;
-      if (n > foe && n >= 4) { u = L.PP[R() < .64 ? 0 : 1]; s.ln = -1; }
+      if (n > foe && n >= 4) { u = L.PP[R() < VEDETTE.an ? 0 : 1]; s.ln = -1; }
       else if (n < foe) { u = L.PK[R() < .55 ? 0 : 1]; s.ln = -2; }
       else { const w = USE[s.T.use]; let l = wpick([0, 1, 2, 3], x => w[x]), d = wpick([0, 1, 2], x => [.35, .335, .315][x]);
         const eux = this.sd[1].ln;
@@ -736,7 +739,7 @@ var E = (() => {
         return { off: .25 * e(0) + .25 * e(1) + .2 * e(2) + .15 * e(3) + .15 * e4, df: .5 * e(8) + .2 * e4 + .15 * e(6) + .1 * e(7) + .05 * e(9) }; };
       const cf = f.map(cotes), cd = d.map(cotes), off = x => x.off, df = x => x.df;
       const o = f.length ? avg(cf.map(off)) * .7 + (d.length ? avg(cd.map(off)) : 9) * .3 : avg(cd.map(off)), q = (f.length ? avg(cf.map(df)) : 10) * .4 + (d.length ? avg(cd.map(df)) : 9) * .6;
-      return { o, d: q };
+      return { o, d: q, x: f.length ? Math.max(0, Math.max(...cf.map(off)) - VEDETTE.seuil) : 0 };
     }
     
     compatDe(i, j) { const a = this.p(i), b = this.p(j); return !!a && !!b && a.t >= 0 && a.t === b.t && a.pays === b.pays; }
@@ -822,7 +825,7 @@ var E = (() => {
     }
     
     facteurs(k, u, n, rt) {
-      const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T; let r = Math.exp(ECART_FORCE * (rt[k].o - rt[1 - k].d)) * s.home, q = 1;
+      const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T; let r = Math.exp(ECART_FORCE * (rt[k].o - rt[1 - k].d)) * s.home, q = 1 + VEDETTE.ligne * rt[k].x;
       const f = s.fx, g = o.fx;
       r *= 1 + .09 * (k ? -this.mom : this.mom);
       
@@ -943,8 +946,8 @@ var E = (() => {
       const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T, av = u[k].filter(i => this.p(i).p !== 'D'), avant = av.length ? av : u[k], an = n[k] > n[1 - k];
       let { type } = sit;
       if (!type) { const D = u[k].some(i => this.p(i).p === 'D'); const c = an ? { '131': [.2, .56, .22], umb: [.2, .32, .46], ovl: [.27, .43, .28] }[T.pp] : { ctrl: [.42, .37, .31], vol: [.14, .37, .52] }[T.style] || [.23, .37, .4]; type = wpick(['enclave', 'cercle', 'pointe'], x => ({ enclave: c[0], cercle: c[1], pointe: D ? c[2] : 0 })[x]); }
-      const tir = x => Math.pow(this.ef(s, x, 0) + 1.5, 1.25), z = { echappee: 0, surnombre: 0, revirement: 0, retour: 0, deviation: 0, enclave: 0, cercle: 1, pointe: 2 }[type];
-      const arr = u[k].filter(i => this.p(i).p === 'D'), passeur = l => l.length ? wpick(l, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, 2.6) * (this.p(i).p === 'D' ? .6 : 1)) : null;
+      const tir = x => Math.pow(this.ef(s, x, 0) + 1.5, VEDETTE.tir), z = { echappee: 0, surnombre: 0, revirement: 0, retour: 0, deviation: 0, enclave: 0, cercle: 1, pointe: 2 }[type];
+      const arr = u[k].filter(i => this.p(i).p === 'D'), passeur = l => l.length ? wpick(l, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, VEDETTE.passe) * (this.p(i).p === 'D' ? .6 : 1)) : null;
       let sh = sit.sh, pass = null;
       if (sh == null) sh = type === 'pointe' && arr.length ? wpick(arr, tir) : type === 'surnombre' ? wpick(avant.filter(i => i !== sit.a).length ? avant.filter(i => i !== sit.a) : avant, tir) : type === 'cercle' || type === 'enclave' ? wpick(u[k], i => tir(i) * (this.p(i).p === 'D' ? (type === 'cercle' ? .5 : .2) : 1)) : wpick(avant, tir);
       let nez = null;
@@ -955,7 +958,7 @@ var E = (() => {
       if (pass === sh) pass = null;
       this.noterJeu(k, type, sh);
       const dir = k ? -1 : 1, x = dir * [ri(70, 84), ri(52, 76), ri(28, 50)][z], y = [ri(-8, 8), pick([-1, 1]) * ri(10, 27), ri(-32, 32)][z];
-      const base = VALEUR[type] * q * (an ? 1.52 : 1), blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = rapide ? .02 : (z === 2 ? .37 : .235) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && an ? 1.15 : 1);
+      const base = VALEUR[type] * (this.S.cag || 1) * q * (an ? 1.52 : 1), blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = rapide ? .02 : (z === 2 ? .37 : .235) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && an ? 1.15 : 1);
       const xg = this.suivre(k, sh, u, n, base);
       if (R() < pb) { xg(false); o.b[blk][11]++; this.ron = R() < .5 ? { k, z: 'O' } : { k: 1 - k, z: 'D', vite: 0 }; return 'suite'; }
       xg(true);
@@ -969,7 +972,7 @@ var E = (() => {
         const mains = (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4;
         
         const art = type === 'echappee' ? (this.ef(s, sh, 0) + this.ef(s, sh, 2) * 2) / 3 + dh(p, 'fei') : type === 'retour' || type === 'deviation' ? (this.ef(s, sh, 0) + this.ef(s, sh, 6) + this.ef(s, sh, 2)) / 3 + dh(p, 'coo') : this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? mains : 0);
-        const pr = base * Math.exp(.031 * (art + this.clutch(p) - 12)) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
+        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + .093) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .65); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp(base, .005, .65); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal) this.raterChance(k, type, sh, sit, this.filmer(k, type, x, y, sh, pass, sit, u));
@@ -1110,7 +1113,7 @@ var E = (() => {
     menu(i, x) { const m = (this.menus ||= {})[i] ||= [0, 0, 0, 0]; m[x]++; }
     goal(k, sh, a1, helpers, u, n, en, z) {
       const s = this.sd[k], o = this.sd[1 - k]; s.sc++; s.b[sh][1]++;
-      const as = []; if (a1 !== null && R() < .97) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .88) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, 2.3) * (this.p(i).p === 'D' ? .7 : 1))); } as.forEach(i => s.b[i][2]++);
+      const as = []; if (a1 !== null && R() < .97) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .88) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, VEDETTE.passe2) * (this.p(i).p === 'D' ? .7 : 1))); } as.forEach(i => s.b[i][2]++);
       const pp = n[k] > n[1 - k], shd = n[k] < n[1 - k], ty = en ? 'EN' : pp ? 'PP' : shd ? 'SH' : '';
       if (pp) { s.b[sh][6]++; as.forEach(i => s.b[i][7]++); s.pp[0]++; const m = o.pen.findIndex(p => p.minor); if (m >= 0) { if (o.pen[m].left > 120 + STEP) o.pen[m].left = 120; else o.pen.splice(m, 1); } } if (shd) { s.b[sh][8]++; as.forEach(i => this.menu(i, 2)); }
       if (this.per > 3) this.menu(sh, 1);
@@ -1750,7 +1753,12 @@ var E = (() => {
   function replay(S) {
     
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
-    if (matchsAn > 400) S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8), .9, 1.3).toFixed(3);
+    if (matchsAn > 400) {
+      
+      const g = S.P.filter(p => p.p === 'G' && p.s[0]), tirs = g.reduce((t, p) => t + p.s[4], 0), buts = g.reduce((t, p) => t + p.s[5], 0), avant = S.cag || 1;
+      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.1 / (buts / tirs), .9), .7, 1.15).toFixed(3);
+      S.cal = +clamp((S.cal || 1) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .9, 1.45).toFixed(3);
+    }
     S.rangP = table(S).map(x => x.t); 
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
     S.majeurs = []; S.P.forEach(p => { delete p.serie; delete p.menu; delete p.nt; delete p.av; delete p.gar; delete p.grippe; delete p.conge; delete p.eq; delete p.et; p.dern = p.s[0]; if (p.k?.type === 'ELC' && p.age <= 19 && p.q[0]) p.dser = p.q[0]; p.dmin = p.p !== 'G' && p.s[0] ? p.s[14] / p.s[0] / 60 : 0; delete p.sus; delete p.susp; p.s = p.p === 'G' ? gStat() : sStat(); p.q = p.p === 'G' ? gStat() : sStat(); p.c = 100; soigner(p, 110); if (p.inj) { p.inj = Math.max(0, p.inj - 110); if (!p.inj) marquer(p); } p.fo = +N(0, 1).toFixed(2); });
@@ -2727,9 +2735,34 @@ var Contrats = (() => {
     const c = pick(['NTC', 'M-NTC', 'NMC']);
     return c;
   }
-  function contrat(S, p, sal, an, cl) {
+  
+
+  const forces = new WeakMap();
+  function faibles(S) {
+    const cle = `${S.yr}:${Math.floor((S.r || 0) / 10)}`, vu = forces.get(S); if (vu?.cle === cle) return vu.l;
+    const f = S.teams.map(t => { const l = S.P.filter(p => p.t === t.id).map(Eng.ovr).sort((a, b) => b - a).slice(0, 18); return { t: t.id, v: l.reduce((a, b) => a + b, 0) / (l.length || 1) }; }).sort((a, b) => a.v - b.v).slice(0, 7).map(x => x.t);
+    forces.set(S, { cle, l: f }); return f;
+  }
+  const loin = (a, b) => Math.hypot(a.lat - b.lat, (a.lon - b.lon) * .75);
+  const grandRival = (S, t) => S.teams.filter(x => x.id !== t && x.div === S.teams[t].div).sort((a, b) => loin(S.teams[t], a) - loin(S.teams[t], b))[0]?.id;
+  function refus(S, p, t = p.t) {
+    const l = [], mien = S.teams[t], met = (id, r, de) => { if (id !== undefined && id !== t && l.length < 3 && !l.some(x => x[0] === id)) l.push([id, r, ...(de === undefined ? [] : [de])]); };
+    const f = faibles(S), au = x => x[Math.floor(R() * x.length)];
+    if (mien) met(grandRival(S, t), 'rival', t);
+    met(au(f), 'faible');
+    if (mien && p.age >= 30 && R() < .5) met(au([...S.teams].sort((a, b) => loin(mien, b) - loin(mien, a)).slice(0, 5)).id, 'loin');
+    met(au([...S.teams].sort((a, b) => a.mf - b.mf).slice(0, 8)).id, 'marche');
+    for (let k = 0; l.length < 3 && k < 20; k++) met(au(f), 'faible');
+    return l;
+  }
+  
+  function motiver(S) { let n = 0; for (const p of S.P) if (p.k?.cl === 'M-NTC' && !p.k.motifs) { const l = refus(S, p); p.k.liste = l.map(x => x[0]); p.k.motifs = l; n++; } return n > 0; }
+  const motRefus = (S, [, r, de]) => r === 'faible' ? 'club is too weak' : r === 'rival' ? `big rival of ${S.teams[de].city}` : r === 'loin' ? 'too far from his family' : 'market is too small';
+  
+  const pourquoi = (S, p, t) => { const x = p.k?.cl === 'M-NTC' && p.k.motifs?.find(y => y[0] === t); return x ? motRefus(S, x) : ''; };
+  function contrat(S, p, sal, an, cl, t = p.t) {
     const k = { sal: arrondi(sal), an, de: an, type: 'STD', cl: cl || null, ret: [] };
-    if (cl === 'M-NTC') k.liste = S.teams.map(t => t.id).filter(t => t !== p.t).sort(() => R() - .5).slice(0, 3);
+    if (cl === 'M-NTC') { k.motifs = refus(S, p, t); k.liste = k.motifs.map(x => x[0]); }
     if (p.age >= 35) k.c35 = true;
     return k;
   }
@@ -2929,7 +2962,7 @@ var Contrats = (() => {
       (S.jf.offres[i] ||= {})[S.me] = { sal, an, cl: cl || null, bonis, sb: nego?.sb || 0, v2, role: nego?.role || 0, ...(par ? { par } : {}) };
       return { ok: true, attente: true };
     }
-    const k = contrat(S, p, sal, an, cl);
+    const k = contrat(S, p, sal, an, cl, S.me);
     if (par && Math.max(...par) !== Math.min(...par)) { k.sal = sal; k.par = [...par]; }
     if (nego?.sb) k.sb = arrondi(k.sal * nego.sb / 100);
     if (bonis) k.bonis = bonis;
@@ -3313,7 +3346,7 @@ var Contrats = (() => {
     return true;
   }
 
-  return { maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { motiver, motRefus, pourquoi, maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;
 ;
@@ -9260,6 +9293,8 @@ var Micro = (() => {
   
   function avant(S) {
     if (S.ph !== 'season' || S.r !== 0 || S.ligue) return;
+    
+    if (S.rentree?.yr === S.yr) { if (S.micro?.att?.sit === 'ouv') delete S.micro.att; return; }
     const m = etat(S), g = prochain(S); if (m.att || m.fait.ouv || !g) return;
     m.fait.ouv = 1; ouvrir(S, 'ouv', { t: g.h === S.me ? g.a : g.h });
   }
@@ -11369,6 +11404,8 @@ var Trade = (() => {
     return !S.r || rang.indexOf(vers) > rang.indexOf(p.t);
   }
   
+  const nonClause = (S, p, vers) => { const x = C.pourquoi(S, p, vers); return x ? ` (${x})` : ''; };
+  
   function sousPlafond(S, mien, leur, ret, de = leur?.t) {
     const apres = (t, sort, pctSort, entre, pctEntre) => C.marge(S, t) + (sort ? C.coup(sort) * (100 - pctSort) / 100 : 0) - (entre ? C.coup(entre) * (100 - pctEntre) / 100 : 0);
     
@@ -11566,8 +11603,8 @@ var Trade = (() => {
     if ((mien && !echangeable(S, mien)) || (leur && !echangeable(S, leur))) return 'One of the players was just traded. You have to wait.';
     if (!viable(S, S.me, mien, leur)) return 'Your roster doesn’t allow it (too many or too few players).';
     if (!viable(S, de, leur, mien)) return 'That team wouldn’t have the roster for it.';
-    if (mien && refuseClause(S, mien, de)) return `${nom(mien)} refuses to waive his clause to go there.`;
-    if (leur && refuseClause(S, leur, S.me)) return `${nom(leur)} refuses to waive his clause to come to you.`;
+    if (mien && refuseClause(S, mien, de)) return `${nom(mien)} won’t waive his clause to go there${nonClause(S, mien, de)}.`;
+    if (leur && refuseClause(S, leur, S.me)) return `${nom(leur)} won’t waive his clause to join you${nonClause(S, leur, S.me)}.`;
     for (const [p, t, pct] of [[mien, S.me, ret.mien], [leur, de, ret.leur]]) {
       if (!pct || !p) continue;
       if (pct > 50) return 'Salary retention is limited to 50%.';
@@ -12413,7 +12450,7 @@ var Negociation = (() => {
   
   function rangClub(S, t) {
     if (S.r >= 10) return Eng.table(S).findIndex(x => x.t === t);
-    const v = i => { const o = Eng.teamOvr(S, i); return o.off + o.def + o.g; };
+    const v = i => Eng.teamOvr(S, i).all;
     return S.teams.filter(x => v(x.id) > v(t)).length;
   }
   function selonPriorite(S, p, off) {
@@ -14576,7 +14613,9 @@ var Carriere = (() => {
   
   const PLANS = { reconstruction: ['Rebuild', 'Trading veterans for picks and young players.'], equilibre: ['Balance', 'Looking to improve the team without mortgaging the future.'], course: ['Cup run', 'Paying in picks and prospects to win now.'] };
   function planifier(S) {
-    const force = S.teams.map(t => { const o = Eng.teamOvr(S, t.id), top = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 15); return { t: t.id, v: o.off + o.def + o.g, age: top.reduce((a, p) => a + p.age, 0) / (top.length || 1) }; }).sort((a, b) => b.v - a.v);
+    
+    if (!S.planFort) { S.planFort = 1; S.dgs.forEach(g => { delete g.plan; delete g.planAns; }); }
+    const force = S.teams.map(t => { const o = Eng.teamOvr(S, t.id), top = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 15); return { t: t.id, v: o.all, age: top.reduce((a, p) => a + p.age, 0) / (top.length || 1) }; }).sort((a, b) => b.v - a.v);
     const n = force.length, changes = [];
     force.forEach((x, rang) => {
       const g = S.dgs[x.t], voulu = rang >= n * .72 || (rang >= n * .5 && x.age >= 28.5) ? 'reconstruction' : rang < n * .3 ? 'course' : 'equilibre';
@@ -14605,7 +14644,7 @@ var Carriere = (() => {
     return Math.max(note, Math.min(97, vrai + erreur(S, t, p) * flou * (sien ? .6 : 1) * ({ batisseur: .8, impulsif: 1.25 }[S.dgs[t].style] || 1)));
   }
 
-  const planDe = (S, t) => { assurer(S); if (!S.dgs[t].plan) planifier(S); return S.dgs[t].plan; };
+  const planDe = (S, t) => { assurer(S); if (!S.dgs[t].plan || !S.planFort) planifier(S); return S.dgs[t].plan; };
   
   function selonPlan(S, t, mien, choix) {
     const plan = planDe(S, t);
@@ -16020,9 +16059,9 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.51.0'; 
+  const VERSION = '3.52.0'; 
   
-  const NOUVEAUTES = [["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
+  const NOUVEAUTES = [["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   
   const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
   const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
@@ -16431,12 +16470,12 @@ ${details()}`;
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
-    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     if (!lg && Finances.assurer(S)) save();
     $('top').hidden = $('nav').hidden = false;
-    const esp = Contrats.espace(S, S.me);
+    const [quoi, esp] = limite52();
     const maSerie = E.serieDe(S, S.me);
-    $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${enTeteDate()}, hockey operations</p></div><div class="cap-top"><p>${maSerie ? `Series ${gagnees(maSerie, S.me)}-${gagnees(maSerie, maSerie.a === S.me ? maSerie.b : maSerie.a)} vs. ${esc(T(maSerie.a === S.me ? maSerie.b : maSerie.a).ab)}` : S.ph === 'intersaison' ? `Offseason ${S.yr - 1}-${S.yr}` : Camp.actif(S) ? 'Training camp' : `${m.w}-${m.l}-${m.o}, ${m.pts} pts${m.w + m.l + m.o ? `, ${ords(k + 1)} place` : ''}`}</p><p>Cap: <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> left</p></div></div>`;
+    $('top').innerHTML = `<div class="w">${crest(me(), 44)}<div><h1>${esc(me().city)} ${esc(me().nick)}</h1><p>${enTeteDate()}, hockey operations</p></div><div class="cap-top"><p>${maSerie ? `Series ${gagnees(maSerie, S.me)}-${gagnees(maSerie, maSerie.a === S.me ? maSerie.b : maSerie.a)} vs. ${esc(T(maSerie.a === S.me ? maSerie.b : maSerie.a).ab)}` : S.ph === 'intersaison' ? `Offseason ${S.yr - 1}-${S.yr}` : Camp.actif(S) ? 'Training camp' : `${m.w}-${m.l}-${m.o}, ${m.pts} pts${m.w + m.l + m.o ? `, ${ords(k + 1)} place` : ''}`}</p><p>${quoi}: <span class="${esp < 0 ? 'neg' : ''}">${M$(esp)}</span> left</p></div></div>`;
     $('nav').dataset.ab = me().ab; $('nav').firstElementChild.dataset.nom = `${me().city}\n${me().nick}`;
     $('nav').firstElementChild.innerHTML = NAV.map(([i, n, d]) => `<button class="${SECONDAIRES.includes(i) ? 'sec' : ''}" data-a="tab:${i}" ${tab === i ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'mail' ? (Courrier.aRepondre(S) ? `<span class="badge">${Courrier.aRepondre(S)}</span>` : Courrier.nonLus(S) ? POINT : '') : ''}${i === 'nouv' && nonLusClub() ? POINT : ''}${i === 'contacts' && Appels.enAttente(S).length ? `<span class="badge" aria-label="calls waiting">${Appels.enAttente(S).length}</span>` : ''}${i === 'equipe' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('') + `<button class="plus" data-a="plus" ${SECONDAIRES.includes(tab) ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More${nonLusClub() ? POINT : ''}</button>`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `played ${new Date(g.ts).toLocaleString('en-US', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, season ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} place`; };
@@ -17092,7 +17131,7 @@ ${details()}`;
     
     const large2 = dehors && series, cols = large2 ? [series, taches + longTerme() + classementPC(TB)] : [taches, series + gardien + ajust + avant, faceAFace(TB), classementPC(TB) + longTerme()].filter(Boolean);
     return `<div class="pc8${fini || dehors ? ' cote47' : ''}"><div class="haut47">${fini ? champion() : affichePC(TB)}
-      <div class="pc8-tuiles">${tu('Record', `${z.w}-${z.l}-${z.o}`)}${tu('Rank', rangDe(z, rang))}${tu('Points', z.pts)}${tu('Cap space', M$(Contrats.espace(S, S.me)))}</div></div>
+      <div class="pc8-tuiles">${tu('Record', `${z.w}-${z.l}-${z.o}`)}${tu('Rank', rangDe(z, rang))}${tu('Points', z.pts)}${tu(limite52()[0] === 'Budget' ? 'Budget room' : 'Cap space', M$(limite52()[1]))}</div></div>
       <div class="pc8-cols${large2 ? ' dehors' : cols.length > 3 ? ' quatre47' : ''}">${cols.map(c => `<section>${c}</section>`).join('')}</div></div>`;
   }
   function bureauTel(TB, soir, presse) {
@@ -17104,7 +17143,7 @@ ${details()}`;
     const match = `${g && g.ser ? carteAjust(g.ser) : ''}${g && !lg && !jourLibre() ? avantMatch9() : ''}`;
     const tete = fini ? champion() : affichePC(TB);
     return `<div class="tel8-bur">${bilanLimite()}${tete}${match}
-      <div class="pc8-tuiles">${tu('Record', `${z.w}-${z.l}-${z.o}`)}${tu('Rank', rangDe(z, rang))}${tu('Points', z.pts)}${tu('Cap', `$${(Contrats.espace(S, S.me) / 1000).toFixed(1)}M`)}</div>
+      <div class="pc8-tuiles">${tu('Record', `${z.w}-${z.l}-${z.o}`)}${tu('Rank', rangDe(z, rang))}${tu('Points', z.pts)}${tu(limite52()[0], `$${(limite52()[1] / 1000).toFixed(1)}M`)}</div>
       ${dehors ? aFaire() + series : series + aFaire()}${dateLimite()}${pourquoi()}${crise()}${presse}${longTerme()}${sous}<div class="tel8-vue ${vu}">${vu === 'face' ? face : classementPC(TB)}</div>${soir.avant}</div>`;
   }
   function apercu(TB) {
@@ -17223,7 +17262,7 @@ ${details()}`;
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
-    return `<div class="tq28"><h2>On waivers <span class="mut">${l.length}</span></h2>${aide28('bal', 'waivers')}</div>${l.length ? parPoste(l, n => `<h3 class="grp9"><span>${n}</span></h3>`, b => { const p = P(b.i), n = b.jour + Gestion.DUREE - S.d; return `<ul class="dll bal23"><li ${fond(b.de)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${esc(T(b.de).city)}</small><small>${M$(Contrats.coup(p))} · ${ans(p.k.an)}</small><small class="${n <= 1 ? 'neg' : ''}">${n <= 1 ? 'Last chance' : `${n} more days`}</small></div><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Cancel' : 'Claim'}</button></li></ul>`; }, b => P(b.i)) : '<p>Nobody on waivers right now.</p>'}`;
+    return `<div class="tq28"><h2>On waivers <span class="mut">${l.length}</span></h2>${aide28('bal', 'waivers')}</div>${l.length ? parPoste(l, n => `<h3 class="grp9"><span>${n}</span></h3>`, b => { const p = P(b.i), n = b.jour + Gestion.DUREE - S.d; return `<ul class="dll bal23"><li ${fond(b.de)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${esc(T(b.de).city)}</small><small>${M$(Contrats.coup(p))} · ${ans(p.k.an)}</small><small class="${n <= 1 ? 'neg' : ''}">${n <= 1 ? 'Last chance' : `${n} more days`}</small></div><button class="btn ${b.reclame === S.me ? 'alt' : ''}" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Cancel' : 'Claim'}</button></li></ul>`; }, b => P(b.i)) : '<p>Nobody on waivers right now.</p>'}`;
   }
   
   const finie38 = () => S.ph === 'done' || S.ph === 'repechage';
@@ -17307,8 +17346,10 @@ ${details()}`;
       ${x.matchs < 19.5 ? `<h2>To raise it</h2><ul class="rx9">${li25(1, 'Keep them together', `${Math.ceil(20 - x.matchs)} more game${(Math.ceil(20 - x.matchs) !== 1 ? 's' : '')?'s':''}${x.plein === x.mot ? ' to reach the maximum' : ` and chemistry would be ${x.plein}`}. “Line chemistry” practices speed it up.`)}</ul>` : ''}</div>`);
   }
   
+  
+  const poste52 = p => p.p === 'D' ? (E.MAIN(p) === 'G' ? 'LD' : 'RD') : E.postes(p);
   const main45 = p => E.MAIN(p) === 'G' ? 'lefty' : 'righty', cote45 = l => { const a = l.map(P).filter(p => p.p !== 'D'); return E.unCote(S, l) ? E.MAIN(a[0]) === 'G' ? 'All-lefty forwards' : 'All-righty forwards' : 'Threat on both sides'; };
-  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${s === '*' ? p.p : s}${where[0] === 'D' && p.p === 'D' || where.startsWith('PP') ? ` · ${main45(p)}` : ''}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Out of action</small>' : p.joue ? '<small class="forme">Playing hurt</small>' : p.grippe ? '<small class="forme">Flu</small>' : p.c < 80 ? `<small class="forme">${Math.round(p.c)}% fresh</small>` : ''}<div class="bar" title="Fitness" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Injured ${p.inj} d</span>` : p.sus ? `<span class="bad">Suspended ${p.sus} GP</span>` : f < .95 ? '<span class="bad">Out of position</span>' : where[0] === 'D' && E.malPlace(p, +where.split(':')[2]) ? '<span class="cote45">Wrong side</span>' : ''}</button>`; };
+  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 10 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${p.p === 'D' && (s === '*' || s === 'D') ? poste52(p) : s === '*' ? p.p : s}${where.startsWith('PP') && p.p !== 'D' ? ` · ${main45(p)}` : ''}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Out of action</small>' : p.joue ? '<small class="forme">Playing hurt</small>' : p.grippe ? '<small class="forme">Flu</small>' : p.c < 80 ? `<small class="forme">${Math.round(p.c)}% fresh</small>` : ''}<div class="bar" title="Fitness" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Injured ${p.inj} d</span>` : p.sus ? `<span class="bad">Suspended ${p.sus} GP</span>` : f < .95 ? '<span class="bad">Out of position</span>' : where[0] === 'D' && E.malPlace(p, +where.split(':')[2]) ? '<span class="cote45">Wrong side</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
   const tools = () => `<div class="row outils9" style="margin:10px 0 16px">${Gestion.absents(S).length ? `<button class="btn" data-a="releve">Replace missing players</button>` : ''}${Gestion.revenus(S) ? `<button class="btn" data-a="retablir">Restore previous lineup</button>` : ''}<button class="btn" data-a="auto">Auto lineup</button><button class="btn alt" data-a="undo">Cancel</button></div>`;
   function barre21() {
@@ -17345,7 +17386,7 @@ ${details()}`;
     <div class="cols${large.matches ? ' trois47' : ''}" data-groupe="${ecranCourt() ? groupeTel : ''}"><section class="att9">${court ? '' : `<h2 style="margin-top:6px">Offense <span class="mut">${Math.round(o.f)} OVR</span></h2>`}${L.F.map((l, k) => `<div class="lab"><span>${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(k + 1)} line, ${u[k]}%${court ? '' : ' of TOI'}</span>${chim28(l, `F:${k}`)}<span>${cote(l)} OVR</span></div><div class="trio">${l.map((i, j) => slot(i, ['LW', 'C', 'RW'][j], `F:${k}:${j}`)).join('')}${ponts9(l)}</div>`).join('')}</section>
     <section class="def9">${court ? '' : `<h2 style="margin-top:6px">Defense <span class="mut">${Math.round(o.d)} OVR</span></h2>`}${L.D.map((l, k) => `<div class="lab"><span>${k + 1}${((v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(k + 1)).replace(/\d+/,'')} pair</span>${chim28(l, `D:${k}`)}<span>${cote(l)} OVR</span></div><div class="trio k2">${l.map((i, j) => slot(i, 'D', `D:${k}:${j}`)).join('')}${ponts9(l, true)}</div>`).join('')}
     ${ecranCourt() ? '</section><section class="gar9">' : large.matches ? '</section><section class="gar9"><h2 style="margin-top:6px">Goalies</h2>' : '<h2>Goalies</h2>'}<div class="trio k2">${L.G.map((i, j) => slot(i, 'G', `G:0:${j}`, j ? 'backup' : 'starter')).join('')}</div>${L.G.map(P).filter(g => g?.ds >= 4).map(g => `<p class="neg">${esc(g.l)}: ${((n,m)=>n+" "+(+n===1?m:m+"s"))(g.ds,'start')} in a row. ${me().T.g === 'one' ? 'Fatigue is going to cost him goals.' : 'He’ll get a breather next game.'}</p>`).join('')}
-    ${ecranCourt() ? '</section><section class="reserv21">' : ''}<h2>Scratches</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${E.postes(p)} · ${E.ovr(p)}${p.inj ? ` · injured ${p.inj} d` : ''}</span></li>`).join('')}</ul></section></div>${bas}`;
+    ${ecranCourt() ? '</section><section class="reserv21">' : ''}<h2>Scratches</h2><ul class="ls">${out.map(p => `<li class="res" data-p="${p.i}">${lk(p)}<span class="mut">${poste52(p)} · ${E.ovr(p)}${p.inj ? ` · injured ${p.inj} d` : ''}</span></li>`).join('')}</ul></section></div>${bas}`;
   }
   function spe() {
     const L = me().L, d = new Set([...L.F.flat(), ...L.D.flat()]);
@@ -17384,7 +17425,7 @@ ${details()}`;
     const ligne = p => {
       const non = mvt === 'pro' ? Ferme.empeche(S, p.i) : null;
       const note = p.inj ? `<b class="neg">injured ${p.inj} d</b>` : p.ir && mvt === 'pro' ? '<b class="alerte9">recovered, waiting for a spot</b>' : p.papier && mvt === 'ecole' ? 'has to play a game here' : non ? (p.k.cl === 'NMC' ? 'no-move clause' : 'can’t be sent down') : mvt === 'pro' && Ferme.ballottage(p) ? '' : mvt === 'pro' ? '<span class="libre22">can go down safely</span>' : p.k.type === 'AHL' ? p.ato ? 'on a tryout until summer' : 'farm team contract' : '';
-      return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}${note ? ` · ${note}` : ''}</small></button>${bouton(p)}</li>`;
+      return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}${note ? ` · ${note}` : ''}</small></button>${bouton(p)}</li>`;
     };
     const hors = max ? pro.length - Contrats.places(S, S.me) : 0, quota = Ferme.rappels(S);
     const regles = [mvt === 'pro' && hors ? `${hors} player${(hors !== 1 ? 's' : '')?'s':''} injured 7 days or more ${(hors > 1 ? '' : '')?'don’t':'doesn’t'} count toward the ${Contrats.MAX_EFFECTIF}.` : '', mvt === 'ecole' && quota ? `Recalls since the deadline: ${quota.faits} of ${quota.max}. Still with the big club: ${quota.ici} of ${quota.maxIci}. Emergencies don’t count.` : '', mvt === 'pro' && E.gel(S) ? 'Holiday roster freeze: nobody can be sent down until December 28.' : ''].filter(Boolean).map(t => `<p class="mut">${t}</p>`).join('');
@@ -17777,6 +17818,8 @@ ${details()}`;
     return chips + `<table class="meneurs"><tr><th>Player</th><th>Team</th><th>GP</th><th>G</th><th>A</th><th>${['pts', 'd', 'po', 'rec'].includes(ldr) ? 'PTS' : ({ 'Passing': 'A', 'Hits': 'HIT', 'Blocked shots': 'BLK', 'Faceoffs': 'FO%', 'Power-play goals': 'PPG', 'Game winners': 'GWG', 'Shots': 'S', 'Ice time': 'TOI', 'Penalties': 'PIM' })[n] || n}</th></tr>${a.map((p, i) => `<tr class="${p.t === S.me ? 'me' : ''}" style="--eqc:${T(p.t).c1}"><td data-ab="${esc(T(p.t).ab)}">${i + 1}. ${lk(p)}</td><td>${T(p.t).ab}</td><td>${p[q][0]}</td><td>${p[q][1]}</td><td>${p[q][2]}</td><td><b>${v(p)}</b></td></tr>`).join('')}</table>`;
   }
   
+  
+  const limite52 = () => { const p = Contrats.espace(S, S.me), b = Finances.actif(S) ? S.fin.budget - Contrats.masse(S, S.me) : Infinity; return b < p ? ['Budget', b] : ['Cap', p]; };
   const plafond43 = t => { const e = Contrats.espace(S, t), m = Contrats.masse(S, t); return `<div class="lab" style="margin:6px 0 2px"><span>Cap</span><span><b class="${e < 0 ? 'neg' : ''}">${M$(Math.abs(e))}</b> ${e < 0 ? 'over' : 'left'}</span></div><div class="bar"><i class="${e < 0 ? 'lo' : ''}" style="width:${Math.min(100, Math.round(m / (m + e) * 100))}%"></i></div>`; };
   
   const eq43 = { voir: 'tous', tri: 'rang' };
@@ -17881,7 +17924,7 @@ ${details()}`;
 
   
   const nbOffres = () => (S.offres || []).length;
-  const fiche = (i, sens) => { const p = P(i), s = p.s; return `<button class="jt ${sens}" data-a="player:${i}"><span class="lbl">${sens === 'in' ? 'You get' : 'You give up'}</span><b>${full(p)}</b><small>${E.postes(p)}${p.p === 'D' ? ` · ${main45(p)}` : ''} · ${E.ovr(p)} OVR · pot. ${pot9(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}</small><small>${M$(Contrats.coup(p))} × ${p.k.an} yr${p.k.an !== 1 ? 's' : ''}${volet(p)}${p.k.cl ? ' · ' + p.k.cl : ''}</small><small>${p.p === 'G' ? `${s[0]} GP, ${s[4] ? pct(E.sv(s)) : '-'}` : `${s[0]} GP, ${s[1]} G, ${s[2]} A`}${p.inj ? ` · injured ${p.inj} d` : ''}</small></button>`; };
+  const fiche = (i, sens) => { const p = P(i), s = p.s; return `<button class="jt ${sens}" data-a="player:${i}"><span class="lbl">${sens === 'in' ? 'You get' : 'You give up'}</span><b>${full(p)}</b><small>${poste52(p)} · ${E.ovr(p)} OVR · pot. ${pot9(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}</small><small>${M$(Contrats.coup(p))} × ${p.k.an} yr${p.k.an !== 1 ? 's' : ''}${volet(p)}${p.k.cl ? ' · ' + p.k.cl : ''}</small><small>${p.p === 'G' ? `${s[0]} GP, ${s[4] ? pct(E.sv(s)) : '-'}` : `${s[0]} GP, ${s[1]} G, ${s[2]} A`}${p.inj ? ` · injured ${p.inj} d` : ''}</small></button>`; };
   
   const rangClub = t => { const T = E.table(S), x = T.find(l => l.t === t); return x && x.w + x.l + x.o ? T.indexOf(x) + 1 : 0; };
   const rangChoix = c => { if (c.comp || c.droit !== undefined) return ''; const r = rangClub(c.orig); return r ? `${r}${((v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(r)).replace(/\d+/,'')} of ${S.teams.length}` : ''; };
@@ -17913,8 +17956,8 @@ ${details()}`;
     const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}">${esc(n)}</button><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></li>`;
     const de = c => `from ${esc(c)}`, aClub = t => `to ${esc(T(t).city)}`;
     
-    const rg28 = n => n === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(n)}`, cond28 = (r, etat, t) => !etat ? '' : `<small class="cond28">${etat === 1 ? `Becomes a ${rg28(r - 1)}-round pick if ${esc(T(t).city)} makes the playoffs` : etat === 2 ? `Condition met: became a ${rg28(r - 1)}-round pick` : `Condition not met: stays a ${rg28(r)}-round pick`}</small>`;
-    const choix = autres => ([r, an, orig, i, etat, , t]) => i != null ? `<li class="cx28"><b>${pot9(P(i))}</b><button data-a="player:${i}">${esc(an)}</button><small>rights</small></li>` : `<li class="cx28"><b>${r === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(r)}`}</b><span>${an ? `Pick ${an}` : 'Draft pick'}</span><small>${autres.includes(orig) ? '' : de(T(orig).city)}</small>${cond28(r, etat, t)}</li>`;
+    const rg28 = n => n === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(n)}`, cond28 = (r, etat, t, dit) => etat === 1 ? (dit ? `${rg28(r - 1)} if playoffs` : `${rg28(r - 1)} if ${esc(T(t).city)} makes playoffs`) : etat === 2 ? `now ${rg28(r - 1)}` : etat ? `stays ${rg28(r)}` : '';
+    const choix = autres => ([r, an, orig, i, etat, , t]) => i != null ? `<li class="cx28"><b>${pot9(P(i))}</b><button data-a="player:${i}">${esc(an)}</button><small>rights</small></li>` : `<li class="cx28"><b>${r === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(r)}`}</b><span>${an ? `Pick ${an}` : 'Draft pick'}</span><small>${[autres.includes(orig) || etat === 1 ? '' : de(T(orig).city), cond28(r, etat, t, autres.includes(orig))].filter(Boolean).join(' · ')}</small></li>`;
     const bloc = (cls, t, titre, js, cs, autres) => `<section class="${cls}"><h3>${crest(T(t), 30)}<span>${titre}</span></h3><ul>${js.map(joueur).join('')}${cs.map(choix(autres)).join('') || (js.length ? '' : '<li class="rien27">Nothing in return</li>')}</ul></section>`;
     
     const corps = x => {
@@ -17959,7 +18002,7 @@ ${details()}`;
     const clubs = S.teams.filter(t => t.id !== S.me).map(t => ({ t, j: Trade.blocDe(S, t.id), c: Trade.choixDispo(S, t.id), dg: E.humain(S, t.id) })).sort((a, b) => b.dg - a.dg || a.t.city.localeCompare(b.t.city));
     const x = clubs.find(k => k.t.id === vueBloc.t) || clubs.find(k => k.j.length) || clubs[0], ouvert = Trade.ouvert(S) ? '' : 'disabled';
     return `<select class="club9" data-bloct aria-label="Team">${clubs.map(k => `<option value="${k.t.id}" ${k === x ? 'selected' : ''}>${esc(k.t.city)}${k.dg ? ' (opposing GM)' : ''} · ${k.j.length} player${(k.j.length !== 1 ? 's' : '')?'s':''}, ${((n,m)=>n+" "+(+n===1?m:m+"s"))(k.c.length,'pick')}</option>`).join('')}</select>
-    <ul class="rangs">${x.j.map(P).map(p => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)}</small><small>${M$(Contrats.coup(p))} · ${ans(p.k.an)}${volet(p)}</small></button><button class="btn alt" data-a="viser:${p.i}" ${ouvert}>Propose</button></li>`).join('') || '<li class="mut">No players available.</li>'}</ul>
+    <ul class="rangs">${x.j.map(P).map(p => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)}</small><small>${M$(Contrats.coup(p))} · ${ans(p.k.an)}${volet(p)}</small></button><button class="btn alt" data-a="viser:${p.i}" ${ouvert}>Propose</button></li>`).join('') || '<li class="mut">No players available.</li>'}</ul>
     <h2>Picks available</h2>${x.c.length ? `<div class="pastilles">${x.c.map(id => pastilleChoix(id, `viserchoix:${x.t.id}:${id}`)).join('')}</div><p class="mut">Tap a pick to put it on the table.</p>` : '<p class="mut">None.</p>'}`;
   }
   function blocEchange() {
@@ -17967,7 +18010,7 @@ ${details()}`;
     if (vueBloc.cote === 'eux') return onglets + blocAutres();
     const l = Trade.bloc(S).map(P), ligne = (p, dedans) => {
       const x = Trade.interet(S, p), recues = (S.offres || []).filter(o => o.veut === p.i).length;
-      return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'unsigned'}</small></button><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? `<span class="mut">${x.raisons.join(', ')}</span>` : ''}</span><div class="actes9">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offer${recues !== 1 ? 's' : ''}</button>` : ''}<button class="btn alt" data-a="offrirj:${p.i}" ${Trade.ouvert(S) ? '' : 'disabled'}>Shop them</button><button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Remove' : 'List'}</button></div></li>`;
+      return `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'unsigned'}</small></button><span class="int9 n${x.niveau}">${x.texte}${x.raisons.length ? `<span class="mut">${x.raisons.join(', ')}</span>` : ''}</span><div class="actes9">${dedans && recues ? `<button class="btn" data-a="voir:ech">${recues} offer${recues !== 1 ? 's' : ''}</button>` : ''}<button class="btn alt" data-a="offrirj:${p.i}" ${Trade.ouvert(S) ? '' : 'disabled'}>Shop them</button><button class="btn alt" data-a="bloc:${p.i}">${dedans ? 'Remove' : 'List'}</button></div></li>`;
     };
     const listeBloc = (j, dedans) => POSITIONS9.map(([c, n]) => [n, j.filter(p => E.cat(p) === c)]).filter(x => x[1].length).map(([n, g]) => `<h3 class="grp9"><span>${n}</span><span>${g.length}</span></h3><ul class="mv9 bloc9">${g.map(p => ligne(p, dedans)).join('')}</ul>`).join('');
     const reste = E.roster(S, S.me).filter(p => p.k?.an && !l.includes(p)).sort((a, b) => E.ovr(b) - E.ovr(a));
@@ -18048,7 +18091,7 @@ ${details()}`;
       const choix = c => rangee(`${choisis}:${c.id}`, `tbl:${choisis}:${c.id}`, ronde(c.ronde), c.orig === t && k === 'moi' ? 'Your pick' : `Pick ${esc(de(T(c.orig).city))}`, [`${ronde(c.ronde)} round`, c.orig === t ? '' : 'acquired in a trade', c.orig !== t && rangChoix(c) ? rangChoix(c) : '', c.cond && c.cond.yr === S.yr ? 'conditionnel' : ''].filter(Boolean).join(' · '), prop[choisis].includes(c.id));
       return `<div class="col9 ${k}"><h3>${k === 'moi' ? 'I give' : `I get ${esc(de(T(t).city))}`}</h3><div class="vues9">${onglet('j', 'Players', joueurs.length)}${onglet('c', 'Picks', picks.length)}${onglet('d', 'Prospects', droits.length)}</div>
       ${vue === 'd' ? `<ul class="rangs">${droits.map(p => rangee(`${choisis}:${Repechage.DROIT + p.i}`, `player:${p.i}`, pot9(p), full(p), `${p.p} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${p.k?.an > 0 ? 'signed' : p.refus ? (k === 'moi' ? 'won’t sign with you' : 'wants another team') : `rights until ${Repechage.finDroits(S, p)}`}`, prop[choisis].includes(Repechage.DROIT + p.i))).join('') || '<li class="mut">No prospects.</li>'}</ul></div>` : vue === 'c' ? `<ul class="rangs">${ans9.map(a => `<li class="poste9">${2026 + a} draft</li>${picks.filter(c => c.an === a).sort((x, y) => x.ronde - y.ronde).map(choix).join('')}`).join('') || '<li class="mut">No picks.</li>'}</ul></div>` : `
-      <ul class="rangs">${parPoste(joueurs.sort((a, b) => E.ovr(b) - E.ovr(a)), n => `<li class="poste9">${n}</li>`, p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'unsigned'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · injured' : ''}`, prop[ids].includes(p.i)))}</ul></div>`}`;
+      <ul class="rangs">${parPoste(joueurs.sort((a, b) => E.ovr(b) - E.ovr(a)), n => `<li class="poste9">${n}</li>`, p => rangee(`${ids}:${p.i}`, `player:${p.i}`, E.ovr(p), full(p), `${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)} · ${p.k?.an ? `${M$(Contrats.coup(p))} × ${p.k.an}` : 'unsigned'}${p.k?.cl ? ` · ${p.k.cl}` : ''}${volet(p)}${p.inj ? ' · injured' : ''}`, prop[ids].includes(p.i)))}</ul></div>`}`;
     };
     const puce = (cle, id, texte, p) => `<div class="puce9"><span>${texte}</span><button data-a="tbl:${cle}:${id}" aria-label="Remove">×</button></div>${p && !entre() && prop[cle].length === 1 ? retient(cle) : ''}`;
     
@@ -18237,7 +18280,7 @@ ${details()}`;
     const tableCtr = (l, titre) => l.length ? `${titre ? `<h2>${titre} <span class="mut">${l.length}</span></h2>` : ''}<div class="scroll"><table><tr><th>Player</th><th>Salary</th><th>Contract</th><th>Age</th><th>Clause</th></tr>${l.map(p => `<tr><td>${lk(p)}</td><td><b>${p.k.an ? M$(Contrats.coup(p)) : '-'}</b></td><td>${situation(p)}${p.k.type === 'ELC' && p.k.an ? ' · entry-level' : ''}${p.k.v2 && p.k.an ? ' <small class="mut">Two-way</small>' : ''}</td><td>${p.age}</td><td>${p.k.cl || ''}</td></tr>`).join('')}</table></div>` : '';
     if (!large.matches) {
       const fin = p => `<span class="${Contrats.autonome(p) || Contrats.statut(p) === 'UFA' ? 'neg' : ''}">${Contrats.statut(p)}</span>`, plus = p => `${p.k.cl ? ` · ${p.k.cl}` : ''}${volet(p)}`;
-      const ligne = (p, x, bouton) => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}${bouton ? ` · <b>${p.k.an ? M$(Contrats.coup(p)) : 'unsigned'}</b>` : x ? ` · ${x}` : ''}</small>${bouton ? `<small>${x}</small>` : ''}</button>${bouton || `<span class="sal23"><b>${M$(Contrats.coup(p))}</b><small>${ans(p.k.an)}</small></span>`}</li>`;
+      const ligne = (p, x, bouton) => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}${bouton ? ` · <b>${p.k.an ? M$(Contrats.coup(p)) : 'unsigned'}</b>` : x ? ` · ${x}` : ''}</small>${bouton ? `<small>${x}</small>` : ''}</button>${bouton || `<span class="sal23"><b>${M$(Contrats.coup(p))}</b><small>${ans(p.k.an)}</small></span>`}</li>`;
       const reste = r.filter(p => !echus.includes(p));
       return `${sommaireCap()}${echus.length ? `<div class="tq28"><h2>Expiring <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'Offer sent' : p.k.an ? 'Extend' : 'Make an offer'}</button>` : '<span class="mut att23">Not yet</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Under contract <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'extended', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
     }
@@ -18254,10 +18297,10 @@ ${details()}`;
     const filtres = `<div class="pastilles p28">${[['', 'All'], ['C', 'Centers'], ['A', 'Wingers'], ['D', 'Defense'], ['G', 'Goalies']].map(([k, n]) => `<button data-a="finpos:${k}" aria-pressed="${posFin === k}">${n}</button>`).join('')}${vueLib === 'fin' ? '' : `<button data-a="lib2v" aria-pressed="${lib2v}">Two-way</button>`}</div>`;
     if (vueLib === 'fin') {
       const l = fin.filter(auPoste).sort((x, y) => E.ovr(y) - E.ovr(x));
-      return `${onglets}${sommaireCap(true)}<p class="mut">Without a contract for next year: ${l.length}, sorted by rating.</p>${filtres}${dll(l.map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${p.t === S.me ? 'your team' : esc(T(p.t).city)} · ${M$(Contrats.coup(p))} · ${Contrats.statut(p)}</small></div></li>`).join('') || '<li class="mut">Nobody: everyone is under contract.</li>')}`;
+      return `${onglets}${sommaireCap(true)}<p class="mut">Without a contract for next year: ${l.length}, sorted by rating.</p>${filtres}${dll(l.map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${p.t === S.me ? 'your team' : esc(T(p.t).city)} · ${M$(Contrats.coup(p))} · ${Contrats.statut(p)}</small></div></li>`).join('') || '<li class="mut">Nobody: everyone is under contract.</li>')}`;
     }
     const libres = S.P.filter(p => p.t === -1), a = libres.filter(p => auPoste(p) && (!lib2v || Contrats.accepte2v(S, p))).sort((x, y) => E.ovr(y) - E.ovr(x)).slice(0, 80);
-    return `${onglets}${sommaireCap(true)}${libres.length ? filtres : ''}${a.length && !large.matches ? parPoste(a, n => `</ul><h3 class="grp9"><span>${n}</span><span>per season</span></h3><ul class="mv9 ct23">`, p => `<li><b class="cote9">${E.ovr(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)}</small></button><span class="sal23"><b>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</b><small>${ans(Math.min(6, Contrats.dureeVoulue(p)))}</small></span></li>`).replace('</ul>', '') + '</ul>' : a.length ? `<div class="scroll"><table><tr><th>Player</th><th>Pos</th><th>Overall</th><th>Pot.</th><th>Age</th><th>Asking</th></tr>${parPoste(a, n => `<tr class="poste9"><th colspan="6">${n}</th></tr>`, p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${pot9(p)}</td><td>${p.age}</td><td>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</td></tr>`)}</table></div>` : libres.length ? `<p>No free agent ${lib2v ? 'will take a two-way contract' : 'at this position'}${lib2v && posFin ? ' at this position' : ''}.</p>` : '<p>No free agents right now. The market fills up in the offseason.</p>'}`;
+    return `${onglets}${sommaireCap(true)}${libres.length ? filtres : ''}${a.length && !large.matches ? parPoste(a, n => `</ul><h3 class="grp9"><span>${n}</span><span>per season</span></h3><ul class="mv9 ct23">`, p => `<li><b class="cote9">${E.ovr(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)}</small></button><span class="sal23"><b>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</b><small>${ans(Math.min(6, Contrats.dureeVoulue(p)))}</small></span></li>`).replace('</ul>', '') + '</ul>' : a.length ? `<div class="scroll"><table><tr><th>Player</th><th>Pos</th><th>Overall</th><th>Pot.</th><th>Age</th><th>Asking</th></tr>${parPoste(a, n => `<tr class="poste9"><th colspan="6">${n}</th></tr>`, p => `<tr><td>${lk(p)}</td><td>${p.p}</td><td><b>${E.ovr(p)}</b></td><td>${pot9(p)}</td><td>${p.age}</td><td>${M$(Contrats.demande(S, p, Math.min(6, Contrats.dureeVoulue(p)), null))}</td></tr>`)}</table></div>` : libres.length ? `<p>No free agent ${lib2v ? 'will take a two-way contract' : 'at this position'}${lib2v && posFin ? ' at this position' : ''}.</p>` : '<p>No free agents right now. The market fills up in the offseason.</p>'}`;
   }
   const negociable = p => Contrats.prolongeable(S, p) || Contrats.enSuspens(S, p) || p.t === -1;
   
@@ -18270,7 +18313,7 @@ ${details()}`;
     if (p.t === -2) return '<p>Retired.</p>';
     let h = `<div class="tq28"><h2>Contract</h2>${aide28('ctr', 'contract terms')}</div>${p.k.an ? phraseContrat(p) : ''}${saisonsContrat(p)}${(l => l.length ? `<p>${l.join(' ')}</p>` : '')([
       !p.k.an && `No contract, ${(v=>({'sans':'unrestricted','avec':'restricted','without':'unrestricted','with':'restricted'})[v]??v)(Contrats.autonome(p) ? 'without' : 'with')} free agent.`,
-      p.k.cl === 'M-NTC' && `He refuses to go to: ${(p.k.liste || []).map(t => T(t).ab).join(', ')}.`,
+      p.k.cl === 'M-NTC' && `He refuses to go to: ${(p.k.motifs || []).map(x => `${T(x[0]).city} (${Contrats.motRefus(S, x)})`).join(', ')}.`,
       p.k.ret.length && `Retained salary: ${p.k.ret.map(x => `${T(x.t).ab} ${x.pct}%`).join(', ')}.`].filter(Boolean))}`;
     if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt lever22" data-a="lever:${p.i}">Ask him to waive his clause</button> `;
     if (p.k.bonis) h += p.k.type === 'ELC' ? bonisElc(p) : `<p class="mut">Performance bonuses: ${M$(p.k.bonis)} if he plays ${((n,m)=>n+" "+(+n===1?m:m+"s"))(Coulisses.SEUIL_BONIS,'game')}.</p>`;
@@ -18319,7 +18362,7 @@ ${details()}`;
     const jauge_ = (n, x) => `<div class="lab"><span>${n}</span><b>${x}%</b></div>${barre(x)}`;
     const comp = Negociation.comparables(S, p), moy = x => x.s[0] && x.p !== 'G' ? dec(E.pts(x.s) / x.s[0]) : '—';
     const rangee = (x, moi) => `<tr class="${moi ? 'me' : ''}"><td>${lk(x)}</td><td>${x.age}</td><td>${E.ovr(x)}</td><td>${x.p === 'G' ? x.s[4] ? E.sv(x.s).toFixed(3).replace(/^0/, '') : '—' : moy(x)}</td><td>${moi ? '—' : x.k.an}</td><td>${moi ? '—' : dec(x.k.sal / 1000)}</td><td>${moi ? '—' : (x.k.sal / Contrats.plafond(S.yr, S) * 100).toFixed(1) + '%'}</td></tr>`;
-    fenetre(`Negotiation · ${full(p)}`, `<p class="mut">${E.pos2(p) ? E.postes(p) : PN[p.p]} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${E.ovr(p)} OVR · ${(v=>({'sans':'unrestricted','avec':'restricted','without':'unrestricted','with':'restricted'})[v]??v)(Contrats.autonome(p) ? 'without' : 'with')} · round ${d.tours + 1} · current space ${M$(Contrats.espace(S, S.me))}${Contrats.coussin(S, S.me) ? `, plus ${M$(Contrats.coussin(S, S.me))} allowed in summer` : ''}</p>${p.age >= 35 ? '<p class="mut">35 and over: on more than one year, with a signing bonus or a declining salary, his full salary counts, even on the farm or in retirement.</p>' : ''}
+    fenetre(`Negotiation · ${full(p)}`, `<p class="mut">${E.pos2(p) ? poste52(p) : PN[p.p]} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${E.ovr(p)} OVR · ${(v=>({'sans':'unrestricted','avec':'restricted','without':'unrestricted','with':'restricted'})[v]??v)(Contrats.autonome(p) ? 'without' : 'with')} · round ${d.tours + 1} · current space ${M$(Contrats.espace(S, S.me))}${Contrats.coussin(S, S.me) ? `, plus ${M$(Contrats.coussin(S, S.me))} allowed in summer` : ''}</p>${p.age >= 35 ? '<p class="mut">35 and over: on more than one year, with a signing bonus or a declining salary, his full salary counts, even on the farm or in retirement.</p>' : ''}
     <p class="prio9"><b>His priority: ${Negociation.PRIORITES[Negociation.priorite(p)][0].toLowerCase()}.</b> ${Negociation.PRIORITES[Negociation.priorite(p)][1]}</p>
     ${argumentsAgent(p)}
     <div class="table-nego"><div>
@@ -18579,7 +18622,7 @@ ${details()}`;
     const jeunes = r.filter(p => p.age <= 23), roles = Ferme.roles(S, S.me);
     if (!jeunes.length) return '';
     const l = jeunes.sort((a, b) => Repechage.plafondJoueur(b) - Repechage.plafondJoueur(a)).slice(0, 12).sort((a, b) => E.ovr(b) - E.ovr(a));
-    return `<h2>Development <span class="mut">${jeunes.filter(p => p.prio).length}/${Ferme.MAX_PRIO} priorities</span></h2><p class="mut">The bigger his role, the faster a young player develops.</p><div class="row"><button class="btn alt" data-a="labo">Individual work ${Travail.encours(S).length}/${Travail.MAX}</button></div>${POSITIONS9.map(([c, n]) => [n, l.filter(p => E.cat(p) === c)]).filter(x => x[1].length).map(([n, g]) => `<h3 class="grp9"><span>${n}</span><span>${g.length}</span></h3><ul class="mv9 jeunes9">${g.map(p => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)} · ${Ferme.ROLES[roles.get(p.i)]}</small></button><button class="btn ${p.prio ? '' : 'alt'}" data-a="prio:${p.i}" aria-pressed="${!!p.prio}">Priority</button></li>`).join('')}</ul>`).join('')}`;
+    return `<h2>Development <span class="mut">${jeunes.filter(p => p.prio).length}/${Ferme.MAX_PRIO} priorities</span></h2><p class="mut">The bigger his role, the faster a young player develops.</p><div class="row"><button class="btn alt" data-a="labo">Individual work ${Travail.encours(S).length}/${Travail.MAX}</button></div>${POSITIONS9.map(([c, n]) => [n, l.filter(p => E.cat(p) === c)]).filter(x => x[1].length).map(([n, g]) => `<h3 class="grp9"><span>${n}</span><span>${g.length}</span></h3><ul class="mv9 jeunes9">${g.map(p => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · pot. ${pot9(p)} · ${Ferme.ROLES[roles.get(p.i)]}</small></button><button class="btn ${p.prio ? '' : 'alt'}" data-a="prio:${p.i}" aria-pressed="${!!p.prio}">Priority</button></li>`).join('')}</ul>`).join('')}`;
   }
   function ferme() {
     const r = Ferme.liste(S, S.me).sort((a, b) => E.ovr(b) - E.ovr(a)), sk = [...r.filter(p => E.cat(p) === 'F'), ...r.filter(p => E.cat(p) === 'D')], g = r.filter(p => p.p === 'G'), l = S.lah;
@@ -19403,7 +19446,7 @@ ${details()}`;
     const g = p.p === 'G', zone = p.t === -3 && p.region !== undefined ? ZONES[p.region] : null, t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : zone ? zone[1] : '#3b4656', ab = t ? t.ab : zone ? zone[0] : 'AL';
     const [pi, po] = Salle.profil(p).taille.split('-'), club = p.t >= 0 ? `${esc(t.city)} ${esc(t.nick)}` : p.t === -4 ? esc(Ferme.nomClub(S, p.ferme)) : p.t === -2 ? 'Retired' : p.t === -3 ? `Prospect · ${esc(Salle.profil(p).club)}` : 'Free agent';
     const c = (n, v) => `<div><small>${n}</small><b>${v}</b></div>`;
-    return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${E.pos2(p) ? E.postes(p) : PN[p.p]}${p.r ? `, ${esc(p.r.toLowerCase())}` : ''}</span></section>
+    return `<section class="affiche fiche-j" style="--a:${c1};--b:${c1}" data-b1="${esc(ab)}"><small>${club}</small><strong>${full(p)}</strong><span>${E.pos2(p) ? poste52(p) : PN[p.p]}${p.r ? `, ${esc(p.r.toLowerCase())}` : ''}</span></section>
     ${p.frere !== undefined && S.P[p.frere]?.l === p.l ? `<p class="mut">Brother of ${lk(P(p.frere), full(P(p.frere)))}${P(p.frere).t >= 0 ? ` (${esc(T(P(p.frere).t).city)})` : ''}.</p>` : ''}<div class="identite">${c('Nationality', p.pays ? E.PAYS[p.pays] : '—')}${c('Age', `${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}`)}${c('Height', `${pi} ft ${po} in`)}${c('Weight', `${Salle.profil(p).poids} lb`)}${c(g ? 'Catches' : 'Shoots', p.h === 'G' ? 'Left' : 'Right')}${c('Number', p.n)}${repeche22(p)}</div>`;
   }
   
@@ -19499,7 +19542,7 @@ ${details()}`;
     const barre = (v, m, x) => `<u style="width:${Math.abs(v) / m * 100}%;background:${coul(x)}"></u>`;
     const ligne = (nom, x, y, sens, montre = v => v) => { const m = Math.max(Math.abs(x), Math.abs(y)); return `<div class="l"><b class="${sens && (x - y) * sens > 0 ? 'mieux9' : ''}">${montre(x)}</b><span>${nom}</span><b class="${sens && (y - x) * sens > 0 ? 'mieux9' : ''}">${montre(y)}</b>${m ? `<i class="g">${barre(x, m, p)}</i><i>${barre(y, m, q)}</i>` : ''}</div>`; };
     const titre = t => `<h4>${t}</h4>`;
-    const tete = x => `<div class="tc" style="--a:${coul(x)}" data-ab="${esc(x.t >= 0 ? T(x.t).ab : 'AL')}"><b>${E.ovr(x)}</b><strong>${full(x)}</strong><small>${E.postes(x)} · ${x.t >= 0 ? esc(T(x.t).city) : 'free agent'}</small></div>`;
+    const tete = x => `<div class="tc" style="--a:${coul(x)}" data-ab="${esc(x.t >= 0 ? T(x.t).ab : 'AL')}"><b>${E.ovr(x)}</b><strong>${full(x)}</strong><small>${poste52(x)} · ${x.t >= 0 ? esc(T(x.t).city) : 'free agent'}</small></div>`;
     const cap = x => x.k?.an ? Contrats.coup(x) : 0, ans_ = x => x.k?.an || 0, st = (x, n) => x.s[n] || 0;
     const stats = g ? ligne('Games', st(p, 0), st(q, 0), 1) + ligne('Wins', st(p, 1), st(q, 1), 1) + ligne('Average', p.s[0] ? E.gaa(p.s) : 0, q.s[0] ? E.gaa(q.s) : 0, p.s[0] && q.s[0] ? -1 : 0, v => dec(v)) + ligne('Save %', p.s[0] ? E.sv(p.s) : 0, q.s[0] ? E.sv(q.s) : 0, 1, v => pct(v))
       : ligne('Games', st(p, 0), st(q, 0), 1) + ligne('Goals', st(p, 1), st(q, 1), 1) + ligne('Passing', st(p, 2), st(q, 2), 1) + ligne('Points', E.pts(p.s), E.pts(q.s), 1) + ligne('+/-', st(p, 3), st(q, 3), 1, v => sg(v));
@@ -19597,7 +19640,7 @@ ${details()}`;
   function bilanClub(t) {
     const TB = E.table(S), k = TB.findIndex(x => x.t === t), x = TB[k], e = Contrats.espace(S, t), c = (n, v, cl = '') => `<div><small>${n}</small><b class="${cl}">${v}</b></div>`, l = E.roster(S, t).filter(p => p.inj).sort((a, b) => E.ovr(b) - E.ovr(a));
     return `<div class="ch34 trois cl43">${c('Record', `${x.w}-${x.l}-${x.o}`)}${c('Rank', x.gp ? rangDe(x, k + 1) : '–')}${c(e < 0 ? 'Over the cap' : 'Cap space', M$(Math.abs(e)), e < 0 ? 'neg' : '')}</div>
-      <h2>Injured <span class="mut">${l.length}</span></h2>${l.length ? `<ul class="rx9">${l.map(p => `<li style="--k:var(--red)"><div>${lk(p)} <span class="mut">${E.postes(p)} · ${E.ovr(p)} OVR</span></div><small>${esc(p.iw || '')}${p.rt?.hors ? '' : `, ${E.duree(p.inj)}`}</small></li>`).join('')}</ul>` : '<p class="mut">None.</p>'}${t !== S.me && Micro.motRelation(S, t) ? `<p>${esc(Micro.motRelation(S, t))}</p>` : ''}`;
+      <h2>Injured <span class="mut">${l.length}</span></h2>${l.length ? `<ul class="rx9">${l.map(p => `<li style="--k:var(--red)"><div>${lk(p)} <span class="mut">${poste52(p)} · ${E.ovr(p)} OVR</span></div><small>${esc(p.iw || '')}${p.rt?.hors ? '' : `, ${E.duree(p.inj)}`}</small></li>`).join('')}</ul>` : '<p class="mut">None.</p>'}${t !== S.me && Micro.motRelation(S, t) ? `<p>${esc(Micro.motRelation(S, t))}</p>` : ''}`;
   }
   function team(t) { const x = T(t), o = x.T, g = t === S.me || E.humain(S, t) ? null : S.dgs[t]; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `${g ? `<div class="dg9"><b>${Carriere.nomDG(t, S)}, GM</b><span>${Carriere.DESCRIPTION(g.style).join('. ')} Plan: ${Carriere.PLANS[Carriere.planDe(S, t)].join('. ')} Relationship ${Carriere.LIEN(Carriere.relation(S, t)).toLowerCase()}.</span>${(g.faits || []).map(f => `<small>${2025 + f.yr}-${String(26 + f.yr).slice(-2)}: ${esc(f.t)}</small>`).join('')}</div>` : ''}${bilanClub(t)}${chiffres45(t)}<h2>How they play</h2><p>Forecheck: ${E.TAC.fore.o[o.fore][0]}. Offense: ${E.TAC.style.o[o.style][0].toLowerCase()}. Power play: ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}${grilleChoix(t)}`); }
   
@@ -19627,7 +19670,7 @@ ${details()}`;
     ['F', 'D'].forEach(q => L[q].forEach((l, i) => l.forEach(x => where[x] = q === 'F' ? `line ${i + 1}` : `pair ${i + 1}`))); const uw = {}, special = k[0] === 'P' || k === 'SO' || k === 'SX'; if (special) L[k].forEach((l, i) => l.forEach((x, j) => uw[x] = k === 'SX' ? `priority ${j + 1}` : k === 'SO' ? `shooter ${j + 1}` : `unit ${i + 1}`));
     const c = E.roster(S, S.me).filter(p => special ? where[p.i] : E.cat(p) === k).sort((x, y) => (k === 'SO' || k === 'SX' ? y.a[0] + y.a[2] - x.a[0] - x.a[2] : k === 'PP' ? y.a[0] + y.a[1] + y.a[2] - x.a[0] - x.a[1] - x.a[2] : k === 'PK' ? y.a[8] * 2 + y.a[9] - x.a[8] * 2 - x.a[9] : E.raw(y) * E.fit(y, s) - E.raw(x) * E.fit(x, s)));
     const ou = p => p.i === id ? 'Starter here' : (special ? uw[p.i] : where[p.i]) ? `Plays: ${special ? uw[p.i] : where[p.i]}` : 'Scratch';
-    fenetre(`Who plays instead of ${nm(P(id))}?`, `<p class="mut choix9">Tap a player to put him here. If he already plays elsewhere, he swaps spots with ${nm(P(id))}; otherwise, ${nm(P(id))} is scratched.</p><ul class="ls choix9">${c.map(p => `<li class="${p.i === id ? 'actuel' : ''}"><button class="g" data-a="set:${k}:${a}:${b}:${p.i}" ${p.i === id ? 'disabled' : ''}><b>${full(p)}</b><span class="mut">${E.postes(p)}${k === 'D' || k === 'PP' ? ` · ${main45(p)}` : ''} · ${E.ovr(p)} OVR${p.inj ? '' : ` · ${Math.round(p.c)}% condition`}${k === 'SO' ? ` · shot ${p.a[0]}, hands ${p.a[2]}` : k === 'PP' ? ` · shot ${p.a[0]}, pass ${p.a[1]}` : k === 'PK' ? ` · defense ${p.a[8]}, blocking ${p.a[9]}` : ''}${p.inj ? ` · injured ${p.inj} d` : ''}</span><em class="ou9">${ou(p)}</em></button><button class="btn alt fiche9" data-a="player:${p.i}" aria-label="${full(p)}’s profile">Profile</button></li>`).join('')}</ul>`);
+    fenetre(`Who plays instead of ${nm(P(id))}?`, `<p class="mut choix9">Tap a player to put him here. If he already plays elsewhere, he swaps spots with ${nm(P(id))}; otherwise, ${nm(P(id))} is scratched.</p><ul class="ls choix9">${c.map(p => `<li class="${p.i === id ? 'actuel' : ''}"><button class="g" data-a="set:${k}:${a}:${b}:${p.i}" ${p.i === id ? 'disabled' : ''}><b>${full(p)}</b><span class="mut">${poste52(p)}${k === 'PP' && p.p !== 'D' ? ` · ${main45(p)}` : ''} · ${E.ovr(p)} OVR${p.inj ? '' : ` · ${Math.round(p.c)}% condition`}${k === 'SO' ? ` · shot ${p.a[0]}, hands ${p.a[2]}` : k === 'PP' ? ` · shot ${p.a[0]}, pass ${p.a[1]}` : k === 'PK' ? ` · defense ${p.a[8]}, blocking ${p.a[9]}` : ''}${p.inj ? ` · injured ${p.inj} d` : ''}</span><em class="ou9">${ou(p)}</em></button><button class="btn alt fiche9" data-a="player:${p.i}" aria-label="${full(p)}’s profile">Profile</button></li>`).join('')}</ul>`);
   }
   function setSlot(k, a, b, i) {
     const L = me().L, av = chimAvant(); undo.push(JSON.stringify(L)); if (undo.length > 20) undo.shift(); i = +i;
@@ -19936,7 +19979,7 @@ ${details()}`;
   function journeeLimite() {
     const d = S.dl, ofr = (S.offres || []).filter(o => Trade.valide(S, o));
     const course = i => d.recherches.find(r => r.i === i && r.vers === undefined)?.clubs.length || 0;
-    const ligne = p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${E.postes(p)} · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))}${p.k.an <= 1 && !p.k.prol ? ' · expiring contract' : ''}${course(p.i) ? ` · <span class="neg">${course(p.i)} team${(course(p.i) !== 1 ? 's' : '')?'s':''} in the race</span>` : ''}</small></div><button class="btn alt" data-a="viser:${p.i}">Propose</button></li>`;
+    const ligne = p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${esc(T(p.t).city)} · ${M$(Contrats.coup(p))}${p.k.an <= 1 && !p.k.prol ? ' · expiring contract' : ''}${course(p.i) ? ` · <span class="neg">${course(p.i)} team${(course(p.i) !== 1 ? 's' : '')?'s':''} in the race</span>` : ''}</small></div><button class="btn alt" data-a="viser:${p.i}">Propose</button></li>`;
     const vues = {
       direct: () => `${ofr.length ? `<h2>On your desk</h2>${dll(ofr.map(o => `<li ${fond(o.de)}><div><b>${esc(T(o.de).city)}</b> made you an offer<small>${o.h ? `Expires at ${o.h}:00.` : 'It’s waiting for your answer.'}</small></div><button class="btn alt" data-a="offre:${o.id}">View</button></li>`).join(''))}` : ''}
         <h2>Rumors</h2>${dll(d.rumeurs.slice(0, 5).map(f => `<li><span class="dlt">${f.h}:00</span><div>${esc(f.texte)}</div></li>`).join(''))}
@@ -19975,7 +20018,7 @@ ${details()}`;
     const c = S.camp, a = Camp.apercu(S), non = Camp.obstacles(S), garde = new Set(c.garde);
     const carte = i => {
       const p = P(i), note = Camp.moyenne(S, i), on = garde.has(i), ecole = p.t === -4, essai = (c.essais || []).includes(i);
-      return `<li ${on ? fond(S.me) : ''}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${essai ? `<span class="essai9">on a tryout</span>${c.jour ? ` · asking ${M$(Camp.prix(S, i))}` : ''}` : ecole ? 'farm team' : 'lineup'}${p.inj ? ' · <span class="neg">injured</span>' : ''}${!ecole && Ferme.ballottage(p) ? ' · waivers' : ''}</small></div><span class="note9">${note === null ? '—' : String(note)}</span><button class="btn ${on ? '' : 'alt'}" data-a="campg:${i}" aria-pressed="${on}">${on ? 'Kept' : 'Cut'}</button></li>`;
+      return `<li ${on ? fond(S.me) : ''}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${essai ? `<span class="essai9">on a tryout</span>${c.jour ? ` · asking ${M$(Camp.prix(S, i))}` : ''}` : ecole ? 'farm team' : 'lineup'}${p.inj ? ' · <span class="neg">injured</span>' : ''}${!ecole && Ferme.ballottage(p) ? ' · waivers' : ''}</small></div><span class="note9">${note === null ? '—' : String(note)}</span><button class="btn ${on ? '' : 'alt'}" data-a="campg:${i}" aria-pressed="${on}">${on ? 'Kept' : 'Cut'}</button></li>`;
     };
     const ordre = c.invites.slice().sort((x, y) => (Camp.moyenne(S, y) ?? 0) - (Camp.moyenne(S, x) ?? 0) || E.ovr(P(y)) - E.ovr(P(x)));
     
@@ -19999,12 +20042,12 @@ ${details()}`;
     const vues = {
       libres: () => {
         const deux = vueJF.v2, l = S.P.filter(p => p.t === -1 && p.k && (!deux || Contrats.accepte2v(S, p))).sort((a, b) => (d.rivaux[b.i] ? 1 : 0) - (d.rivaux[a.i] ? 1 : 0) || E.ovr(b) - E.ovr(a)).slice(0, 12);
-        return `<h2>Most in demand</h2><div class="sub">${[[0, 'All'], [1, 'Accept two-way']].map(([v, n]) => `<button data-a="jf2:${v}" aria-pressed="${!!deux === !!v}">${n}</button>`).join('')}</div>${dll(l.map(p => { const r = d.rivaux[p.i] || [], top = Contrats.meilleur(r); return carte(p, `${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · Potential <b>${pot9(p)}</b>${Contrats.accepte2v(S, p) ? ' · two-way' : ''}<br>${r.length ? `<span class="neg">${r.length} team${r.length !== 1 ? 's' : ''}</span>, up to about ${M$(Math.round(top.sal / 250) * 250)}` : 'nobody yet'}`, `<button class="btn alt" data-a="negocier:${p.i}">Make an offer</button>`); }).join(''))}<div class="row"><button class="btn alt" data-a="voir:lib">All free agents</button></div>`;
+        return `<h2>Most in demand</h2><div class="sub">${[[0, 'All'], [1, 'Accept two-way']].map(([v, n]) => `<button data-a="jf2:${v}" aria-pressed="${!!deux === !!v}">${n}</button>`).join('')}</div>${dll(l.map(p => { const r = d.rivaux[p.i] || [], top = Contrats.meilleur(r); return carte(p, `${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · Potential <b>${pot9(p)}</b>${Contrats.accepte2v(S, p) ? ' · two-way' : ''}<br>${r.length ? `<span class="neg">${r.length} team${r.length !== 1 ? 's' : ''}</span>, up to about ${M$(Math.round(top.sal / 250) * 250)}` : 'nobody yet'}`, `<button class="btn alt" data-a="negocier:${p.i}">Make an offer</button>`); }).join(''))}<div class="row"><button class="btn alt" data-a="voir:lib">All free agents</button></div>`;
       },
       offres: () => `<h2>Pending offers</h2>${dll(miennes.map(([i, o]) => carte(P(+i), `${o[S.me].an} yr${(o[S.me].an !== 1 ? 's' : '')?'s':''} · ${M$(o[S.me].sal)} · answer at ${d.h + 1}:00`, `<button class="btn alt" data-a="jfretirer:${i}">Remove</button>`)).join('') || '<li class="mut">No offers submitted.</li>')}${engage ? `<p class="mut">Committed if everyone says yes: ${M$(engage)}.</p>` : ''}
         <h2>Answers</h2>${fil(res)}`,
       direct: () => `<h2>Rumors</h2>${fil(d.rumeurs)}<h2>Signings</h2>${fil(d.fil)}`,
-      club: () => `<h2>Your expired contracts</h2>${dll(attente.map(p => `<li ${fond(S.me)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${E.postes(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${Contrats.statut(p)}</small></div><button class="btn alt" data-a="player:${p.i}">Manage</button></li>`).join('') || '<li class="mut">Everything is settled.</li>')}<div class="row"><button class="btn alt" data-a="voir:ctr">My contracts and buyouts</button></div>`,
+      club: () => `<h2>Your expired contracts</h2>${dll(attente.map(p => `<li ${fond(S.me)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')} · ${Contrats.statut(p)}</small></div><button class="btn alt" data-a="player:${p.i}">Manage</button></li>`).join('') || '<li class="mut">Everything is settled.</li>')}<div class="row"><button class="btn alt" data-a="voir:ctr">My contracts and buyouts</button></div>`,
     };
     return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>July 1 · free agents</small><div class="dlh"><b>${d.h}:00</b><span>${18 - d.h} hour${(18 - d.h !== 1 ? 's' : '')?'s':''} left<br>Cap space: ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[13, 14, 15, 16, 17, 18].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
     ${lg ? '' : `<button class="btn large-plein" data-a="jfh">${d.h < 17 ? `Advance to ${d.h + 1}:00` : 'End the day (6 p.m.)'}</button>`}

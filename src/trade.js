@@ -145,6 +145,8 @@ const Trade = (() => {
     const rang = Eng.table(S).map(x => x.t);
     return !S.r || rang.indexOf(vers) > rang.indexOf(p.t);
   }
+  // La raison tient dans la phrase quand il en a donné une
+  const nonClause = (S, p, vers) => { const x = C.pourquoi(S, p, vers); return x ? ` (${x})` : ''; };
   // Masse salariale après l'échange. ret = { mien: % retenu par moi, leur: % retenu par l'autre }
   function sousPlafond(S, mien, leur, ret, de = leur?.t) {
     const apres = (t, sort, pctSort, entre, pctEntre) => C.marge(S, t) + (sort ? C.coup(sort) * (100 - pctSort) / 100 : 0) - (entre ? C.coup(entre) * (100 - pctEntre) / 100 : 0);
@@ -343,8 +345,8 @@ const Trade = (() => {
     if ((mien && !echangeable(S, mien)) || (leur && !echangeable(S, leur))) return 'Un des joueurs vient d’être échangé. Il faut attendre.';
     if (!viable(S, S.me, mien, leur)) return 'Ton effectif ne le permet pas (trop ou pas assez de joueurs).';
     if (!viable(S, de, leur, mien)) return 'Cette équipe n’aurait pas l’effectif pour ça.';
-    if (mien && refuseClause(S, mien, de)) return `${nom(mien)} refuse de lever sa clause pour aller là-bas.`;
-    if (leur && refuseClause(S, leur, S.me)) return `${nom(leur)} refuse de lever sa clause pour venir chez toi.`;
+    if (mien && refuseClause(S, mien, de)) return `${nom(mien)} refuse de lever sa clause pour aller là-bas${nonClause(S, mien, de)}.`;
+    if (leur && refuseClause(S, leur, S.me)) return `${nom(leur)} refuse de lever sa clause pour venir chez toi${nonClause(S, leur, S.me)}.`;
     for (const [p, t, pct] of [[mien, S.me, ret.mien], [leur, de, ret.leur]]) {
       if (!pct || !p) continue;
       if (pct > 50) return 'La retenue de salaire est limitée à 50 %.';

@@ -32,7 +32,9 @@ const Carriere = (() => {
   /* Chaque DG suit un plan sur plusieurs saisons : rebâtir, tenir le cap ou gagner tout de suite */
   const PLANS = { reconstruction: ['Rebuild', 'Trading veterans for picks and young players.'], equilibre: ['Balance', 'Looking to improve the team without mortgaging the future.'], course: ['Cup run', 'Paying in picks and prospects to win now.'] };
   function planifier(S) {
-    const force = S.teams.map(t => { const o = Eng.teamOvr(S, t.id), top = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 15); return { t: t.id, v: o.off + o.def + o.g, age: top.reduce((a, p) => a + p.age, 0) / (top.length || 1) }; }).sort((a, b) => b.v - a.v);
+    // Avant, la force était mal lue et le plan suivait le numéro du club : ces plans-là ne comptent pas
+    if (!S.planFort) { S.planFort = 1; S.dgs.forEach(g => { delete g.plan; delete g.planAns; }); }
+    const force = S.teams.map(t => { const o = Eng.teamOvr(S, t.id), top = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 15); return { t: t.id, v: o.all, age: top.reduce((a, p) => a + p.age, 0) / (top.length || 1) }; }).sort((a, b) => b.v - a.v);
     const n = force.length, changes = [];
     force.forEach((x, rang) => {
       const g = S.dgs[x.t], voulu = rang >= n * .72 || (rang >= n * .5 && x.age >= 28.5) ? 'reconstruction' : rang < n * .3 ? 'course' : 'equilibre';
@@ -61,7 +63,7 @@ const Carriere = (() => {
     return Math.max(note, Math.min(97, vrai + erreur(S, t, p) * flou * (sien ? .6 : 1) * ({ batisseur: .8, impulsif: 1.25 }[S.dgs[t].style] || 1)));
   }
 
-  const planDe = (S, t) => { assurer(S); if (!S.dgs[t].plan) planifier(S); return S.dgs[t].plan; };
+  const planDe = (S, t) => { assurer(S); if (!S.dgs[t].plan || !S.planFort) planifier(S); return S.dgs[t].plan; };
   // Ce que le plan change au prix exigé : un bâtisseur d'avenir n'achète pas les mêmes choses
   function selonPlan(S, t, mien, choix) {
     const plan = planDe(S, t);

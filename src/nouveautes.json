@@ -1,13 +1,21 @@
 {
-  "version": "3.51.0",
+  "version": "3.52.0",
   "points": [
     [
-      "Une ouverture plus rapide",
-      "Le jeu arrive en un seul fichier. Il ouvre beaucoup plus vite sur une connexion lente."
+      "De vraies vedettes",
+      "Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100."
     ],
     [
-      "Des carrières plus longues",
-      "Ta partie prend trois fois moins de place sur ton appareil, sans rien perdre."
+      "Des DG selon leur club",
+      "Un club en reconstruction vend dès octobre. Un club fort cherche à acheter."
+    ],
+    [
+      "Des refus expliqués",
+      "Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas."
+    ],
+    [
+      "Défenseur gauche ou droit",
+      "DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier."
     ]
   ]
 }

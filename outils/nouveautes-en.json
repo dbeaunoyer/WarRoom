@@ -1,16 +1,33 @@
 {
- "version": "3.51.0",
+ "version": "3.52.0",
  "points": [
   [
-   "A faster start",
-   "The game now comes in a single file. It opens much faster on a slow connection."
+   "Real superstars",
+   "The best players make the difference: the leader aims for 120 points, and a few reach 100."
   ],
   [
-   "Longer careers",
-   "Your game takes three times less space on your device, with nothing lost."
+   "GMs who read their club",
+   "A rebuilding club sells from October. A strong club looks to buy."
+  ],
+  [
+   "Refusals explained",
+   "A player with an M-NTC clause names three clubs and says why he won’t go."
+  ],
+  [
+   "Left or right defenseman",
+   "LD and RD show which side a defenseman plays, like LW and RW for a winger."
   ]
  ],
  "historique": [
+  [
+   "3.52.0",
+   [
+    "Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.",
+    "GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.",
+    "Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.",
+    "Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."
+   ]
+  ],
   [
    "3.51.0",
    [

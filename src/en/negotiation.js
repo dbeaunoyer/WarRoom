@@ -65,7 +65,7 @@ const Negociation = (() => {
   // Le rang d'un club : au classement une fois la saison lancée, sinon selon sa force sur papier
   function rangClub(S, t) {
     if (S.r >= 10) return Eng.table(S).findIndex(x => x.t === t);
-    const v = i => { const o = Eng.teamOvr(S, i); return o.off + o.def + o.g; };
+    const v = i => Eng.teamOvr(S, i).all;
     return S.teams.filter(x => v(x.id) > v(t)).length;
   }
   function selonPriorite(S, p, off) {

@@ -343,6 +343,8 @@ const Micro = (() => {
   // Avant le tout premier match, rien ne s'est encore joué : le Bureau demande lui-même
   function avant(S) {
     if (S.ph !== 'season' || S.r !== 0 || S.ligue) return;
+    // Une seule rencontre avec les médias ce jour-là : la conférence de presse du directeur général passe avant
+    if (S.rentree?.yr === S.yr) { if (S.micro?.att?.sit === 'ouv') delete S.micro.att; return; }
     const m = etat(S), g = prochain(S); if (m.att || m.fait.ouv || !g) return;
     m.fait.ouv = 1; ouvrir(S, 'ouv', { t: g.h === S.me ? g.a : g.h });
   }
