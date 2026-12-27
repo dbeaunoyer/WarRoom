@@ -20,7 +20,7 @@ const Visages = (() => {
     7: ['', '<path d="M38 32C35 16 42 6 52 4c-4 5-5 8-5 11-4 3-7 9-9 17zM82 32c3-16-4-26-14-28 4 5 5 8 5 11 4 3 7 9 9 17zM51 5c6-3 12-3 18 0-6 3-12 3-18 0z"/>'],
     8: ['<path d="M38 24c-4 12-5 24-7 36 6 4 12 5 17 4h24c5 1 11 0 17-4-2-12-3-24-7-36z"/>', '<path d="M37 30C34 9 46 1 60 1s26 8 23 29c-3-9-6-13-10-15-8 3-20 3-26 0-4 2-7 6-10 15z"/>'],
     9: ['', '<path d="M36 34C32 11 45 0 60 2c15-2 28 9 24 32-4-10-10-15-24-23-14 8-20 13-24 23z"/>'],
-    a: ['<path d="M34 30C32 6 46 0 60 0s29 6 26 30c-1 14 3 26 5 40H29c3-14 6-26 5-40z"/>', '<path d="M38 29C35 9 46 1 60 1s25 8 22 28c-3-9-6-13-10-14-8 3-20 3-26 0-3 2-6 6-8 14z"/>'],
+    a: ['<path d="M34 30C32 6 46 0 60 0s29 6 26 30c-1 13 2 23 4 35 1 9-1 17-6 21-4-1-8-4-9-9l-3-17H48l-3 17c-1 5-5 8-9 9-5-4-7-12-6-21 2-12 5-22 4-35z"/>', '<path d="M38 29C35 9 46 1 60 1s25 8 22 28c-3-9-6-13-10-14-8 3-20 3-26 0-3 2-6 6-8 14z"/>'],
     b: ['<path d="M33 50C28 10 43-1 60-1s32 11 27 51c-5 4-11 4-15 1H48c-4 3-10 3-15-1z"/>', '<path d="M37 34C34 10 46 1 60 1s26 9 23 33c-3-8-5-13-8-17-9 2-22 0-28-4-1 8-7 11-10 21z"/>'],
     c: ['<circle cx="78" cy="7" r="9"/>', '<path d="M38 28C35 9 46 2 60 2s25 7 22 26c-3-8-6-11-10-13-8 2-20 2-26 0-3 2-6 5-8 13z"/>'],
     d: ['<path d="M76 8c16 2 20 18 16 34-1 9-3 14-7 20 0-14-3-28-12-38z"/>', '<path d="M38 29C35 9 46 1 60 1s25 8 22 28c-2-10-5-14-9-16-9 1-20 1-26 1-4 3-7 7-9 15z"/>'],
@@ -43,7 +43,7 @@ const Visages = (() => {
     return `<path d="M8 112c2-30 18-42 38-46h28c20 4 36 16 38 46z" fill="${v}"/>${der ? `<g fill="${k}">${der}</g>` : ''}<path d="M46 66l14 26 14-26-6-6H52z" fill="#e9edf0"/>${fem ? '' : `<path d="M57 72h6l4 34-7 6-7-6z" fill="${c}"/>`}<path d="M46 66l-6 10 18 30M74 66l6 10-18 30" fill="none" stroke="#0a0e13" stroke-opacity=".7" stroke-width="3"/>
       <path d="M50 48h20v14q-10 10-20 0z" fill="${p2}"/>${fem || ch === '8' ? '' : `<circle cx="${fo === '2' ? 36.5 : 38.5}" cy="34" r="4" fill="${p2}"/><circle cx="${fo === '2' ? 83.5 : 81.5}" cy="34" r="4" fill="${p2}"/>`}<path d="${FORME[fo]}" fill="${p1}"/>${+ri > 1 ? `<path d="M52 21q8-2 16 0M53 24.500q7-1.500 14 0" stroke="${p3}" stroke-width="1" fill="none" opacity=".7"/>` : ''}${+ri > 0 ? `<path d="M50 41q-2 3-1 6M70 41q2 3 1 6" stroke="${p3}" stroke-width="1.200" fill="none" stroke-linecap="round"/>` : ''}
       <path d="M46.500 29.500q4.500-3 9.500-.5M64 29q5-2.500 9.500.5" stroke="${sourcil}" stroke-width="${fem ? 1.8 : 2.6}" fill="none" stroke-linecap="round"/><circle cx="51.500" cy="34" r="1.800" fill="#2b221c"/><circle cx="68.500" cy="34" r="1.800" fill="#2b221c"/><path d="M60 34l-2 8h4" fill="none" stroke="${p3}" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>
-      ${barbe(+ba, k)}<path d="${n % 3 === 1 ? 'M54 48q6 3 12 0' : n % 3 === 2 ? 'M54 49.500q6-2 12 0' : 'M54 48.500h12'}" stroke="${fem ? '#a5524e' : '#8d5a48'}" stroke-width="2" fill="none" stroke-linecap="round"/>${lunettes(+lu)}<g fill="${k}">${dev}</g>`;
+      ${barbe(+ba, k)}<path d="${n % 3 === 1 || n === 35 ? 'M54 48q6 3 12 0' : n % 3 === 2 ? 'M54 49.500q6-2 12 0' : 'M54 48.500h12'}" stroke="${fem ? '#a5524e' : '#8d5a48'}" stroke-width="2" fill="none" stroke-linecap="round"/>${lunettes(+lu)}<g fill="${k}">${dev}</g>`;
   }
   // La tête d'un entraîneur : son rang sur la liste. Les adjoints promus prennent les suivantes chacun leur tour.
   function rang(i, k) {
