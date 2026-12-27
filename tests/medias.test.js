@@ -31,3 +31,10 @@ test('joueurs et entraîneur écrivent sans se répéter, et la réponse touche 
   assert.ok(Co.repondre(S, m.id, 0) && p.moral !== 50 && m.etat === 'repondu');
   assert.strictEqual(Co.repondre(S, m.id, 0), null);
 });
+
+test('la deuxième saison, les médias, l’entraîneur et les joueurs écrivent encore', () => {
+  const S = F.assurer(C.assurer(E.newLeague(0))); F.completer(S); V.assurer(S); Co.assurer(S);
+  const saison = () => { const n = { presse: 0, coach: 0, joueur: 0 }; for (let d = 0; d < 165; d += 3) { S.d = d; S.r = d >> 1; const vus = new Set(S.mail.map(m => m.id)); Co.relever(S); for (const m of S.mail) if (!vus.has(m.id)) { if (m.entrevue != null) n.presse++; else if (m.role === 'Entraîneur-chef') n.coach++; else if (m.role === 'Joueur') n.joueur++; } } return n; };
+  const un = saison(); S.yr++; S.d = 0; S.r = 0; const deux = saison();
+  for (const [an, n] of [[1, un], [2, deux]]) assert.ok(n.presse >= 6 && n.coach >= 3 && n.joueur >= 3, `saison ${an} : ${JSON.stringify(n)}`);
+});

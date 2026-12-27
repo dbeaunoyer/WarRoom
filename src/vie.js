@@ -286,7 +286,7 @@ const Vie = (() => {
     }
   }
   // Appelé par la chambre quand deux coéquipiers se prennent aux cheveux : faux si le moment n'est pas bon
-  function accrochage(S, p, q, suite) { const v = etat(S); if (v.att || S.evt || S.ph !== 'season' || (v.dern !== undefined && S.d - v.dern < 5)) return false; ouvrir(S, 'accrochage', { a: p.i, b: q.i, s: suite }); return true; }
+  function accrochage(S, p, q, suite) { const v = etat(S); if (v.att || S.evt || S.ph !== 'season' || (v.dern !== undefined && S.d >= v.dern && S.d - v.dern < 5)) return false; ouvrir(S, 'accrochage', { a: p.i, b: q.i, s: suite }); return true; }
 
   const attend = S => { const x = S.vie?.an === S.yr ? S.vie.att : null; return x && !M[x.cle].expire?.(S, x) ? { ...x, titre: M[x.cle].titre, choix: M[x.cle].choix(S, x) } : null; };
   const trophee = S => { const t = S.vie?.an === S.yr ? S.vie.tro : null; return t ? { ...t, nom: OBJETS[t.k].le, compte: Object.entries(t.n).map(([i, n]) => [+i, n]).filter(([i]) => auClub(S, i)).sort((x, y) => y[1] - x[1]) } : null; };

@@ -151,7 +151,19 @@ const Recits = (() => {
     return true;
   }
 
-  /* Portrait en phrases : tiré des attributs, des priorités de contrat et de l'humeur du moment.
+  // Sa place dans la ligue, d'abord : un joueur coté 88 ne se décrit pas comme un joueur de soutien
+  function niveau(S, p, choisir) {
+    const c = Eng.ovr(p), sorte = p.p === 'G' ? 'gardiens' : p.p === 'D' ? 'défenseurs' : p.p === 'C' ? 'centres' : 'ailiers', aile = x => x.p === 'AG' || x.p === 'AD';
+    const rang = S.P.reduce((n, x) => n + (x.t >= 0 && x.i !== p.i && (x.p === p.p || (aile(x) && aile(p))) && Eng.ovr(x) > c ? 1 : 0), 1);
+    if (c >= 84 && rang <= (sorte === 'ailiers' ? 14 : 8)) return `C’est un des meilleurs ${sorte} de la ligue.`;
+    if (c >= 86) return choisir(['C’est une des vedettes de la ligue.', 'Il fait partie de l’élite de la ligue.'], 5);
+    if (c >= 82) return choisir(['C’est un joueur de premier plan.', 'Une équipe peut bâtir autour de lui.'], 5);
+    if (c >= 77) return choisir(['C’est un bon joueur, capable de tenir un rôle important.', 'On peut lui confier de grosses minutes.'], 5).replace('de grosses minutes', p.p === 'G' ? 'beaucoup de départs' : 'de grosses minutes');
+    if (c >= 72) return choisir(['C’est un régulier fiable.', 'Il a sa place dans un alignement de la ligue.'], 5);
+    if (c >= 68) return p.p === 'G' ? 'C’est un gardien auxiliaire honnête.' : 'C’est un joueur de soutien.';
+    return p.age <= 23 ? 'Il a encore beaucoup à prouver.' : 'C’est un joueur de profondeur.';
+  }
+  /* Portrait en phrases : tiré de sa cote, de ses attributs, de son contrat et de l'humeur du moment.
      Le choix des tournures est stable pour un même joueur. */
   function portrait(S, p) {
     const Neg = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js');
@@ -159,23 +171,25 @@ const Recits = (() => {
     const choisir = (liste, sel) => liste[(p.i * 31 + p.l.length * 7 + sel) % liste.length];
     // Seuls les centres font des mises au jeu
     const tri = N.map((n, j) => [n.toLowerCase(), p.a[j]]).filter(([n]) => p.p === 'C' || n !== 'mises au jeu').sort((a, b) => b[1] - a[1]);
-    const phrases = [`${choisir(['Ses atouts', 'Ses forces', 'Ce qui le distingue'], 0)} : ${tri[0][0]} et ${tri[1][0]}. ${choisir(['Il reste du travail à faire', 'Son point à améliorer', 'On le voit moins à l’aise sur ce plan'], 1)} : ${tri.at(-1)[0]}.`];
+    const cote = Eng.ovr(p), vedette = cote >= 84, bienPaye = (p.k?.sal || 0) >= 8000;
+    const phrases = [niveau(S, p, choisir), `${choisir(['Ses atouts', 'Ses forces', 'Ce qui le distingue'], 0)} : ${tri[0][0]} et ${tri[1][0]}. ${vedette ? choisir(['Son seul point ordinaire', 'Ce qui lui manque un peu'], 1) : choisir(['Il reste du travail à faire', 'Son point à améliorer', 'On le voit moins à l’aise sur ce plan'], 1)} : ${tri.at(-1)[0]}.`];
     if (!g) {
       const dis = p.a[11], combat = p.a[12];
       phrases.push(combat >= 14 ? choisir(['Il ne recule devant personne et finit ses mises en échec.', 'Il joue chaque présence comme si c’était la dernière.'], 2)
         : combat <= 8 ? choisir(['Il évite le jeu robuste et mise sur son talent.', 'Les soirs rudes, on le remarque moins.'], 2)
-          : choisir(['Il fait son travail sans éclat inutile.', 'Son effort est constant d’un match à l’autre.'], 2));
+          : vedette ? choisir(['Il donne le même effort tous les soirs.', 'Son effort est constant d’un match à l’autre.'], 2) : choisir(['Il fait son travail sans éclat inutile.', 'Son effort est constant d’un match à l’autre.'], 2));
       if (dis <= 8) phrases.push(choisir(['Son tempérament lui coûte des punitions.', 'Il lui arrive de perdre son calme.'], 3));
       else if (dis >= 15) phrases.push(choisir(['Il garde la tête froide et va rarement au cachot.', 'Rarement puni, il joue avec sang-froid.'], 3));
     }
-    phrases.push(p.age <= 22 ? choisir(['Dans le vestiaire, il observe et apprend.', 'Jeune, il cherche encore sa place dans le groupe.'], 4)
+    phrases.push(p.age <= 22 ? cote >= 77 ? 'Malgré son âge, il prend déjà de la place dans le groupe.' : choisir(['Dans le vestiaire, il observe et apprend.', 'Jeune, il cherche encore sa place dans le groupe.'], 4)
       : p.age >= 32 ? choisir(['Les plus jeunes vont le voir pour des conseils.', 'Son expérience pèse dans le vestiaire.'], 4)
         : choisir(['Ses coéquipiers l’apprécient.', 'Il est à l’aise avec tout le monde.', 'Discret, il préfère parler sur la glace.'], 4));
     const t = Neg.traits(S, p), prio = [];
     if (t.argent >= 70) prio.push('le salaire pèse lourd pour lui');
+    else if (t.argent <= 40 && bienPaye) prio.push('l’argent passe après le reste malgré son gros contrat');
     else if (t.argent <= 40) prio.push('l’argent n’est pas ce qui le fait courir');
-    if (t.role >= 68) prio.push('il tient à un rôle de premier plan');
-    else if (t.role <= 38) prio.push('il accepte un rôle de soutien');
+    if (t.role >= 68) prio.push(cote >= 73 ? 'il tient à un rôle de premier plan' : 'il espère un plus grand rôle');
+    else if (t.role <= 38) prio.push(cote >= 77 ? 'il fait passer l’équipe avant ses minutes de jeu' : 'il accepte un rôle de soutien');
     if (p.t === S.me && t.rester >= 70) prio.push('il se plaît ici');
     else if (p.t === S.me && t.rester <= 35) prio.push('il se voit mal prolonger ici');
     if (prio.length) phrases.push(`À la table des négociations, ${prio.join(', ').replace(/, ([^,]*)$/, ' et $1')}.`);

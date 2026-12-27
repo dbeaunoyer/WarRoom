@@ -86,17 +86,19 @@ const Courrier = (() => {
     const vues = S.courrier[memoire] ||= [], rang = n => vues.lastIndexOf(n);
     const l = banque.map((x, n) => ({ n, v: qui(x[0]) })).filter(x => x.v).sort((a, b) => rang(a.n) - rang(b.n));
     // Plutôt ne rien écrire que de redire la même chose trop tôt
-    const recents = vues.slice(-8);
+    // D'une saison à l'autre, on peut y revenir : seuls les tout derniers sujets restent bloqués, sinon il ne resterait plus rien à dire
+    const c = S.courrier, an = c.anVus ||= {}; if (an[memoire]?.[0] !== S.yr) an[memoire] = [S.yr, 0];
+    const recents = vues.slice(-Math.min(8, an[memoire][1] + 2));
     while (l.length && recents.includes(l[l.length - 1].n)) l.pop();
     if (!l.length) return null;
     const x = pick(l.filter(y => rang(y.n) === rang(l[0].n)));
-    vues.push(x.n); if (vues.length > banque.length) vues.shift();
+    vues.push(x.n); an[memoire][1]++; if (vues.length > banque.length) vues.shift();
     return x;
   }
   function textes(S) {
     const c = S.courrier, an = S.yr, rythme = [28, 18, 12][S.dose ?? 1];
     if (S.ph !== 'season' || !S.r) return;
-    if (!plein(S) && S.d - (c.joueur9 ?? -99) >= rythme) {
+    if (!plein(S) && depuis(S, c.joueur9) >= rythme) {
       const x = choisirTexte(S, DES_JOUEURS, si => auteur(S, si), 'vuJ');
       if (x) {
         c.joueur9 = S.d;
@@ -104,7 +106,7 @@ const Courrier = (() => {
         poste(S, `joueur:${an}:${S.d}`, { dos: 'direction', de: nom(p), role: 'Joueur', joueur: p.i, pour: p.i, options, suj, corps });
       }
     }
-    if (!plein(S) && S.d - (c.coach9 ?? -99) >= rythme + 5) {
+    if (!plein(S) && depuis(S, c.coach9) >= rythme + 5) {
       const a = actualite(S), x = choisirTexte(S, DU_COACH, si => ['jeune', 'veteran'].includes(si) ? auteur(S, si) : a[si], 'vuC');
       if (x) {
         c.coach9 = S.d;
@@ -127,6 +129,8 @@ const Courrier = (() => {
   /* ---------- Le rythme : trois nouveaux messages par jour, puis ce qui peut attendre passe au lendemain ---------- */
   const PAR_JOUR = 3, PATIENTS = /^(pers|eng|chef|chefe|depeng|tuyau|dev|dep|plafd|jr|reval|coach|chrono|palier):/;
   const duJour = S => { const j = Eng.auj(S); let n = 0; for (const m of S.mail) { if (m.yr !== S.yr || m.d !== j) break; n++; } return n; };
+  // Jours écoulés depuis un envoi. Le calendrier repart au jour 0 à chaque saison : une date plus loin qu'aujourd'hui vient de la saison d'avant
+  const depuis = (S, d) => d === undefined || d > S.d ? Infinity : S.d - d;
   const plein = S => S.ph === 'season' && duJour(S) >= PAR_JOUR;
   // Ce qui attendait sort dans l'ordre, au plus une semaine plus tard ; hors saison, tout sort d'un coup
   function livrer(S) {
@@ -322,7 +326,7 @@ const Courrier = (() => {
         ? (() => { const g = p.inj < 10 ? 'court' : p.inj < 40 ? 'moyen' : 'long', [avis, suite] = tour(S, g, MEDECIN_DIT[g]); return { dos: 'medical', de: medecin(S), role: 'Équipe médicale', joueur: p.i, suj: `${tour(S, 'sujmed', ['Bilan', 'Infirmerie', 'Rapport médical', 'Nouvelles de la clinique'])} : ${p.l}, ${Eng.duree(p.inj)}`, corps: [tour(S, 'intro', ['Diagnostic : ', 'Verdict des examens : ', 'J’ai les résultats en main : ', 'Voici ce qu’on a trouvé : ', 'Je sors de la salle d’examen : ', 'C’est confirmé : ', 'En bref : ']) + m.texte, avis, suite] }; })()
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Service des statistiques' : 'Bureau de la ligue', role: 'Ligue', joueur: p.i, suj: `${m.genre} : ${p.l}`, corps: [m.texte] });
       // L'entraîneur n'écrit pas à chaque blessure : une fois aux dix jours, et jamais pour un court repos que ton adjoint a déjà réglé
-      if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`] && (S.d - (c.renfort ?? -99) < 10 || (S.adjointBlesses && p.inj < 14))) c.vu[`coach:${an}:${m.d}:${m.i}`] = 1;
+      if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`] && (depuis(S, c.renfort) < 10 || (S.adjointBlesses && p.inj < 14))) c.vu[`coach:${an}:${m.d}:${m.i}`] = 1;
       else if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { c.renfort = S.d; const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p, (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S)); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Entraîneur-chef', joueur: p.i, suj, corps: [a, b] }); }
     }
 
@@ -340,18 +344,18 @@ const Courrier = (() => {
     }
 
     // Un agent à la fois écrit pour un contrat qui se termine
-    if (S.ph === 'season' && !plein(S) && S.d - (c.agent ?? -99) >= 14) {
+    if (S.ph === 'season' && !plein(S) && depuis(S, c.agent) >= 14) {
       const p = eff(S).filter(p => p.k && p.k.an === 1 && !p.k.prol && !c.vu[`agent:${an}:${p.i}`]).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
       if (p) { c.agent = S.d; const [suj, x, y] = tour(S, 'agent', AGENT)(p); poste(S, `agent:${an}:${p.i}`, { dos: 'agent', de: `Agent de ${nom(p)}`, role: 'Représentant', joueur: p.i, nego: true, suj, corps: [x, y] }); }
     }
 
-    if (S.ph === 'season' && !plein(S) && S.classe?.length && S.d - c.tuyau >= 18) {
+    if (S.ph === 'season' && !plein(S) && S.classe?.length && depuis(S, c.tuyau) >= 18) {
       c.tuyau = S.d;
       const p = S.P[pick(S.classe.slice(0, 20))], qui = pick(S.scouts).nom;
       if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `${tour(S, 'sujvu', ['Un nom à surveiller', 'Vu hier soir', 'Retiens ce nom', 'Mon coup de cœur de la semaine', 'Celui-là me fait changer d’avis', 'Note pour le repêchage', 'Une soirée dans les estrades'])} : ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
     }
 
-    if (S.ph === 'season' && !plein(S) && S.d - c.entrevue >= [22, 15, 9][S.dose ?? 1]) {
+    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1]) {
       c.entrevue = S.d;
       const { n, joueur } = choisirEntrevue(S), [j, media] = pick(Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });

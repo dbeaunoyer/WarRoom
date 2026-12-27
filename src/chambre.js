@@ -305,7 +305,7 @@ const Chambre = (() => {
     const l = club(S), meilleurs = [...l].sort((a, z) => Eng.ovr(z) - Eng.ovr(a)).slice(0, 6);
     e.absents ||= {};
     for (const p of meilleurs) if (p.inj) e.absents[p.i] ??= S.d;
-    for (const i of Object.keys(e.absents)) { const p = S.P[i]; if (p.t !== S.me) delete e.absents[i]; else if (!p.inj) { if (S.d - e.absents[i] >= 21) e.retour = { i: +i, d: S.d }; delete e.absents[i]; } }
+    for (const i of Object.keys(e.absents)) { const p = S.P[i]; if (p.t !== S.me) delete e.absents[i]; else if (!p.inj) { if (S.d < e.absents[i] || S.d - e.absents[i] >= 21) e.retour = { i: +i, d: S.d }; delete e.absents[i]; } }
     // Quand ça va mal, les langues se délient : deux coéquipiers peuvent se prendre aux cheveux
     const x = portrait(S);
     if (!x.gagne && x.suite >= 3 && !x.chicanes.length && R() < .08) {

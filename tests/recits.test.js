@@ -50,3 +50,15 @@ test('portrait : des phrases stables pour chaque joueur, sans valeur manquante',
     assert.ok(a.length > 60 && !/undefined|NaN|null/.test(a), a);
   }
 });
+
+test('le portrait tient compte de la cote et du salaire', () => {
+  const S = C.assurer(E.newLeague(3)), l = S.P.filter(p => p.t >= 0), phrase = {};
+  for (const p of l) {
+    const t = R.portrait(S, p), c = E.ovr(p); phrase[t.split('.')[0]] = (phrase[t.split('.')[0]] || 0) + 1;
+    if (c >= 77) assert.doesNotMatch(t, /soutien|profondeur|cherche encore sa place/, `${c} : ${t}`);
+    if (c < 80) assert.doesNotMatch(t, /vedettes de la ligue|élite|un des meilleurs/, `${c} : ${t}`);
+    if (p.k.sal >= 8000) assert.doesNotMatch(t, /n’est pas ce qui le fait courir/);
+    assert.doesNotMatch(t, /undefined| et et /);
+  }
+  assert.ok(Object.keys(phrase).length >= 8);
+});
