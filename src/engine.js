@@ -1772,7 +1772,9 @@ const E = (() => {
     return y;
   }
   // Une partie normale n'a rien à nettoyer : on ne la parcourt que si son texte est suspect
-  const ouvrir = texte => { const x = JSON.parse(texte); return etendre(/[<>`]|\\["u]|__proto__/.test(texte) ? nettoyer(x) : x); };
+  // Une partie sauvegardée en anglais écrit ses positions LW et RW : chaque version garde les siennes
+  const codes = t => t.replace(/([,[:])"LW"(?=[,\]}])/g, '$1"AG"').replace(/([,[:])"RW"(?=[,\]}])/g, '$1"AD"').replace(/,"PP",/g, ',"AN",').replace(/,"SH",/g, ',"IN",').replace(/,"EN",/g, ',"FD",').replace(/,"PS",/g, ',"TP",');
+  const ouvrir = brut => { const texte = codes(brut), x = JSON.parse(texte); return etendre(/[<>`]|\\["u]|__proto__/.test(texte) ? nettoyer(x) : x); };
   function etendre(S) {
     // Surnom changé : les parties commencées suivent
     for (const t of S?.teams || []) if (t.city === 'Miami' && t.nick === 'Manatees') t.nick = 'Flamingos'; else if (t.city === 'Tampa Bay' && t.nick === 'Barracudas') t.nick = 'Makos';

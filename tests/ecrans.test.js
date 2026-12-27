@@ -45,7 +45,7 @@ function defauts(polices) {
   return [...new Set(l)].slice(0, 6);
 }
 
-async function visite(nom, largeur, hauteur, tel) {
+async function visite(nom, largeur, hauteur, tel, page = 'index.html') {
   const mandataire = process.env.HTTPS_PROXY || process.env.https_proxy;
   const nav = await chromium.launch(mandataire ? { proxy: { server: mandataire } } : {}), trouve = [], erreurs = [];
   try {
@@ -54,12 +54,13 @@ async function visite(nom, largeur, hauteur, tel) {
     await c.addInitScript(() => { let a = 20261224; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), a | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
     await c.route('**/*', r => {
       const u = new URL(r.request().url()); if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.host)) return r.continue();
-      const f = path.join(SRC, u.pathname === '/' ? 'index.html' : u.pathname); return u.host === 'jeu.test' && f.startsWith(SRC) && fs.existsSync(f) ? r.fulfill({ path: f }) : r.abort();
+      const f = path.join(SRC, u.pathname === '/' ? page : u.pathname); return u.host === 'jeu.test' && f.startsWith(SRC) && fs.existsSync(f) ? r.fulfill({ path: f }) : r.abort();
     });
     await p.goto('http://jeu.test/', { waitUntil: 'domcontentloaded' });
     const faire = async a => { await p.evaluate(x => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); const b = document.createElement('button'); b.dataset.a = x; document.body.append(b); b.click(); b.remove(); }, a); await p.waitForTimeout(80); };
     const polices = await p.evaluate(async () => { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 4000))]); return [...document.fonts].some(f => f.status === 'loaded'); });
     const regarder = async a => { const l = await p.evaluate(defauts, polices); if (l.length) trouve.push(`${nom}, ${a} : ${l.join(' ; ')}`); };
+    if (page === 'index.html') { const b = p.locator('[data-a="langue:fr"]'); await b.waitFor(); await regarder('choix de langue'); await b.click(); }
     await regarder('accueil'); await p.locator('[data-a="sanscompte"]').click(); await p.locator('[data-a="pick:3"]').waitFor(); await regarder('choix du club');
     // Une partie déjà commencée, pour avoir des statistiques, des courriels et des blessés
     await p.evaluate(([k, x]) => { localStorage.clear(); localStorage.setItem(k, x); }, [CLE, partie()]); await p.reload({ waitUntil: 'domcontentloaded' });
@@ -83,9 +84,9 @@ async function visite(nom, largeur, hauteur, tel) {
   } finally { await nav.close(); }
 }
 
-for (const [nom, l, h, tel] of [['téléphone', 360, 780, true], ['ordinateur', 1366, 768, false]])
+for (const [nom, l, h, tel, page] of [['téléphone', 360, 780, true], ['ordinateur', 1366, 768, false], ['téléphone, en anglais', 360, 780, true, 'en.html'], ['ordinateur, en anglais', 1366, 768, false, 'en.html']])
   test(`tous les écrans s’affichent bien : ${nom}`, { skip: !installe() && 'Playwright n’est pas installé', timeout: 240000 }, async () => {
-    const r = await visite(nom, l, h, tel); if (process.env.DETAILS) console.log(`${nom} : ${r.n} écrans`, r.erreurs, r.trouve);
+    const r = await visite(nom, l, h, tel, page); if (process.env.DETAILS) console.log(`${nom} : ${r.n} écrans`, r.erreurs, r.trouve);
     assert.ok(r.n >= 40, `${r.n} écrans vus`); assert.deepEqual(r.erreurs, []); assert.deepEqual(r.trouve, []);
     
   });

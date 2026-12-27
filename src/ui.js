@@ -127,9 +127,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.40.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.41.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.41.0', ['War Room en anglais : tout le jeu est traduit. Change de langue quand tu veux dans les Réglages, ta partie te suit']],
     ['3.40.0', ['Match en direct : sous la minute, le tableau montre les dixièmes et l’horloge coule en continu, un peu plus lentement']],
     ['3.39.0', ['La semaine du repêchage, refaite : le combine, trois entrevues et trois débats entre tes dépisteurs. Chaque étape corrige vraiment ta liste', 'C’est ton tour : au repêchage, ta liste avec une seule raison par joueur, et ce que ta semaine a changé', 'Des dépisteurs avec leur propre opinion : chacun a sa spécialité, les pays qu’il connaît et son palmarès, et il ne parle que des joueurs qu’il a vus', 'Des espoirs plus variés : moins de joueurs au plafond dès le repêchage, plus de surprises à développer', 'Un potentiel plus vrai : une fourchette comme « B à D » qui se précise avec le temps. Il monte ou descend selon le temps de glace, le travail et les blessures, et la fiche dit pourquoi', 'Le dossier d’espoir en clair : est-ce qu’il progresse, quelle est sa prochaine étape et où ça peut mener']],
     ['3.36.0', ['Les droits de tes espoirs : dans la table d’échange, l’onglet Espoirs permet d’offrir ou d’obtenir les droits d’un joueur repêché', 'Un espoir peut hésiter : oublié, bloqué ou inquiet, il peut refuser de signer. Trouve les bons mots, ou échange ses droits', 'Les universitaires libres : en fin de saison, des joueurs jamais repêchés choisissent leur club. Fais ton offre avant les autres', 'Des bonis selon les chiffres : buts, passes, points ou victoires : les bonis d’une recrue se gagnent sur la glace. Suis-les dans sa fiche']],
@@ -490,8 +491,20 @@
   // Sans réseau, on ne bloque pas une partie déjà sur l'appareil derrière la connexion
   const dansAppli = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//.test(navigator.userAgent);
   const enPorte = () => Nuage.actif() && !compte && !sansCompte && !(navigator.onLine === false && S);
+  /* La langue : demandée une fois, avant tout le reste. La version anglaise est une page à part (en.html), fabriquée à partir du même code ; la partie sauvegardée est la même. */
+  const CLE_LANGUE = 'warroom.langue', ANGLAIS = document.documentElement.lang === 'en', LG = ANGLAIS ? 'en' : 'fr';
+  const lireLangue = () => { try { return localStorage.getItem(CLE_LANGUE); } catch { return 'fr'; } }, retenirLangue = k => { try { localStorage.setItem(CLE_LANGUE, k); } catch { } };
+  const LANGUES = [['fr', 'Français', 'Dirige ton club en français'], ['en', 'English', 'Run your club in English']];
+  // Le jeu vient d'ici : les drapeaux du Canada et du Québec, en haut à droite des écrans d'entrée. Dessinés, car Windows n'affiche pas ceux des emojis
+  const PAYS9 = `<span class="pays9" role="img" aria-label="Fait au Québec, Canada"><svg viewBox="0 0 9600 4800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="#fff" d="M0 0h9600v4800H0z"/><path fill="#d8202a" d="M0 0h2400v4800H0zM7200 0h2400v4800H7200zM4890 4430l-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/></svg><svg viewBox="0 0 600 400" aria-hidden="true"><path fill="#1f4fa3" d="M0 0h600v400H0z"/><path fill="#fff" d="M260 0h80v160h260v80H340v160h-80V240H0v-80h260z"/><g fill="#fff">${[[80, 25], [420, 25], [80, 265], [420, 265]].map(([x, y]) => `<path transform="translate(${x} ${y})" d="M50 0C44 12 36 22 36 36c0 12 7 20 10 30h8c3-10 10-18 10-30C64 22 56 12 50 0zM42 66C40 54 32 40 20 38 8 36 1 46 3 56c2 9 11 12 16 6-5-2-5-10 1-11 8-1 12 7 13 15zM58 66c2-12 10-26 22-28 12-2 19 8 17 18-2 9-11 12-16 6 5-2 5-10-1-11-8-1-12 7-13 15zM28 69h44v8H28zM45 80h10c1 11 5 17-5 29-10-12-6-18-5-29zM42 80c-1 10-7 16-16 14 4-4 7-8 7-14zM58 80c1 10 7 16 16 14-4-4-7-8-7-14z"/>`).join('')}</g></svg></span>`;
+  function choixLangue() {
+    $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = '';
+    const l = /^fr/i.test(navigator.language || '') ? LANGUES : [...LANGUES].reverse();
+    app.innerHTML = `<div class="porte lng9" data-ab="WR">${PAYS9}<img src="icone-192.png" alt="" width="72" height="72"><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${l.map(([k]) => `<span lang="${k}">${k === 'fr' ? 'Choisis ta langue' : 'Choose your language'}</span>`).join('')}</p>${l.map(([k, n, d]) => `<button lang="${k}" data-a="langue:${k}"><i aria-hidden="true">${k.toUpperCase()}</i><span><b>${n}</b><small>${d}</small></span></button>`).join('')}<p class="mut ou9"><span lang="${l[0][0]}">${l[0][0] === 'fr' ? 'Tu peux changer plus tard dans les Réglages.' : 'You can change this later in Settings.'}</span></p></div>`;
+  }
   /* Le premier écran : se connecter. La partie suit le compte d'un appareil à l'autre. */
   function porte() {
+    if (!lireLangue()) return choixLangue();
     $('top').hidden = $('nav').hidden = true; $('sync').innerHTML = ''; if (dlg.open) dlg.close();
     const google = `<button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button>`, sans = principal => `<button class="btn ${principal ? '' : 'alt'}" data-a="sanscompte">Jouer sans compte</button>`;
     // Google refuse souvent la connexion dans le navigateur de Messenger, Facebook ou Instagram : on y joue d'abord sans compte
@@ -499,7 +512,7 @@
       : panne ? `<p role="alert">La connexion en ligne ne répond pas. Tu peux jouer sur cet appareil et te connecter plus tard.</p>${sans(true)}`
       : dansAppli() ? `<p class="ou9">Tu es dans le navigateur d’une autre application. Pour garder ta partie, ouvre le menu <b>⋯</b> ou <b>⋮</b>, puis <b>Ouvrir dans le navigateur</b>.</p>${sans(true)}${google}<p class="mut ou9">Ici, Google refuse souvent la connexion.</p>`
       : `${google}${sans()}<p class="mut ou9">Sans compte, ta partie reste sur cet appareil. Tu peux te connecter plus tard dans les Réglages.</p>`;
-    app.innerHTML = `<div class="porte" data-ab="WR"><small>Simulation de directeur général de hockey</small><h1>War Room</h1><p>${dansAppli() || panne ? 'Dirige un club, du camp aux séries.' : 'Avec un compte, ta partie te suit sur tous tes appareils.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
+    app.innerHTML = `<div class="porte" data-ab="WR">${PAYS9}<small>Simulation de directeur général de hockey</small><h1>War Room <b class="hg9">Hockey Game</b></h1><p>${dansAppli() || panne ? 'Dirige un club, du camp aux séries.' : 'Avec un compte, ta partie te suit sur tous tes appareils.'}</p>${corps}${essai && !panne ? `<p class="mut ou9" role="alert">${esc(essai)}</p>` : ''}${pied()}</div>`;
   }
   const blocCompte = () => !Nuage.actif() ? '' : compte ? `<div class="compte"><span>Sauvegarde en ligne : <b>${esc(compte.courriel)}</b></span><button class="btn alt" data-a="deconnecter">Se déconnecter</button></div>` : `<div class="compte"><span>Ta partie reste sur cet appareil.</span><button class="google" data-a="connecter">${LOGO_G}<span>Se connecter avec Google</span></button></div>`;
   /* Installer sur l'écran d'accueil : le navigateur nous prête son invitation */
@@ -566,12 +579,12 @@
     const quoi = dansAppli() ? 'appli' : invite ? 'invite' : surApple() ? 'offre' : '';
     if (!quoi || quoi !== 'offre' && vu) return;
     // Jamais par-dessus autre chose : un match, un article, une offre. Sur iPhone, on attend aussi un premier match, de retour au Bureau
-    const occupe = $('maj9').open || dlg.open || live.open || simu;
+    const occupe = !lireLangue() || $('maj9').open || dlg.open || live.open || simu;
     if (occupe || quoi === 'offre' && (enPorte() || tab !== 'bureau' || !matchJoue())) { attente19 = setTimeout(proposerInstall, 2500); return; }
     ecranInstall(quoi);
   }
   setTimeout(proposerInstall, 1500);
-  if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).catch(() => { });
+  if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).then(() => ANGLAIS && navigator.serviceWorker.ready).then(r => r && r.active?.postMessage('anglais')).catch(() => { });
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
   const keep = () => { try { localStorage.setItem(KEY, ecrire(S)); } catch { } };
   let bootTs = 0;
@@ -596,7 +609,15 @@
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? POINT : ''}</button>`).join('')}</div>`);
   // Dans le téléphone : le logo pour un DG, les initiales pour les autres
   const rondClub = ab => { const t = S.teams.find(t => t.ab === ab); return t && Logos.de(t) ? crest(t, 42) : `<span class="rond9">${esc(ab)}</span>`; };
+  // La partie vient de l'autre langue : ses textes passent dans celle-ci, une seule fois
+  let accorde = false;
+  async function accorderLangue() {
+    const g = S; accorde = true;
+    try { const paires = await (await fetch(`en/dico.json?v=${VERSION}`)).json(); if (S !== g) return; Langue.traduire(g, paires, LG); save(); draw(); }
+    catch { /* sans réseau : au prochain chargement */ } finally { accorde = S === g; }
+  }
   function draw(top) {
+    if (S && !lg && !accorde && (S.langue || 'fr') !== LG && /^https?:/.test(location.protocol)) accorderLangue();
     Logos.poser(S ? S.teams : E.TEAMS);
     // Le bilan de l’entre-saison : photo du club à la fin de la saison, note quand la suivante commence (en ligue, c’est Ligue.avancer)
     if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
@@ -605,6 +626,7 @@
     // La Coupe gagnée s'ouvre toute seule, une fois, dès que rien d'autre n'est ouvert
     if (S && !lg && S.P && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !Coupe.remise(S)) setTimeout(() => { if (S && S.vuCoupe !== S.yr && Coupe.gagnee(S) && !enPorte() && !document.querySelector('dialog[open]')) { S.vuCoupe = S.yr; etape34 = 1; save(); soiree34(); } }, 500);
     if (S?.reac && !S.reac.vu) setTimeout(() => { if (S?.reac && !S.reac.vu && !$('maj9').open) montrerReac(); }, 450);
+    if (!lireLangue()) return choixLangue();
     if (enPorte()) return porte();
     document.body.classList.toggle('ligue', !!lg);
     // Au repêchage, l'écran reste neutre tant que ce n'est pas mon club qui parle ; à la loterie, tant que je n'y suis pas
@@ -793,6 +815,7 @@
     else if (m.offre != null) geste = o ? offre(o) : offrePassee(m);
     else if (m.bal) { const b = (S.bal || []).find(b => b.i === m.joueur && p.t === b.de); geste = b ? `<div class="tons"><button class="btn" data-a="reclamer:${p.i}">${b.reclame === S.me ? 'Annuler la réclamation' : 'Réclamer'}</button><button class="btn alt" data-a="voir:bal">Voir le ballottage</button></div>` : '<p class="mut">Il n’est plus au ballottage.</p>'; }
     else if (m.entrevue != null) geste = m.etat === 'recu' ? `<p class="mut">Ta réponse, d’ici le ${day(m.fin)} :</p><div class="tons">${Courrier.choix(m).map((c, n) => `<button class="btn alt" data-a="entrevue:${m.id}:${n}">${esc(c)}${indice9(Courrier.effets(S, m)[n])}</button>`).join('')}<button class="btn alt" data-a="entrevue:${m.id}:-1">Décliner<small class="ind9"><i>Déplaît à ${esc(m.de)}</i></small></button></div>` : `<p class="rep">${m.reponse ? `Tu as répondu : « ${esc(m.reponse)} » ` : ''}${esc(m.suite || 'La demande est expirée.')}</p>`;
+    else if (m.etat === 'expire' || ((m.choix || m.options) && m.etat !== 'recu' && !m.reponse)) geste = `<p class="rep">Trop tard. ${esc(m.suite || 'Le délai est passé.')}</p>`;
     else if (m.choix) geste = m.etat === 'recu' ? `<div class="tons">${Chronique.choix(m).map((c, n) => `<button class="btn alt" data-a="histoire:${m.id}:${n}">${esc(c)}${indice9(Chronique.effets(S, m)[n])}</button>`).join('')}</div>` : `<p class="rep">Tu as répondu : « ${esc(m.reponse)} » ${esc(m.suite)}</p>`;
     else if (m.role === 'Joueur' && p && p.t === S.me && (p.demande || Vestiaire.texto(S, p))) geste = gestesDepart(p);
     else if (m.labo) geste = '<button class="btn" data-a="labo">Choisir leur travail</button>';
@@ -3223,6 +3246,7 @@
       lg ? '' : choix('Remplacer les blessés', adj ? 'Ton adjoint s’en occupe chaque jour. La liste à long terme reste ta décision.' : 'Tu remplaces toi-même chaque blessé.', seg('adj', ['Je décide', 'Mon adjoint'], +adj)),
       `<p class="mut">${lg ? 'Dans la ligue à deux, ces réglages valent pour les deux DG.' : 'Les changements s’appliquent à partir des prochains matchs.'}</p>`])}
     ${groupe('Affichage', [
+      choix('Langue · Language', 'Le jeu se recharge, ta partie reste la même.', `<div class="sg9">${LANGUES.map(([k, n]) => `<button lang="${k}" data-a="langue:${k}" aria-pressed="${(k === 'en') === ANGLAIS}">${n}</button>`).join('')}</div>`),
       rang('Articles après un match', S.nopop ? 'Ils t’attendent dans Nouvelles' : 'Ils s’ouvrent tout seuls', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Ouvrir les articles après un match" data-a="popups"></button>`),
       choix('Actions animées pendant un match', ['Le match se déroule sans animation.', 'Chaque but se joue sur la glace.', 'Les buts, les grosses chances et les bagarres.'][animations()], seg('animations', ANIMS, animations())),
       choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
@@ -4035,7 +4059,7 @@
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
-    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
+    new: quand => { const c = $('fc').value.trim(), n = $('fn').value.trim(); S = E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (quand !== 'morte') S.pas = { v: 0 }; tirage = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (quand === 'morte') saisonMorte(); },
     arbre: () => fenetre('Arbre des séries', arbreSeries()), serie9: n => voirSerie(+n),
     lv: k => voletMatch(k),
     aj: k => { E.ajuster(S, k); save(); draw(); },
@@ -4133,6 +4157,7 @@
       Nuage.connecter().catch(rate);
       essai = 'La fenêtre Google ne s’ouvre pas ou reste bloquée ? Joue sans compte et connecte-toi plus tard.'; if (enPorte()) porte();
     },
+    langue: k => { retenirLangue(k); if ((k === 'en') === ANGLAIS) return draw(true); if (S && !lg) save(); location.href = k === 'en' ? 'en.html' : './'; },
     sanscompte: () => { retenirSans(true); draw(true); },
     lgcreer: () => fenetre('Créer une ligue', `<p>La ligue part d’une saison neuve. Ta partie solo ne change pas.</p><label for="lg-club">Ton club<select id="lg-club">${listeClubs(-1, S ? S.me : pickMe ?? 0)}</select></label><label for="lg-delai">Si ton ami tarde à être prêt<select id="lg-delai"><option value="24">La semaine avance après 24 h</option><option value="48" selected>La semaine avance après 48 h</option><option value="72">La semaine avance après 72 h</option><option value="0">La ligue attend toujours</option></select></label><div class="row" style="margin-top:12px"><button class="btn" data-a="lgouvrir">Créer la ligue</button></div>`),
     lgouvrir: () => { toast('Création de la ligue…'); creerLigue().catch(rate2); },
@@ -4301,6 +4326,7 @@
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.bloct !== undefined) { vueBloc.t = +e.target.value; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cmp !== undefined) { comparer(+e.target.dataset.cmp, +e.target.value); return; } if (e.target.dataset.cap) { Vestiaire.nommer(S, +e.target.dataset.cap, +e.target.value); save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; if (['sal', 'an', 'sb'].includes(c2)) Negociation.ajusterPar(S, i); save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = memeCote(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  if (!ANGLAIS && lireLangue() === 'en' && /^https?:/.test(location.protocol)) location.replace('en.html');
   let abimee = false;
   try { const x = localStorage.getItem(KEY); if (x) { abimee = true; const g = lire(x); if (actuelle(g)) { S = g; abimee = false; } } } catch { }
   if (abimee) reparer();
@@ -4328,7 +4354,7 @@
   const avancerMaj = p => { const b = $('maj9-pc'); if (b) { b.textContent = `${Math.round(p)} %`; $('maj9-j').style.width = `${p}%`; } };
   // Les fichiers de la nouvelle version, chargés d'avance : la barre avance pour vrai et le rechargement est presque immédiat
   async function chargerFichiers(page) {
-    const l = [...page.matchAll(/<script src="([\w.]+\.js\?v=[\d.]+)"/g)].map(m => m[1]); let n = 0;
+    const l = [...page.matchAll(/<script src="([\w./]+\.js\?v=[\d.]+)"/g)].map(m => m[1]); let n = 0;
     await Promise.all(l.map(f => fetch(f).then(x => x.text()).catch(() => { }).then(() => avancerMaj(8 + ++n / l.length * 90))));
   }
   // Au retour d'une mise à jour importante, l'écran reste jusqu'à ce qu'on touche « Continuer »
@@ -4376,5 +4402,7 @@
   Nuage.demarrer(relier).catch(enPanne);
   if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
   try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
+  // Une partie commencée avant le choix de langue reste en français ; l'adresse de la version anglaise vaut un choix
+  if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
   bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
 }

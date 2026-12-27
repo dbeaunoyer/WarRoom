@@ -18,18 +18,41 @@ function morceaux(quasis) {
   return { s, out };
 }
 const lisible = t => t.replace(/\u0001(\d+)\u0002/g, '{$1}');
-const francais = t => { const x = t.replace(/\u0001\d+\u0002/g, ' ').replace(/&[a-z]+;/g, ' '); if (!/[a-zà-ÿœ]{2}/i.test(x)) return false; if (/^[\w$.#-]+$/.test(x.trim()) && !/^[A-ZÀ-ÝŒ][a-zà-ÿœ]+$/.test(x.trim()) && !/[à-ÿœ]/i.test(x)) return false; return !/^[\s\w-]*:[^ ]|[{}]|^\W*(var|calc|rgba?|linear-gradient)\(|^(M|m)\d/.test(x); };
+const francais = t => { if (/^(\$1|,)"[A-Z]{2}"|^[a-z/]+\.json\?|^(\.\.?\/|https?:|rgba?\()|\.(js|png|json|html)$/.test(t)) return false; const x = t.replace(/\u0001\d+\u0002/g, ' ').replace(/\{[a-zA-Z]\w{0,7}\}/g, ' ').replace(/&[a-z]+;/g, ' '); if (!/[a-zà-ÿœ]{2}/i.test(x)) return false; if (/^[\w$.#-]+$/.test(x.trim()) && !/^[A-ZÀ-ÝŒ][a-zà-ÿœ]+$/.test(x.trim()) && !/[à-ÿœ]/i.test(x)) return false; return !/^[\s\w-]*:[^ ]|[{}]|^\W*(var|calc|rgba?|linear-gradient)\(|^(M|m)\d/.test(x); };
+// Quelques bouts de code écrits pour le français (accords, montants) ont leur version anglaise : outils/retouches.js
+const RET = path.join(__dirname, 'retouches.js'), RETOUCHES = fs.existsSync(RET) ? require(RET) : {};
+const nu = o => { for (const k in o) o[k] = Object.assign(Object.create(null), o[k]); return o; };
+const C9 = path.join(__dirname, 'anglais-courts.json'), COURTS = fs.existsSync(C9) ? nu(JSON.parse(fs.readFileSync(C9, 'utf8'))) : {};
 function lire(fichier) {
-  const code = fs.readFileSync(path.join(SRC, fichier), 'utf8'), ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true }), l = [];
+  let code = fs.readFileSync(path.join(SRC, fichier), 'utf8');
+  for (const [a, b] of RETOUCHES[fichier] || []) { if (!code.includes(a)) throw Error(`retouche introuvable dans ${fichier} : ${a.slice(0, 80)}`); code = code.replaceAll(a, () => b); }
+  const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true }), l = [];
+  // Un mot seul ('signe', 'contre') est un texte seulement s'il tombe tel quel dans une phrase affichée : on suit les conditions
+  const vus = new Set(), mots = e => { if (!e) return; if (e.type === 'Literal') vus.add(e); else if (e.type === 'ConditionalExpression') { mots(e.consequent); mots(e.alternate); } else if (e.type === 'LogicalExpression') { mots(e.left); mots(e.right); } else if (e.type === 'BinaryExpression' && e.operator === '+') { mots(e.left); mots(e.right); } else if (e.type === 'MemberExpression' && e.computed) { if (e.object.type === 'ArrayExpression') e.object.elements.forEach(mots); if (e.object.type === 'ObjectExpression') e.object.properties.forEach(p => mots(p.value)); } };
+  const marquer = n => { const { out } = morceaux(n.quasis.map(q => q.value.cooked)); for (const a of out) for (const m of a.t.matchAll(/\u0001(\d+)\u0002/g)) mots(n.expressions[+m[1]]); };
   const voir = (n, par, cle) => {
     if (!n || typeof n !== 'object') return; if (Array.isArray(n)) return n.forEach(x => voir(x, par, cle)); if (!n.type) return;
     if (n.type === 'TemplateLiteral') l.push({ n, par, cle, q: n.quasis.map(q => q.value.cooked) });
-    else if (n.type === 'Literal' && typeof n.value === 'string') l.push({ n, par, cle, q: [n.value] });
+    else if (n.type === 'Literal' && typeof n.value === 'string') l.push({ n, par, cle, q: [n.value], vu: n.value.includes('<') || vus.has(n) });
+    if (n.type === 'TemplateLiteral') marquer(n);
     for (const k in n) if (k !== 'type' && k !== 'start' && k !== 'end') voir(n[k], n, k);
   }; voir(ast.body, null, ''); return { code, ast, l };
 }
-module.exports = { SRC, HORS, lire, morceaux, lisible, francais };
-if (require.main === module) {
-  const T = new Map(); for (const f of fs.readdirSync(SRC).filter(f => f.endsWith('.js') && f !== 'sw.js')) for (const x of lire(f).l) for (const m of morceaux(x.q).out) { const t = m.t.trim(); if (!francais(t)) continue; const k = lisible(t); if (!T.has(k)) T.set(k, new Set()); T.get(k).add(f); }
-  if (process.argv[2] === '--json') console.log(JSON.stringify([...T].map(([t, f]) => [t, [...f]]), null, 0)); else { const par = {}; let mots = 0; for (const [t, f] of T) { const a = [...f][0], w = t.split(/\s+/).length; mots += w; (par[a] ||= [0, 0])[0]++; par[a][1] += w; } console.log(T.size, 'textes différents,', mots, 'mots'); console.log(Object.entries(par).sort((a, b) => b[1][1] - a[1][1]).map(([f, x]) => `${f} ${x}`).join(' | ')); }
+/* Un morceau devient une clé : {0}, {1}… renumérotés dans le morceau. hints : le code derrière chaque trou. */
+function cle(t, exprs) { const idx = [], k = t.replace(/\u0001(\d+)\u0002/g, (_, n) => { idx.push(+n); return `{${idx.length - 1}}`; }); return { k, idx, hints: idx.map(n => exprs[n]) }; }
+function entrees(fichier) {
+  const { code, ast, l } = lire(fichier), out = [];
+  // Les anciennes notes de mise à jour restent en français : la version anglaise ne montre que la dernière
+  let zone = [-1, -1]; const m = code.indexOf('const NOUVEAUTES'); if (m >= 0) { const v = trouver(ast, n => n.type === 'VariableDeclarator' && n.id.name === 'NOUVEAUTES'); if (v) zone = [v.start, v.end]; }
+  for (const x of l) {
+    if (x.n.start >= zone[0] && x.n.end <= zone[1]) continue;
+    const ex = x.n.type === 'TemplateLiteral' ? x.n.expressions.map(e => code.slice(e.start, e.end)) : [], { s, out: mo } = morceaux(x.q), garde = [];
+    for (const a of mo) { const t = a.t.trim(); const F9 = x.n.type === 'Literal' && COURTS.force && (COURTS.force[`${fichier.replace('.js', '')}|${x.n.value}`] ?? COURTS.force[x.n.value]); if (F9) { garde.push({ k: x.n.value, idx: [], hints: [], court: 'force', d: 0, f: x.n.value.length }); break; } const c = cle(t, ex), court = !francais(t); if (t.includes('§')) continue; const C = COURTS[x.n.type === 'TemplateLiteral' ? 'gabarits' : x.vu ? 'mots' : 'rien'] || Object.create(null); c.k = c.k.replace(/\u00a0/g, court ? ' ' : '\u00a0'); if (court && C[c.k] === undefined && C[`${fichier.replace('.js', '')}|${c.k}`] === undefined) continue; const d = a.d + a.t.indexOf(t); garde.push({ ...c, court: court && (x.n.type === 'TemplateLiteral' ? 'gabarits' : 'mots'), d, f: d + t.length }); }
+    if (garde.length) out.push({ n: x.n, s, garde });
+  }
+  return { code, ast, out };
 }
+function trouver(n, f) { if (!n || typeof n !== 'object') return null; if (Array.isArray(n)) { for (const x of n) { const r = trouver(x, f); if (r) return r; } return null; } if (n.type && f(n)) return n; for (const k in n) if (k !== 'type') { const r = trouver(n[k], f); if (r) return r; } return null; }
+const FICHIERS = () => fs.readdirSync(SRC).filter(f => f.endsWith('.js') && f !== 'sw.js' && f !== 'langue.js');
+module.exports = { SRC, lire, morceaux, francais, cle, entrees, FICHIERS, acorn, COURTS };
+if (require.main === module) { let T = new Set(), m = 0; for (const f of FICHIERS()) for (const x of entrees(f).out) for (const g of x.garde) if (!T.has(g.k)) { T.add(g.k); m += g.k.split(/\s+/).length; } console.log(T.size, 'textes différents,', m, 'mots'); }

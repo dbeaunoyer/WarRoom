@@ -5,7 +5,7 @@ const path = require('path');
 const src = path.join(__dirname, '../src');
 
 test('iPhone : aucune recherche arrière dans les expressions, Safari plante dessus avant iOS 16.4', () => {
-  for (const f of fs.readdirSync(src).filter(f => f.endsWith('.js'))) {
+  for (const f of [...fs.readdirSync(src), ...fs.readdirSync(path.join(src, 'en')).map(f => 'en/' + f)].filter(f => f.endsWith('.js'))) {
     const code = fs.readFileSync(path.join(src, f), 'utf8').split('\n').filter(l => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
     assert.ok(!/\(\?<[!=]/.test(code), f);
   }

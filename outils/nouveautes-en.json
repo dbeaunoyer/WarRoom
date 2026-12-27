@@ -1,0 +1,23 @@
+{
+ "version": "3.41.0",
+ "points": [
+  [
+   "War Room in English",
+   "The whole game, from the draft to the trade calls. Pick your language in Settings, your save follows."
+  ]
+ ],
+ "historique": [
+  [
+   "3.41.0",
+   [
+    "War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"
+   ]
+  ],
+  [
+   "3.40.0",
+   [
+    "Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"
+   ]
+  ]
+ ]
+}
