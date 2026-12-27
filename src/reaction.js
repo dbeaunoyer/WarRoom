@@ -99,10 +99,10 @@ const Reaction = (() => {
   /* Congédier un entraîneur secoue d'abord le vestiaire, puis les partisans. */
   const LIMOGE = {
     soulage: { fans: ['Enfin ! Ça fait des semaines qu’on le dit.', 'Il était temps de brasser la cage.', 'Le message ne passait plus, ça se voyait sur la glace.', 'Merci pour tout, mais fallait que ça bouge.'], joueurs: ['On avait besoin d’une nouvelle voix.', 'C’est nous qui jouons, on a notre part à prendre. Mais on repart à neuf.', 'Ça va nous réveiller.'] },
-    choque: { fans: ['Congédié avec cette fiche-là ? Je ne comprends plus rien.', 'Le problème n’était pas derrière le banc.', 'Le DG cherche à sauver sa peau.', 'On va le regretter.'], joueurs: ['Je lui dois beaucoup. C’est une dure journée.', 'Le vestiaire est sous le choc.', 'On n’a rien vu venir.'] },
+    choque: { fans: ['Un congédiement avec cette fiche-là ? Je ne comprends plus rien.', 'Le problème n’était pas derrière le banc.', 'Le DG cherche à sauver sa peau.', 'On va le regretter.'], joueurs: ['Je lui dois beaucoup. C’est une dure journée.', 'Le vestiaire est sous le choc.', 'On n’a rien vu venir.'] },
   };
   function limogeage(S, ancien, neuf, moi = Room()) {
-    const table = Eng.table(S), rang = table.findIndex(x => x.t === S.me), x = table[rang];
+    const table = Eng.table(S), rang = table.findIndex(x => x.t === S.me), x = table[rang], Ks = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js'), F = Ks.femme(Ks.parNom(S, ancien));
     const gagnait = rang < S.teams.length / 2, humeur = gagnait ? 'choque' : 'soulage', b = LIMOGE[humeur], ville = S.teams[S.me].city;
     const effet = Math.round(borne((gagnait ? -5 : 4) * moi.MARCHES[S.me].f, -9, 9));
     S.fans = borne((S.fans ?? 55) + effet, 0, 100);
@@ -115,8 +115,8 @@ const Reaction = (() => {
     }
     const cap = S.P[S.capitaine], dit = x => `« ${x} »`, voix = [0, 1].map(n => `${dit(neuve(S, b.fans))} (${pick(PSEUDOS)})`);
     const vestiaire = monte > baisse ? `Dans le vestiaire, l’air est plus léger : ${monte} joueurs accueillent bien le changement${baisse ? `, ${baisse} le prennent mal` : ''}.` : `Le vestiaire encaisse : ${baisse} joueurs prennent mal la décision${monte ? `, ${monte} y voient une chance` : ''}.`;
-    News_().publier(S, { genre: 'Congédiement', titre: gagnait ? `Coup de tonnerre à ${ville} : ${ancien} congédié` : `${ancien} paie pour les insuccès à ${ville}`,
-      corps: [`${ancien} n’est plus l’entraîneur-chef à ${ville}. Il laissait une fiche de ${x.w}-${x.l}-${x.o} cette saison. ${neuf} prend le banc dès maintenant.`,
+    News_().publier(S, { genre: 'Congédiement', titre: gagnait ? `Coup de tonnerre à ${ville} : ${ancien} ${F ? 'congédiée' : 'congédié'}` : `${ancien} paie pour les insuccès à ${ville}`,
+      corps: [F ? `${ancien} n’est plus l’entraîneuse-chef à ${ville}. Elle laissait une fiche de ${x.w}-${x.l}-${x.o} cette saison. ${neuf} prend le banc dès maintenant.` : `${ancien} n’est plus l’entraîneur-chef à ${ville}. Il laissait une fiche de ${x.w}-${x.l}-${x.o} cette saison. ${neuf} prend le banc dès maintenant.`,
         cap ? `Le capitaine, ${cap.f} ${cap.l} : ${dit(neuve(S, b.joueurs))}` : dit(pick(b.joueurs)), vestiaire,
         `${gagnait ? 'Chez les partisans, la décision passe mal.' : 'Les partisans applaudissent.'} ${voix.join(' ')}`] });
     return { effet, monte, baisse };

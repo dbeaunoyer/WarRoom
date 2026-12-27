@@ -35,7 +35,7 @@ const Travail = (() => {
     S.laboFait.l.push(i);
     return { ok: true, nom: NOMS(p)[k] };
   }
-  const avis = (S, cle, suj, corps, i, plus) => Cr().avis(S, `labo:${cle}:${S.yr}:${i ?? ''}`, suj, corps, i, { dos: 'direction', de: Co().coach(S).nom, role: 'Head coach', ...plus });
+  const avis = (S, cle, suj, corps, i, plus) => Cr().avis(S, `labo:${cle}:${S.yr}:${i ?? ''}`, suj, corps, i, { dos: 'direction', de: Co().coach(S).nom, role: Co().titre(Co().coach(S)), ...plus });
   function finir(S, x, p) {
     const n = NOMS(p)[x.k], c = chance(S, p, x.reco), u = R(), avant = Eng.ovr(p), plus = u < c ? 2 : u < c + (1 - c) / 2 ? 1 : 0;
     p.a = p.a.map((y, j) => j === x.k ? Math.min(20, y + plus) : y);

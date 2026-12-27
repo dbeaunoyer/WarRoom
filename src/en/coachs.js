@@ -77,6 +77,10 @@ const Entraineurs = (() => {
   const SYSTEME = ['fore', 'style', 'ment', 'phys'];
   // Les adjoints montés derrière un banc portent un numéro à partir de 1000 (S.bancX)
   const par = (S, i) => i >= 1000 ? S.bancX?.[i - 1000] || BANC[0] : BANC[i];
+  // Une entraîneuse : son genre, ou son portrait (« Elle… », « She… » en anglais), ou le prénom des nouveaux venus
+  const femme = k => k?.g === 'f' || /^(Elle|She) /.test(k?.mot || '') || /^(Émilie|Audrey|Ingrid) /.test(k?.nom || '');
+  const parNom = (S, nom) => [...BANC, ...(S.bancX || [])].find(k => k.nom === nom);
+  const titre = k => femme(k) ? 'Head coach' : 'Head coach';
   const coach = (S, t = S.me) => par(S, S.bancs[t]);
   const Pers = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   /* Cinq habiletés sur 20, tirées du profil et du salaire (un entraîneur cher est généralement meilleur,
@@ -167,7 +171,7 @@ const Entraineurs = (() => {
     S.bancs[t] = i; S.limoges.l.push(t); marquer(S);
     if (S.pers) { Pers().chefBouge(S, vieux, t, 'congedie'); Pers().chefBouge(S, i, t, 'engage'); }
     const Pr = typeof News !== 'undefined' ? News : require('./news.js'), ville = S.teams[t].city;
-    Pr.publier(S, { genre: 'Firing', titre: `${ville} fires ${ancien.nom}`, corps: [`With a record of ${x.w}-${x.l}-${x.o}, ${ville} has made its call: ${ancien.nom} is no longer head coach.`, `${par(S, i).nom} takes over effective immediately.`, `${ancien.nom} is available for teams looking for a coach.`] });
+    Pr.publier(S, { genre: 'Firing', titre: `${ville} fires ${ancien.nom}`, corps: [`With a record of ${x.w}-${x.l}-${x.o}, ${ville} has made its call: ${ancien.nom} is no longer ${femme(ancien) ? 'head coach' : 'head coach'}.`, `${par(S, i).nom} takes over effective immediately.`, `${ancien.nom} is available for teams looking for a coach.`] });
     return { t, ancien: ancien.nom };
   }
   function intersaison(S) {
@@ -187,6 +191,6 @@ const Entraineurs = (() => {
     if (S.pers) Pers().intersaison(S);
     marquer(S);
   }
-  return { BANC, SYSTEME, HABILETES, notes, cote, fiche, coach, par, remplacer, changer, assurer, marquer, accord, appliquer, libres, congedier, du, apres, limogerIA, intersaison };
+  return { BANC, femme, parNom, titre, SYSTEME, HABILETES, notes, cote, fiche, coach, par, remplacer, changer, assurer, marquer, accord, appliquer, libres, congedier, du, apres, limogerIA, intersaison };
 })();
 if (typeof module !== 'undefined') module.exports = Entraineurs;

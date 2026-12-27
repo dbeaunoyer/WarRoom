@@ -50,7 +50,7 @@ const Visages = (() => {
   // La tête d'un entraîneur : son rang sur la liste. Les adjoints promus prennent les suivantes chacun leur tour.
   function rang(i, k) {
     if (i < 1000) return i % HOMMES[0];
-    const [a, b] = k?.g === 'f' || /^Elle/.test(k?.mot || '') || /^(Émilie|Audrey|Ingrid) /.test(k?.nom || '') ? FEMMES : HOMMES;
+    const [a, b] = (typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js')).femme(k) ? FEMMES : HOMMES;
     return a + (i - 1000) % (b - a);
   }
   return { TETES, tete, rang };

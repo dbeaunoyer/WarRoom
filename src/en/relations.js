@@ -91,11 +91,12 @@ const Relations = (() => {
     forme: ['His last few games have earned him the bench’s trust.', 'His last few games have cost him the bench’s trust.'], voix: ['He responds well to his speeches.', 'He doesn’t respond to his speeches anymore.'],
     role: ['The coach gives him more ice than expected, and he pays him back.', 'He thinks he’s better than the spot he’s given.'], demande: ['', 'He wants out, and you can feel it on the bench.'],
   };
+  const MOTS_F = { ...MOTS, jeune: ['This coach gives young players a chance.', 'This coach has no patience with young players.'], vieux: ['This coach leans on her veterans.', 'This coach would rather go with young players.'], effort: ['He never cheats on effort.', 'The coach faults him for taking nights off.'], role: ['The coach gives him more ice than expected, and he pays her back.', 'He thinks he’s better than the spot he’s given.'] };
   // La relation d'un joueur avec le coach, avec sa cause principale
   function avecCoach(S, p) {
     const v = rapport(S, p); if (v === null) return null;
     const e = etat(S), sens = v >= 50 ? 1 : -1, c = e.m[p.i] || morceaux(S, p).sort((a, b) => b[1] * sens - a[1] * sens)[0][0];
-    return { v: Math.round(v), nom: NIVEAUX(v), ton: v >= HAUT ? 1 : v <= BAS ? -1 : 0, mot: v > 40 && v < 58 ? 'Nothing special between the two.' : c === 'banc' ? 'He’s not playing, and he holds it against him.' : MOTS[c][v >= 50 ? 0 : 1] };
+    return { v: Math.round(v), nom: NIVEAUX(v), ton: v >= HAUT ? 1 : v <= BAS ? -1 : 0, mot: v > 40 && v < 58 ? 'Nothing special between the two.' : c === 'banc' ? 'He’s not playing, and he holds it against him.' : (K().femme(K().coach(S)) ? MOTS_F : MOTS)[c][v >= 50 ? 0 : 1] };
   }
   function apres(S) {
     const e = etat(S); if (!e) return;

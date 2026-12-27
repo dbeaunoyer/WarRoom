@@ -112,7 +112,7 @@ const Courrier = (() => {
       if (x) {
         c.coach9 = S.d;
         const [, suj, corps, options] = DU_COACH[x.n], p = x.v?.i != null ? x.v : null, dit = t => t.replaceAll('{n}', p ? p.l : 'lui');
-        poste(S, `banc:${an}:${S.d}`, { dos: 'direction', de: nomCoach(S), role: 'Head coach', joueur: p?.i, options, suj: dit(suj), corps: corps.map(dit) });
+        poste(S, `banc:${an}:${S.d}`, { dos: 'direction', de: nomCoach(S), role: Entr.titre(Entr.coach(S)), joueur: p?.i, options, suj: dit(suj), corps: corps.map(dit) });
       }
     }
   }
@@ -328,7 +328,7 @@ const Courrier = (() => {
         : { dos: 'ligue', de: m.genre === 'Record' ? 'Statistics department' : 'League office', role: 'League', joueur: p.i, suj: `${m.genre}: ${p.l}`, corps: [m.texte] });
       // L'entraîneur n'écrit pas à chaque blessure : une fois aux dix jours, et jamais pour un court repos que ton adjoint a déjà réglé
       if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`] && (depuis(S, c.renfort) < 10 || (S.adjointBlesses && p.inj < 14))) c.vu[`coach:${an}:${m.d}:${m.i}`] = 1;
-      else if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { c.renfort = S.d; const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p, (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S)); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: 'Head coach', joueur: p.i, suj, corps: [a, b] }); }
+      else if (blessure && Eng.ovr(p) >= 75 && !c.vu[`coach:${an}:${m.d}:${m.i}`]) { c.renfort = S.d; const [suj, a, b] = tour(S, 'coach', COACH_DIT)(p, (typeof Trade !== 'undefined' ? Trade : require('./trade.js')).ouvert(S)); poste(S, `coach:${an}:${m.d}:${m.i}`, { dos: 'direction', de: nomCoach(S), role: Entr.titre(Entr.coach(S)), joueur: p.i, suj, corps: [a, b] }); }
     }
 
     for (const p of eff(S)) {

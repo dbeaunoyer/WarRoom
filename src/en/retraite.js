@@ -251,7 +251,7 @@ const Retraite = (() => {
     const e = etat(S), i = S.bancs?.[S.me]; if (e.banc || i === undefined || S.r < 48 || S.pers?.interim) return false;
     e.banc = 1; const age = ageChef(S, i); if (age < 64 || jet(S, BASE + i, 15) > (age >= 68 ? 1 : .4)) return false;
     e.chef = i; const n = K().par(S, i).nom;
-    Cour().poste(S, `rt:${S.yr}:chef`, { dos: 'direction', de: n, role: 'Head coach', suj: 'My last season', corps: [`${((n,m)=>n+" "+(+n===1?m:m+"s"))(age,'year')} old, thousands of hours on buses and planes. This summer, I’m hanging up my whistle.`, 'I’m telling you early so you have time to look. You’ll find the available names in Team, Staff.'] });
+    Cour().poste(S, `rt:${S.yr}:chef`, { dos: 'direction', de: n, role: K().titre(K().par(S, i)), suj: 'My last season', corps: [`${((n,m)=>n+" "+(+n===1?m:m+"s"))(age,'year')} old, thousands of hours on buses and planes. This summer, I’m hanging up my whistle.`, 'I’m telling you early so you have time to look. You’ll find the available names in Team, Staff.'] });
     Presse().note(S, `${n} is coaching a final season behind the bench.`);
     return true;
   }
@@ -260,7 +260,7 @@ const Retraite = (() => {
   // L'été : les entraîneurs qui s'arrêtent, avant que les bancs bougent
   function chefs(S) {
     const Ks = K(), e = etat(S), parti = i => { (S.chefsPartis ||= []).push(i); releve(S); };
-    const noter = (i, t) => (e.staff ||= []).push({ yr: S.yr + 1, n: Ks.par(S, i).nom, age: ageChef(S, i), r: 'head coach', t });
+    const noter = (i, t) => (e.staff ||= []).push({ yr: S.yr + 1, n: Ks.par(S, i).nom, age: ageChef(S, i), r: Ks.titre(Ks.par(S, i)).toLowerCase(), t });
     for (const t of S.teams) {
       const i = S.bancs[t.id]; if (t.id === S.me || Eng.humain(S, t.id)) continue;
       const age = ageChef(S, i); if (age < 65 || jet(S, BASE + i, 16) > (age >= 69 ? 1 : .35)) continue;

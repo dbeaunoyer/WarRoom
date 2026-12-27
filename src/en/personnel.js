@@ -207,7 +207,8 @@ const Personnel = (() => {
   }
   const affinite = (S, p) => { const x = jet(p.id * 61 + S.bancs[S.me] * 7, 11); return x > .8 ? 1 : x < .15 ? -1 : 0; };
   const AVIS = { 1: ['They’ve worked together before. They click.', 'This is the candidate he wanted.', 'They see the game the same way.'], '-1': ['They didn’t part on good terms.', 'He has reservations about how he works.', 'He would’ve preferred another candidate.'], 0: ['He has no objection.', 'He knows him by reputation.', 'He wants to see him work before saying anything.'] };
-  const avisCoach = (S, p) => { const v = affinite(S, p); return { v, mot: AVIS[v][Math.floor(jet(p.id, 12) * 3)] }; };
+  const AVIS_F = { 1: ['They’ve worked together before. They click.', 'This is the candidate she wanted.', 'They see the game the same way.'], '-1': ['They didn’t part on good terms.', 'She has reservations about how he works.', 'She would’ve preferred another candidate.'], 0: ['She has no objection.', 'She knows him by reputation.', 'She wants to see him work before saying anything.'] };
+  const avisCoach = (S, p) => { const v = affinite(S, p); return { v, mot: (K().femme(K().coach(S)) ? AVIS_F : AVIS)[v][Math.floor(jet(p.id, 12) * 3)] }; };
   // Un homme de confiance de plus, ou quelqu'un qu'on lui impose : l'humeur du coach s'en ressent un mois
   const humeur = S => S.pers?.hum?.fin > S.d && S.pers.hum.an === S.yr ? S.pers.hum.v : 0;
   function reagir(S, p) { const v = METIERS[p.m].dep === 'ent' ? affinite(S, p) : 0; if (v) S.pers.hum = { v, fin: S.d + 30, an: S.yr }; return v; }
@@ -402,10 +403,10 @@ const Personnel = (() => {
     if (quoi === 'congedie') {
       if (!x.includes(i)) x.push(i);
       const z = Eng.table(S).find(y => y.t === t), f = `${z.w}\u2011${z.l}\u2011${z.o}`;
-      Cour().poste(S, `chef:${S.yr}:${i}:${S.d}`, { dos: 'direction', de: k.nom, role: 'Head coach, out of work', suj: `${k.nom} is available`, corps: [parmi(S, [`${v} showed me the door after a record of ${f}. If your bench ever opens up, think of me.`, `I’m done in ${v}. I’m taking two days, then I’ll get back to everyone.`, `You saw the news. I’m not holding a grudge against ${v}, but I’m holding on to my whistle.`])], coach: i, article: [`${v} fires ${k.nom}`, `${f}’s record cost me the job.`] });
+      Cour().poste(S, `chef:${S.yr}:${i}:${S.d}`, { dos: 'direction', de: k.nom, role: K().femme(k) ? 'Head coach, out of work' : 'Head coach, out of work', suj: `${k.nom} is available`, corps: [parmi(S, [`${v} showed me the door after a record of ${f}. If your bench ever opens up, think of me.`, `I’m done in ${v}. I’m taking two days, then I’ll get back to everyone.`, `You saw the news. I’m not holding a grudge against ${v}, but I’m holding on to my whistle.`])], coach: i, article: [`${v} fires ${k.nom}`, `${f}’s record cost me the job.`] });
     } else if (x.includes(i) || S.indemnites.some(y => y.coach === i)) {
       S.pers.chefs = x.filter(y => y !== i); const paie = S.indemnites.filter(y => y.coach === i).reduce((s, y) => s + y.salaire, 0); S.indemnites = S.indemnites.filter(y => y.coach !== i);
-      Cour().poste(S, `chefe:${S.yr}:${i}:${S.d}`, { dos: 'direction', de: 'Your assistant', role: 'Front office', suj: `${k.nom} is back behind a bench in ${v}`, corps: [`${k.nom} becomes head coach in ${v}.`, paie ? `So you stop paying $${(paie / 1000).toFixed(1)}M per season.` : 'One less name on the market.'], coach: i });
+      Cour().poste(S, `chefe:${S.yr}:${i}:${S.d}`, { dos: 'direction', de: 'Your assistant', role: 'Front office', suj: `${k.nom} is back behind a bench in ${v}`, corps: [`${k.nom} becomes ${K().femme(k) ? 'head coach' : 'head coach'} in ${v}.`, paie ? `So you stop paying $${(paie / 1000).toFixed(1)}M per season.` : 'One less name on the market.'], coach: i });
     }
   }
   // L'ambition : un club sans coach demande la permission de parler à ton adjoint
@@ -422,7 +423,7 @@ const Personnel = (() => {
     const a = attend(S); delete S.pers.att; if (!a) return null; const p = a.p;
     if (quoi === 'partir') {
       const k = promouvoir(S, p.id, S.me); const vieux = S.bancs[a.t]; K().changer(S, a.t, k.i); p.t = a.t; p.an = 9; p.chef = true; suivre(S, p.id); S.pers.dits = S.pers.dits.filter(i => i !== p.id); chefBouge(S, vieux, a.t, 'congedie');
-      Presse().publier(S, { genre: 'Front office', titre: `${p.nom} gets a bench in ${a.ville}`, corps: [`${p.nom} leaves the assistant job to become head coach in ${a.ville}.`, `“${mot(p)}”`] });
+      Presse().publier(S, { genre: 'Front office', titre: `${p.nom} gets a bench in ${a.ville}`, corps: [`${p.nom} leaves the assistant job to become ${p.g === 'f' ? 'head coach' : 'head coach'} in ${a.ville}.`, `“${mot(p)}”`] });
       return { ok: true, titre: 'Good luck', mot: `${p.nom} leaves for ${a.ville}. He thanks you, and he’ll remember it.`.replace(/\bHe\b/g, accordF(p, 'He', 'She')).replace(/\bhe\b/g, accordF(p, 'he', 'she')) };
     }
     const garde = () => { const l = retirer(S, p.m); return l.length ? ` Your offer to ${l.join(' and to ')} is withdrawn.` : ''; };
@@ -434,14 +435,14 @@ const Personnel = (() => {
     const it = S.pers.interim; if (it && S.r - it.r >= 20) Cour().poste(S, `int:${S.yr}:${it.id}`, { dos: 'direction', de: 'Your assistant', role: 'Front office', suj: `${K().coach(S).nom}: what do we do?`, corps: [`${K().coach(S).nom} has been the interim coach for ${((n,m)=>n+" "+(+n===1?m:m+"s"))(S.r - it.r,'game')}.`, 'You can make it permanent, or look for someone. It’s in Team, Staff.'], coach: it.i });
     const fd = S.dep && !S.dep.auto ? S.scouts.filter(s => depisteur(S, s).an === 1) : []; if (S.r >= 55 && fd.length) Cour().poste(S, `findep:${S.yr}`, { dos: 'direction', de: 'Your assistant', role: 'Front office', suj: 'Scout contracts are expiring', corps: [`Without an extension, they leave this summer: ${fd.map(s => s.nom).join(', ')}.`, 'It’s all handled in Team, Pipeline, Scouting.'] });
     if (S.r < 55) return; const l = equipe(S).filter(p => p.an === 1), c = contratCoach(S); if (!l.length && c.an !== 1) return;
-    Cour().poste(S, `fin:${S.yr}`, { dos: 'direction', de: 'Your assistant', role: 'Front office', suj: 'Staff contracts are running out', corps: [`Without an extension, they leave this summer: ${[...(c.an === 1 ? [`${K().coach(S).nom} (head coach)`] : []), ...l.map(p => `${p.nom} (${METIERS[p.m].n.toLowerCase()})`)].join(', ')}.`, 'It’s all handled in Team, Staff.'] });
+    Cour().poste(S, `fin:${S.yr}`, { dos: 'direction', de: 'Your assistant', role: 'Front office', suj: 'Staff contracts are running out', corps: [`Without an extension, they leave this summer: ${[...(c.an === 1 ? [`${K().coach(S).nom} (${K().titre(K().coach(S)).toLowerCase()})`] : []), ...l.map(p => `${p.nom} (${METIERS[p.m].n.toLowerCase()})`)].join(', ')}.`, 'It’s all handled in Team, Staff.'] });
   }
 
   // Dernier rappel, une fois ta saison finie : les contrats qui tombent avant l'été, tant que tu n'as pas tranché
   function finsEte(S) {
     if (!S.pers || S.pers.laisse === S.yr || !(['done', 'repechage'].includes(S.ph) || (S.ph === 'playoffs' && !(typeof Vie !== 'undefined' ? Vie : require('./vie.js')).enVie(S)))) return [];
     const c = contratCoach(S), Dp = typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
-    return [...(c.an === 1 && !S.pers.interim ? [{ chef: true, nom: K().coach(S).nom, poste: 'Head coach', cote: K().cote(K().coach(S)), veut: veutChef(S) }] : []),
+    return [...(c.an === 1 && !S.pers.interim ? [{ chef: true, nom: K().coach(S).nom, poste: K().titre(K().coach(S)), cote: K().cote(K().coach(S)), veut: veutChef(S) }] : []),
       ...equipe(S).filter(p => p.an === 1).map(p => ({ id: p.id, nom: p.nom, poste: METIERS[p.m].n, cote: cote(p), veut: veut(S, p, 2) })),
       ...(S.dep && !S.dep.auto && S.scouts.length > 4 ? S.scouts.filter(s => depisteur(S, s).an === 1).map(s => ({ id: s.id, dep: true, nom: s.nom, poste: 'Scout', cote: cote(depisteur(S, s)), veut: Dp.veut(s) })) : [])];
   }

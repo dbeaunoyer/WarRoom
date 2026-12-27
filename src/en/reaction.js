@@ -100,10 +100,10 @@ const Reaction = (() => {
   /* Congédier un entraîneur secoue d'abord le vestiaire, puis les partisans. */
   const LIMOGE = {
     soulage: { fans: ['Finally! We’ve been saying it for weeks.', 'It was time to rattle the cage.', 'The message wasn’t getting through anymore, you could see it on the ice.', 'Thanks for everything, but something had to give.'], joueurs: ['We needed a new voice.', 'We’re the ones who play, we own our share. But it’s a fresh start.', 'It’ll wake us up.'] },
-    choque: { fans: ['Fired with that record? I don’t understand anything anymore.', 'The problem wasn’t behind the bench.', 'The GM is trying to save his own skin.', 'We’re going to regret this.'], joueurs: ['I owe him a lot. It’s a tough day.', 'The room is in shock.', 'We didn’t see it coming.'] },
+    choque: { fans: ['Fired with that record? I don’t get it anymore.', 'The problem wasn’t behind the bench.', 'The GM is trying to save his own skin.', 'We’re going to regret this.'], joueurs: ['I owe him a lot. It’s a tough day.', 'The room is in shock.', 'We didn’t see it coming.'] },
   };
   function limogeage(S, ancien, neuf, moi = Room()) {
-    const table = Eng.table(S), rang = table.findIndex(x => x.t === S.me), x = table[rang];
+    const table = Eng.table(S), rang = table.findIndex(x => x.t === S.me), x = table[rang], Ks = typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js'), F = Ks.femme(Ks.parNom(S, ancien));
     const gagnait = rang < S.teams.length / 2, humeur = gagnait ? 'choque' : 'soulage', b = LIMOGE[humeur], ville = S.teams[S.me].city;
     const effet = Math.round(borne((gagnait ? -5 : 4) * moi.MARCHES[S.me].f, -9, 9));
     S.fans = borne((S.fans ?? 55) + effet, 0, 100);
@@ -116,8 +116,8 @@ const Reaction = (() => {
     }
     const cap = S.P[S.capitaine], dit = x => `“${x}”`, voix = [0, 1].map(n => `${dit(neuve(S, b.fans))} (${pick(PSEUDOS)})`);
     const vestiaire = monte > baisse ? `In the room, the air is lighter: ${((n,m)=>n+" "+(+n===1?m:m+"s"))(monte,'player')} welcome the change${baisse ? `, ${baisse} take it badly` : ''}.` : `The room takes a hit: ${((n,m)=>n+" "+(+n===1?m:m+"s"))(baisse,'player')} take the decision badly${monte ? `, ${monte} see an opportunity` : ''}.`;
-    News_().publier(S, { genre: 'Firing', titre: gagnait ? `Thunderbolt in ${ville}: ${ancien} fired` : `${ancien} pays for the losing in ${ville}`,
-      corps: [`${ancien} is no longer head coach in ${ville}, after a record of ${x.w}-${x.l}-${x.o} this season. ${neuf} takes the bench right away.`,
+    News_().publier(S, { genre: 'Firing', titre: gagnait ? `Thunderbolt in ${ville}: ${ancien} ${F ? 'fired' : 'fired'}` : `${ancien} pays for the losing in ${ville}`,
+      corps: [F ? `${ancien} is no longer head coach in ${ville}, after a record of ${x.w}-${x.l}-${x.o} this season. ${neuf} takes the bench right away.` : `${ancien} is no longer head coach in ${ville}, after a record of ${x.w}-${x.l}-${x.o} this season. ${neuf} takes the bench right away.`,
         cap ? `The captain, ${cap.f} ${cap.l}: ${dit(neuve(S, b.joueurs))}` : dit(pick(b.joueurs)), vestiaire,
         `${gagnait ? 'Among the fans, the decision isn’t going over well.' : 'The fans applaud.'} ${voix.join(' ')}`] });
     return { effet, monte, baisse };

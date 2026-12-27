@@ -28,3 +28,11 @@ test('les entraîneurs ont le même mélange que les directeurs généraux', () 
   assert.deepEqual(compte(S.bancs.map(i => K.BANC[i])), DG, 'derrière les bancs au départ');
   assert.deepEqual(compte(K.BANC), { qc: 24, nord: 6, eur: 4, f: 8 }, 'la liste au complet, deux fois plus longue');
 });
+test('une entraîneuse est au féminin, en français comme en anglais', () => {
+  const Ken = require(g + 'en/coachs.js'), f = K.BANC.map((k, i) => K.femme(k) ? i : -1).filter(i => i >= 0);
+  assert.equal(f.length, 8); f.forEach(i => { assert.equal(K.titre(K.BANC[i]), 'Entraîneuse-chef'); assert.ok(Ken.femme(Ken.BANC[i]), Ken.BANC[i].mot); });
+  assert.equal(Ken.BANC.filter(Ken.femme).length, 8); assert.equal(Ken.titre(Ken.BANC[35]), 'Head coach');
+  assert.equal(K.titre(K.BANC[0]), 'Entraîneur-chef'); assert.equal(K.titre({ nom: 'Audrey Farrow', mot: 'Peu de mots.' }), 'Entraîneuse-chef');
+  const S = E.newLeague(3); K.assurer(S); const Rel = require(g + 'relations.js'), Pe = require(g + 'personnel.js'); Pe.assurer(S); S.bancs[S.me] = 35;
+  for (const p of E.roster(S, S.me)) { const m = Rel.avecCoach(S, p)?.mot || ''; assert.ok(!/Ce coach|Le coach/.test(m), m); }
+});

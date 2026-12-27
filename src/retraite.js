@@ -250,7 +250,7 @@ const Retraite = (() => {
     const e = etat(S), i = S.bancs?.[S.me]; if (e.banc || i === undefined || S.r < 48 || S.pers?.interim) return false;
     e.banc = 1; const age = ageChef(S, i); if (age < 64 || jet(S, BASE + i, 15) > (age >= 68 ? 1 : .4)) return false;
     e.chef = i; const n = K().par(S, i).nom;
-    Cour().poste(S, `rt:${S.yr}:chef`, { dos: 'direction', de: n, role: 'Entraîneur-chef', suj: 'Ma dernière saison', corps: [`${age} ans, des milliers d’heures d’autobus et d’avion. Cet été, j’accroche mon sifflet.`, 'Je te le dis tôt pour que tu aies le temps de chercher. Tu verras les noms libres dans Équipe, Personnel.'] });
+    Cour().poste(S, `rt:${S.yr}:chef`, { dos: 'direction', de: n, role: K().titre(K().par(S, i)), suj: 'Ma dernière saison', corps: [`${age} ans, des milliers d’heures d’autobus et d’avion. Cet été, j’accroche mon sifflet.`, 'Je te le dis tôt pour que tu aies le temps de chercher. Tu verras les noms libres dans Équipe, Personnel.'] });
     Presse().note(S, `${n} dirige sa dernière saison derrière le banc.`);
     return true;
   }
@@ -259,7 +259,7 @@ const Retraite = (() => {
   // L'été : les entraîneurs qui s'arrêtent, avant que les bancs bougent
   function chefs(S) {
     const Ks = K(), e = etat(S), parti = i => { (S.chefsPartis ||= []).push(i); releve(S); };
-    const noter = (i, t) => (e.staff ||= []).push({ yr: S.yr + 1, n: Ks.par(S, i).nom, age: ageChef(S, i), r: 'entraîneur-chef', t });
+    const noter = (i, t) => (e.staff ||= []).push({ yr: S.yr + 1, n: Ks.par(S, i).nom, age: ageChef(S, i), r: Ks.titre(Ks.par(S, i)).toLowerCase(), t });
     for (const t of S.teams) {
       const i = S.bancs[t.id]; if (t.id === S.me || Eng.humain(S, t.id)) continue;
       const age = ageChef(S, i); if (age < 65 || jet(S, BASE + i, 16) > (age >= 69 ? 1 : .35)) continue;
