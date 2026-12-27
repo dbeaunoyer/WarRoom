@@ -58,9 +58,17 @@ const Trois = (() => {
     return { exige: 1.02 + (cede ? .12 : 0) - (comble ? .05 : 0), service };
   }
   function bilan(S, d, t) {
-    const recu = somme(S, d.actifs.filter(a => a.vers === t)), cede = somme(S, d.actifs.filter(a => a.de === t)), s = seuil(S, d, t);
-    const du = cede * s.exige + s.service;
-    const ratio = du ? recu / du : recu ? 2 : 0;
+    const r = d.actifs.filter(a => a.vers === t), c = d.actifs.filter(a => a.de === t), s = seuil(S, d, t);
+    let recu = somme(S, r), cede = somme(S, c), ecart = 0, bloque = false;
+    // Chaque club juge avec la même tête qu'à la table à deux : un paquet ne remplace pas une vedette, un blessé non plus
+    if (!Eng.humain(S, t) && (r.length || c.length)) {
+      const j = l => l.filter(a => a.k === 'j').map(a => S.P[a.id]), x = l => l.filter(a => a.k !== 'j').map(a => objet(S, a)), pct = p => d.actifs.find(a => a.k === 'j' && a.id === p.i)?.pct || 0;
+      const v = T.peserPour(S, t, { miens: j(r), leurs: j(c), cm: x(r), cl: x(c), pctM: pct });
+      if (v.ju) { recu = v.offert; cede = c.length ? v.demande : 0; ecart = v.ju.ecart; } else bloque = true;
+      if (x(c).length > 4) bloque = true;
+    }
+    const du = cede * (s.exige + ecart) + s.service;
+    const ratio = Math.min(bloque ? .55 : 9, du ? recu / du : recu ? 2 : 0);
     return { t, recu, cede, du, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: t === S.me || ratio >= 1 };
   }
   // Espace sous le plafond après la transaction

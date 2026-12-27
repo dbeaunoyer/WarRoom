@@ -155,7 +155,14 @@ const Salle = (() => {
   const joueursOfferts = (S, t) => Eng.roster(S, t).filter(p => p.k.an > 1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
   const total = (S, c) => c.choix.reduce((s, id) => s + cote(S, D.parId(S, id)), 0) + c.joueurs.reduce((s, i) => s + coteJoueur(S, S.P[i]), 0);
   // Ce que l'autre DG exige : 10 % de plus que ce qu'il cède
-  const interet = (S, mien, leur) => total(S, leur) ? total(S, mien) / (total(S, leur) * (tient(S, leur) ? 1.4 : 1.1)) : 0;
+  // Des choix contre des choix : le barème. Dès qu'un joueur est dans l'échange, il le juge comme à la table d'échange
+  const interet = (S, mien, leur, vers) => {
+    if (!total(S, leur)) return 0;
+    const garde = tient(S, leur) ? 1.4 : 1.1, simple = total(S, mien) / (total(S, leur) * garde);
+    if (vers == null || !(mien.joueurs.length + leur.joueurs.length)) return simple;
+    const j = l => l.map(i => S.P[i]), c = l => l.map(id => D.parId(S, id)), v = M().peserPour(S, vers, { miens: j(mien.joueurs), leurs: j(leur.joueurs), cm: c(mien.choix), cl: c(leur.choix) });
+    return v.ju ? Math.min(simple * 1.15, v.offert / (v.demande * (garde + v.ju.ecart))) : 0;
+  };
   function proposer(S, vers, mien, leur) {
     const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
     const non = raison => ({ ok: false, raison });
@@ -170,7 +177,7 @@ const Salle = (() => {
       if (recu.joueurs.length && C.marge(S, t) + paie(cede) - paie(recu) < 0) return non(t === S.me ? 'You’d go over the cap.' : 'They’d go over the cap.');
       if (recu.joueurs.length && C.compter(S, t, [...Eng.roster(S, t).filter(p => !cede.joueurs.includes(p.i)), ...recu.joueurs.map(i => S.P[i])]) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Your roster would be too big.' : 'Their roster would be too big.');
     }
-    const r = interet(S, mien, leur);
+    const r = interet(S, mien, leur, vers);
     if (r < 1) return non(tient(S, leur) ? 'We’re attached to that pick. It would take a much stronger offer.' : r < .7 ? 'We’re a long way off.' : 'It’s close. Add something and we have a deal.');
     const Re = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), choix = (c, t) => c.choix.map(id => enJeu(S, t).find(x => x.id === id));
     archive(S, vers, leur.joueurs.map(i => S.P[i]), choix(leur, vers), mien.joueurs.map(i => S.P[i]), choix(mien, S.me));

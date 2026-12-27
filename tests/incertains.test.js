@@ -21,7 +21,7 @@ test('incertain : au repos, il ne joue pas et garde sa place', () => {
   const p = S.P[S.teams[S.me].L.F[0][0]]; p.grippe = 4; while (!E.myGame(S)) S.d++;
   assert.ok(I.portrait(S, p).malade); assert.ok(I.trancher(S, p.i, false).ok);
   assert.ok(!E.gameLines(S, S.me).F.flat().includes(p.i)); const pj = p.s[0]; T.jouer(S);
-  assert.strictEqual(p.s[0], pj); assert.strictEqual(p.repos, undefined); assert.ok(S.teams[S.me].L.F.flat().includes(p.i));
+  assert.strictEqual(p.s[0], pj); assert.strictEqual(p.repos, undefined); assert.ok(p.inj || S.teams[S.me].L.F.flat().includes(p.i)); // sauf si l'entraînement l'a blessé pour vrai
 });
 
 test('incertain : sans décision, l’entraîneur tranche et la saison se simule', () => {

@@ -140,7 +140,7 @@ test('gardien blessé et formation pleine : rappel d’urgence, puis retour sans
 test('rappel d’urgence sans espace sous le plafond : un petit salaire entre sans compter, un gros non', () => {
   const S = F.assurer(C.assurer(E.newLeague(0))); D.assurer(S); F.completer(S); G.assurer(S); S.ph = 'season'; S.r = 5;
   for (const g of E.roster(S, S.me).filter(p => p.p === 'G').slice(2)) { g.t = -4; g.ferme = S.me; }
-  const j = S.P.find(p => p.t === -4 && p.ferme === S.me && p.p === 'G'), v = E.roster(S, S.me).find(p => p.p !== 'G'); j.k = { sal: 900, an: 1, type: 'STD', cl: null, ret: [] };
+  const j = S.P.find(p => p.t === -4 && p.ferme === S.me && p.p === 'G'), v = E.roster(S, S.me).find(p => p.p !== 'G'); j.age = 24; j.k = { sal: 900, an: 1, type: 'STD', cl: null, ret: [] };
   v.k.sal += C.espace(S, S.me) - 100; assert.ok(C.espace(S, S.me) < 900);
   assert.equal(F.rappeler(S, j.i).ok, false, 'pas d’urgence, pas d’exception');
   const b = S.teams[S.me].L.G[0]; S.P[b].inj = 7; const e = C.espace(S, S.me);

@@ -8,6 +8,7 @@ const Bilan = (() => {
   const D = () => typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
   const Cr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   const Pr = () => typeof News !== 'undefined' ? News : require('./news.js');
+  const Ju = () => typeof Jugement !== 'undefined' ? Jugement : require('./jugement.js');
   const ANS = [1, 3, 5], POINTS = { A: 4, B: 3, C: 2, D: 1, E: 0 }, MAX = 160;
   const CHOIX = [1.6, .5, .25, .15, .1, .08, .05];
   const nom = p => `${p.f} ${p.l}`, nieme = n => n === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(n)}`, saison = yr => `${2025 + yr}-${String(26 + yr).slice(-2)}`, ans = n => `${n} yr${n !== 1 ? 's' : ''}`;
@@ -30,7 +31,8 @@ const Bilan = (() => {
     for (const p of S.P) if (p.rep?.t === S.me) S.dossiers.push({ k: 'rep', yr: p.rep.an - 2025, i: p.i, rang: p.rep.rang, an: p.rep.an, apres: [], v: {} });
     return S.dossiers;
   }
-  const photo = (S, l) => l.map(i => [i, Math.round(niveau(S.P[i]))]);
+  // Le niveau du jour, et la dernière saison du contrat : un joueur parti gratuitement ensuite ne compte plus
+  const photo = (S, l) => l.map(i => { const p = S.P[i], an = (p.k?.an || 0) + (p.k?.prol?.an || 0); return [i, Math.round(niveau(p)), ...(an ? [depuis(S) + an - 1] : [])]; });
   function ajouter(S, x) { const l = assurer(S); l.push({ ...x, v: {} }); if (l.length > MAX) l.splice(0, l.length - MAX); }
   const vrais = l => (l || []).filter(c => c && c.droit === undefined), espoirsDe = l => (l || []).filter(c => c?.droit !== undefined).map(c => c.droit); // des droits échangés se suivent comme un joueur
   const decrire = (S, l) => vrais(l).map(c => [c.id, D().nomChoix(S, c).replace('Picks', 'pick'), c.ronde]);
@@ -57,20 +59,29 @@ const Bilan = (() => {
   // Un joueur que j'ai ensuite échangé garde la valeur qu'il avait ce jour-là
   function valeurRecue(S, x, [i, avant]) {
     const p = S.P[i], l = S.dossiers, suite = l.slice(l.indexOf(x) + 1).find(y => y.k === 'ech' && y.d.some(z => z[0] === i));
-    return poids(suite ? suite.d.find(z => z[0] === i)[1] : niveau(p)) + service(S, x, p, avant, true);
+    const chez = p.t === S.me || (p.t === -4 && p.ferme === S.me) || p.t <= -2 && p.t !== -4;
+    return (suite ? poids(suite.d.find(z => z[0] === i)[1]) : chez ? poids(niveau(p)) * paye(S, p) : 0) + service(S, x, p, avant, true);
   }
-  const valeurCedee = (S, x, [i, avant]) => poids(niveau(S.P[i])) + service(S, x, S.P[i], avant, false);
+  // Un contrat bien trop cher enlève de la valeur, comme à la table d'échange
+  const paye = (S, p) => p.k?.an > 1 && p.k.sal > C().marche(S, p) * 1.2 ? .65 : 1;
+  // Parti ailleurs une fois son contrat fini : l'autre club ne l'a pas gardé non plus
+  const valeurCedee = (S, x, [i, avant, fin]) => { const p = S.P[i], perdu = fin && S.yr > fin && p.t !== x.de && !(p.t === -4 && p.ferme === x.de); return (perdu ? 0 : poids(niveau(p)) * paye(S, p)) + service(S, x, p, avant, false); };
   // Les saisons déjà jouées comptent aussi : un vétéran qui aide deux ans n'a pas rien donné
   const service = (S, x, p, avant, mien) => (p.car || []).filter(c => +c.an.slice(0, 4) - 2025 >= x.yr && c.s?.[0] >= 20 && (!mien || c.t === S.me)).length * poids(avant) * .2;
   const valeurChoix = (S, [id, , ronde]) => { const i = S.arbre?.[id]; return i != null ? poids(niveau(S.P[i])) : CHOIX[(ronde || 3) - 1] || .05; };
   function jugerEchange(S, x) {
-    const somme = (l, f) => l.reduce((t, y) => t + f(y), 0);
-    const recu = somme(x.r, y => valeurRecue(S, x, y)) + somme(x.cr, y => valeurChoix(S, y)), cede = somme(x.d, y => valeurCedee(S, x, y)) + somme(x.cd, y => valeurChoix(S, y));
+    const recu = Ju().paquet([...x.r.map(y => valeurRecue(S, x, y)), ...x.cr.map(y => valeurChoix(S, y))]), cede = Ju().paquet([...x.d.map(y => valeurCedee(S, x, y)), ...x.cd.map(y => valeurChoix(S, y))]);
     const coupes = (S.hist || []).filter(h => h.ct === S.me && h.yr >= x.yr).length;
     const part = (recu + .3) / (recu + cede + .6) + Math.min(.08, coupes * .05);
     const n = note(part, [.6, .53, .46, .38]);
     const mots = { A: 'You won this trade.', B: 'Slight edge to you.', C: 'Nobody really won.', D: 'Slight edge to them.', E: `${S.teams[x.de].city} won this trade.` };
     return { n, texte: `${mots[n]}${coupes ? ` ${coupes > 1 ? `${coupes} Cups` : 'One Cup'} since.` : ''}` };
+  }
+  // La note du bilan pour un échange retrouvé par ses joueurs ; null si le dossier n'existe pas
+  function noteEchange(S, { de, recu, donne }) {
+    if (!recu.length && !donne.length) return null;
+    const x = (S.dossiers || []).slice().reverse().find(y => y.k === 'ech' && y.de === de && recu.every(i => y.r.some(z => z[0] === i)) && donne.every(i => y.d.some(z => z[0] === i)));
+    return x ? jugerEchange(S, x).n : null;
   }
   function jugerSignature(S, x) {
     const p = S.P[x.i], k = p.k?.prol || p.k;
@@ -139,6 +150,6 @@ const Bilan = (() => {
     for (const x of assurer(S)) if (x.k === 'rep' && x.avis && age(S, x) >= 1) { const p = S.P[x.i], vrai = Math.max(p.pot || 0, Eng.ovr(p)); for (const [n, vu] of x.avis) { const y = f[n] ||= { nom: n, vus: 0, justes: 0 }; y.vus++; if (Math.abs(vu - vrai) <= 3) y.justes++; } }
     return Object.values(f).map(y => ({ ...y, actif: (S.scouts || []).some(s => s.nom === y.nom) })).sort((a, b) => b.justes / b.vus - a.justes / a.vus || b.vus - a.vus);
   }
-  return { ANS, TITRES, assurer, echange, signature, repechage, juger, annuel, lignes, global, depisteurs, saison, niveau };
+  return { ANS, TITRES, noteEchange, assurer, echange, signature, repechage, juger, annuel, lignes, global, depisteurs, saison, niveau };
 })();
 if (typeof module !== 'undefined') module.exports = Bilan;

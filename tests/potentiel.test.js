@@ -46,7 +46,7 @@ test('le dossier répond en clair, et sauter le club-école reste très rare', (
     const d = Po.dossier(S, p); n++; assert.ok(d.titre && d.texte); assert.ok(d.q.length >= 2); assert.ok(!/undefined|NaN|null/.test(d.titre + d.texte + d.q.map(x => x.q + x.r + x.x)));
     if (d.q.find(x => x.e)?.e === 'pro') pros++;
   }
-  assert.ok(pros <= 3, `${pros} sur ${n}`);
+  assert.ok(pros <= n * .025, `${pros} sur ${n}`);
 });
 
 test('une partie déjà commencée : ses espoirs actuels sont rééquilibrés une seule fois', () => {

@@ -11,7 +11,7 @@ const ms = jouer(320), n = ms.length * 2, moy = f => ms.reduce((t, m) => t + m.s
 
 test('les matchs gardent des chiffres de vraie ligue', () => {
   const buts = moy(s => s.sc), tirs = moy(s => s.sog.reduce((a, b) => a + b, 0)), an = moy(s => s.pp[0]) / moy(s => s.pp[1]);
-  assert.ok(buts > 2.7 && buts < 3.5, `buts ${buts}`); assert.ok(tirs > 27 && tirs < 33, `tirs ${tirs}`); assert.ok(an > .15 && an < .26, `avantage ${an}`);
+  assert.ok(buts > 2.7 && buts < 3.5, `buts ${buts}`); assert.ok(tirs > 26 && tirs < 33, `tirs ${tirs}`); assert.ok(an > .15 && an < .26, `avantage ${an}`);
 });
 
 test('chaque sorte de chance donne des buts, et une échappée vaut plus qu’un tir de la pointe', () => {

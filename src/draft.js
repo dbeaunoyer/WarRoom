@@ -170,11 +170,11 @@ const Repechage = (() => {
   function lireCuvee(S, l) {
     const moy = (a, b) => { const x = l.slice(a, b); return x.reduce((s, i) => s + S.P[i].pot, 0) / x.length; };
     const tete = moy(0, 5), ronde1 = moy(5, 32), ronde2 = moy(32, 64), reste = moy(64, l.length), pot = n => S.P[l[n]].pot;
-    if (pot(0) >= 90 && pot(0) - Math.max(pot(1), pot(2), pot(3), pot(4)) >= 6) return 'vedette';
-    if (reste < 65.4 && ronde1 >= 75.6) return 'deuxRondes';
-    if (reste < 65.4) return 'mince';
-    if (tete >= 83 && ronde1 >= 77.2 && ronde2 >= 73) return 'garnie';
-    if (reste >= 67.1 && ronde1 >= 75.4) return 'profonde';
+    if (pot(0) >= 88 && pot(0) - Math.max(pot(1), pot(2), pot(3), pot(4)) >= 6) return 'vedette';
+    if (reste < 64.8 && ronde1 >= 74.1) return 'deuxRondes';
+    if (reste < 64.8) return 'mince';
+    if (tete >= 81.2 && ronde1 >= 75.6 && ronde2 >= 72.2) return 'garnie';
+    if (reste >= 66.5 && ronde1 >= 73.8) return 'profonde';
     return 'normale';
   }
   function accent(pos) {

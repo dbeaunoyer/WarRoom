@@ -175,7 +175,8 @@ const Chronique = (() => {
   }
   // Après un de tes échanges : le sondage, et la parole donnée qui revient
   function echange(S, recu, cede, gain) {
-    const oui = Math.round(Math.max(8, Math.min(92, 50 + gain * 45 + (R() - .5) * 18)));
+    // Le même public que la réaction du jour : deux sondages ne se contredisent pas
+    const r = S.reac, base = r && r.yr === S.yr && r.d === S.d ? r.pct : 50 + gain * 45, oui = Math.round(Math.max(8, Math.min(92, base + (R() - .5) * 8)));
     publier(S, { qui: 'La Zone Payante', compte: 'zonepayante', texte: `Sondage éclair sur l’échange${recu ? ` qui amène ${nom(S.P[recu.i])}` : ''} : ${oui} % des partisans approuvent.` });
     S.fans = borne((S.fans ?? 55) + Math.round((oui - 50) / 10));
     const jure = cede && (S.serments || []).find(s => s.i === cede.i && s.yr === S.yr);

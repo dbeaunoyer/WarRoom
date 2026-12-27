@@ -64,7 +64,9 @@ const Reaction = (() => {
     const top = l => l.slice().sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
     const meneur = top(Eng.roster(S, S.me).filter(p => p.p !== 'G').sort((a, b) => Eng.pts(b.s) - Eng.pts(a.s)).slice(0, 1));
     const p = top(donnes), a = top(recus), faits = [];
-    let recu = choixRecus.reduce((s, c) => s + auraChoix(c), 0), donne = choixDonnes.reduce((s, c) => s + auraChoix(c), 0), bonus = 0;
+    const recu_ = choixRecus.map(auraChoix), donne_ = choixDonnes.map(auraChoix); let bonus = 0;
+    // Un contrat qui finit en juin : précieux pour un club de tête, presque rien pour un club de fond. Une longue blessure se compte pareil des deux côtés
+    const reste = x => (x.k?.an === 1 && !x.k.prol && x.age >= 27 ? haut ? .9 : bas ? .45 : .65 : 1) * (x.inj >= 21 ? Tr().absence(S, x) : 1);
     for (const x of donnes) {
       let v = aura(x);
       const demandait = x.demande || x.trahi === S.yr, contrat = x.k.sal > C.marche(S, x) * 1.2 && x.k.an > 1;
@@ -72,14 +74,15 @@ const Reaction = (() => {
       else if ((meneur && x.i === meneur.i && Eng.pts(x.s) > 10) || (x.car?.length >= 4 && Eng.ovr(x) >= 76)) { v *= 1.3; faits.push('favori'); }
       if (demandait) { v *= .65; faits.push('demandait'); }
       if (contrat) { v *= .6; faits.push('contrat'); }
-      donne += v;
+      donne_.push(v * reste(x));
     }
     for (const x of recus) {
       let v = aura(x);
       if (x.k.sal > C.marche(S, x) * 1.2 && x.k.an > 1) { v *= .7; faits.push('cher'); }
-      if (x.inj > 7) { v *= .75; faits.push('blesse'); }
-      recu += v;
+      if (x.inj > 7) { if (x.inj < 21) v *= .9; faits.push('blesse'); }
+      recu_.push(v * reste(x));
     }
+    const recu = Ju().paquet(recu_), donne = Ju().paquet(donne_);
     if (a && Eng.ovr(a) >= 82) faits.push('vedette');
     if (a && a.age <= 23) faits.push(Eng.ovr(a) >= 80 ? 'phenomene' : 'jeune');
     if (a && a.age >= 33) faits.push('vieux');
@@ -159,6 +162,7 @@ const Reaction = (() => {
 
   /* ---------- Un an plus tard : qui a gagné l'échange ? ---------- */
   const Tr = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+  const Ju = () => typeof Jugement !== 'undefined' ? Jugement : require('./jugement.js');
   const News_ = () => typeof News !== 'undefined' ? News : require('./news.js');
   function suivre(S, { de, donnes, recus, choixDonnes = [], choixRecus = [] }) {
     const val = l => l.reduce((t, c) => t + Dr().valeur(S, c), 0);
@@ -166,6 +170,8 @@ const Reaction = (() => {
     if (S.retro.length > 20) S.retro.shift();
   }
   function verdict(S, x) {
+    // Le bilan du DG a déjà ce dossier : l'article dit la même chose que lui
+    const n = Bi().noteEchange(S, x); if (n) return 'AB'.includes(n) ? 1 : n === 'C' ? 0 : -1;
     const T = Tr(), somme = (ids, choix) => ids.reduce((t, i) => t + (S.P[i] ? T.valeur(S.P[i]) : 0), choix);
     const a = somme(x.recu, x.cr), b = somme(x.donne, x.cd), ecart = (a - b) / Math.max(a, b, 1);
     return ecart > .15 ? 1 : ecart < -.15 ? -1 : 0;
@@ -185,9 +191,10 @@ const Reaction = (() => {
     });
   }
 
+  const Bi = () => typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js');
   // Juge et publie d'un coup, pour le club dont le bureau est ouvert
   function echange(S, t) {
-    (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).echange(S, t);
+    Bi().echange(S, t);
     (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).echange(S, t.donnes || [], t.recus || []);
     const j = juger(S, t);
     suivre(S, t);

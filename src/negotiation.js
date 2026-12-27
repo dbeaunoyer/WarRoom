@@ -101,7 +101,7 @@ const Negociation = (() => {
     const arg = (effet, texte) => { f *= effet; args.push({ pour: effet > 1, poids: Math.abs(effet - 1), texte }); };
     const pr = production(S, p);
     if (pr && Math.abs(pr.ratio - 1) >= .1) {
-      const dit = p.p === 'G' ? `,${String(Math.round(pr.sien * 1000)).padStart(3, '0')} d’efficacité ${pr.quand}` : `${pr.s[1] + pr.s[2]} points en ${pr.s[0]} matchs ${pr.quand}`;
+      const dit = p.p === 'G' ? `,${String(Math.round(pr.sien * 1000)).padStart(3, '0')} d’efficacité ${pr.quand}` : pr.s[1] + pr.s[2] === 1 ? `Un point en ${pr.s[0]} matchs ${pr.quand}` : `${pr.s[1] + pr.s[2]} points en ${pr.s[0]} matchs ${pr.quand}`;
       arg(1 + borne((pr.ratio - 1) * .15, -.07, .09), `${dit[0].toUpperCase() + dit.slice(1)} : ${pr.ratio > 1 ? 'mieux' : 'moins'} que les joueurs de son calibre.`);
     }
     const comps = comparables(S, p), med = mediane(comps.map(x => x.k.sal)), ref = C.marche(S, p);
@@ -177,6 +177,13 @@ const Negociation = (() => {
     return e >= 0 ? 1 - Math.min(e, 4) * .025 * securite : 1 - e * (.035 + .025 * Math.max(0, securite));
   }
 
+  /* Un jeune qui n'a pas fini de progresser : quelques saisons au prix d'aujourd'hui, ou un long contrat payé pour ce qu'il va devenir.
+     Son agent regarde la lettre que tout le monde voit, pas un chiffre caché. */
+  function promesse(p, an) {
+    if (p.age > 24 || an <= 3) return 1;
+    const [x, haut] = { A: [.34, 88], B: [.18, 80] }[(typeof Repechage !== 'undefined' ? Repechage : require('./draft.js')).lettre(p)] || [0, 80];
+    return 1 + x * borne((haut - E_.ovr(p)) / 11, 0, 1) * borne((an - 3) / 3, 0, 1);
+  }
   // Salaire réellement exigé pour ces conditions (sans la marge de négociation)
   function exige(S, p, off) {
     const tr = traits(S, p);
@@ -192,7 +199,7 @@ const Negociation = (() => {
     // Une sortie publique du DG fait plier l'agent, ou le braque
     if (S.pression?.[p.i]?.yr === S.yr) f *= S.pression[p.i].x;
     const ev = evaluation(S, p);
-    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr, S)));
+    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * promesse(p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr, S)));
   }
   // Ce que l'agent réclame à voix haute
   function voulu(S, p, d) {

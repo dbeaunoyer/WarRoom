@@ -15,8 +15,9 @@ test('séries : un ajustement vaut pour le match suivant seulement', () => {
   assert.deepStrictEqual(E.ajustements(S), []);
   T.jouer(S);
   const l = E.ajustements(S);
-  assert.strictEqual(l.length, 3);
-  assert.strictEqual(new Set(l.map(x => x.k)).size, 3);
+  // La confrontation ne se propose plus ici : elle se choisit avant le match
+  assert.ok(l.length >= 2 && l.length <= 3); assert.ok(!l.some(x => x.k === 'matchup'));
+  assert.strictEqual(new Set(l.map(x => x.k)).size, l.length);
   E.ajuster(S, l[0].k);
   assert.strictEqual(E.ajustement(S, S.me), l[0].k);
   T.jouer(S);

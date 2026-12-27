@@ -29,6 +29,8 @@ const Jugement = (() => {
     }
     return trop > 0 ? null : l;
   }
+  // Un paquet ne vaut pas la somme de ses morceaux. Le DG d'en face, les partisans et le bilan comptent tous comme ça
+  const paquet = l => l.filter(v => v > 0).sort((a, b) => b - a).reduce((s, v, n) => s + v * ([1, .75, .5, .35][n] ?? .25), 0);
   /* recus / cedes : [{ p, v }], choixR / choixC : [valeur], sit : acheteur, vendeur ou indecis.
      Rend ce que l'offre vaut pour lui, ce qu'il cède, un écart à son exigence et ses raisons. */
   function peser(S, t, { recus, cedes, choixR, choixC, sit }) {
@@ -68,6 +70,6 @@ const Jugement = (() => {
     }
     return { offert: Math.max(0, offert), demande, ecart, motifs, coupe, inutiles };
   }
-  return { peser, coupes, formation, force, avenir };
+  return { paquet, peser, coupes, formation, force, avenir };
 })();
 if (typeof module !== 'undefined') module.exports = Jugement;

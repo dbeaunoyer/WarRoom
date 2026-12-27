@@ -12280,4 +12280,8 @@
 "Il reste {0}":"{0} left",
 "4e":"4th",
 "Tu nous demandes trop de choix. On ne vide pas notre repêchage dans un seul échange.":"You’re asking for too many picks. We don’t empty our draft in a single trade.",
-"On te cède déjà le meilleur joueur de l’échange. N’en demande pas plus.":"We’re already giving you the best player in the trade. Don’t ask for more."}
+"On te cède déjà le meilleur joueur de l’échange. N’en demande pas plus.":"We’re already giving you the best player in the trade. Don’t ask for more.",
+"Le contrat de {0} finit en juin : il pourrait partir pour rien.":"{0}’s contract ends in June: he could leave for nothing.",
+"{0} ne rejouera presque plus avant la fin de son contrat.":"{0} will barely play again before his contract ends.",
+"{0} est blessé pour longtemps : on ne paie pas le plein prix.":"{0} is out for a long time: we’re not paying full price.",
+"Un point en {0} matchs {1}":"One point in {0} games {1}"}

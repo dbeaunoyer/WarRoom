@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2139],["personnel",2197],["contracts",2686],["depistage",3417],["draft",3647],["entrevues",4117],["semaine",4261],["parcours",4606],["potentiel",4883],["espoirs",5002],["farm",5130],["gestion",5479],["news",5805],["repliques",6161],["room",6299],["chambre",6860],["relations",7221],["backstage",7474],["ambiance",7608],["recits",7719],["pause",7930],["reprise",8214],["anime",8458],["vie",8697],["micro",8993],["finances",9375],["rentree",9653],["coupe",9932],["retraite",10042],["incertains",10426],["camp",10528],["reaction",10706],["jugement",10976],["contreoffre",11049],["trade",11297],["conseiller",12153],["diagnostic",12319],["negotiation",12424],["draftroom",12816],["threeway",13100],["courrier",13269],["discipline",13789],["bilan",13905],["bruit",14049],["suites",14215],["travail",14303],["appels",14365],["carriere",14617],["chronique",14962],["ligue",15231],["nuage",15441],["secours",15552],["place",15585],["logos",15617],["langue",15686],["dehors",15771],["plans",15832],["pages",15893],["ui",16011]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2139],["personnel",2197],["contracts",2686],["depistage",3417],["draft",3647],["entrevues",4117],["semaine",4261],["parcours",4606],["potentiel",4883],["espoirs",5002],["farm",5130],["gestion",5479],["news",5805],["repliques",6161],["room",6299],["chambre",6860],["relations",7221],["backstage",7474],["ambiance",7608],["recits",7719],["pause",7930],["reprise",8214],["anime",8458],["vie",8697],["micro",8993],["finances",9375],["rentree",9653],["coupe",9932],["retraite",10042],["incertains",10426],["camp",10528],["reaction",10706],["jugement",10983],["contreoffre",11058],["trade",11306],["conseiller",12198],["diagnostic",12364],["negotiation",12469],["draftroom",12868],["threeway",13159],["courrier",13336],["discipline",13856],["bilan",13972],["bruit",14127],["suites",14293],["travail",14381],["appels",14443],["carriere",14695],["chronique",15040],["ligue",15310],["nuage",15520],["secours",15631],["place",15664],["logos",15696],["langue",15765],["dehors",15850],["plans",15911],["pages",15972],["ui",16090]];
 
 
 var E = (() => {
@@ -3816,11 +3816,11 @@ var Repechage = (() => {
   function lireCuvee(S, l) {
     const moy = (a, b) => { const x = l.slice(a, b); return x.reduce((s, i) => s + S.P[i].pot, 0) / x.length; };
     const tete = moy(0, 5), ronde1 = moy(5, 32), ronde2 = moy(32, 64), reste = moy(64, l.length), pot = n => S.P[l[n]].pot;
-    if (pot(0) >= 90 && pot(0) - Math.max(pot(1), pot(2), pot(3), pot(4)) >= 6) return 'vedette';
-    if (reste < 65.4 && ronde1 >= 75.6) return 'deuxRondes';
-    if (reste < 65.4) return 'mince';
-    if (tete >= 83 && ronde1 >= 77.2 && ronde2 >= 73) return 'garnie';
-    if (reste >= 67.1 && ronde1 >= 75.4) return 'profonde';
+    if (pot(0) >= 88 && pot(0) - Math.max(pot(1), pot(2), pot(3), pot(4)) >= 6) return 'vedette';
+    if (reste < 64.8 && ronde1 >= 74.1) return 'deuxRondes';
+    if (reste < 64.8) return 'mince';
+    if (tete >= 81.2 && ronde1 >= 75.6 && ronde2 >= 72.2) return 'garnie';
+    if (reste >= 66.5 && ronde1 >= 73.8) return 'profonde';
     return 'normale';
   }
   function accent(pos) {
@@ -10769,7 +10769,9 @@ var Reaction = (() => {
     const top = l => l.slice().sort((a, b) => Eng.ovr(b) - Eng.ovr(a))[0];
     const meneur = top(Eng.roster(S, S.me).filter(p => p.p !== 'G').sort((a, b) => Eng.pts(b.s) - Eng.pts(a.s)).slice(0, 1));
     const p = top(donnes), a = top(recus), faits = [];
-    let recu = choixRecus.reduce((s, c) => s + auraChoix(c), 0), donne = choixDonnes.reduce((s, c) => s + auraChoix(c), 0), bonus = 0;
+    const recu_ = choixRecus.map(auraChoix), donne_ = choixDonnes.map(auraChoix); let bonus = 0;
+    
+    const reste = x => (x.k?.an === 1 && !x.k.prol && x.age >= 27 ? haut ? .9 : bas ? .45 : .65 : 1) * (x.inj >= 21 ? Tr().absence(S, x) : 1);
     for (const x of donnes) {
       let v = aura(x);
       const demandait = x.demande || x.trahi === S.yr, contrat = x.k.sal > C.marche(S, x) * 1.2 && x.k.an > 1;
@@ -10777,14 +10779,15 @@ var Reaction = (() => {
       else if ((meneur && x.i === meneur.i && Eng.pts(x.s) > 10) || (x.car?.length >= 4 && Eng.ovr(x) >= 76)) { v *= 1.3; faits.push('favori'); }
       if (demandait) { v *= .65; faits.push('demandait'); }
       if (contrat) { v *= .6; faits.push('contrat'); }
-      donne += v;
+      donne_.push(v * reste(x));
     }
     for (const x of recus) {
       let v = aura(x);
       if (x.k.sal > C.marche(S, x) * 1.2 && x.k.an > 1) { v *= .7; faits.push('cher'); }
-      if (x.inj > 7) { v *= .75; faits.push('blesse'); }
-      recu += v;
+      if (x.inj > 7) { if (x.inj < 21) v *= .9; faits.push('blesse'); }
+      recu_.push(v * reste(x));
     }
+    const recu = Ju().paquet(recu_), donne = Ju().paquet(donne_);
     if (a && Eng.ovr(a) >= 82) faits.push('vedette');
     if (a && a.age <= 23) faits.push(Eng.ovr(a) >= 80 ? 'phenomene' : 'jeune');
     if (a && a.age >= 33) faits.push('vieux');
@@ -10864,6 +10867,7 @@ var Reaction = (() => {
 
   
   const Tr = () => typeof Trade !== 'undefined' ? Trade : require('./trade.js');
+  const Ju = () => typeof Jugement !== 'undefined' ? Jugement : require('./jugement.js');
   const News_ = () => typeof News !== 'undefined' ? News : require('./news.js');
   function suivre(S, { de, donnes, recus, choixDonnes = [], choixRecus = [] }) {
     const val = l => l.reduce((t, c) => t + Dr().valeur(S, c), 0);
@@ -10871,6 +10875,8 @@ var Reaction = (() => {
     if (S.retro.length > 20) S.retro.shift();
   }
   function verdict(S, x) {
+    
+    const n = Bi().noteEchange(S, x); if (n) return 'AB'.includes(n) ? 1 : n === 'C' ? 0 : -1;
     const T = Tr(), somme = (ids, choix) => ids.reduce((t, i) => t + (S.P[i] ? T.valeur(S.P[i]) : 0), choix);
     const a = somme(x.recu, x.cr), b = somme(x.donne, x.cd), ecart = (a - b) / Math.max(a, b, 1);
     return ecart > .15 ? 1 : ecart < -.15 ? -1 : 0;
@@ -10890,9 +10896,10 @@ var Reaction = (() => {
     });
   }
 
+  const Bi = () => typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js');
   
   function echange(S, t) {
-    (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).echange(S, t);
+    Bi().echange(S, t);
     (typeof Chambre !== 'undefined' ? Chambre : require('./chambre.js')).echange(S, t.donnes || [], t.recus || []);
     const j = juger(S, t);
     suivre(S, t);
@@ -11004,6 +11011,8 @@ var Jugement = (() => {
     return trop > 0 ? null : l;
   }
   
+  const paquet = l => l.filter(v => v > 0).sort((a, b) => b - a).reduce((s, v, n) => s + v * ([1, .75, .5, .35][n] ?? .25), 0);
+  
 
   function peser(S, t, { recus, cedes, choixR, choixC, sit }) {
     const vendeur = sit === 'vendeur', sortis = new Set(cedes.map(x => x.p)), avant = Eng.roster(S, t), apres = avant.filter(p => !sortis.has(p)).concat(recus.map(x => x.p));
@@ -11042,7 +11051,7 @@ var Jugement = (() => {
     }
     return { offert: Math.max(0, offert), demande, ecart, motifs, coupe, inutiles };
   }
-  return { peser, coupes, formation, force, avenir };
+  return { paquet, peser, coupes, formation, force, avenir };
 })();
 if (typeof module !== 'undefined') module.exports = Jugement;
 ;
@@ -11378,6 +11387,12 @@ var Trade = (() => {
   
   const intouchables = (S, t) => S.P.filter(p => (p.t === t || (p.t === -4 && p.ferme === t)) && p.age <= 22 && (p.pot || 0) >= 78).map(p => [p, DG().potVu(S, t, p)]).filter(x => x[1] >= 84).sort((a, b) => b[1] - a[1] || a[0].i - b[0].i).map(x => x[0]).slice(0, DG().planDe(S, t) === 'course' ? 1 : 2);
   
+  function absence(S, p) {
+    if (!(p.inj >= 21)) return 1;
+    const jours = S.ph === 'season' ? Math.max(20, (82 - S.r) * 2.2) : 0;
+    return jours && p.k?.an === 1 && !p.k.prol && p.age >= 27 ? Math.max(.08, 1 - p.inj / jours) : Math.max(.6, .95 - p.inj / 700);
+  }
+  
   const pese2 = (S, t, p) => p.k?.an >= 3 && C.coup(p) > 3000 ? C.serre(S, t) : 0;
   
   function vuPar(S, t, p, recoit) {
@@ -11391,7 +11406,8 @@ var Trade = (() => {
       pese(r, r >= 1.05 ? (recoit ? `Nos dépisteurs adorent ${p.l} : ils le voient plus haut que bien du monde.` : `Chez nous, on est convaincus que ${p.l} va devenir bien meilleur.`) : r <= .95 && recoit ? `Nos dépisteurs ne croient pas beaucoup en ${p.l}.` : '');
     }
     if (recoit) {
-      if (sit === 'acheteur' && location && note >= 70) pese(1 + .18 * proche, 'Une location comme lui nous aide à gagner maintenant.');
+      
+      if (location && p.age >= 27) { if (sit === 'acheteur' && note >= 70) pese(.84 + .2 * proche, 'Une location comme lui nous aide à gagner maintenant.'); else if (sit !== 'vendeur' && note >= 65) pese(.78, `Le contrat de ${p.l} finit en juin : il pourrait partir pour rien.`); }
       if (sit === 'acheteur' && Eng.cat(p) === besoin(S, t).c) pese(1.08, `Il comble notre besoin : il nous faut ${besoin(S, t).quoi}.`);
       if (sit === 'vendeur' && (p.age >= 30 || (location && p.age >= 27))) pese(.75, 'On reconstruit : un vétéran ne nous sert à rien.');
       if (sit === 'vendeur' && p.age <= 24) pese(1.1, 'Les jeunes comme lui nous intéressent beaucoup.');
@@ -11453,6 +11469,16 @@ var Trade = (() => {
   const retenir = (S, p, t, pct) => C.retenir(S, p, t, pct), bloquee = (S, p) => C.retenueBloquee(S, p);
 
   
+  const gaffe = (S, t) => R() < (DG().assurer(S).dgs[t]?.style === 'impulsif' ? .1 : .05);
+  
+  function content(S, t, recu, cede, choixR, choixC, erreur) {
+    const v = (p, r) => p ? valeur(p, S) * vuPar(S, t, p, r).m : 0, c = (x, r) => x ? D.valeur(S, x) * choixVu(S, t, r) : 0, plan = DG().planDe(S, t);
+    if (v(recu, true) + c(choixR, true) < (v(cede, false) + c(choixC, false)) * (erreur ? .75 : .9)) return false;
+    if (erreur || !recu || !cede) return true;
+    if (plan === 'reconstruction' && recu.age >= 30 && recu.age - cede.age >= 3) return false;
+    return !(plan === 'course' && Eng.ovr(cede) - Eng.ovr(recu) >= 4 && !urgence(S, t).plafond);
+  }
+  
   
   function proposer(S, veut, de, encore, bande = [.82, 1.12]) {
     C.assurer(S); D.assurer(S);
@@ -11467,6 +11493,7 @@ var Trade = (() => {
     const brut = valeur(cible, S); let vaut = brut; const juste = x => x / vaut >= bande[0] && x / vaut <= bande[1];
     const envie = new Map(S.teams.map(t => [t.id, R() - DG().relation(S, t.id) * 3 - (DG().assurer(S).dgs[t.id].style === 'impulsif' ? .15 : 0)]));
     const equipes = de !== undefined ? [de].filter(t => !Eng.humain(S, t)) : S.teams.map(t => t.id).filter(t => !Eng.humain(S, t) && (DG().relation(S, t) > -.12 || R() < .2)).sort((a, b) => envie.get(a) - envie.get(b));
+    let clubs = 6;
     for (const t of equipes) {
       if (refuseClause(S, cible, t) || (encore && offres(S).some(o => o.veut === veut && o.de === t))) continue;
       vaut = brut * vuPar(S, t, cible, true).m - boulet(S, cible);
@@ -11481,8 +11508,12 @@ var Trade = (() => {
       const genres = [ok(unPourUn), ok(contreChoix), ok(mixte)], r = R();
       const liste = genres[r < .6 ? 0 : r < .8 ? 1 : 2].length ? genres[r < .6 ? 0 : r < .8 ? 1 : 2] : genres.find(g => g.length);
       if (!liste) continue;
-      const [donne, cl] = pick(liste);
-      return ajouter(S, t, cible.i, donne, false, null, cl);
+      
+      if (--clubs < 0) return null;
+      const seuil = gaffe(S, t) ? .72 : .92, essais = [...liste].sort(() => R() - .5).slice(0, 4);
+      const bonne = essais.find(([i, id]) => { const x = evaluer(S, { t, miens: [cible.i], leurs: i === null ? [] : [i], cm: [], cl: id === null ? [] : [id] }); return !x.raison && x.ratio >= seuil && x.ratio <= 2; }); 
+      if (!bonne) continue;
+      return ajouter(S, t, cible.i, bonne[0], false, null, bonne[1]);
     }
     return null;
   }
@@ -11715,18 +11746,27 @@ var Trade = (() => {
   const somme = vals => vals.reduce((t, v) => t + v, 0);
   const meilleur = l => l.slice().sort((a, b) => talent(b) - talent(a))[0];
   
+
+  function peserPour(S, de, { miens, leurs, cm = [], cl = [], pctM = () => 0, pctL = () => 0, extra = () => 0 }) {
+    const eux_ = leurs.map(p => vuPar(S, de, p, false)), nous = miens.map(p => vuPar(S, de, p, true)), poids = l => l.reduce((t, p) => t + boulet(S, p), 0);
+    const vL = leurs.map((p, n) => valeur(p, S, pctL(p)) * eux_[n].m), vCl = cl.map(c => vuChoix(S, de, c, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1));
+    const vM = miens.map((p, n) => valeur(p, S, pctM(p)) * nous[n].m), vCm = cm.map(c => vuChoix(S, de, c, true) * (D.valeur(S, c) + extra(c)));
+    
+    if (!Eng.humain(S, de)) miens.forEach((p, n) => { const x = absence(S, p); if (x < 1) { vM[n] *= x; nous[n].motifs.push({ x: 1.9 - x * .5, texte: x < .4 ? `${p.l} ne rejouera presque plus avant la fin de son contrat.` : `${p.l} est blessé pour longtemps : on ne paie pas le plein prix.` }); } });
+    
+    if (!Eng.humain(S, de)) { const brut = p => Math.exp((Eng.ovr(p) - 60) / 9), bon = p => Eng.ovr(p) >= 80 && !p.rt?.hors; miens.forEach((p, n) => { if (bon(p)) vM[n] = Math.min(vM[n], brut(p) * 1.45); }); leurs.forEach((p, n) => { if (bon(p)) vL[n] = Math.max(vL[n], brut(p) * (p.age >= 35 ? .4 : .6)); }); }
+    const ju = Eng.humain(S, de) ? null : Ju.peser(S, de, { recus: miens.map((p, n) => ({ p, v: vM[n] })), cedes: leurs.map((p, n) => ({ p, v: vL[n] })), choixR: vCm, choixC: vCl, sit: situation(S, de) });
+    
+    const demande = Math.max(leurs.length + cl.length ? .3 : 0, ju ? ju.demande - Math.min(poids(leurs), somme(vL) + 5) : somme([...vL, ...vCl])), offert = Math.max(0, ju ? ju.offert - poids(miens) : somme([...vM, ...vCm]));
+    return { eux_, nous, ju, demande, offert };
+  }
+  
   function evaluer(S, T) {
     C.assurer(S); D.assurer(S);
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null, sous = (T.cond || []).map(id => X(S, id)).filter(c => c && D.conditionnable(S, c)), extra = c => sous.includes(c) ? D.prime(S, c) : 0;
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
-    const eux_ = leurs.map(p => vuPar(S, de, p, false)), nous = miens.map(p => vuPar(S, de, p, true)), poids = l => l.reduce((t, p) => t + boulet(S, p), 0);
-    const vL = leurs.map((p, n) => valeur(p, S, tiers ? 0 : pct(p)) * eux_[n].m), vCl = cl.map(c => vuChoix(S, de, c, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1));
-    const vM = miens.map((p, n) => valeur(p, S, pct(p)) * nous[n].m), vCm = cm.map(c => vuChoix(S, de, c, true) * (D.valeur(S, c) + extra(c)));
-    
-    if (!Eng.humain(S, de)) { const brut = p => Math.exp((Eng.ovr(p) - 60) / 9), bon = p => Eng.ovr(p) >= 80 && !p.rt?.hors; miens.forEach((p, n) => { if (bon(p)) vM[n] = Math.min(vM[n], brut(p) * 1.45); }); leurs.forEach((p, n) => { if (bon(p)) vL[n] = Math.max(vL[n], brut(p) * (p.age >= 35 ? .4 : .6)); }); }
-    const ju = Eng.humain(S, de) ? null : Ju.peser(S, de, { recus: miens.map((p, n) => ({ p, v: vM[n] })), cedes: leurs.map((p, n) => ({ p, v: vL[n] })), choixR: vCm, choixC: vCl, sit: situation(S, de) });
-    const demande = Math.max(leurs.length + cl.length ? .3 : 0, ju ? ju.demande - poids(leurs) : somme([...vL, ...vCl])), offert = Math.max(0, ju ? ju.offert - poids(miens) : somme([...vM, ...vCm]));
+    const { eux_, nous, ju, demande, offert } = peserPour(S, de, { miens, leurs, cm, cl, pctM: pct, pctL: p => tiers ? 0 : pct(p), extra });
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
     const base = { offert, demande, apres, interet: 0, accepte: false, raison: null, prix: null };
@@ -11769,7 +11809,8 @@ var Trade = (() => {
     const deja = Eng.humain(S, de) ? null : DG().souvenir(S, de, T.leurs, T.cl, offert); if (deja) seuil += deja.x;
     const course = enCours(S) ? leurs.reduce((n, p) => n + (S.dl.recherches.find(r => r.i === p.i && r.vers === undefined)?.clubs.length || 0), 0) : 0;
     seuil += course * .025 + (ju ? ju.ecart : 0);
-    const ratio = demande ? offert / (demande * seuil) : 0;
+    let ratio = demande ? offert / (demande * seuil) : 0;
+    if (ju && cl.length > 4) ratio = Math.min(ratio, .55); 
     
     const lourd = miens.find(p => boulet(S, p) > .5), motifs = [...(lourd && !Eng.humain(S, de) ? [{ x: 2, texte: `Le contrat de ${lourd.l} est un boulet : il faudrait ajouter un choix pour qu’on le prenne.` }] : []), ...(ju ? ju.motifs : []), ...nous.flatMap(x => x.motifs), ...eux_.flatMap(x => x.motifs), ...perso.motifs, ...(deja ? [{ x: 1.5, texte: deja.texte }] : [])]
       .sort((a, b) => Math.abs(b.x - 1) - Math.abs(a.x - 1)).map(x => x.texte);
@@ -11962,8 +12003,10 @@ var Trade = (() => {
   const noterFil = (S, texte) => S.dl.fil.unshift({ h: S.dl.h, texte });
   
   const POSTE = { F: 'un attaquant', D: 'un défenseur', G: 'un gardien' };
+  const forces = new WeakMap(); 
   function besoin(S, t) {
-    const force = (x, c) => { const l = Eng.roster(S, x).filter(p => Eng.cat(p) === c).map(Eng.ovr).sort((a, b) => b - a).slice(0, { F: 12, D: 6, G: 1 }[c]); return l.reduce((a, b) => a + b, 0) / (l.length || 1); };
+    const cle = `${S.yr}|${S.ph}|${S.d}|${S.r}|${histo(S).length}|${S.nIA || 0}`; let m = forces.get(S); if (!m || m.cle !== cle) forces.set(S, m = { cle, v: {} });
+    const force = (x, c) => m.v[x + c] ??= (() => { const l = Eng.roster(S, x).filter(p => Eng.cat(p) === c).map(Eng.ovr).sort((a, b) => b - a).slice(0, { F: 12, D: 6, G: 1 }[c]); return l.reduce((a, b) => a + b, 0) / (l.length || 1); })();
     const rangs = ['F', 'D', 'G'].map(c => ({ c, rang: 1 + S.teams.filter(x => force(x.id, c) > force(t, c)).length })).sort((a, b) => b.rang - a.rang);
     return { ...rangs[0], quoi: POSTE[rangs[0].c] };
   }
@@ -12049,7 +12092,7 @@ var Trade = (() => {
     const rangs = Eng.table(S).map(x => x.t), autres = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
     const offerts = t => Eng.roster(S, t).sort((x, y) => Eng.ovr(y) - Eng.ovr(x)).slice(3).filter(p => p.k?.an && !p.inj && echangeable(S, p) && !intouchables(S, t).includes(p));
     const tient = (t, sort, entre) => C.espace(S, t) + C.coup(sort) - (entre ? C.coup(entre) : 0) >= 0 && viable(S, t, sort, entre ? [entre] : null);
-    for (let essai = 0; essai < 12; essai++) {
+    for (let essai = 0; essai < 24; essai++) {
       
       const plan = t => DG().planDe(S, t), vendeurs = autres.filter(t => plan(t) === 'reconstruction'), acheteurs = autres.filter(t => plan(t) === 'course');
       const a = vendeurs.length && R() < .5 ? pick(vendeurs) : pick(autres), restants = autres.filter(t => t !== a), cibles = plan(a) === 'reconstruction' ? acheteurs.filter(t => t !== a) : [];
@@ -12057,9 +12100,11 @@ var Trade = (() => {
       if (!pa || refuseClause(S, pa, b)) continue;
       let pb = null, choix = null;
       
-      if (S.r > 15 && ((pa.k.an <= 1 && rangs.indexOf(a) >= 20 && rangs.indexOf(b) < 12) || (plan(a) === 'reconstruction' && plan(b) === 'course' && pa.age >= 29))) choix = D.choixDe(S, b).find(c => D.valeur(S, c) <= valeur(pa, S) * 1.3);
+      if (S.r > 15 && ((pa.k.an <= 1 && rangs.indexOf(a) >= 20 && rangs.indexOf(b) < 12) || (plan(a) === 'reconstruction' && plan(b) === 'course' && pa.age >= 29))) { const v = valeur(pa, S); choix = D.choixDe(S, b).filter(c => D.valeur(S, c) >= v * .6 && D.valeur(S, c) <= v * 1.25).sort((x, y) => Math.abs(D.valeur(S, x) - v) - Math.abs(D.valeur(S, y) - v))[0] || null; }
       if (!choix) pb = pick(offerts(b).filter(p => (p.p === 'G') === (pa.p === 'G') && p.p !== pa.p && !refuseClause(S, p, a) && Math.abs(valeur(p, S) / valeur(pa, S) - 1) < .15));
       if ((!pb && !choix) || !tient(a, pa, pb) || !tient(b, pb || { k: { sal: 0, an: 0, ret: [] } }, pa)) continue;
+      const erreur = gaffe(S, a) || gaffe(S, b);
+      if (!content(S, a, pb, pa, choix, null, erreur) || !content(S, b, pa, pb, null, choix, erreur)) continue;
       archiver(S, [[b, [pa], []], [a, pb ? [pb] : [], pb ? [] : [choix]]]);
       changer(S, pa, b); if (pb) changer(S, pb, a); else choix.t = a;
       for (const t of [a, b]) S.teams[t].L = Eng.autoLines(S, t);
@@ -12146,7 +12191,7 @@ var Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
 ;
@@ -12194,7 +12239,7 @@ var Conseiller = (() => {
     
     
     const paquet = o.contre && o.lot, PRIME = .3;
-    const vaut = (l, c) => [...l.map(p => T.valeur(p, S)), ...c.map(x => D.valeur(S, x))].sort((x, y) => y - x).reduce((s, v, n) => s + v * (paquet ? Math.max(.35, .75 ** n) : 1), 0), sort = vaut(mi, cm), entre = vaut(le, cl), ecart = (entre - sort) / Math.max(1, (entre + sort) / 2) + (paquet ? PRIME : 0);
+    const vaut = (l, c) => [...l.map(p => T.valeur(p, S) * T.absence(S, p)), ...c.map(x => D.valeur(S, x))].sort((x, y) => y - x).reduce((s, v, n) => s + v * (paquet || l.length + c.length > 2 ? Math.max(.35, .75 ** n) : 1), 0), sort = vaut(mi, cm), entre = vaut(le, cl), ecart = (entre - sort) / Math.max(1, (entre + sort) / 2) + (paquet ? PRIME : 0);
     const vu = ecart + .07 * normale(`${S.gid || ''}:${S.yr}:${o.id}:v`);
     
     const dc = a && b ? Eng.ovr(b) - Eng.ovr(a) : 0, ds = a?.k?.an && b?.k?.an ? C.coup(b) - C.coup(a) : 0, pts = n => `${n} point${n > 1 ? 's' : ''}`;
@@ -12524,7 +12569,7 @@ var Negociation = (() => {
     const arg = (effet, texte) => { f *= effet; args.push({ pour: effet > 1, poids: Math.abs(effet - 1), texte }); };
     const pr = production(S, p);
     if (pr && Math.abs(pr.ratio - 1) >= .1) {
-      const dit = p.p === 'G' ? `,${String(Math.round(pr.sien * 1000)).padStart(3, '0')} d’efficacité ${pr.quand}` : `${pr.s[1] + pr.s[2]} points en ${pr.s[0]} matchs ${pr.quand}`;
+      const dit = p.p === 'G' ? `,${String(Math.round(pr.sien * 1000)).padStart(3, '0')} d’efficacité ${pr.quand}` : pr.s[1] + pr.s[2] === 1 ? `Un point en ${pr.s[0]} matchs ${pr.quand}` : `${pr.s[1] + pr.s[2]} points en ${pr.s[0]} matchs ${pr.quand}`;
       arg(1 + borne((pr.ratio - 1) * .15, -.07, .09), `${dit[0].toUpperCase() + dit.slice(1)} : ${pr.ratio > 1 ? 'mieux' : 'moins'} que les joueurs de son calibre.`);
     }
     const comps = comparables(S, p), med = mediane(comps.map(x => x.k.sal)), ref = C.marche(S, p);
@@ -12601,6 +12646,13 @@ var Negociation = (() => {
   }
 
   
+
+  function promesse(p, an) {
+    if (p.age > 24 || an <= 3) return 1;
+    const [x, haut] = { A: [.34, 88], B: [.18, 80] }[(typeof Repechage !== 'undefined' ? Repechage : require('./draft.js')).lettre(p)] || [0, 80];
+    return 1 + x * borne((haut - E_.ovr(p)) / 11, 0, 1) * borne((an - 3) / 3, 0, 1);
+  }
+  
   function exige(S, p, off) {
     const tr = traits(S, p);
     let f = 1;
@@ -12615,7 +12667,7 @@ var Negociation = (() => {
     
     if (S.pression?.[p.i]?.yr === S.yr) f *= S.pression[p.i].x;
     const ev = evaluation(S, p);
-    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr, S)));
+    return arrondi(borne(Math.max(C.demande(S, p, voulues(S, p), off.cl || null) * ev.facteur, ev.plancher) * annees(S, p, off.an) * promesse(p, off.an) * f * E_.attrait(S) - (off.bonis || 0) * .6, C.minimum(S.yr), C.maximum(S.yr, S)));
   }
   
   function voulu(S, p, d) {
@@ -12969,7 +13021,14 @@ var Salle = (() => {
   const joueursOfferts = (S, t) => Eng.roster(S, t).filter(p => p.k.an > 1).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
   const total = (S, c) => c.choix.reduce((s, id) => s + cote(S, D.parId(S, id)), 0) + c.joueurs.reduce((s, i) => s + coteJoueur(S, S.P[i]), 0);
   
-  const interet = (S, mien, leur) => total(S, leur) ? total(S, mien) / (total(S, leur) * (tient(S, leur) ? 1.4 : 1.1)) : 0;
+  
+  const interet = (S, mien, leur, vers) => {
+    if (!total(S, leur)) return 0;
+    const garde = tient(S, leur) ? 1.4 : 1.1, simple = total(S, mien) / (total(S, leur) * garde);
+    if (vers == null || !(mien.joueurs.length + leur.joueurs.length)) return simple;
+    const j = l => l.map(i => S.P[i]), c = l => l.map(id => D.parId(S, id)), v = M().peserPour(S, vers, { miens: j(mien.joueurs), leurs: j(leur.joueurs), cm: c(mien.choix), cl: c(leur.choix) });
+    return v.ju ? Math.min(simple * 1.15, v.offert / (v.demande * (garde + v.ju.ecart))) : 0;
+  };
   function proposer(S, vers, mien, leur) {
     const C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
     const non = raison => ({ ok: false, raison });
@@ -12984,7 +13043,7 @@ var Salle = (() => {
       if (recu.joueurs.length && C.marge(S, t) + paie(cede) - paie(recu) < 0) return non(t === S.me ? 'Tu dépasserais le plafond.' : 'Ils dépasseraient le plafond.');
       if (recu.joueurs.length && C.compter(S, t, [...Eng.roster(S, t).filter(p => !cede.joueurs.includes(p.i)), ...recu.joueurs.map(i => S.P[i])]) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Ton effectif serait trop gros.' : 'Leur effectif serait trop gros.');
     }
-    const r = interet(S, mien, leur);
+    const r = interet(S, mien, leur, vers);
     if (r < 1) return non(tient(S, leur) ? 'On tient à ce choix. Il faudrait une offre bien plus forte.' : r < .7 ? 'On est très loin du compte.' : 'C’est proche. Ajoute quelque chose et on s’entend.');
     const Re = typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js'), choix = (c, t) => c.choix.map(id => enJeu(S, t).find(x => x.id === id));
     archive(S, vers, leur.joueurs.map(i => S.P[i]), choix(leur, vers), mien.joueurs.map(i => S.P[i]), choix(mien, S.me));
@@ -13156,9 +13215,17 @@ var Trois = (() => {
     return { exige: 1.02 + (cede ? .12 : 0) - (comble ? .05 : 0), service };
   }
   function bilan(S, d, t) {
-    const recu = somme(S, d.actifs.filter(a => a.vers === t)), cede = somme(S, d.actifs.filter(a => a.de === t)), s = seuil(S, d, t);
-    const du = cede * s.exige + s.service;
-    const ratio = du ? recu / du : recu ? 2 : 0;
+    const r = d.actifs.filter(a => a.vers === t), c = d.actifs.filter(a => a.de === t), s = seuil(S, d, t);
+    let recu = somme(S, r), cede = somme(S, c), ecart = 0, bloque = false;
+    
+    if (!Eng.humain(S, t) && (r.length || c.length)) {
+      const j = l => l.filter(a => a.k === 'j').map(a => S.P[a.id]), x = l => l.filter(a => a.k !== 'j').map(a => objet(S, a)), pct = p => d.actifs.find(a => a.k === 'j' && a.id === p.i)?.pct || 0;
+      const v = T.peserPour(S, t, { miens: j(r), leurs: j(c), cm: x(r), cl: x(c), pctM: pct });
+      if (v.ju) { recu = v.offert; cede = c.length ? v.demande : 0; ecart = v.ju.ecart; } else bloque = true;
+      if (x(c).length > 4) bloque = true;
+    }
+    const du = cede * (s.exige + ecart) + s.service;
+    const ratio = Math.min(bloque ? .55 : 9, du ? recu / du : recu ? 2 : 0);
     return { t, recu, cede, du, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: t === S.me || ratio >= 1 };
   }
   
@@ -13911,6 +13978,7 @@ var Bilan = (() => {
   const D = () => typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
   const Cr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   const Pr = () => typeof News !== 'undefined' ? News : require('./news.js');
+  const Ju = () => typeof Jugement !== 'undefined' ? Jugement : require('./jugement.js');
   const ANS = [1, 3, 5], POINTS = { A: 4, B: 3, C: 2, D: 1, E: 0 }, MAX = 160;
   const CHOIX = [1.6, .5, .25, .15, .1, .08, .05];
   const nom = p => `${p.f} ${p.l}`, nieme = n => n === 1 ? '1er' : `${n}e`, saison = yr => `${2025 + yr}-${String(26 + yr).slice(-2)}`, ans = n => `${n} an${n > 1 ? 's' : ''}`;
@@ -13933,7 +14001,8 @@ var Bilan = (() => {
     for (const p of S.P) if (p.rep?.t === S.me) S.dossiers.push({ k: 'rep', yr: p.rep.an - 2025, i: p.i, rang: p.rep.rang, an: p.rep.an, apres: [], v: {} });
     return S.dossiers;
   }
-  const photo = (S, l) => l.map(i => [i, Math.round(niveau(S.P[i]))]);
+  
+  const photo = (S, l) => l.map(i => { const p = S.P[i], an = (p.k?.an || 0) + (p.k?.prol?.an || 0); return [i, Math.round(niveau(p)), ...(an ? [depuis(S) + an - 1] : [])]; });
   function ajouter(S, x) { const l = assurer(S); l.push({ ...x, v: {} }); if (l.length > MAX) l.splice(0, l.length - MAX); }
   const vrais = l => (l || []).filter(c => c && c.droit === undefined), espoirsDe = l => (l || []).filter(c => c?.droit !== undefined).map(c => c.droit); 
   const decrire = (S, l) => vrais(l).map(c => [c.id, D().nomChoix(S, c).replace('Choix', 'choix'), c.ronde]);
@@ -13960,20 +14029,29 @@ var Bilan = (() => {
   
   function valeurRecue(S, x, [i, avant]) {
     const p = S.P[i], l = S.dossiers, suite = l.slice(l.indexOf(x) + 1).find(y => y.k === 'ech' && y.d.some(z => z[0] === i));
-    return poids(suite ? suite.d.find(z => z[0] === i)[1] : niveau(p)) + service(S, x, p, avant, true);
+    const chez = p.t === S.me || (p.t === -4 && p.ferme === S.me) || p.t <= -2 && p.t !== -4;
+    return (suite ? poids(suite.d.find(z => z[0] === i)[1]) : chez ? poids(niveau(p)) * paye(S, p) : 0) + service(S, x, p, avant, true);
   }
-  const valeurCedee = (S, x, [i, avant]) => poids(niveau(S.P[i])) + service(S, x, S.P[i], avant, false);
+  
+  const paye = (S, p) => p.k?.an > 1 && p.k.sal > C().marche(S, p) * 1.2 ? .65 : 1;
+  
+  const valeurCedee = (S, x, [i, avant, fin]) => { const p = S.P[i], perdu = fin && S.yr > fin && p.t !== x.de && !(p.t === -4 && p.ferme === x.de); return (perdu ? 0 : poids(niveau(p)) * paye(S, p)) + service(S, x, p, avant, false); };
   
   const service = (S, x, p, avant, mien) => (p.car || []).filter(c => +c.an.slice(0, 4) - 2025 >= x.yr && c.s?.[0] >= 20 && (!mien || c.t === S.me)).length * poids(avant) * .2;
   const valeurChoix = (S, [id, , ronde]) => { const i = S.arbre?.[id]; return i != null ? poids(niveau(S.P[i])) : CHOIX[(ronde || 3) - 1] || .05; };
   function jugerEchange(S, x) {
-    const somme = (l, f) => l.reduce((t, y) => t + f(y), 0);
-    const recu = somme(x.r, y => valeurRecue(S, x, y)) + somme(x.cr, y => valeurChoix(S, y)), cede = somme(x.d, y => valeurCedee(S, x, y)) + somme(x.cd, y => valeurChoix(S, y));
+    const recu = Ju().paquet([...x.r.map(y => valeurRecue(S, x, y)), ...x.cr.map(y => valeurChoix(S, y))]), cede = Ju().paquet([...x.d.map(y => valeurCedee(S, x, y)), ...x.cd.map(y => valeurChoix(S, y))]);
     const coupes = (S.hist || []).filter(h => h.ct === S.me && h.yr >= x.yr).length;
     const part = (recu + .3) / (recu + cede + .6) + Math.min(.08, coupes * .05);
     const n = note(part, [.6, .53, .46, .38]);
     const mots = { A: 'Tu as gagné cet échange.', B: 'Léger avantage pour toi.', C: 'Personne n’a vraiment gagné.', D: 'Léger avantage pour eux.', E: `${S.teams[x.de].city} a gagné cet échange.` };
     return { n, texte: `${mots[n]}${coupes ? ` ${coupes > 1 ? `${coupes} Coupes` : 'Une Coupe'} depuis.` : ''}` };
+  }
+  
+  function noteEchange(S, { de, recu, donne }) {
+    if (!recu.length && !donne.length) return null;
+    const x = (S.dossiers || []).slice().reverse().find(y => y.k === 'ech' && y.de === de && recu.every(i => y.r.some(z => z[0] === i)) && donne.every(i => y.d.some(z => z[0] === i)));
+    return x ? jugerEchange(S, x).n : null;
   }
   function jugerSignature(S, x) {
     const p = S.P[x.i], k = p.k?.prol || p.k;
@@ -14042,7 +14120,7 @@ var Bilan = (() => {
     for (const x of assurer(S)) if (x.k === 'rep' && x.avis && age(S, x) >= 1) { const p = S.P[x.i], vrai = Math.max(p.pot || 0, Eng.ovr(p)); for (const [n, vu] of x.avis) { const y = f[n] ||= { nom: n, vus: 0, justes: 0 }; y.vus++; if (Math.abs(vu - vrai) <= 3) y.justes++; } }
     return Object.values(f).map(y => ({ ...y, actif: (S.scouts || []).some(s => s.nom === y.nom) })).sort((a, b) => b.justes / b.vus - a.justes / a.vus || b.vus - a.vus);
   }
-  return { ANS, TITRES, assurer, echange, signature, repechage, juger, annuel, lignes, global, depisteurs, saison, niveau };
+  return { ANS, TITRES, noteEchange, assurer, echange, signature, repechage, juger, annuel, lignes, global, depisteurs, saison, niveau };
 })();
 if (typeof module !== 'undefined') module.exports = Bilan;
 ;
@@ -15136,7 +15214,8 @@ var Chronique = (() => {
   }
   
   function echange(S, recu, cede, gain) {
-    const oui = Math.round(Math.max(8, Math.min(92, 50 + gain * 45 + (R() - .5) * 18)));
+    
+    const r = S.reac, base = r && r.yr === S.yr && r.d === S.d ? r.pct : 50 + gain * 45, oui = Math.round(Math.max(8, Math.min(92, base + (R() - .5) * 8)));
     publier(S, { qui: 'La Zone Payante', compte: 'zonepayante', texte: `Sondage éclair sur l’échange${recu ? ` qui amène ${nom(S.P[recu.i])}` : ''} : ${oui} % des partisans approuvent.` });
     S.fans = borne((S.fans ?? 55) + Math.round((oui - 50) / 10));
     const jure = cede && (S.serments || []).find(s => s.i === cede.i && s.yr === S.yr);
@@ -16148,7 +16227,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const VERSION = '3.53.0'; 
   
   const NOUVEAUTES = [
-    ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.']],
+    ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],
     ['3.52.0', ['De vraies vedettes : Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100.', 'Des DG selon leur club : Un club en reconstruction vend dès octobre. Un club fort cherche à acheter.', 'Des refus expliqués : Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas.', 'Défenseur gauche ou droit : DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier.']],
     ['3.51.0', ['Le jeu ouvre plus vite, surtout sur une connexion lente : tout arrive en un seul fichier', 'Ta partie prend trois fois moins de place sur ton appareil. Une longue carrière tient, sans rien enlever à son historique']],
     ['3.50.0', ['Un compte sans Google : un courriel et un mot de passe suffisent', 'L’écran d’entrée et le chargement ont maintenant leur patinoire', 'Les journées se simulent plus vite', 'Sur iPhone, l’installation tient sur un seul écran']],
@@ -19097,13 +19176,13 @@ if (typeof module !== 'undefined') module.exports = Pages;
   }
   
   let decider53 = false, poste53 = 'C';
+  const espoir53 = p => { const x = Parcours.saisons(S, p, 1)[0], s = x?.s, tard = !(p.k?.an > 0) && p.age >= 22;
+      return `<li><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${x ? ` · ${esc(x.ville)} · ${p.p === 'G' ? `${s[1]} V` : `${s[1] + s[2]} PTS`}` : ''}</small>${tard ? `<small class="alerte9">Droits jusqu’en juin ${Repechage.finDroits(S, p)}</small>` : ''}</button><b class="lt36">${pot9(p)}</b></li>`; };
   function esp() {
     const a = Repechage.espoirs(S, S.me), avis = a.map(p => [p, Repechage.conseil(S, p)]), agir = avis.filter(x => x[1]);
     const unis = Espoirs.universitaires(S), carteUni = p => { const [t, c] = Espoirs.chance(S, p); return `<li><button data-a="player:${p.i}"><b>${full(p)}</b><small>${p.p} · ${p.age} ans</small><span class="pot36"><small>Potentiel</small>${pot9(p)}</span></button><p class="${c}">${t}</p><span class="row">${boutonUni(p)}</span></li>`; };
     const carte = ([p, [quoi, mot]]) => { const l = [...new Set([quoi, ...Repechage.options(S, p)])].slice(0, 2);
       return `<li><button data-a="player:${p.i}"><b>${full(p)}</b><small>${p.p} · ${p.age} ans</small><span class="pot36"><small>Potentiel</small>${pot9(p)}</span></button><p>${mot}</p>${boutonsEspoir(p, l)}</li>`; };
-    const ligne = p => { const x = Parcours.saisons(S, p, 1)[0], s = x?.s, tard = !(p.k?.an > 0) && p.age >= 22;
-      return `<li><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${p.p} · ${p.age} ans${x ? ` · ${esc(x.ville)} · ${p.p === 'G' ? `${s[1]} V` : `${s[1] + s[2]} PTS`}` : ''}</small>${tard ? `<small class="alerte9">Droits jusqu’en juin ${Repechage.finDroits(S, p)}</small>` : ''}</button><b class="lt36">${pot9(p)}</b></li>`; };
     const nd = agir.length + unis.length;
     
     if (decider53 && nd) return `<p><button class="lien53" data-a="decider53">‹ Plan de relève</button></p>${agir.length ? `<h2>À décider <span class="mut">${agir.length}</span></h2><button class="btn large-plein" data-a="avisjr">Laisser mon adjoint s’en occuper</button><ul class="jr36">${agir.map(carte).join('')}</ul>` : ''}
@@ -19113,7 +19192,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const Q = Plans.POSTES.map(([c, n]) => [Plans.poste(S, c), n]), dit = x => x.trous ? ['neg', x.trous > 1 ? `${x.trous} trous` : '1 trou'] : x.etat === 'solide' ? ['pos', 'Solide'] : ['moy', 'Correct'];
     const jeune = x => x.releve ? `<button class="${x.pret ? 'ok' : 'or'}" data-a="player:${x.releve.i}"><em>${E.ovr(x.releve)}</em><span><b>${nm(x.releve)}</b><small>Potentiel ${pot9(x.releve)}</small><small class="${x.pret ? 'pos' : 'moy'}">${ans(x.releve.age)} · ${x.pret ? 'prêt' : 'plus tard'}</small></span></button>` : `<div class="vide53 ${x.part ? 'red' : ''}"><span><b>Personne</b><small>${x.part ? 'Poste à combler' : 'Rien ne presse'}</small></span></div>`;
     const rangee = x => `<li><button data-a="player:${x.p.i}"><em>${E.ovr(x.p)}</em><span><b>${nm(x.p)}</b><small>${x.p.age} ans</small><small class="${x.p.k.an <= 1 && !x.p.k.prol ? 'neg' : ''}">${x.p.k.prol ? 'Prolongé' : x.p.k.an <= 1 ? 'Finit en juin' : `Il reste ${ans(x.p.k.an)}`}</small></span></button>${jeune(x)}</li>`;
-    const colonne = ([x, n]) => `<section class="po53${x.c === poste53 ? ' ici53' : ''}"><h2>${n}</h2><div class="tt53"><span>En poste</span><span>Prend la relève</span></div><ul class="pl53">${x.lignes.map(rangee).join('')}</ul>${x.autres.length ? `<details class="autres-scores"><summary>${x.autres.length > 1 ? `${x.autres.length} autres espoirs` : '1 autre espoir'}</summary><ul class="mv9 ca36">${x.autres.map(ligne).join('')}</ul></details>` : ''}</section>`;
+    const colonne = ([x, n]) => `<section class="po53${x.c === poste53 ? ' ici53' : ''}"><h2>${n}</h2><div class="tt53"><span>En poste</span><span>Prend la relève</span></div><ul class="pl53">${x.lignes.map(rangee).join('')}</ul>${x.autres.length ? `<p><button class="lien53" data-a="autres53:${x.c}">${x.autres.length > 1 ? `${x.autres.length} autres espoirs` : '1 autre espoir'}</button></p>` : ''}</section>`;
     return `${nd ? `<div class="ac53"><div><b>${nd > 1 ? `${nd} décisions à prendre` : '1 décision à prendre'}</b><small>${perdus ? `Tu perds les droits ${perdus > 1 ? `de ${perdus} espoirs` : 'd’un espoir'} en juin.` : agir.length ? 'Des espoirs attendent ta réponse.' : 'Des universitaires cherchent un club.'}</small></div><button class="btn" data-a="decider53">Voir</button></div>` : ''}
     <div class="pt53">${Q.map(([x, n]) => { const [k, m] = dit(x); return `<button data-a="poste53:${x.c}" aria-pressed="${x.c === poste53}" aria-label="${n}">${{ C: 'Centres', AG: 'AG', AD: 'AD', D: 'Défense', G: 'Gardiens' }[x.c]}<small class="${k}">${m}</small></button>`; }).join('')}</div>
     <div class="mur53">${Q.slice(0, 3).map(colonne).join('')}</div><div class="mur53">${Q.slice(3).map(colonne).join('')}<section class="ch53">${grilleChoix()}</section></div>`;
@@ -19305,7 +19384,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   let pex = null;
   const vide = () => ({ choix: [], joueurs: [] });
   function fenetreEchange(msg = '') {
-    const t = T(pex.t), r = Salle.interet(S, pex.mien, pex.leur), mic35 = !Repechage.termine(S) && S.rep.tours[S.rep.n].t === pex.t;
+    const t = T(pex.t), r = Salle.interet(S, pex.mien, pex.leur, pex.t), mic35 = !Repechage.termine(S) && S.rep.tours[S.rep.n].t === pex.t;
     const lot = (cote, club) => `<div class="lot-rep choix35">${Salle.choixOfferts(S, club).map(c => `<button data-a="pex:${cote}-choix:${c.id}" aria-pressed="${pex[cote].choix.includes(c.id)}">${esc(Salle.nom(S, c).replace(/^choix de /, '').replace(' choix au total', ' au total'))}</button>`).join('')}</div><details ${pex[cote].joueurs.length ? 'open' : ''} data-d="${cote}"><summary>Ajouter des joueurs</summary><div class="lot-rep">${Salle.joueursOfferts(S, club).map(p => `<button data-a="pex:${cote}-joueurs:${p.i}" aria-pressed="${pex[cote].joueurs.includes(p.i)}">${esc(p.f[0])}. ${esc(p.l)} <small>${p.p} ${E.ovr(p)} · ${M$(Contrats.coup(p))}</small></button>`).join('')}</div></details>`;
     const ouverts = [...dlg.querySelectorAll('details[open]')].map(d => d.dataset.d), haut = dlg.scrollTop;
     fenetre('Proposer un échange', `<details class="club35"><summary>${crest(t, 34)}<span><small>${mic35 ? 'Au micro' : 'Tu parles à'}</small><b>${esc(t.city)}</b></span><em>Changer</em></summary><div class="sub">${S.teams.filter(x => x.id !== S.me).map(x => `<button data-a="pex:club:${x.id}" aria-pressed="${x.id === pex.t}">${esc(x.ab)}</button>`).join('')}</div></details>
@@ -20502,6 +20581,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
     avant53, duel53: (q, n) => { Plans.choisir(S, q, +n); save(); const y = dlg.scrollTop; avant53(); dlg.scrollTop = y; },
+    autres53: c => fenetre(Plans.POSTES.find(x => x[0] === c)[1], `<ul class="mv9 ca36">${Plans.poste(S, c).autres.map(espoir53).join('')}</ul>`),
     decider53: () => { decider53 = !decider53; draw(true); }, poste53: c => { poste53 = c; draw(); },
     passerfilm: () => film?.passer(), animations: v => { try { localStorage.setItem(CLE_ANIM, v); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } draw(); },
     pause: () => { if (film) return film.basculer(); if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); filmsVus = (M.films || []).length; paint(); ctl(); },
