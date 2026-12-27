@@ -285,7 +285,7 @@ const Personnel = (() => {
   function enChef(p) {
     const [a, b] = p.a, att = p.m === 'att', n = { att: att ? Math.round((a + b) / 2) : 9, def: att ? 9 : Math.round((a + b) / 2), spe: a - 1, dev: att ? 11 : b, mot: 9 + Math.floor(jet(p.id, 15) * 7) };
     for (const k in n) n[k] = borne(n[k], 6, 20);
-    return { nom: p.nom, fore: ['eq', 'agr', 'trap'][Math.floor(jet(p.id, 16) * 3)], style: ['ctrl', 'dump', 'vol'][Math.floor(jet(p.id, 17) * 3)], ment: 2 + Math.floor(jet(p.id, 18) * 3), phys: 2 + Math.floor(jet(p.id, 19) * 3), patience: 2 + Math.floor(jet(p.id, 21) * 4), salaire: Math.max(900, Math.round(p.sal * 1.9 / 10) * 10), mot: mot(p), pid: p.id, notes: n };
+    return { nom: p.nom, fore: ['eq', 'agr', 'trap'][Math.floor(jet(p.id, 16) * 3)], style: ['ctrl', 'dump', 'vol'][Math.floor(jet(p.id, 17) * 3)], ment: 2 + Math.floor(jet(p.id, 18) * 3), phys: 2 + Math.floor(jet(p.id, 19) * 3), patience: 2 + Math.floor(jet(p.id, 21) * 4), salaire: Math.max(900, Math.round(p.sal * 1.9 / 10) * 10), mot: mot(p), g: p.g, pid: p.id, notes: n };
   }
   const coteChef = p => K().cote(enChef(p));
   function promouvoir(S, id, t = S.me) {
