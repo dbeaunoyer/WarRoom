@@ -44,10 +44,10 @@ function defauts(polices) {
     if (polices && !e.children.length && dit(e) && s.overflowX === 'visible' && !/^(inline|contents)$/.test(s.display) && s.transform === 'none' && large9() > 8) l.push(`déborde de sa case : « ${dit(e)} »`);
     if (polices && !e.children.length && !e.closest('[data-a^="mail:"]') && dit(e) && s.textOverflow === 'ellipsis' && s.overflowX !== 'visible' && e.clientWidth && e.scrollWidth > e.clientWidth + 1) l.push(`coupé : « ${dit(e)} »`);
   }
-  // Un menu déroulé montre son contenu sous son titre, jamais à côté
+  // Un menu déroulé montre son contenu sous son titre, jamais à côté. Trop long, il se poursuit en haut de la colonne suivante : on regarde où il commence
   for (const e of r.querySelectorAll('details[open]')) {
     const t = e.querySelector(':scope > summary'); if (!t || !vu(t)) continue; const bas = t.getBoundingClientRect().bottom;
-    for (const x of e.children) if (x !== t && vu(x) && getComputedStyle(x).position === 'static' && x.getBoundingClientRect().top < bas - 3) { l.push(`à côté de son titre : « ${dit(t)} »`); break; }
+    for (const x of e.children) if (x !== t && vu(x) && getComputedStyle(x).position === 'static' && x.getClientRects()[0].top < bas - 3) { l.push(`à côté de son titre : « ${dit(t)} »`); break; }
   }
   return [...new Set(l)].slice(0, 6);
 }

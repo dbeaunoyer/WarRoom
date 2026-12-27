@@ -73,7 +73,7 @@ const Recits = (() => {
     const tous = d => Eng.roster(S, S.me).forEach(p => p.moral = borne(V.moral(p) + d)), un = (i, d) => S.P[i].moral = borne(V.moral(S.P[i]) + d);
     let mot;
     if (x.type === 'capitaine') {
-      if (n === 0) { tous(3); S.confiance = borne(S.confiance - 2); mot = 'The room breathes. The owner thinks you’re waiting a lot.'; }
+      if (n === 0) { tous(3); S.confiance = borne(S.confiance - 2); mot = 'The room breathes. The owner thinks you’re waiting too long.'; }
       else if (n === 1 && x.tard) {
         // Ceux qui jouent pour un contrat se réveillent ; les autres encaissent
         Eng.roster(S, S.me).forEach(p => p.moral = borne(V.moral(p) + (p.k?.an <= 1 && !p.k.prol ? 4 : -2)));

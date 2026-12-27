@@ -310,6 +310,7 @@ const News = (() => {
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => {
       (typeof Chronique !== 'undefined' ? Chronique : require('./chronique.js')).apres(S);
       (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).verifier(S);
+      (typeof Dehors !== 'undefined' ? Dehors : require('./dehors.js')).jour(S);
     });
     if (ph === 'season') for (const p of Cont.magasiner(S)) note(S, `${S.teams[p.t].city} signs free agent ${p.f} ${p.l}.`);
     if (S.ph === 'season' && R() < .4) entreMatchs(S);

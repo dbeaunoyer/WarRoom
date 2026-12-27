@@ -22,7 +22,11 @@
     const TB = E.table(S), side = t => { const x = TB.find(z => z.t === t); return `<div class="side">${crest(T(t), 58)}<b>${esc(T(t).ab)}</b><small>${x.w}-${x.l}-${x.o}</small></div>`; };
     return `<div class="board" style="--away:${T(a).c1};--home:${T(h).c1}">${side(a)}${score ? `<span class="pts">${score[0]}</span>` : ''}<span class="etat">${status}</span>${score ? `<span class="pts">${score[1]}</span>` : ''}${side(h)}</div>`;
   };
-  const rink = (inner = '', c = '#c9d6dc', bare = false) => `<svg class="rink" viewBox="-103 -45.500 206 91" role="img" aria-label="Patinoire"><rect x="-101" y="-43.500" width="202" height="87" rx="27" fill="#fff" stroke="${c}" stroke-width="2.500"/><clipPath id="rk"><rect x="-100" y="-42.500" width="200" height="85" rx="26"/></clipPath><g clip-path="url(#rk)"><path d="M-26-43v86M26-43v86" stroke="#2456b8" stroke-width="2"/><path d="M0-43v86" stroke="#d0213a" stroke-width="2"/>${bare ? '' : `<path d="M-89-43v86M89-43v86" stroke="#d0213a" stroke-width=".7"/><g fill="none" stroke="#d0213a" stroke-width=".7"><circle cx="-69" cy="-22" r="15"/><circle cx="-69" cy="22" r="15"/><circle cx="69" cy="-22" r="15"/><circle cx="69" cy="22" r="15"/><circle r="15" stroke="#2456b8"/></g><path d="M-89-5a7 7 0 0 1 0 10zM89-5a7 7 0 0 0 0 10z" fill="#bfe0f5" stroke="#d0213a" stroke-width=".6"/><g fill="#d0213a"><circle cx="-69" cy="-22" r="1.300"/><circle cx="-69" cy="22" r="1.300"/><circle cx="69" cy="-22" r="1.300"/><circle cx="69" cy="22" r="1.300"/></g>`}</g>${inner}</svg>`;
+  // Un match extérieur : le terrain du stade autour, des bandes de bois, une glace bleutée et rayée, et la neige qui tombe
+  const terrain47 = x => { const g = x.temp <= 1; return `<defs><linearGradient id="gd47" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e2f1fa"/><stop offset=".5" stop-color="#bcdcee"/><stop offset="1" stop-color="#d5e9f5"/></linearGradient></defs><rect x="-103" y="-45.500" width="206" height="91" rx="5" fill="${g ? '#dfe8ef' : '#2f6b3c'}"/>${[-80, -40, 0, 40, 80].map(k => `<rect x="${k - 10}" y="-45.500" width="20" height="91" fill="${g ? '#cfdbe4' : '#37794a'}"/>`).join('')}`; };
+  const rayures47 = '<path d="M-92-20q30 14 62 2M-60 34q28-16 50-4M-18-34q24 20 58 8M12 30q30-20 66-6M40-14q18 12 44 4M-88 10q14 12 34 10" fill="none" stroke="#fff" stroke-width=".7" opacity=".8"/>';
+  const neige47 = x => !x.neige ? '' : `<g class="neige47" fill="#fff" stroke="#7fa6bf" stroke-width=".25" aria-hidden="true">${[0, 1].map(n => `<g>${[...Array(26)].map((_, i) => { const k = i * 37 + n * 19, r = .5 + (k % 5) * .14; return [-91, 0].map(y => `<circle cx="${-100 + (k * 13) % 200}" cy="${y - 45 + (k * 29) % 91}" r="${r}"/>`).join(''); }).join('')}</g>`).join('')}</g>`;
+  const rink = (inner = '', c = '#c9d6dc', bare = false, x = null) => `<svg class="rink" viewBox="-103 -45.500 206 91" role="img" aria-label="${x ? 'Patinoire extérieure' : 'Patinoire'}">${x ? terrain47(x) : ''}<rect x="-101" y="-43.500" width="202" height="87" rx="27" fill="${x ? 'url(#gd47)' : '#fff'}" stroke="${x ? '#8a5a34' : c}" stroke-width="2.500"/><clipPath id="rk"><rect x="-100" y="-42.500" width="200" height="85" rx="26"/></clipPath><g clip-path="url(#rk)"><path d="M-26-43v86M26-43v86" stroke="#2456b8" stroke-width="2"/><path d="M0-43v86" stroke="#d0213a" stroke-width="2"/>${bare ? '' : `<path d="M-89-43v86M89-43v86" stroke="#d0213a" stroke-width=".7"/><g fill="none" stroke="#d0213a" stroke-width=".7"><circle cx="-69" cy="-22" r="15"/><circle cx="-69" cy="22" r="15"/><circle cx="69" cy="-22" r="15"/><circle cx="69" cy="22" r="15"/><circle r="15" stroke="#2456b8"/></g><path d="M-89-5a7 7 0 0 1 0 10zM89-5a7 7 0 0 0 0 10z" fill="#bfe0f5" stroke="#d0213a" stroke-width=".6"/><g fill="#d0213a"><circle cx="-69" cy="-22" r="1.300"/><circle cx="-69" cy="22" r="1.300"/><circle cx="69" cy="-22" r="1.300"/><circle cx="69" cy="22" r="1.300"/></g>`}${x ? rayures47 : ''}</g>${inner}${x ? neige47(x) : ''}</svg>`;
 
   /* ---------- Sauvegarde : appareil + base privée de l'artefact ---------- */
   const KEY = 'hockey-simule.dg.v2'; // v1 : la ligue à huit clubs, qu'on ne touche pas
@@ -1104,12 +1108,12 @@
     const g = E.myGame(S), f = g || (S.ph === 'playoffs' ? E.today(S)[0] : null), sr = f.ser;
     const [x, y] = g ? [S.me, g.h === S.me ? g.a : g.h] : [f.h, f.a], chez = f.h === x;
     const bb = S.ph === 'season' && S.gap === 1 && S.r > 0;
-    const titre = sr ? `${RONDES_PO[S.po.length - 1]} · ${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : `Match ${S.r + 1} de la saison`;
+    const titre = sr ? `${RONDES_PO[S.po.length - 1]} · ${T(sr.a).ab} ${sr.w[0]}, ${T(sr.b).ab} ${sr.w[1]}` : `Match ${S.r + 1} de la saison`, air = Dehors.soir(S, g);
     const eq = (t, cls) => { const k = TB.findIndex(z => z.t === t), z = TB[k]; return `<div class="eq ${cls}"><small>${esc(T(t).city)}${z.w + z.l + z.o ? ` · ${ords(k + 1)}` : ''}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<div class="rec">${z.w}-${z.l}-${z.o} · ${z.pts} pts</div>${forme(t)}`}</div>`; };
     const jeu = sr ? enjeu(sr) : null;
     return `<section class="affiche ${sr ? 'po9' : ''}" style="--a:${T(x).c1};--b:${T(y).c1}" data-a1="${esc(T(x).ab)}" data-b1="${esc(T(y).ab)}">
-    ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
-    <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${!g ? 'ce soir' : chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
+    ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${air ? 'Match extérieur' : g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}</span><span>${titre}</span></div>
+    <div class="duel">${eq(x, '')}<div class="vs">${chez ? 'vs' : '@'}<span>${!g ? 'ce soir' : air ? 'en plein air' : chez ? 'à domicile' : 'à l’étranger'}</span></div>${eq(y, 'd')}</div>
     ${g && !lg ? avantMatch9() : ''}<div class="go3">${g ? `${tuile('play', 'Jouer le match', 'Tu diriges derrière le banc', 'prim')}<h4>Ou simuler jusqu’à</h4>${tuile('sim:1', 'Ce match', 'résultat tout de suite')}` : `${tuile('sim:1', 'Simuler la journée', 'Les matchs de ce soir', 'prim')}<h4>Sauter jusqu’à</h4>`}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries', 'tout d’un coup')}</div></section>${sr && g ? carteAjust(sr) : ''}`;
   }
   // La date du match de la date limite, et les jours qu'il reste
@@ -1126,6 +1130,7 @@
       if (S.mondial?.an !== S.yr) l.push({ d: Pause.MONDIAL[0], nom: 'le Mondial junior', titre: 'Mondial junior', quand: 'Du 26 décembre au 5 janvier' });
       if (S.etoiles?.an !== S.yr) l.push({ d: Pause.ETOILES, nom: 'le match des étoiles', titre: 'Étoiles et bilan de mi-saison' });
       if (Trade.ouvert(S) && Trade.limite(S) > S.r) l.push({ d: joursLimite().d, nom: 'la date limite des échanges', titre: 'Date limite des échanges', limite: true });
+      for (const x of Dehors.liste(S)) if (x.r >= S.r && (x.h === S.me || x.a === S.me)) l.push({ d: S.d - E.jourDe(S.r) + x.d, nom: 'ton match extérieur', titre: 'Match extérieur' });
       l.push({ d: S.d + E.jourDe(S.sched.length - 1) - E.jourDe(S.r) + 5, nom: 'le début des séries', titre: 'Début des séries' });
     }
     if (saison || S.ph === 'playoffs' || S.ph === 'done') l.push({ d: REPECHAGE, nom: 'le repêchage', titre: 'Repêchage' });
@@ -1163,7 +1168,7 @@
     const gk = p => `${lk(p)} <span class="mut">${p.s[0] && p.s[4] ? `${p.s[1]}-${p.s[2]}-${p.s[3]} · ${pct(E.sv(p.s))}` : `cote ${E.ovr(p)}`}</span>`;
     const etat = p => p.grippe ? `${lk(p)} <span class="mut">grippe</span>` : p.conge ? `${lk(p)} <span class="mut">naissance, absent</span>` : '';
     const g = a ? E.today(S).find(x => x.h === S.me || x.a === S.me) : null, conditions = a ? [[S.me, 'Chez toi'], [a.adv, 'En face']].map(([t, n]) => { const l = E.roster(S, t).map(etat).filter(Boolean); const v = E.voyage(S, t, g.h); if (v.facteur < .995) l.unshift([S.gap === 1 ? '2e match en deux soirs' : '', v.km > 500 ? `${v.km.toLocaleString('fr-CA')} km de route` : '', v.fuseaux ? `${v.fuseaux} fuseau${v.fuseaux > 1 ? 'x' : ''} de décalage` : ''].filter(Boolean).join(', ')); return l.length ? ligne(n, l.join(', ')) : ''; }).join('') : '';
-    const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${g ? ligne('Arbitre', `${E.arbitre(S, g.h)[0]} <span class="mut">${E.arbitre(S, g.h)[2]}</span>`) : ''}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
+    const avant = a ? `<h2>Avant-match</h2><ul class="ls faits">${ligne('Endroit', `${esc(a.arena)}`)}${a.dehors ? ligne('Météo', Dehors.temps(a.dehors)) : ''}${ligne('Foule attendue', `${a.gens.toLocaleString('fr-CA')} sur ${a.places.toLocaleString('fr-CA')}, ${a.ambiance}`)}${g ? ligne('Arbitre', `${E.arbitre(S, g.h)[0]} <span class="mut">${E.arbitre(S, g.h)[2]}</span>`) : ''}${ligne('Ton gardien', gk(a.moi))}${ligne('Gardien adverse', gk(a.lui))}${a.vedette ? ligne('À surveiller', `${lk(a.vedette)} <span class="mut">${E.pts(a.vedette[S.po ? 'q' : 's'])} pts</span>`) : ''}${a.duels.v + a.duels.d ? ligne('Cette saison', `${a.duels.v} victoire${a.duels.v > 1 ? 's' : ''}, ${a.duels.d} défaite${a.duels.d > 1 ? 's' : ''} contre eux`) : ''}${a.absents.length ? ligne('Absents en face', a.absents.map(p => lk(p)).join(', ')) : ''}</ul>` : '';
     return { avant: `${a ? retrouvailles9() : ''}<details class="avant"><summary>Avant-match</summary>${avant}${conditions ? `<h2>Conditions du soir</h2><ul class="ls faits">${conditions}</ul>` : ''}</details>`, reseaux: `<h2>Sur les réseaux</h2><ul class="fil-fans">${Ambiance.reactions(S).map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${x.compte} · ${x.quand}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}</p></li>`).join('')}</ul>` };
   }
   // Les remplacements sur un seul écran : une ligne par absent, rien ne bouge avant « Régler »
@@ -1251,7 +1256,7 @@
     const eq = t => { const k = TB.findIndex(z => z.t === t), z = TB[k]; if (att33) return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)} · ${ords(k + 1)}</small><b>${esc(T(t).nick)}</b><em>${t === S.me ? 'Qualifié' : 'Ton adversaire'}</em></div>`; return `<div class="pc8-eq" style="--l:${longNom}"><small>${esc(T(t).city)}${z.w + z.l + z.o ? ` · ${ords(k + 1)}` : ''}</small><b>${esc(T(t).nick)}</b>${sr ? pastilles9(gagnees(sr, t)) : `<em>${z.w}-${z.l}-${z.o} · ${z.pts} pts</em>${forme(t)}`}</div>`; };
     const sim = (a, n) => `<button data-a="${a}">${n}</button>`;
     // Entre deux matchs : la séance du jour prend la place du « Jouer le match »
-    let haut = `${g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}`;
+    const air = Dehors.soir(S, g); let haut = `${air ? 'Match extérieur' : g ? 'Jour de match' : 'Séries'} · ${day(S.d, { weekday: 'long', day: 'numeric', month: 'long' })}${bb ? ' · 2e en 2 soirs' : ''}`;
     let geste = `${g ? '<button class="pc8-go" data-a="play">Jouer le match</button>' : '<button class="pc8-go" data-a="sim:1">Simuler la journée</button>'}<div class="pc8-sims">${g ? sim('sim:1', 'Ce match') : ''}`;
     if (libre) {
       const p = Vestiaire.plan(S), d = p.auj, t = Vestiaire.typeJour(S, d, d - p.dern - 1), reste = S.d - d;
@@ -1852,14 +1857,15 @@
     const du = G.filter(x => cle(x.d) === cur), date = new Date(Date.UTC(2025 + S.yr, 9, 2 + du[0].d)), an = date.getUTCFullYear(), m = date.getUTCMonth();
     const jours = new Date(Date.UTC(an, m + 1, 0)).getUTCDate(), vide = new Date(Date.UTC(an, m, 1)).getUTCDay();
     const match = new Map(G.map(x => [x.d, x])), fin = G[G.length - 1].d, limite = Trade.limite(S) - 1;
+    const airs = Dehors.liste(S), air = x => airs.some(z => z.r === x.i && (z.h === S.me || z.a === S.me));
     let cases = '<span class="vide"></span>'.repeat(vide);
     const marque = d => d >= Pause.MONDIAL[0] && d <= Pause.MONDIAL.at(-1) ? ' cmj' : d === Pause.ETOILES ? ' etl' : '';
     for (let q = 1; q <= jours; q++) {
       const d = Math.round((Date.UTC(an, m, q) - base) / 864e5), x = match.get(d);
       if (x) {
         const k = x.b && (x.b.h === S.me ? 0 : 1), gagne = x.b && x.b.s[k] > x.b.s[1 - k];
-        const sous = x.b ? `<small class="${gagne ? 'v' : 'd'}">${gagne ? 'V' : 'D'} ${x.b.s[k]}-${x.b.s[1 - k]}</small>` : `<small>${x.h ? 'maison' : 'route'}</small>`;
-        cases += `<button class="m${marque(d)} ${x.h ? 'dom' : ''} ${x.i === S.r ? 'suivant' : ''} ${x.i === limite ? 'lim' : ''}" style="--eqc:${T(x.o).c1}" data-a="${x.b ? `box:s:${x.i}:${x.b.h}` : `team:${x.o}`}" aria-label="${q} : ${x.h ? 'contre' : 'à'} ${esc(T(x.o).city)}"><i>${q}</i>${Logos.de(T(x.o)) ? crest(T(x.o), 26) : `<b>${esc(T(x.o).ab)}</b>`}${sous}</button>`;
+        const sous = x.b ? `<small class="${gagne ? 'v' : 'd'}">${gagne ? 'V' : 'D'} ${x.b.s[k]}-${x.b.s[1 - k]}</small>` : `<small>${air(x) ? 'dehors' : x.h ? 'maison' : 'route'}</small>`;
+        cases += `<button class="m${marque(d)} ${x.h ? 'dom' : ''} ${x.i === S.r ? 'suivant' : ''} ${x.i === limite ? 'lim' : ''} ${air(x) ? 'air47' : ''}" style="--eqc:${T(x.o).c1}" data-a="${x.b ? `box:s:${x.i}:${x.b.h}` : `team:${x.o}`}" aria-label="${q} : ${x.h ? 'contre' : 'à'} ${esc(T(x.o).city)}"><i>${q}</i>${Logos.de(T(x.o)) ? crest(T(x.o), 26) : `<b>${esc(T(x.o).ab)}</b>`}${sous}</button>`;
       } else if (d > 0 && d < fin) {
         const t = Vestiaire.typeJour(S, d, d - Math.max(...G.filter(g => g.d < d).map(g => g.d)) - 1), passe = d < P9.auj;
         cases += `<button class="l${marque(d)} ${t === 'repos' ? '' : 'pr'} ${passe ? 'passe' : ''} ${d === P9.auj ? 'auj' : ''}" data-a="jour:${d}" ${passe ? 'disabled' : ''}><i>${q}</i><small>${COURT[t]}</small></button>`;
@@ -1868,7 +1874,7 @@
     return `${tete}
       <label class="plan9">Journées libres<select data-prat="def">${Object.entries(Vestiaire.PLANS).map(([v, x]) => `<option value="${v}" ${P9.def === v ? 'selected' : ''}>${x.n}</option>`).join('')}</select></label>
       <div class="mois9">${['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'].map(x => `<em>${x}</em>`).join('')}${cases}</div>
-      <p class="mut">Touche une journée libre pour choisir son entraînement, ou un match pour le voir.${du.some(x => x.i === limite) ? ` <span class="neg">Cadre rouge : date limite des échanges, de 8 h à 15 h.</span>` : ''}</p>${rendezVous()}${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
+      <p class="mut">Touche une journée libre pour choisir son entraînement, ou un match pour le voir.${du.some(x => x.i === limite) ? ` <span class="neg">Cadre rouge : date limite des échanges, de 8 h à 15 h.</span>` : ''}${du.some(air) ? ' <span class="glace47">Cadre bleu : match extérieur.</span>' : ''}</p>${rendezVous()}${S.po ? `<h2>Séries</h2>${series()}` : ''}`;
   }
   /* ---------- Les pauses de la saison : Mondial junior, étoiles, mi-saison ---------- */
   const paysDe = c => esc(E.PAYS[c] || c);
@@ -3066,8 +3072,8 @@
     const vise = liste.find(p => p.i === salle.vu) || liste[0];
     const miens = fin ? [] : r.tours.map((x, n) => [x, n]).filter(([x, n]) => x.t === S.me && n >= r.n).map(([, n]) => n + 1);
     const c = (n, v, cls = '') => `<div><small>${n}</small><b class="${cls}">${v}</b></div>`;
-    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, fin ? 'Terminé' : `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', fin ? '—' : `<span class="mic35">${crest(T(t.t), 26)}<span>${moi ? 'Toi' : esc(T(t.t).city)}</span></span>`, moi ? 'V' : '')}${c(moi && !lg ? 'Temps restant' : 'Choix au total', moi && !lg ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
-    if (fin) return `${tete}${lg ? '' : '<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>'}${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me)))}${bloc('Tout le repêchage', '', tableChoix(r.faits))}`;
+    const tete = `<div class="bandeau" style="--n:4">${c(`Repêchage ${2026 + r.an}`, `${t.ronde === 1 ? '1re' : t.ronde + 'e'} ronde`)}${c('Au micro', `<span class="mic35">${crest(T(t.t), 26)}<span>${moi ? 'Toi' : esc(T(t.t).city)}</span></span>`, moi ? 'V' : '')}${c(moi && !lg ? 'Temps restant' : 'Choix au total', moi && !lg ? `<span id="horloge">${mmssBas(salle.reste)}</span>` : fin ? r.faits.length : r.n + 1)}${c('Tes choix', miens.slice(0, 4).map(nieme).join(', ') || '—')}</div>`;
+    if (fin) return `${lg ? '' : '<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>'}${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me), true))}${bloc('Tout le repêchage', '', tableChoix(r.faits, true))}`;
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
     const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
@@ -3114,9 +3120,9 @@
     </div></div>`;
   }
   const telephone = () => matchMedia('(max-width:600px)').matches;
-  function tableChoix(faits) {
+  function tableChoix(faits, tous) {
     if (!faits.length) return '<div class="pad">Aucun choix pour le moment.</div>';
-    if (telephone()) return `<ul class="choix-tel">${faits.map(f => { const p = P(f.i); return `<li class="${f.t === S.me ? 'me' : ''}"><i>${f.n}</i><em>${esc(T(f.t).ab)}</em>${lk(p)}<span>${p.p}</span></li>`; }).join('')}</ul>`;
+    if (telephone() || tous && large.matches) return `<ul class="choix-tel${telephone() ? '' : ' liste47'}">${faits.map(f => { const p = P(f.i); return `<li class="${f.t === S.me ? 'me' : ''}"><i>${f.n}</i><em>${esc(T(f.t).ab)}</em>${lk(p)}<span>${p.p}${telephone() ? '' : ` · ${Repechage.rapport(S, p).potentiel}`}</span></li>`; }).join('')}</ul>`;
     return `<div class="scroll"><table><tr><th>#</th><th>Équipe</th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Club</th><th>Saison</th></tr>${faits.map(f => { const p = P(f.i), x = Salle.profil(p); return `<tr class="${f.t === S.me ? 'me' : ''}"><td>${f.n}</td><td>${esc(T(f.t).ab)}</td><td>${lk(p)}</td><td>${p.p}</td><td>${Repechage.rapport(S, p).potentiel}</td><td>${esc(x.club)}</td><td>${Salle.saison(p, S)}</td></tr>`; }).join('')}</table></div>`;
   }
   // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
@@ -3792,12 +3798,12 @@
     versMatch = false; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(me().T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
     voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; arretR?.(); arretR = null; film = null; filmsVus = 0; chanceVue = -9e9;
-    M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
+    const air47 = Dehors.soir(S, g); M.dehors = !!air47; M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
     // Au centre de la glace : le logo du club local, ou le mot Séries au printemps
     const centre = !sr && Logos.de(T(s[0].t)) ? `<image aria-hidden="true" x="-15" y="-15" width="30" height="30" href="${Logos.lien(T(s[0].t))}"/>` : `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'SÉRIES' : esc(T(s[0].t).ab)}</text></g>`;
     live.innerHTML = `${sr ? `<div class="enjeu9"><b>${enjeu(sr)[0]}</b></div>` : ''}<div class="sb" tabindex="-1" autofocus style="--a:${T(s[1].t).c1};--b:${T(s[0].t).c1}"><div>${crest(T(s[1].t), 64)}<p><em style="--l:${T(s[1].t).nick.length}">${esc(T(s[1].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[1].t)) : ''}<small id="h1"></small></p><span class="big" id="s1">0</span></div><div class="ck"><span class="big" id="ck"></span><small id="str"></small></div><div>${crest(T(s[0].t), 64)}<p><em style="--l:${T(s[0].t).nick.length}">${esc(T(s[0].t).nick)}</em>${sr ? pastilles9(gagnees(sr, s[0].t)) : ''}<small id="h0"></small></p><span class="big" id="s0">0</span></div></div>
     <div class="elan" style="--a:${vif(T(s[1].t))};--b:${vif(T(s[0].t))}"><p><b id="el1"></b><span>Momentum</span><b id="el0"></b></p><div class="pousse" role="img" id="elb" aria-label="Momentum"><i></i></div><div class="frise" id="frise"></div></div>
-    <div class="rv" id="rv" hidden></div><div class="lv"><div class="lg"><div><div class="glace9">${rink(centre + '<g id="dots"></g>')}<div class="but9" id="but" role="status" hidden></div></div></div><div>
+    ${air47 ? `<p class="air47"><b>Match extérieur</b> ${esc(air47.stade)} · ${Dehors.temps(air47)}</p>` : ''}<div class="rv" id="rv" hidden></div><div class="lv"><div class="lg"><div><div class="glace9">${rink(centre + '<g id="dots"></g>', undefined, false, air47)}<div class="but9" id="but" role="status" hidden></div></div></div><div>
     <div class="tabs9 volets-m">${[['fil', 'Fil du match'], ['banc', 'Banc'], ['som', 'Sommaire']].map(([k, n]) => `<button data-a="lv:${k}" aria-pressed="${k === 'fil'}">${n}</button>`).join('')}</div>
     <div data-lv="banc" hidden><h2 class="tb9">Tactique</h2><p class="mut" id="ice" style="min-height:3em"></p><div class="co">${sel('ment', 'Mentalité', MENT.map((x, i) => [i + 1, x]))}${sel('fore', 'Échec avant', tac('fore'))}${sel('style', 'Attaque', tac('style'))}${sel('use', 'Temps de glace', tac('use'))}<button class="btn alt mt9" data-a="banc" style="grid-column:1/-1">Changer mes trios</button><button class="btn alt" data-a="gswap">Changer de gardien</button><button class="btn alt" data-a="gpull" id="gp">Retirer le gardien</button></div><div class="tt9"><h2>Tes trios <span class="mut">en couleur : sur la glace</span></h2><button class="btn alt" data-a="banc">Changer mes trios</button></div><div id="trios9"></div></div><ul class="feed" id="feed" data-lv="fil"></ul><div id="som" data-lv="som" hidden></div></div></div></div>
     <div class="conseil9" id="conseil" role="status" hidden></div><div class="ct" id="ct"></div>`; live.showModal(); seen = 0; ctl(); paint(); run();
@@ -3964,7 +3970,7 @@
     z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><canvas role="img" aria-label="L’action vue de haut"></canvas><p class="dit34" aria-live="polite"></p></div>`);
     const hote = T(M.sd[0].t); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const suite = () => { film?.arreter(); animer(l, fin); };
-    const j = Anime.jouer(f, i => ({ l: P(i).l, d: P(i).p === 'D' }), { toile: z.querySelector('canvas'), moi: my, couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dit: t => { z.querySelector('.dit34').textContent = t; }, fin: suite });
+    const j = Anime.jouer(f, i => ({ l: P(i).l, d: P(i).p === 'D' }), { toile: z.querySelector('canvas'), moi: my, couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, fin: suite });
     film = { arreter: j.arreter, pause: false, passer: suite, basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
     arretR = () => { j.arreter(); film = null; const g = live.querySelector('.glace9'); g?.classList.remove('film34'); g?.querySelector('.vue34')?.remove(); }; ctl();
   }
@@ -4196,7 +4202,7 @@
     vp: (ecran, k) => { vueP[ecran] = k; ({ etoiles: voirEtoiles, bilan: voirBilan, mondial: voirMondial })[ecran](); },
     aller: v => { dlg.close(); if (v === 'cal') { tab = 'cal'; draw(true); } else { tab = 'equipe'; if (v === 'spe' || v === 'trios') vueLignes = v; sub.equipe = v === 'spe' ? 'trios' : v; draw(true); } },
     etoiles: () => voirEtoiles(), mondial: () => voirMondial(), miparcours: () => voirBilan(), jour: d => journeeLibre(+d), seance: (d, k) => { Vestiaire.plan(S).j[d] = k; dlg.close(); save(); draw(); },
-    of: k => { ongletF = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
+    of: k => { ongletF = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `of:${k}`)); if (large.matches) Pages.fiche(dlg); }, comparer: i => comparer(+i), player: i => player(+i), team: i => team(+i), close: () => dlg.close(), box: (k, a, b) => box(k === 's' ? S.res[a].find(x => x.h === +b) : S.po.flat()[a].g[b]),
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     cont: k => { ongletC = k; draw(); },
@@ -4242,7 +4248,7 @@
     perscherche: m => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; vuePers = 'lib'; posteP = m; groupeP = SOUTIEN.includes(m) ? 'sou' : 'ent'; draw(true); },
     finsete: () => finsEte33(), finslaisse: () => { S.pers.laisse = S.yr; dlg.close(); save(); draw(); toast('C’est noté : ils partent cet été.'); },
     staff: id => { armeP = null; const ct = parleContrat(); ficheP(+id); if (ct) versContrat(); }, chefp: i => { armeP = null; armeCoach = null; if (!dlg.open) ongletP = parleContrat() || /pour de bon/.test((courriel26()?.corps || []).join(' ')) ? 'ct' : 'ap'; ficheChef(+i); },
-    persong: k => { ongletP = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `persong:${k}`)); },
+    persong: k => { ongletP = k; dlg.scrollTop = 0; dlg.querySelectorAll('[data-volet]').forEach(x => x.hidden = x.dataset.volet !== k); dlg.querySelectorAll('.onglets-f button').forEach(x => x.setAttribute('aria-pressed', x.dataset.a === `persong:${k}`)); if (large.matches) Pages.fiche(dlg); },
     persoff: (c, d) => { const p = Pe.trouver(S, offreP.id); if (c === 'an') { const r = offreP.sal / Pe.veut(S, p, offreP.an); offreP.an = Math.max(1, Math.min(4, offreP.an + +d)); offreP.sal = Math.round(Pe.veut(S, p, offreP.an) * r / 10) * 10; } else { const b = Pe.veut(S, p, offreP.an); offreP.sal = Math.max(Math.round(b * .7 / 10) * 10, Math.min(Math.round(b * 1.3 / 10) * 10, offreP.sal + +d)); } ficheP(p.id); },
     persenq: (id, q) => { const r = Pe.enquete(S, +id, q); if (!r.ok) return toast(r.raison); enqueteP = { id: +id, dit: r.dit }; save(); ficheP(+id); draw(); },
     persoffrir: id => { const r = Pe.offrir(S, +id, offreP.an, offreP.sal); save(); draw(); if (r.attente) { ficheP(+id); return toast('Offre envoyée. Réponse demain par courriel.'); } if (r.ok) dlg.close(); toast(r.ok ? r.mot : r.raison); draw(); },

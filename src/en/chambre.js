@@ -121,7 +121,7 @@ const Chambre = (() => {
      Les faits qu'il cite restent vrais ; c'est sa lecture qui peut l'égarer. Et son école teinte le conseil. */
   const LECTURES = {
     crise: ['They don’t believe anymore. It’s not about the system now.', 'I don’t have much left to tell them that they haven’t heard.', 'Nobody talks on the bus. I haven’t seen that in a while.'],
-    malchance: ['The guys are working hard, effort isn’t what’s missing.', 'We’re doing the right things, the puck just won’t go in.', 'I have nothing to blame them for, it’ll turn eventually.'],
+    malchance: ['The guys are working hard, effort isn’t what’s missing.', 'We’re doing the right things, the puck just won’t go in.', 'I have no complaints about them, it’ll turn eventually.'],
     effort: ['I think we’ve been cheating on effort for a few games.', 'We’re second to every loose puck.', 'Some guys are coasting, and the others see it.'],
     chanceux: ['We’re winning, but between you and me, we’re lucky.', 'The wins are hiding a lot of things these days.', 'Our goalie is saving us. It won’t last forever.'],
     lancee: ['It’s going well, they enjoy coming to the rink.', 'They’re locked in. I’m mostly trying to stay out of the way.', 'We’re playing big-time hockey, and they know it.'],

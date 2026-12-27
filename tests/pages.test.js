@@ -25,3 +25,6 @@ test('Le rangement par pages reste réservé au grand écran', () => {
   for (const m of ui.matchAll(/^.*Pages\.(?:ranger|refaire|fiche)\(.*$/gm)) assert.match(m[0], /large\.matches/);
   assert.match(ui, /large = matchMedia\('\(min-width:1100px\)'\)/);
 });
+test('Une seule colonne se demande par sa largeur : Safari ignore un compte de 1', () => {
+  assert.match(lire('pages.js'), /columnCount = n > 1 \? n : 'auto'/); assert.match(lire('pages.js'), /columnWidth = n > 1 \? 'auto'/);
+});

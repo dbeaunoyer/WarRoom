@@ -50,7 +50,7 @@ const Discipline = (() => {
     if (su.n0 > su.min) pour.push('Harsher penalty than usual');
     if (x) contre.push(x > 1 ? `You’ve lost ${x} appeals this season` : 'You’ve lost one appeal this season');
     if (su.palier === 2) contre.push('The arbitrator rarely overturns the commissioner');
-    return { pct: Math.round(chance(S, su) * 100), pour, contre, gain: `From ${((n,m)=>n+" "+(+n===1?m:m+"s"))(n,'game')}, the penalty drops ${bas === haut ? `to ${matchs(bas)}` : `to between ${bas} and ${matchs(haut)}`}. One time in seven, it’s thrown out`, perte: su.palier === 1 ? 'The penalty stands, and your next case this season will be harder to win' : 'The penalty stands, with no other recourse' };
+    return { pct: Math.round(chance(S, su) * 100), pour, contre, gain: `From ${((n,m)=>n+" "+(+n===1?m:m+"s"))(n,'game')}, the penalty drops ${bas === haut ? `to ${matchs(bas)}` : `to between ${bas} and ${matchs(haut)}`}. One time in seven, it’s thrown out`, perte: su.palier === 1 ? 'The penalty stands, and your next case this season will be harder to win' : 'The penalty stands, with no further recourse' };
   }
 
   // Le joueur d'un DG humain est suspendu : la décision arrive par courriel, avec le choix de la contester

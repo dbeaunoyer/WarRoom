@@ -17,6 +17,8 @@ const Ambiance = (() => {
 
   const prochain = S => S.ph === 'season' || S.ph === 'playoffs' ? Eng.myGame(S) : null;
   function foule(S, g) {
+    // Un match extérieur remplit son stade
+    const x = (typeof Dehors !== 'undefined' ? Dehors : require('./dehors.js')).soir(S, g); if (x) return { arena: x.stade, places: x.places, gens: x.places, ambiance: 'sold-out stadium', dehors: x };
     const h = g.h, { arena, places } = S.teams[h], R = soir(S, 5), jour = new Date(Date.UTC(2026, 9, 1) + S.d * 864e5).getUTCDay();
     let plein = .55 + (h === S.me ? (S.fans ?? 50) / 260 : (33 - rang(S, h)) / 130) + (jour === 5 || jour === 6 ? .1 : 0) + (g.ser ? .3 : 0) + R() * .08;
     plein = Math.min(1, plein);

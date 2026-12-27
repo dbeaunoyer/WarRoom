@@ -1,7 +1,7 @@
 /* Sur grand écran, le jeu tient dans la fenêtre : rien ne défile.
    Ce qui ne rentre pas se lit par pages, avec des colonnes de la hauteur exacte de l'écran. */
 const Pages = (() => {
-  const ECART = 28, zones = [];
+  const ECART = 28, zones = [], zonesF = new WeakMap();
   let retenues = {}, cleVue = '';
 
   /* Combien de pages prend un contenu : une page montre n colonnes, et les suivantes sont à droite.
@@ -11,8 +11,9 @@ const Pages = (() => {
   const meilleur = essais => essais.reduce((a, b) => b.pages < a.pages ? b : a);
 
   const pas = z => z.flux.clientWidth + ECART;
+  // Safari n'ouvre pas de colonnes avec un compte de 1 : une seule colonne se demande par sa largeur
   function poserColonnes(z, n) {
-    z.cale.style.display = 'none'; z.flux.scrollLeft = 0; z.flux.style.columnCount = n; z.flux.style.columnFill = 'auto';
+    z.cale.style.display = 'none'; z.flux.scrollLeft = 0; z.flux.style.columnCount = n > 1 ? n : 'auto'; z.flux.style.columnWidth = n > 1 ? 'auto' : `${z.flux.clientWidth}px`; z.flux.style.columnFill = 'auto';
     return { n, pages: compter(z.flux.scrollWidth, z.flux.clientWidth), large: n > 1 && [...z.flux.querySelectorAll('table')].some(t => t.scrollWidth > t.parentElement.clientWidth + 1) };
   }
   function mesurer(z) {
@@ -40,7 +41,7 @@ const Pages = (() => {
   function entetes(boite) {
     for (const t of boite.querySelectorAll('table')) { const l = t.rows[0]; if (t.tHead || !l || t.rows.length < 8 || ![...l.cells].every(c => c.tagName === 'TH')) continue; t.createTHead().append(l); }
   }
-  function monter(boite, cle, { max = 1, mini = 370, petit = false } = {}) {
+  function monter(boite, cle, { max = 1, mini = 370, petit = false, liste = null } = {}) {
     const flux = document.createElement('div'), pied = document.createElement('div'), cale = document.createElement('i');
     flux.className = 'flux47'; flux.append(...boite.childNodes); cale.className = 'cale47'; cale.setAttribute('aria-hidden', 'true'); flux.append(cale);
     pied.className = `pied47${petit ? ' petit' : ''}`; pied.hidden = true;
@@ -51,25 +52,28 @@ const Pages = (() => {
     pied.children[0].onclick = () => aller(z, z.page - 1); pied.children[2].onclick = () => aller(z, z.page + 1);
     // Au clavier, un bouton d'une autre page amène à sa page
     flux.addEventListener('scroll', () => { const p = Math.round(flux.scrollLeft / pas(z)); if (p !== z.page || flux.scrollTop || Math.abs(flux.scrollLeft - p * pas(z)) > 1) aller(z, p); });
-    zones.push(z); return z;
+    if (liste) liste.set(flux, z); else zones.push(z); return z;
   }
+  // Les zones de la fiche ouverte : elles suivent leurs éléments, même quand la fiche est mise de côté puis remise
+  const deFiche = d => [...d.querySelectorAll('.flux47')].map(f => zonesF.get(f)).filter(Boolean);
+  const fiches = () => [...document.querySelectorAll('dialog[open]')].flatMap(deFiche);
   /* La roulette et les touches Page tournent la page sous le pointeur, une à la fois */
   let repos = 0;
   function tourner(z, sens) { if (z && z.pages > 1) aller(z, z.page + sens); }
   function brancher() {
     document.addEventListener('wheel', e => {
-      const z = zones.find(z => z.pages > 1 && z.flux.parentElement.contains(e.target)); if (!z || e.ctrlKey || Math.abs(e.deltaY) < 8) return;
+      const z = [...fiches(), ...zones].find(z => z.pages > 1 && z.flux.parentElement.contains(e.target)); if (!z || e.ctrlKey || Math.abs(e.deltaY) < 8) return;
       const t = Date.now(); if (t - repos < 350) return; repos = t; tourner(z, e.deltaY > 0 ? 1 : -1);
     }, { passive: true });
     document.addEventListener('keydown', e => {
-      if (!['PageDown', 'PageUp'].includes(e.key) || document.querySelector('dialog[open]') || e.target.closest?.('input, select, textarea')) return;
-      const z = zones.find(z => z.pages > 1); if (z) { e.preventDefault(); tourner(z, e.key === 'PageDown' ? 1 : -1); }
+      if (!['PageDown', 'PageUp'].includes(e.key) || e.target.closest?.('input, select, textarea')) return;
+      const z = (document.querySelector('dialog[open]') ? fiches().filter(z => z.flux.clientWidth) : zones).find(z => z.pages > 1); if (z) { e.preventDefault(); tourner(z, e.key === 'PageDown' ? 1 : -1); }
     });
     let attente = 0; const plusTard = () => { clearTimeout(attente); attente = setTimeout(refaire, 80); };
     addEventListener('resize', plusTard); document.addEventListener('toggle', e => { if (e.target.closest?.('.flux47')) plusTard(); }, true);
     document.fonts?.addEventListener?.('loadingdone', plusTard);
   }
-  const refaire = () => zones.forEach(mesurer);
+  const refaire = () => [...zones, ...fiches()].forEach(mesurer);
 
   const TETE = '.entree, .banniere, .groupes, .sub, .tete-mois', FIXES = '.pc8, .table9, .courrier';
   let branche = false;
@@ -86,14 +90,28 @@ const Pages = (() => {
     } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt') ? 1 : 3 });
     refaire();
   }
-  /* Une fiche trop haute s'élargit sur deux ou trois colonnes au lieu de défiler */
+  /* Une fiche trop haute s'élargit sur deux ou trois colonnes, puis se lit par pages */
+  const DEBUT = '.affiche, .onglets-f, .tabs9, .hero9', FIN = '.actions, .acts, .pied9', PAS = '.textos, textarea, video';
   function fiche(d) {
-    if (!d.open || !d.querySelector('.db')) return;
-    d.classList.remove('deux47', 'trois-c47'); if (d.classList.contains('large')) return;
-    for (const c of ['deux47', 'trois-c47']) { if (d.scrollHeight <= d.clientHeight + 8) return; if (c !== 'deux47' && innerWidth < 1600) return; d.classList.remove('deux47'); d.classList.add(c); }
+    if (!d.open) { for (const k in retenues) if (k.startsWith('fiche:')) delete retenues[k]; return; }
+    const db = d.querySelector('.db'); if (!db) return;
+    if (d.querySelector('.zone47')) return deFiche(d).forEach(mesurer);
+    d.classList.remove('deux47', 'trois-c47', 'pages47'); const haut = () => d.scrollHeight > d.clientHeight + 8 || db.scrollHeight > db.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(db).overflowY);
+    if (!haut()) return; const grande = d.classList.contains('large');
+    if (!grande) for (const c of ['deux47', 'trois-c47']) { if (c !== 'deux47' && innerWidth < 1600) break; d.classList.remove('deux47'); d.classList.add(c); if (!haut()) return; }
+    if (db.querySelector(PAS)) return;
+    let base = db; while (base.children.length === 1 && base.firstElementChild.matches('div, article, section')) base = base.firstElementChild;
+    const cle = `fiche:${d.querySelector('.dh h3')?.textContent}${db.querySelector('.affiche strong')?.textContent || ''}:`, voletsF = [...db.querySelectorAll('[data-volet]')], o = { max: 3, mini: 340, liste: zonesF };
+    d.classList.add('pages47');
+    if (voletsF.length) voletsF.forEach(v => monter(v, cle + v.dataset.volet, o));
+    else {
+      const l = [...base.children]; let a = 0, z = l.length; const nego = l.findIndex(e => e.matches('.table-nego')); while (a < z && (l[a].matches(DEBUT) || a < nego)) a++; while (z > a && l[z - 1].matches(FIN)) z--;
+      const boite = document.createElement('div'); base.insertBefore(boite, l[a] || null); boite.append(...l.slice(a, z)); monter(boite, cle, o);
+    }
+    deFiche(d).forEach(mesurer);
   }
   /* Montre la page où se trouve un élément */
-  function montrer(e) { const z = zones.find(z => z.flux.contains(e)); if (z) { const f = z.flux.getBoundingClientRect(); aller(z, z.page + Math.floor((e.getBoundingClientRect().left - f.left + 2) / (f.width + ECART * f.width / z.flux.clientWidth))); }; return !!z; }
+  function montrer(e) { const z = [...fiches(), ...zones].find(z => z.flux.contains(e)); if (z) { const f = z.flux.getBoundingClientRect(); aller(z, z.page + Math.floor((e.getBoundingClientRect().left - f.left + 2) / (f.width + ECART * f.width / z.flux.clientWidth))); }; return !!z; }
   return { ranger, refaire, fiche, montrer, compter, meilleur };
 })();
 if (typeof module !== 'undefined') module.exports = Pages;

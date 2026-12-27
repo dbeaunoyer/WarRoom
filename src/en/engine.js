@@ -636,7 +636,7 @@ const E = (() => {
       if (!this.po && R() < .04) this.pushLog('info', A.k, pick([`Before the game, the ${nick} retire the number of one of their own: the whole arena is standing.`, 'A moment of silence in memory of a builder of the game.', `Pregame ceremony: the ${nick} honor a former member of the organization.`]));
       this.retrouvailles();
       const ancien = [...B.L.F.flat(), ...B.L.D.flat(), B.g].map(i => this.p(i)).find(p => p.ex?.t !== A.t && p.car?.some(c => c.t === A.t && c.s?.[0] >= 20));
-      if (ancien) { const aime = R() < .7; this.pushLog('info', aime ? B.k : A.k, `${this.nm(ancien.i)} returns to his old arena: ${aime ? 'a warm ovation from the crowd.' : 'he’s booed from his very first shift.'}`); }
+      if (ancien) { const aime = R() < .7; this.pushLog('info', aime ? B.k : A.k, `${this.nm(ancien.i)} returns to his old city: ${aime ? 'a warm ovation from the crowd.' : 'he’s booed from his very first shift.'}`); }
       // Un auxiliaire malade à l'échauffement : trop tard pour un rappel, le gardien d'urgence s'habille
       for (const s of this.sd) if (!this.po && R() < .0015) { const g = s.L.G.find(i => i !== s.g), u = urgenceG(S, s.t).i; if (g === undefined || g === u) continue; s.L.G = s.L.G.map(i => i === g ? u : i); delete s.b[g]; s.b[u] = gStat(); this.pushLog('info', s.k, `${this.nm(g)} is sick in warm-up. ${this.p(u).f} ${this.p(u).l}, ${this.p(u).metier}, takes a seat at the end of the bench wearing number 00.`); }
       for (const s of this.sd) {
@@ -659,7 +659,7 @@ const E = (() => {
         const H = o.k === 0 && (o.t === S.me ? S.hommage : S.bureaux?.[o.t]?.hommage), salue = H && H.i === p.i && H.d === S.d && H.yr === S.yr, x = p.ex, club = S.teams[o.t];
         (this.retro ||= {})[id] = 1 + (elanRetour(p, salue) - 1) * (x.n ? .5 : 1);
         if (salue) { o.home = 1.012; this.pushLog('info', s.k, `A video welcomes ${this.nm(+id)} back. He salutes the crowd, hand on his heart.`); }
-        else if (!x.n) this.pushLog('info', s.k, o.k === 0 ? (x.h === 'fache' ? `${this.nm(+id)} returns to his old arena. He’s booed from his very first shift.` : `${this.nm(+id)} returns to his old arena. The crowd stands to applaud him.`) : `${this.nm(+id)} faces the ${club.nick}, his former team, for the first time.`);
+        else if (!x.n) this.pushLog('info', s.k, o.k === 0 ? (x.h === 'fache' ? `${this.nm(+id)} returns to his old city. He’s booed from his very first shift.` : `${this.nm(+id)} returns to his old city. The crowd stands to applaud him.`) : `${this.nm(+id)} faces the ${club.nick}, his former team, for the first time.`);
       }
     }
     // Un joueur qui a fait mal se le fait rappeler : le club de sa victime l'a dans sa mire
@@ -1305,9 +1305,9 @@ const E = (() => {
     foule() {
       if (this.per > 3 || R() >= .012) return;
       const [a, b] = this.sd, e = a.sc - b.sc, T = this.S.teams;
-      if (e >= 2) { this.pushLog('info', 0, pick(['The crowd is on its feet, chanting the team’s name!', `“Olé, olé!” The crowd is enjoying the ${T[a.t].nick} lead.`, 'The wave goes around the arena.'])); this.elan(0, .12); }
-      else if (e <= -2) { this.pushLog('info', 0, pick(['Boos rain down from the stands.', `${T[a.t].nick} fans are losing patience.`, 'Some fans are already leaving the arena.'])); this.elan(1, .12); }
-      else if (this.per === 3) { this.pushLog('info', 0, pick(['The crowd is on its feet, the noise is deafening!', `The whole arena is pushing the ${T[a.t].nick}.`])); this.elan(0, .18); }
+      if (e >= 2) { this.pushLog('info', 0, pick(['The crowd is on its feet, chanting the team’s name!', `“Olé, olé!” The crowd is enjoying the ${T[a.t].nick} lead.`, this.dehors ? 'The wave goes around the stadium.' : 'The wave goes around the arena.'])); this.elan(0, .12); }
+      else if (e <= -2) { this.pushLog('info', 0, pick(['Boos rain down from the stands.', `${T[a.t].nick} fans are losing patience.`, this.dehors ? 'Some fans are already leaving the stadium.' : 'Some fans are already leaving the arena.'])); this.elan(1, .12); }
+      else if (this.per === 3) { this.pushLog('info', 0, pick(['The crowd is on its feet, the noise is deafening!', this.dehors ? `The whole stadium is behind the ${T[a.t].nick}.` : `The whole arena is pushing the ${T[a.t].nick}.`])); this.elan(0, .18); }
     }
     // Les arrêts de jeu qui font la couleur d'un match, et le banc adverse qui réagit
     arrets() {

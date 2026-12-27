@@ -23,6 +23,7 @@ module.exports = {
     ["o[0] === S.yr ? `du ${date(o[0], o[1])}` : `de ${saison(o[0])}`", "o[0] === S.yr ? `§on ${date(o[0], o[1])}` : `§in ${saison(o[0])}`"],
     ["'te le montrer', 'le leur montrer'", "'§show you', '§show them'"],
   ],
+  'dehors.js': [["de = x => (/^[aeiouhâàéèêîôû]/i.test(x) ? 'd’' : 'de ') + x", 'de = x => x'], [".replace(/^1 /, '1er ')", '']],
   'vie.js': [
     ["{ return (/^[aeiouhâàéèêîôûáíóúøöåä]/i.test(x) ? 'd’' : 'de ') + x; }", `{ return \`${P}\`; }`],
     ["{ return /^Caroline$/.test(v) ? 'en Caroline' : `à ${v}`; }", "{ return `§in ${v}`; }"],
@@ -53,6 +54,7 @@ module.exports = {
   'trade.js': [["D.enPhrase(S, x, 'un ')", "D.enPhrase(S, x, '§a ')"], ["/choix de (\\d)\\p{L}* ronde (20\\d\\d)/u.exec(art.corps.join(' '))", "(x => x && [x[0], x[2], x[1]])(/(20\\d\\d) (\\d)\\p{L}*-round/u.exec(art.corps.join(' ')))"]],
   'news_': [],
   'ui.js': [
+    ["air(x) ? 'dehors'", "air(x) ? '§outside'"],
     PCT,
     ["/(\\d)(?:re|e) ronde (\\d{4})/i.exec(e.choix || '')", "(x => x && [x[0], x[2], x[1]])(/(\\d{4}) (\\d)\\w\\w-round/i.exec(e.choix || ''))"],
     ["`Choix ${m[2]}${vrai ? ` de ${esc(vrai.city)}`.replace(/de (?=[AEIOUÉÈÎÔ])/, 'd’') : ''}`", "`§${vrai ? `§${esc(vrai.city)} ` : ''}${m[2]} pick`"],

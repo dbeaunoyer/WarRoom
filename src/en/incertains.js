@@ -53,7 +53,7 @@ const Incertains = (() => {
     const ecart = r ? c - cote(r) : 20, series = S.ph === 'playoffs', limite = (series ? .24 : .13) + borne(ecart, 0, 15) * .003;
     const joue = malade ? ecart >= 4 && risque <= CONTAGION : risque <= limite && ecart > 1;
     return { joue, texte: malade ? joue ? '“He’s weak, but he can play. Keep him away from the others.”' : '“A night in bed would do him more good than a game.”'
-      : joue ? series ? '“In the season, I’d say no. In the playoffs, you can make a case.”' : '“The risk is small. If he feels good, I’m not against it.”' : ecart <= 1 && risque <= limite ? '“In that shape, he wouldn’t help you more than his replacement.”' : p.inj <= 2 ? '“A little more patience, and it’s behind us.”' : '“It’s too early. I don’t want to see him back here for a month.”' };
+      : joue ? series ? '“During the season, I’d say no. In the playoffs, you can make a case.”' : '“The risk is small. If he feels good, I’m not against it.”' : ecart <= 1 && risque <= limite ? '“In that shape, he wouldn’t help you more than his replacement.”' : p.inj <= 2 ? '“A little more patience, and it’s behind us.”' : '“It’s too early. I don’t want to see him back here for a month.”' };
   }
   const MOTS = {
     competiteur: [['Put me in the lineup. The rest is my problem.', 'I’m playing. Not even up for discussion.', 'It hurts, but I’ve hurt before.'], ['I’ve played with worse than that.', 'Don’t do this. Let me play.', 'Don’t look at me like that. I’m ready.']],

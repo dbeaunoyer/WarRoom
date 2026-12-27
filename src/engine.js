@@ -635,7 +635,7 @@ const E = (() => {
       if (!this.po && R() < .04) this.pushLog('info', A.k, pick([`Avant le match, les ${nick} retirent le chandail d’un des leurs : l’aréna est debout.`, 'Minute de silence à la mémoire d’un bâtisseur du hockey.', `Cérémonie d’avant-match : les ${nick} rendent hommage à un ancien de l’organisation.`]));
       this.retrouvailles();
       const ancien = [...B.L.F.flat(), ...B.L.D.flat(), B.g].map(i => this.p(i)).find(p => p.ex?.t !== A.t && p.car?.some(c => c.t === A.t && c.s?.[0] >= 20));
-      if (ancien) { const aime = R() < .7; this.pushLog('info', aime ? B.k : A.k, `${this.nm(ancien.i)} revient dans son ancien aréna : ${aime ? 'ovation chaleureuse de la foule.' : 'il est hué dès sa première présence.'}`); }
+      if (ancien) { const aime = R() < .7; this.pushLog('info', aime ? B.k : A.k, `${this.nm(ancien.i)} revient dans son ancienne ville : ${aime ? 'ovation chaleureuse de la foule.' : 'il est hué dès sa première présence.'}`); }
       // Un auxiliaire malade à l'échauffement : trop tard pour un rappel, le gardien d'urgence s'habille
       for (const s of this.sd) if (!this.po && R() < .0015) { const g = s.L.G.find(i => i !== s.g), u = urgenceG(S, s.t).i; if (g === undefined || g === u) continue; s.L.G = s.L.G.map(i => i === g ? u : i); delete s.b[g]; s.b[u] = gStat(); this.pushLog('info', s.k, `${this.nm(g)} est malade à l’échauffement. ${this.p(u).f} ${this.p(u).l}, ${this.p(u).metier}, prend place au bout du banc avec le numéro 00.`); }
       for (const s of this.sd) {
@@ -658,7 +658,7 @@ const E = (() => {
         const H = o.k === 0 && (o.t === S.me ? S.hommage : S.bureaux?.[o.t]?.hommage), salue = H && H.i === p.i && H.d === S.d && H.yr === S.yr, x = p.ex, club = S.teams[o.t];
         (this.retro ||= {})[id] = 1 + (elanRetour(p, salue) - 1) * (x.n ? .5 : 1);
         if (salue) { o.home = 1.012; this.pushLog('info', s.k, `Une vidéo souhaite la bienvenue à ${this.nm(+id)}. Il salue la foule, la main sur le cœur.`); }
-        else if (!x.n) this.pushLog('info', s.k, o.k === 0 ? (x.h === 'fache' ? `${this.nm(+id)} revient dans son ancien aréna. Il est hué dès sa première présence.` : `${this.nm(+id)} revient dans son ancien aréna. La foule se lève pour l’applaudir.`) : `${this.nm(+id)} affronte les ${club.nick}, son ancien club, pour la première fois.`);
+        else if (!x.n) this.pushLog('info', s.k, o.k === 0 ? (x.h === 'fache' ? `${this.nm(+id)} revient dans son ancienne ville. Il est hué dès sa première présence.` : `${this.nm(+id)} revient dans son ancienne ville. La foule se lève pour l’applaudir.`) : `${this.nm(+id)} affronte les ${club.nick}, son ancien club, pour la première fois.`);
       }
     }
     // Un joueur qui a fait mal se le fait rappeler : le club de sa victime l'a dans sa mire
@@ -1304,9 +1304,9 @@ const E = (() => {
     foule() {
       if (this.per > 3 || R() >= .012) return;
       const [a, b] = this.sd, e = a.sc - b.sc, T = this.S.teams;
-      if (e >= 2) { this.pushLog('info', 0, pick(['La foule est debout et scande le nom du club!', `« Olé, olé! » La foule savoure l’avance des ${T[a.t].nick}.`, 'La vague fait le tour de l’aréna.'])); this.elan(0, .12); }
-      else if (e <= -2) { this.pushLog('info', 0, pick(['Des huées descendent des gradins.', `Les partisans des ${T[a.t].nick} perdent patience.`, 'Certains spectateurs quittent déjà l’aréna.'])); this.elan(1, .12); }
-      else if (this.per === 3) { this.pushLog('info', 0, pick(['La foule est debout, le bruit est assourdissant!', `Tout l’aréna pousse les ${T[a.t].nick}.`])); this.elan(0, .18); }
+      if (e >= 2) { this.pushLog('info', 0, pick(['La foule est debout et scande le nom du club!', `« Olé, olé! » La foule savoure l’avance des ${T[a.t].nick}.`, this.dehors ? 'La vague fait le tour du stade.' : 'La vague fait le tour de l’aréna.'])); this.elan(0, .12); }
+      else if (e <= -2) { this.pushLog('info', 0, pick(['Des huées descendent des gradins.', `Les partisans des ${T[a.t].nick} perdent patience.`, this.dehors ? 'Certains spectateurs quittent déjà le stade.' : 'Certains spectateurs quittent déjà l’aréna.'])); this.elan(1, .12); }
+      else if (this.per === 3) { this.pushLog('info', 0, pick(['La foule est debout, le bruit est assourdissant!', this.dehors ? `Tout le stade pousse les ${T[a.t].nick}.` : `Tout l’aréna pousse les ${T[a.t].nick}.`])); this.elan(0, .18); }
     }
     // Les arrêts de jeu qui font la couleur d'un match, et le banc adverse qui réagit
     arrets() {

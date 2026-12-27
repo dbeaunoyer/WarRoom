@@ -196,12 +196,15 @@ const Anime = (() => {
       if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.height = `${h}px`; }
       g.setTransform(r * e, 0, 0, r * e, (L / 2 - (L >= 206 ? 0 : cam)) * r * e, 45.5 * r * e); g.fillStyle = '#10151b'; g.fillRect(-140, -50, 280, 100);
       const bord = () => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
-      bord(); g.fillStyle = '#f4f8fa'; g.fill(); g.save(); g.clip();
+      const air = o.dehors;
+      if (air) { g.fillStyle = air.temp <= 1 ? '#dfe8ef' : '#2f6b3c'; g.fillRect(-140, -50, 280, 100); g.fillStyle = air.temp <= 1 ? '#cfdbe4' : '#37794a'; for (let x = -130; x < 140; x += 40) g.fillRect(x, -50, 20, 100); }
+      bord(); g.fillStyle = air ? '#cbe4f2' : '#f4f8fa'; g.fill(); g.save(); g.clip();
+      if (air) { g.strokeStyle = '#ffffffb0'; g.lineWidth = .7; for (let n = 0; n < 9; n++) { const x = -92 + n * 21, y = (n * 47) % 70 - 35; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 16, y + (n % 2 ? 14 : -14), x + 38, y + 4); g.stroke(); } }
       li(-89, '#d65a63', .6); li(89, '#d65a63', .6); li(-25, '#4a78c4', 1.6); li(25, '#4a78c4', 1.6); li(0, '#d65a63', 1.6); ce(0, 0, 15, '#4a78c4');
       if (o.logo?.complete && o.logo.naturalWidth) { g.globalAlpha = .55; g.drawImage(o.logo, -13, -13, 26, 26); g.globalAlpha = 1; }
       for (const x of [-69, 69]) for (const y of [-22, 22]) { ce(x, y, 15, '#dd8d93'); ce(x, y, 1, '#d65a63', 1); } for (const x of [-20, 20]) for (const y of [-22, 22]) ce(x, y, 1, '#d65a63', 1);
       for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 6, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); g.beginPath(); g.roundRect(s > 0 ? 89 : -92.6, -3.2, 3.6, 6.4, 1.2); g.fillStyle = z.but && s === D && Math.floor(z.T * 6) % 2 ? '#ffd27a' : '#e3e8ec'; g.fill(); g.strokeStyle = '#b3202c'; g.lineWidth = .9; g.stroke(); }
-      g.restore(); bord(); g.strokeStyle = '#c9d6dc'; g.lineWidth = 1.6; g.stroke(); g.lineCap = 'round';
+      g.restore(); bord(); g.strokeStyle = air ? '#8a5a34' : '#c9d6dc'; g.lineWidth = air ? 2.2 : 1.6; g.stroke(); g.lineCap = 'round';
       for (let i = 1; i < z.trace.length; i++) { const a = z.trace[i - 1], b = z.trace[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .75) continue; g.strokeStyle = `rgba(20,24,30,${i / z.trace.length * .45})`; g.lineWidth = 1.1; g.beginPath(); g.moveTo(a[0] * D, a[1] * D); g.lineTo(b[0] * D, b[1] * D); g.stroke(); }
       const R = L >= 206 ? 3.7 : 4.1;
       for (const p of Object.values(z.P).sort((a, b) => a.y * D - b.y * D)) {
@@ -216,6 +219,8 @@ const Anime = (() => {
         g.fillStyle = mien ? '#fff' : c; g.font = `700 ${R * 1.12}px "IBM Plex Sans Condensed","Arial Narrow",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(o.num(p.id), x, y + .25);
       }
       if (!sc.combat) { ce(z.puck.x * D, z.puck.y * D, 1.35, '#0c0e11', 1); g.strokeStyle = '#fff'; g.lineWidth = .35; g.stroke(); }
+      // La neige tombe devant tout le monde, sans cacher les numéros
+      if (air?.neige) for (let n = 0; n < 46; n++) { const x = -103 + (n * 53 + z.T * (3 + n % 3)) % 206, y = -46 + (n * 31 + z.T * (9 + n % 5 * 2)) % 92; g.beginPath(); g.arc(x, y, .45 + n % 4 * .13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#7fa6bf90'; g.lineWidth = .2; g.stroke(); }
     }
     function boucle(t) {
       if (arr) return; let r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
