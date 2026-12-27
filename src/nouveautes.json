@@ -1,21 +1,9 @@
 {
-  "version": "3.42.0",
+  "version": "3.43.0",
   "points": [
     [
-      "Une deuxième position",
-      "Plus d’un attaquant sur quatre est à l’aise ailleurs : « AG/C » joue aussi au centre sans rien perdre."
-    ],
-    [
-      "Quoi dire après un échange",
-      "Expliquer, remercier celui qui part, miser sur le nouveau ou tourner la page : la chambre réagit autrement."
-    ],
-    [
-      "Choix conditionnels",
-      "L’historique des transactions affiche la condition, puis comment elle a fini."
-    ],
-    [
-      "Stats du club-école",
-      "La fiche du joueur montre sa saison au club-école et garde les suivantes, année par année."
+      "Le plafond des autres clubs",
+      "Dans Ligue, Équipes : la place qui reste à chaque club sous le plafond salarial."
     ]
   ]
 }

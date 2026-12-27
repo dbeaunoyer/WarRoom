@@ -1,24 +1,18 @@
 {
- "version": "3.42.0",
+ "version": "3.43.0",
  "points": [
   [
-   "A second position",
-   "Over one forward in four is at ease elsewhere: “LW/C” also plays center without losing anything."
-  ],
-  [
-   "What to say after a trade",
-   "Explain it, thank the player leaving, get behind the new one or turn the page: the room reacts differently."
-  ],
-  [
-   "Conditional picks",
-   "The transaction history shows the condition, then how it turned out."
-  ],
-  [
-   "Farm team stats",
-   "The player’s file shows his farm team season and keeps the next ones, year by year."
+   "Every team’s cap",
+   "In League, Teams: the cap space each team has left."
   ]
  ],
  "historique": [
+  [
+   "3.43.0",
+   [
+    "League, Teams: the cap space each team has left"
+   ]
+  ],
   [
    "3.42.0",
    [
