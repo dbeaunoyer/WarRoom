@@ -93,7 +93,7 @@ const Finances = (() => {
     e.budget = suite ? borner(S, b.suivant * C.plafond(an, S) / C.plafond(an - 1, S)) : borner(S, Math.max(viser(S), masse + 1500));
     const com = v?.com; if (com && com.an > 1) e.com = { ...com, an: com.an - 1 }; else { e.off = offres(S, e.vus); e.vus = [...e.off.map(o => o.n), ...e.vus].slice(0, 12); }
     // La télé et le partage de la ligue : posés une fois pour qu'une saison ordinaire sans séries finisse un peu dans le rouge, puis ils suivent le plafond
-    if (suite) e.tele = Math.round(v.tele * C.plafond(an, S) / C.plafond(an - 1, S));
+    if (suite) e.tele = Math.round(borne(v.tele * C.plafond(an, S) / C.plafond(an - 1, S) - borne(b.solde * .4, -5000, 6000), 6000, 130000)); // le partage de la ligue aide un club qui a perdu, et donne moins à un club riche
     else {
       const x = depenses(S), n = mesMatchs(S), plein = Math.min(.98, NEUTRE + (f(S) - 1) * .12);
       e.tele = Math.round(borne(e.budget * .35 + masse * .65 - 1000 + x.arena + x.voyages + x.personnel - n * places(S) * plein * reference(S) / 1000 - n * boutique(S) - 6000 * f(S) * cout(S), 6000, 95000));
