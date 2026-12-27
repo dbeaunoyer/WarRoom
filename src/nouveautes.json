@@ -1,13 +1,21 @@
 {
-  "version": "3.44.0",
+  "version": "3.45.0",
   "points": [
     [
-      "Un visage par entraîneur",
-      "86 têtes différentes, au point de presse et dans leur fiche. Un nouveau coach, une nouvelle tête."
+      "Statistiques d’équipe",
+      "Ligue, Équipes : tirs, unités spéciales, mises au jeu, punitions et forme des 32 clubs."
     ],
     [
-      "22 nouveaux entraîneurs",
-      "Dont 7 femmes. La liste ressemble maintenant à celle des directeurs généraux de la ligue."
+      "Plus de stats de joueurs",
+      "Tours du chapeau, buts en prolongation, départs des gardiens, et six nouveaux classements de meneurs."
+    ],
+    [
+      "Gaucher ou droitier",
+      "Place tes défenseurs du bon côté et mélange les deux en avantage numérique."
+    ],
+    [
+      "Une simulation plus réaliste",
+      "Gardiens mieux reposés, 2e période plus ouverte, moins de matchs décidés en tirs de barrage."
     ]
   ]
 }

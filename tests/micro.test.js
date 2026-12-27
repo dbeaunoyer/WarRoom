@@ -49,7 +49,7 @@ test('un joueur au micro : chaque genre et chaque réaction', () => {
   const vus = new Set();
   for (let n = 0; n < 90; n++) for (const k of [0, 1, 2, null]) {
     delete M.etat(S).att; assert.ok(M.parler(S, n % 2 === 0, { sit: 'gd', t: 5, s: '6-1' })); const a = M.attend(S); propre(a); vus.add(a.g); assert.ok(a.a !== a.i);
-    const r = k === null ? M.laisser(S) : M.reagir(S, a.choix[k % a.choix.length][0]); propre(r); assert.ok(r.lignes.length >= 3); E.roster(S, S.me).forEach(p => p.moral = 60);
+    const r = k === null ? M.laisser(S) : M.reagir(S, a.choix[k % a.choix.length][0]); propre(r); assert.ok(r.lignes.length >= 3); E.roster(S, S.me).forEach(p => p.moral = n % 4 < 2 ? 60 : 40); // des joueurs fâchés, une fois sur deux
   }
   assert.equal(vus.size, 7);
 });

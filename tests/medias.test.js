@@ -27,7 +27,9 @@ test('joueurs et entraîneur écrivent sans se répéter, et la réponse touche 
   assert.ok(j.length >= 4 && j.length <= 10 && b.length >= 3 && b.length <= 8, `${j.length} ${b.length}`);
   assert.strictEqual(new Set(j.map(m => m.suj)).size, j.length);
   assert.ok(b.every(m => !/\{n\}/.test(m.suj + m.corps.join(''))));
+  // Le dernier message peut déjà être expiré : le jeu refuse alors la réponse, et on le vérifie aussi
   const m = j[0], p = S.P[m.pour]; p.moral = 50; p.t = S.me;
+  m.etat = 'expire'; assert.strictEqual(Co.repondre(S, m.id, 0), null); assert.strictEqual(p.moral, 50); m.etat = 'recu';
   assert.ok(Co.repondre(S, m.id, 0) && p.moral !== 50 && m.etat === 'repondu');
   assert.strictEqual(Co.repondre(S, m.id, 0), null);
 });

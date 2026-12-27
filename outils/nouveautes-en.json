@@ -1,16 +1,33 @@
 {
- "version": "3.44.0",
+ "version": "3.45.0",
  "points": [
   [
-   "A face for every coach",
-   "86 different looks, at the podium and in their file. New coach, new face."
+   "Team stats",
+   "League, Teams: shots, special teams, faceoffs, penalties and form for all 32 teams."
   ],
   [
-   "22 new coaches",
-   "7 of them women. The list now mirrors the league’s general managers."
+   "More player stats",
+   "Hat tricks, overtime goals, goalie starts, and six new leader boards."
+  ],
+  [
+   "Lefty or righty",
+   "Put your defensemen on their proper side and mix both on the power play."
+  ],
+  [
+   "A more realistic simulation",
+   "Better-rested goalies, a more wide-open 2nd period, fewer games decided in a shootout."
   ]
  ],
  "historique": [
+  [
+   "3.45.0",
+   [
+    "League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank",
+    "Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies",
+    "Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more",
+    "More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"
+   ]
+  ],
   [
    "3.44.0",
    [
