@@ -349,7 +349,8 @@ test('gardien retiré : un absent dans la liste du patineur de plus ne plante pa
 test('un gardien débordé est chassé, et la défaite va à celui qui a donné le but gagnant', () => {
   const S = partie(), m = new E.Match(S, 0, 1, false), s = m.sd[0], partant = s.g;
   m.sd[1].sc = 4; s.b[partant][5] = 5; s.b[partant][4] = 15;
-  m.chasser(0);
+  // L'entraîneur lui laisse parfois une chance : la décision se reprend à chaque but
+  let essais = 0; while (!s.chasse && essais++ < 60) m.chasser(0);
   assert.notStrictEqual(s.g, partant);
   assert.ok(m.log.some(l => /est chassé après/.test(l.x)));
   m.chasser(0); // une seule fois par match
