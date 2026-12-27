@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1837],["coachs",1921],["visages",2118],["personnel",2177],["contracts",2667],["depistage",3320],["draft",3551],["entrevues",4022],["semaine",4167],["parcours",4513],["potentiel",4791],["espoirs",4911],["farm",5040],["gestion",5390],["news",5717],["repliques",6074],["room",6213],["chambre",6775],["relations",7137],["backstage",7391],["ambiance",7526],["recits",7638],["pause",7850],["reprise",8135],["anime",8380],["vie",8620],["micro",8917],["finances",9298],["rentree",9577],["coupe",9857],["retraite",9968],["incertains",10353],["camp",10456],["reaction",10635],["jugement",10906],["contreoffre",10974],["trade",11223],["conseiller",12076],["diagnostic",12243],["negotiation",12349],["draftroom",12742],["threeway",13027],["courrier",13197],["discipline",13711],["bilan",13828],["bruit",13973],["suites",14140],["travail",14229],["appels",14292],["carriere",14545],["chronique",14889],["ligue",15159],["nuage",15370],["secours",15482],["logos",15516],["langue",15586],["dehors",15647],["pages",15709],["ui",15828]];
+var PLAN = [["engine",2],["trophees",1837],["coachs",1921],["visages",2118],["personnel",2177],["contracts",2667],["depistage",3320],["draft",3551],["entrevues",4022],["semaine",4167],["parcours",4513],["potentiel",4791],["espoirs",4911],["farm",5040],["gestion",5390],["news",5717],["repliques",6074],["room",6213],["chambre",6775],["relations",7137],["backstage",7391],["ambiance",7526],["recits",7638],["pause",7850],["reprise",8135],["anime",8380],["vie",8620],["micro",8917],["finances",9298],["rentree",9577],["coupe",9857],["retraite",9968],["incertains",10353],["camp",10456],["reaction",10635],["jugement",10906],["contreoffre",10974],["trade",11223],["conseiller",12076],["diagnostic",12243],["negotiation",12349],["draftroom",12742],["threeway",13027],["courrier",13197],["discipline",13711],["bilan",13828],["bruit",13973],["suites",14140],["travail",14229],["appels",14292],["carriere",14545],["chronique",14889],["ligue",15159],["nuage",15370],["secours",15482],["place",15516],["logos",15549],["langue",15619],["dehors",15680],["pages",15742],["ui",15861]];
 
 
 
@@ -15516,6 +15516,39 @@ if (typeof module !== 'undefined') module.exports = Secours;
 
 
 
+
+var Place = (() => {
+  const MARQUE = 'gz:';
+  
+  function creer(stockage, cle, pack, apres = () => { }) {
+    let attente = null, boucle = null, reussi = true, dernier = null;
+    const mettre = x => { try { stockage().setItem(cle, x); reussi = true; } catch { reussi = false; } apres(reussi); return reussi; };
+    async function vider() {
+      while (attente !== null) {
+        const texte = attente, d = await pack(texte);
+        if (attente === null) break; 
+        dernier = { texte, d }; mettre(d.gz ? MARQUE + d.gz : texte);
+        if (attente === texte) attente = null;
+      }
+      return reussi;
+    }
+    return {
+      
+      poser(texte) { attente = texte; return boucle ||= vider().finally(() => { boucle = null; }); },
+      
+      forcer() { if (attente !== null) try { stockage().setItem(cle, attente); attente = null; } catch { } },
+      
+      paquet: texte => dernier?.texte === texte ? dernier.d : null,
+      lire() { const x = stockage().getItem(cle); return !x ? null : x.startsWith(MARQUE) ? { gz: x.slice(MARQUE.length) } : { raw: x }; }
+    };
+  }
+  return { creer };
+})();
+if (typeof module !== 'undefined') module.exports = Place;
+;
+
+
+
 var Logos = (() => {
   const DESSINS = {
     'Night Owls': '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 104 104"><path d="M50 95C30 90 12 74 10 50 9 34 10 18 6 4c12 3 22 9 29 17 9-3 21-3 30 0C72 13 82 7 94 4c-4 14-3 30-4 46-2 24-20 40-40 45z" fill="#0c4f57" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><path d="M12 11c9 4 17 11 22 19 7 2 12 7 16 14-9-5-17-6-24-4-6-8-11-18-14-29z" fill="#ffb14a"/><circle cx="32" cy="50" r="15" fill="#fff"/><circle cx="33" cy="50" r="11.5" fill="#ffb14a"/><circle cx="35" cy="50" r="6" fill="#08161a"/><circle cx="37.5" cy="47" r="2" fill="#fff"/><path d="M15 39c12-4 24 0 33 11l-2 3C36 44 26 42 16 46z" fill="#08161a"/><path d="M20 70c6 1 12 4 17 9l-3 4c-6-3-11-7-14-13zM36 76c4 1 8 3 11 6l-2 6c-4-3-7-7-9-12z" fill="#ffb14a" opacity=".85"/><g transform="matrix(-1 0 0 1 100 0)"><path d="M12 11c9 4 17 11 22 19 7 2 12 7 16 14-9-5-17-6-24-4-6-8-11-18-14-29z" fill="#ffb14a"/><circle cx="32" cy="50" r="15" fill="#fff"/><circle cx="33" cy="50" r="11.5" fill="#ffb14a"/><circle cx="35" cy="50" r="6" fill="#08161a"/><circle cx="37.5" cy="47" r="2" fill="#fff"/><path d="M15 39c12-4 24 0 33 11l-2 3C36 44 26 42 16 46z" fill="#08161a"/><path d="M20 70c6 1 12 4 17 9l-3 4c-6-3-11-7-14-13zM36 76c4 1 8 3 11 6l-2 6c-4-3-7-7-9-12z" fill="#ffb14a" opacity=".85"/></g><path d="M50 51l8 9c0 8-4 14-8 18-4-4-8-10-8-18z" fill="#fff"/><path d="M50 56l5 6c0 5-2 9-5 12-3-3-5-7-5-12z" fill="#ffb14a"/></svg>',
@@ -15872,10 +15905,14 @@ if (typeof module !== 'undefined') module.exports = Pages;
     if (!S) return; if (lg) return pousser();
     S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = nonEnvoye = true;
     const texte = ecrire(S);
-    try { localStorage.setItem(KEY, texte); plein = false; status(`Saved on this device${dernierEnvoi ? `, online at ${heure(dernierEnvoi)}` : ''}`); }
-    catch { status('Can’t save on this device'); plein = true; }
-    alerter(); programmer(); secourir(texte);
+    place.poser(texte); programmer(); secourir(texte);
   }
+  
+  const place = Place.creer(() => localStorage, KEY, pack, ok => {
+    plein = !ok; status(ok ? `Saved on this device${dernierEnvoi ? `, online at ${heure(dernierEnvoi)}` : ''}` : 'Can’t save on this device'); alerter();
+  });
+  
+  async function relire() { const d = place.lire(); if (!d) return null; const g = await unpack(d); if (!actuelle(g)) throw new Error('unreadable game'); return g; }
   
   function alerter() {
     const quoi = plein ? 'plein' : echecs >= 3 && navigator.onLine !== false && compte ? 'ligne' : '', b = $('avis-sauv');
@@ -15892,7 +15929,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   function secourir(texte) {
     const cle = `${S.gid}|${S.yr}|${S.ph}|${S.d}`; if (cle === cleSecours) return; cleSecours = cle;
     const x = E.table(S).find(z => z.t === S.me), fiche = { gid: S.gid, titre: enTeteDate(), detail: `${me().city} ${me().nick}, ${x.w}-${x.l}-${x.o}` };
-    clearTimeout(tmrSecours); tmrSecours = setTimeout(async () => { try { await Secours.garder(fiche, await pack(texte)); } catch { } }, 400);
+    clearTimeout(tmrSecours); tmrSecours = setTimeout(async () => { try { await Secours.garder(fiche, place.paquet(texte) || await pack(texte)); } catch { } }, 400);
   }
   let copies = [];
   async function ouvrirSecours() {
@@ -15959,9 +15996,9 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.50.0'; 
+  const VERSION = '3.51.0'; 
   
-  const NOUVEAUTES = [["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
+  const NOUVEAUTES = [["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   
   const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
   const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
@@ -16061,9 +16098,9 @@ if (typeof module !== 'undefined') module.exports = Pages;
     finEcoute = salle2().ecouter(code, f => nouvelle(f).catch(() => toast('The league isn’t responding.')));
     draw(true);
   }
-  function sortir() {
+  async function sortir() {
     finEcoute?.(); finEcoute = null; lg = null; S = null; undo = []; tab = 'bureau';
-    try { localStorage.removeItem(CLE_LIGUE); const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
+    try { localStorage.removeItem(CLE_LIGUE); place.forcer(); const g = await relire(); if (lg || S) return; S = g; } catch { }
     draw(true);
   }
   const nomDg = () => (compte?.nom || 'DG').split(' ')[0].slice(0, 20);
@@ -16316,7 +16353,7 @@ ${details()}`;
   setTimeout(proposerInstall, 1500);
   if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).then(() => ANGLAIS && navigator.serviceWorker.ready).then(r => r && r.active?.postMessage('anglais')).catch(() => { });
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
-  const keep = () => { try { localStorage.setItem(KEY, ecrire(S)); } catch { } };
+  const keep = () => { place.poser(ecrire(S)); };
   let bootTs = 0;
 
   let tt; function toast(x) {
@@ -20329,8 +20366,6 @@ ${details()}`;
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `On the way: ${r.km.toLocaleString('en-US')} km, ${r.jours} day${(r.jours !== 1 ? 's' : '')?'s':''}, $${r.cout}K.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.eq43) { eq43[e.target.dataset.eq43] = e.target.value; draw(); return; } if (e.target.dataset.bloct !== undefined) { vueBloc.t = +e.target.value; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cmp !== undefined) { comparer(+e.target.dataset.cmp, +e.target.value); return; } if (e.target.dataset.cap) { Vestiaire.nommer(S, +e.target.dataset.cap, +e.target.value); save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; if (['sal', 'an', 'sb'].includes(c2)) Negociation.ajusterPar(S, i); save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = memeCote(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   if (!ANGLAIS && lireLangue() === 'en' && /^https?:/.test(location.protocol)) location.replace('en.html');
   let abimee = false;
-  try { const x = localStorage.getItem(KEY); if (x) { abimee = true; const g = lire(x); if (actuelle(g)) { S = g; abimee = false; } } } catch { }
-  if (abimee) reparer();
   $('maj9').addEventListener('cancel', e => { e.preventDefault(); if ($('maj9').querySelector('.vas9')) act.majfin(); });
   
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
@@ -20367,7 +20402,7 @@ ${details()}`;
     if (simu) return;
     if (live.open && !M?.over) return toast('Finish your game first.');
     
-    if (S && !lg && !hold) try { localStorage.setItem(KEY, ecrire(S)); } catch { return toast('Warning: the game can’t be saved on this device.'); }
+    if (S && !lg && !hold && !await place.poser(ecrire(S))) return toast('Warning: the game can’t be saved on this device.');
     $('maj').textContent = 'Saving your game…';
     const page = await (await fetch('en.html', { cache: 'no-store' })).text().catch(() => ''), v = page.match(/name="maj-importante" content="([\d.]+)"/)?.[1] || '';
     await ecranMaj(v, false); avancerMaj(8);
@@ -20397,14 +20432,19 @@ ${details()}`;
   
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier().catch(() => { }); else quitter(); });
   
-  const quitter = () => { if (nonEnvoye && cloudOK && !writing && !lg) cloud().catch(() => { }); };
+  const quitter = () => { place.forcer(); if (nonEnvoye && cloudOK && !writing && !lg) cloud().catch(() => { }); };
   window.addEventListener('pagehide', quitter);
   window.addEventListener('online', () => { if (compte && !cloudOK) relier(compte, db); });
-  Nuage.demarrer(relier).catch(enPanne);
-  if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
-  try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
   
-  if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
-  bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
+  (async () => {
+    try { S = await relire(); } catch { abimee = true; }
+    if (abimee) reparer();
+    Nuage.demarrer(relier).catch(enPanne);
+    if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
+    try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
+    
+    if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
+    bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
+  })();
 }
 ;

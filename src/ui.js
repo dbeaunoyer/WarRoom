@@ -44,10 +44,14 @@
     if (!S) return; if (lg) return pousser();
     S.gid ||= Math.random().toString(36).slice(2, 10); S.ts = Date.now(); dirty = nonEnvoye = true;
     const texte = ecrire(S);
-    try { localStorage.setItem(KEY, texte); plein = false; status(`Sauvegardée sur cet appareil${dernierEnvoi ? `, en ligne à ${heure(dernierEnvoi)}` : ''}`); }
-    catch { status('Sauvegarde impossible sur cet appareil'); plein = true; }
-    alerter(); programmer(); secourir(texte);
+    place.poser(texte); programmer(); secourir(texte);
   }
+  // Après chaque écriture sur l'appareil
+  const place = Place.creer(() => localStorage, KEY, pack, ok => {
+    plein = !ok; status(ok ? `Sauvegardée sur cet appareil${dernierEnvoi ? `, en ligne à ${heure(dernierEnvoi)}` : ''}` : 'Sauvegarde impossible sur cet appareil'); alerter();
+  });
+  // La partie de cet appareil, ou null ; une partie illisible lance une erreur
+  async function relire() { const d = place.lire(); if (!d) return null; const g = await unpack(d); if (!actuelle(g)) throw new Error('partie illisible'); return g; }
   // L'avis sous l'en-tête, quand une sauvegarde ne passe pas
   function alerter() {
     const quoi = plein ? 'plein' : echecs >= 3 && navigator.onLine !== false && compte ? 'ligne' : '', b = $('avis-sauv');
@@ -64,7 +68,7 @@
   function secourir(texte) {
     const cle = `${S.gid}|${S.yr}|${S.ph}|${S.d}`; if (cle === cleSecours) return; cleSecours = cle;
     const x = E.table(S).find(z => z.t === S.me), fiche = { gid: S.gid, titre: enTeteDate(), detail: `${me().city} ${me().nick}, ${x.w}-${x.l}-${x.o}` };
-    clearTimeout(tmrSecours); tmrSecours = setTimeout(async () => { try { await Secours.garder(fiche, await pack(texte)); } catch { } }, 400);
+    clearTimeout(tmrSecours); tmrSecours = setTimeout(async () => { try { await Secours.garder(fiche, place.paquet(texte) || await pack(texte)); } catch { } }, 400);
   }
   let copies = [];
   async function ouvrirSecours() {
@@ -131,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.50.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.51.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.51.0', ['Le jeu ouvre plus vite, surtout sur une connexion lente : tout arrive en un seul fichier', 'Ta partie prend trois fois moins de place sur ton appareil. Une longue carrière tient, sans rien enlever à son historique']],
     ['3.50.0', ['Un compte sans Google : un courriel et un mot de passe suffisent', 'L’écran d’entrée et le chargement ont maintenant leur patinoire', 'Les journées se simulent plus vite', 'Sur iPhone, l’installation tient sur un seul écran']],
     ['3.49.0', ['Les finances du club, en trois modes. Désactivé : le plafond salarial seulement. Simple : un budget donné par le propriétaire. Complet : tu gères aussi les billets, le commanditaire et les investissements', 'L’assistance change à chaque match à domicile, selon l’humeur des partisans, le prix des billets, l’adversaire et le jour. Tu la vois après le match', 'À la fin de la saison, le bilan décide de ton prochain budget et touche la confiance du propriétaire', 'Deux années de grosses pertes de suite et le club est mis en vente. Le nouveau propriétaire peut te donner plus d’argent, couper ton budget ou investir davantage', 'Pour une partie déjà commencée : Réglages, Finances du club. Simple et Complet commencent la saison suivante']],
     ['3.48.0', ['Ta conférence de presse : avant le premier match, tu annonces toi-même l’objectif de la saison devant les journalistes. Le vestiaire, les partisans et le propriétaire réagissent, et le classement donne le verdict au printemps', 'À la mi-saison, tu peux hausser ou baisser ton objectif, une seule fois', 'Arriver après une saison : la ligue joue une année sans toi, puis tu choisis ton club en voyant son classement, ses choix au repêchage et son plafond']],
@@ -391,9 +396,9 @@
     finEcoute = salle2().ecouter(code, f => nouvelle(f).catch(() => toast('La ligue ne répond pas.')));
     draw(true);
   }
-  function sortir() {
+  async function sortir() {
     finEcoute?.(); finEcoute = null; lg = null; S = null; undo = []; tab = 'bureau';
-    try { localStorage.removeItem(CLE_LIGUE); const x = localStorage.getItem(KEY); if (x) { const g = lire(x); if (actuelle(g)) S = g; } } catch { }
+    try { localStorage.removeItem(CLE_LIGUE); place.forcer(); const g = await relire(); if (lg || S) return; S = g; } catch { }
     draw(true);
   }
   const nomDg = () => (compte?.nom || 'DG').split(' ')[0].slice(0, 20);
@@ -642,7 +647,7 @@
   setTimeout(proposerInstall, 1500);
   if (window.isSecureContext && !window.claude && navigator.serviceWorker && /^https?:/.test(location.protocol)) navigator.serviceWorker.register(`sw.js?v=${VERSION}`).then(() => ANGLAIS && navigator.serviceWorker.ready).then(r => r && r.active?.postMessage('anglais')).catch(() => { });
   const enPanne = () => { if (compte === undefined || compte === null) { panne = true; if (enPorte()) porte(); } };
-  const keep = () => { try { localStorage.setItem(KEY, ecrire(S)); } catch { } };
+  const keep = () => { place.poser(ecrire(S)); };
   let bootTs = 0;
 
   let tt; function toast(x) {
@@ -4655,8 +4660,6 @@
   document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.eq43) { eq43[e.target.dataset.eq43] = e.target.value; draw(); return; } if (e.target.dataset.bloct !== undefined) { vueBloc.t = +e.target.value; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cmp !== undefined) { comparer(+e.target.dataset.cmp, +e.target.value); return; } if (e.target.dataset.cap) { Vestiaire.nommer(S, +e.target.dataset.cap, +e.target.value); save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; if (['sal', 'an', 'sb'].includes(c2)) Negociation.ajusterPar(S, i); save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = memeCote(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   if (!ANGLAIS && lireLangue() === 'en' && /^https?:/.test(location.protocol)) location.replace('en.html');
   let abimee = false;
-  try { const x = localStorage.getItem(KEY); if (x) { abimee = true; const g = lire(x); if (actuelle(g)) { S = g; abimee = false; } } } catch { }
-  if (abimee) reparer();
   $('maj9').addEventListener('cancel', e => { e.preventDefault(); if ($('maj9').querySelector('.vas9')) act.majfin(); });
   // Une page restée ouverte garde l'ancien code : on le dit, et on recharge sans rien perdre
   const rang = v => v.split('.').reduce((n, x) => n * 1000 + +x, 0);
@@ -4693,7 +4696,7 @@
     if (simu) return;
     if (live.open && !M?.over) return toast('Termine ton match d’abord.');
     // La partie est réécrite telle quelle (sans changer son heure) avant de partir
-    if (S && !lg && !hold) try { localStorage.setItem(KEY, ecrire(S)); } catch { return toast('Attention : la partie ne peut pas être sauvegardée sur cet appareil.'); }
+    if (S && !lg && !hold && !await place.poser(ecrire(S))) return toast('Attention : la partie ne peut pas être sauvegardée sur cet appareil.');
     $('maj').textContent = 'Sauvegarde de ta partie…';
     const page = await (await fetch('index.html', { cache: 'no-store' })).text().catch(() => ''), v = page.match(/name="maj-importante" content="([\d.]+)"/)?.[1] || '';
     await ecranMaj(v, false); avancerMaj(8);
@@ -4723,13 +4726,18 @@
   // Au retour dans l'application, on regarde si l'autre appareil a joué entre-temps
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier().catch(() => { }); else quitter(); });
   // On quitte la page : ce qui attend part tout de suite
-  const quitter = () => { if (nonEnvoye && cloudOK && !writing && !lg) cloud().catch(() => { }); };
+  const quitter = () => { place.forcer(); if (nonEnvoye && cloudOK && !writing && !lg) cloud().catch(() => { }); };
   window.addEventListener('pagehide', quitter);
   window.addEventListener('online', () => { if (compte && !cloudOK) relier(compte, db); });
-  Nuage.demarrer(relier).catch(enPanne);
-  if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
-  try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
-  // Une partie commencée avant le choix de langue reste en français ; l'adresse de la version anglaise vaut un choix
-  if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
-  bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
+  // La partie d'abord : le compte et les écrans ont besoin de savoir s'il y en a une
+  (async () => {
+    try { S = await relire(); } catch { abimee = true; }
+    if (abimee) reparer();
+    Nuage.demarrer(relier).catch(enPanne);
+    if (Nuage.actif()) setTimeout(() => { if (compte === undefined) enPanne(); }, 12000);
+    try { const v = JSON.parse(sessionStorage.getItem('warroom.vue')); if (v && S) { tab = v.tab; Object.assign(sub, v.sub); } } catch { }
+    // Une partie commencée avant le choix de langue reste en français ; l'adresse de la version anglaise vaut un choix
+    if (ANGLAIS) retenirLangue('en'); else if (S && !lireLangue()) retenirLangue('fr');
+    bootTs = S?.ts || 0; draw(); link(); accueillirMaj(); compter('jeu');
+  })();
 }

@@ -1,24 +1,23 @@
 {
- "version": "3.50.0",
+ "version": "3.51.0",
  "points": [
   [
-   "An account without Google",
-   "Create your account with an email and a password. Your game follows you on all your devices."
+   "A faster start",
+   "The game now comes in a single file. It opens much faster on a slow connection."
   ],
   [
-   "A new entrance",
-   "The home and loading screens now have their own rink, and you can switch language right away."
-  ],
-  [
-   "Faster days",
-   "Games simulate faster, with exactly the same results."
-  ],
-  [
-   "Full screen on iPhone",
-   "The steps to add the icon now fit on a single screen."
+   "Longer careers",
+   "Your game takes three times less space on your device, with nothing lost."
   ]
  ],
  "historique": [
+  [
+   "3.51.0",
+   [
+    "The game opens faster, especially on a slow connection: everything comes in a single file",
+    "Your game takes three times less space on your device. A long career fits, with nothing removed from its history"
+   ]
+  ],
   [
    "3.50.0",
    [

@@ -1,21 +1,13 @@
 {
-  "version": "3.50.0",
+  "version": "3.51.0",
   "points": [
     [
-      "Un compte sans Google",
-      "Crée ton compte avec un courriel et un mot de passe. Ta partie te suit sur tous tes appareils."
+      "Une ouverture plus rapide",
+      "Le jeu arrive en un seul fichier. Il ouvre beaucoup plus vite sur une connexion lente."
     ],
     [
-      "Une nouvelle entrée",
-      "L’écran d’accueil et le chargement ont leur patinoire, et tu changes de langue dès l’entrée."
-    ],
-    [
-      "Des journées plus rapides",
-      "Les matchs se simulent plus vite, avec exactement les mêmes résultats."
-    ],
-    [
-      "Plein écran sur iPhone",
-      "Les étapes pour ajouter l’icône tiennent maintenant sur un seul écran."
+      "Des carrières plus longues",
+      "Ta partie prend trois fois moins de place sur ton appareil, sans rien perdre."
     ]
   ]
 }

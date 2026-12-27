@@ -7661,6 +7661,7 @@
 ["Sauvegardée sur cet appareil{0}","Saved on this device{0}"],
 [", en ligne à {0}",", online at {0}"],
 ["Sauvegarde impossible sur cet appareil","Can’t save on this device"],
+["partie illisible","unreadable game"],
 ["Ta partie n’est pas sauvegardée.","Your game isn’t saved."],
 ["Cet appareil n’a plus de place. Télécharge une copie avant de fermer.","This device is out of space. Download a copy before you close."],
 ["Télécharger une copie","Download a copy"],
