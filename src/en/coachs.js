@@ -48,7 +48,32 @@ const Entraineurs = (() => {
     c('Ken Abbott', 'eq', 'ctrl', 5, 3, 5, 1890, 'He bets on speed.'),
     c('Ismaël Nadon', 'agr', 'vol', 2, 2, 2, 2260, 'Defense comes first.'),
     c('Troy Manning', 'trap', 'dump', 4, 5, 4, 2630, 'He gives his stars some rope.'),
+    // Avec eux, la liste a le même mélange d'origines que les directeurs généraux de la ligue (Carriere.DGS)
+    c('Bill Harkness', 'eq', 'dump', 3, 3, 2, 2400, 'Defense comes first.'),
+    c('Laura Pemberton', 'agr', 'vol', 4, 3, 4, 2600, 'She bets on speed.'),
+    c('Marcus Boateng', 'eq', 'ctrl', 3, 3, 4, 2350, 'He likes long possessions.'),
+    c('Keith Donnelly', 'agr', 'dump', 3, 5, 2, 2150, 'He wants hits.'),
+    c('Ted Yamada', 'trap', 'ctrl', 3, 2, 4, 1950, 'A clear system and few speeches.'),
+    c('Colleen Barrett', 'agr', 'dump', 3, 5, 1, 3800, 'She wants hits.'),
+    c('Nick Stavros', 'trap', 'dump', 2, 4, 2, 2700, 'Demanding, but he explains.'),
+    c('Grant Ferguson', 'eq', 'ctrl', 4, 3, 3, 3720, 'He gives his stars some rope.'),
+    c('Raj Dhaliwal', 'agr', 'vol', 4, 2, 4, 2050, 'He bets on speed.'),
+    c('Steph Kozlowski', 'eq', 'ctrl', 3, 2, 3, 3050, 'She likes long possessions.'),
+    c('Darnell Hughes', 'agr', 'ctrl', 4, 4, 3, 2620, 'He bets on speed.'),
+    c('Wayne Tillman', 'trap', 'dump', 2, 5, 1, 2900, 'Defense comes first.'),
+    c('Megan Ashworth', 'agr', 'vol', 5, 2, 5, 1750, 'She gives her stars some rope.'),
+    c('Rick Sandoval', 'eq', 'vol', 3, 3, 3, 2300, 'Demanding, but he explains.'),
+    c('Cam Redfern', 'trap', 'ctrl', 2, 3, 4, 1850, 'A clear system and few speeches.'),
+    c('Joan Mulvaney', 'eq', 'dump', 4, 3, 1, 2550, 'She shortens her bench as soon as it heats up.'),
+    c('Henrik Sandell', 'eq', 'ctrl', 3, 2, 4, 2450, 'He likes long possessions.'),
+    c('Timo Karvonen', 'trap', 'ctrl', 2, 3, 3, 2100, 'Patient, he wins 2-1.'),
+    c('Astrid Fossum', 'eq', 'ctrl', 3, 2, 5, 1600, 'She lets young players learn from their mistakes.'),
+    c('Jiri Vanek', 'trap', 'vol', 3, 4, 2, 2800, 'Demanding, but he explains.'),
+    c('Lena Brunner', 'eq', 'ctrl', 3, 3, 3, 2980, 'She prepares every game down to the last detail.'),
+    c('Marek Dolezal', 'agr', 'ctrl', 4, 3, 4, 1700, 'He gives his stars some rope.'),
   ];
+  // Au départ d'une partie, qui remplace l'entraîneur du même rang : les bancs ont ainsi le même mélange que les bureaux des DG
+  const DEPART = { 5: 42, 7: 43, 9: 60, 11: 47, 16: 62, 18: 49, 22: 61, 28: 52 };
   const SYSTEME = ['fore', 'style', 'ment', 'phys'];
   // Les adjoints montés derrière un banc portent un numéro à partir de 1000 (S.bancX)
   const par = (S, i) => i >= 1000 ? S.bancX?.[i - 1000] || BANC[0] : BANC[i];
@@ -77,7 +102,7 @@ const Entraineurs = (() => {
   function assurer(S) {
     S.indemnites ||= [];
     if (S.bancs) return S;
-    S.bancs = S.teams.map((t, i) => i);
+    S.bancs = S.teams.map((t, i) => DEPART[i] ?? i);
     marquer(S);
     return S;
   }

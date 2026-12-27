@@ -32,10 +32,11 @@ const Visages = (() => {
   // Une tête par ligne, dans l'ordre de Entraineurs.BANC : peau, forme, cheveux, couleur, barbe, lunettes, rides, veston, cravate
   const TETES = ('105500100 100210000 107200211 003620115 113101020 101602123 116502210 104100011 012001121 008310030 114040212 103710140 102001200 119250003 107630160 019300204 103522211 201150033 106110022 '
     + '115420240 009700134 202141021 401010206 114230126 006310041 107401213 115101052 004300222 103721151 201350000 002000224 105640110 112131035 009140203 114300142 10a200050 107510221 004630116 206110031 113641160 205010215 401050044 '
+    + '117602210 00b303120 421012034 010440200 026002010 10c601110 213620201 014600224 300050110 00b702105 511040000 402031213 12d100030 234520121 027301102 00a400120 034310065 022650244 00c703100 116620234 03b201010 019110026 '
     // Les adjoints montés derrière le banc : hommes, puis femmes
     + '101241001 206130212 119400020 205250134 501010143 114521226 000340201 112141012 303600120 007430235 116251004 402040216 210110132 108121225 '
     + '10b100002 00a300040 20c100055 10d401000 50e000020 10b602110 32a000035 00c303001').split(' ');
-  const HOMMES = [42, 56], FEMMES = [56, 64];
+  const HOMMES = [64, 78], FEMMES = [78, 86];
   // n : la tête voulue ; club : la couleur de cravate du club quand la tête n'en a pas
   function tete(n, club) {
     const [pe, fo, ch, co, ba, lu, ri, ve, cr] = TETES[n] || TETES[0], [p1, p2, p3] = PEAU[pe], k = POIL[co], [der, dev] = CHEVEUX[ch], fem = /[a-e]/.test(ch), blanc = +co >= 5;
@@ -48,7 +49,7 @@ const Visages = (() => {
   // La tête d'un entraîneur : son rang sur la liste. Les adjoints promus prennent les suivantes chacun leur tour.
   function rang(i, k) {
     if (i < 1000) return i % HOMMES[0];
-    const [a, b] = k?.g === 'f' || /^Elle/.test(k?.mot || '') ? FEMMES : HOMMES;
+    const [a, b] = k?.g === 'f' || /^Elle/.test(k?.mot || '') || /^(Émilie|Audrey|Ingrid) /.test(k?.nom || '') ? FEMMES : HOMMES;
     return a + (i - 1000) % (b - a);
   }
   return { TETES, tete, rang };
