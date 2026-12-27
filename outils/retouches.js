@@ -99,7 +99,7 @@ module.exports = {
   page: [
     ['href="manifest.webmanifest"', 'href="en/manifest.webmanifest"'],
     ['content="fr_CA"', 'content="en_US"'], ["'War Room : panne'", "'War Room: crash'"], ['`Ce que je faisais :', '`What I was doing:'], ["'Courriel prêt' : 'Limite atteinte'", "'Email ready' : 'Limit reached'"], ["'INCONNU'", "'UNKNOWN'"],
-    ["content:'Demande : '", "content:'Asking: '"], ['script[src^="engine.js"]', 'script[src^="en/engine.js"]'],
+    ["content:'Demande : '", "content:'Asking: '"], ['script[src^="jeu.js"]', 'script[src^="en/jeu.js"]'],
   ],
 };
 // Les colonnes de statistiques : même code, autres abréviations

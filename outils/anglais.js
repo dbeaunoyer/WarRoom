@@ -63,7 +63,7 @@ function fabriquer(f) {
 function page() {
   const RET = require('./retouches.js').page || []; let h = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
   for (const [a, b] of RET) { if (!h.includes(a)) throw Error('retouche de page introuvable : ' + a.slice(0, 80)); h = h.replaceAll(a, () => b); }
-  h = h.replace(/<script src="([\w]+\.js\?v=)/g, '<script src="en/$1').replace('en/langue.js', 'langue.js').replace('<html lang="fr-CA">', '<html lang="en">');
+  h = h.replace(/<script src="([\w]+\.js\?v=)/g, '<script src="en/$1').replace('<html lang="fr-CA">', '<html lang="en">');
   const t = s => { const k = s.trim(); return francais(k) ? s.replace(k, () => traduire('index.html', k)) : s; };
   h = h.split(/(<style>[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<!--[\s\S]*?-->)/).map((b, i) => {
     if (/^<style/.test(b)) return b; if (/^<!--/.test(b)) return ''; if (/^<script>/.test(b)) return b.replace(/(const PHRASES = \[)(.*?)(\];)/, (_, d, l, f) => d + l.replace(/'([^']+)'/g, (_, k) => JSON.stringify(traduire('index.html', k))) + f);
@@ -80,6 +80,20 @@ const sorties = { 'en.html': page() }; for (const f of FICHIERS()) sorties[`en/$
   sorties['en/dico.json'] = '[\n' + [...vus].filter(([a, b]) => a !== b).map(x => JSON.stringify(x)).join(',\n') + '\n]\n'; }
 { const { version, points } = require('./nouveautes-en.json'); sorties['en/nouveautes.json'] = JSON.stringify({ version, points }, null, 2) + '\n';
   const m = JSON.parse(fs.readFileSync(path.join(SRC, 'manifest.webmanifest'), 'utf8')); sorties['en/manifest.webmanifest'] = JSON.stringify({ ...m, description: 'Hockey general manager simulation', lang: 'en', start_url: '../en.html', scope: '../', icons: m.icons.map(x => ({ ...x, src: `../${x.src}` })) }, null, 2) + '\n'; }
+/* Le jeu en un seul fichier, dans l'ordre de outils/ordre.json : une seule demande au lieu de 59, et jamais deux versions mêlées.
+   Sans les commentaires, mais les lignes restent en place : PLAN dit où commence chaque fichier, pour les codes de panne.
+   `const` devient `var` au premier niveau : « typeof Autre » se lit alors sans erreur, même avant que l'autre soit chargé. */
+function paquet(lire) {
+  const plan = []; let ligne = 2, corps = '';
+  for (const n of require('./ordre.json')) {
+    const code = lire(`${n}.js`), notes = [], ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script', onComment: notes });
+    const coupes = [...notes.map(c => [c.start, c.end, code.slice(c.start, c.end).replace(/[^\n]/g, '')]), ...ast.body.filter(x => x.type === 'VariableDeclaration' && x.kind !== 'var').map(x => [x.start, x.start + x.kind.length, 'var'])].sort((a, b) => a[0] - b[0]);
+    let s = '', p = 0; for (const [d, f, r] of coupes) { s += code.slice(p, d) + r; p = f; } s += code.slice(p);
+    if (!s.endsWith('\n')) s += '\n'; plan.push([n, ligne]); ligne += s.split('\n').length; corps += s + ';\n';
+  }
+  return `var PLAN = ${JSON.stringify(plan)};\n${corps}`;
+}
+{ const lire = f => fs.readFileSync(path.join(SRC, f), 'utf8'); sorties['jeu.js'] = paquet(lire); sorties['en/jeu.js'] = paquet(f => sorties[`en/${f}`] || lire(f)); }
 module.exports = { sorties, manque };
 if (require.main === module) {
   const verif = process.argv.includes('--verif'); let vieux = 0; fs.mkdirSync(path.join(SRC, 'en'), { recursive: true });

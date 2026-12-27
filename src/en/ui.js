@@ -4528,8 +4528,8 @@ ${details()}`;
   const avancerMaj = p => { const b = $('maj9-pc'); if (b) { b.textContent = `${Math.round(p)}%`; $('maj9-j').style.width = `${p}%`; } };
   // Les fichiers de la nouvelle version, chargés d'avance : la barre avance pour vrai et le rechargement est presque immédiat
   async function chargerFichiers(page) {
-    const l = [...page.matchAll(/<script src="([\w./]+\.js\?v=[\d.]+)"/g)].map(m => m[1]); let n = 0;
-    await Promise.all(l.map(f => fetch(f).then(x => x.text()).catch(() => { }).then(() => avancerMaj(8 + ++n / l.length * 90))));
+    const l = [...page.matchAll(/<script src="([\w./]+\.js\?v=[\d.]+)"/g)].map(m => m[1]), POIDS = 2.1e6; let lu = 0; // la taille du jeu, à peu près
+    await Promise.all(l.map(async f => { try { const r = (await fetch(f)).body.getReader(); for (;;) { const { done, value } = await r.read(); if (done) break; lu += value.length; avancerMaj(8 + Math.min(1, lu / POIDS) * 90); } } catch { } }));
   }
   // Au retour d'une mise à jour importante, l'écran reste jusqu'à ce qu'on touche « Continuer »
   function accueillirMaj() {

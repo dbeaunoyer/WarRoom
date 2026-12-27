@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rdJAGUHvm4D2YJ2MIGNI6Xtzh4WQxwZmZ3PYT2YIzbU=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eeX/YFPLzdrxIOXPkjkUH954kVyvtYL+1feevupQfXE=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>War Room Hockey Game</title>
 <meta name="description" content="Run a hockey team: contracts, trades, injuries, the locker room and the draft. A realistic simulation, on phone and computer.">
@@ -1285,8 +1285,8 @@ nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47
     const m = String(e?.message || e || '');
     if (!m || /fetch|network|réseau|load failed|abort|ResizeObserver|Script error/i.test(m) || (fichier && !fichier.startsWith(location.origin))) return;
     // Le code dit où ça a planté : fichier, ligne, colonne, version et écran. Une capture suffit.
-    const pile = String(e?.stack || ''), ou = pile.match(/([\w-]+)\.js[^:\s]*:(\d+):(\d+)/) || (fichier && String(fichier).match(/([\w-]+)\.js/));
-    const version = document.querySelector('script[src^="en/engine.js"]')?.src.split('v=')[1] || '?';
+    const pile = String(e?.stack || '').replace(/\bjeu(\.js[^:\s]*:)(\d+)/g, (_, s, n) => { const [f, d] = [...(window.PLAN || [])].reverse().find(x => x[1] <= +n) || ['jeu', 1]; return f + s + (n - d + 1); }), ou = pile.match(/([\w-]+)\.js[^:\s]*:(\d+):(\d+)/) || (fichier && String(fichier).match(/([\w-]+)\.js/));
+    const version = document.querySelector('script[src^="en/jeu.js"]')?.src.split('v=')[1] || '?';
     let ecran = ''; try { ecran = window.contexteErreur?.() || ''; } catch { }
     const code = `WR-${ou ? [ou[1].toUpperCase(), ou[2], ou[3]].filter(Boolean).join('-') : 'UNKNOWN'} · v${version}${ecran ? ` · ${ecran}` : ''}`;
     rapport = `${code}\n${m}\n${pile.split('\n').slice(0, 8).join('\n')}`;
@@ -1344,64 +1344,6 @@ nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="en/engine.js?v=3.50.0"></script>
-<script src="en/trophees.js?v=3.50.0"></script>
-<script src="en/coachs.js?v=3.50.0"></script><script src="en/visages.js?v=3.50.0"></script>
-<script src="en/personnel.js?v=3.50.0"></script>
-<script src="en/contracts.js?v=3.50.0"></script>
-<script src="en/depistage.js?v=3.50.0"></script>
-<script src="en/draft.js?v=3.50.0"></script>
-<script src="en/entrevues.js?v=3.50.0"></script>
-<script src="en/semaine.js?v=3.50.0"></script>
-<script src="en/parcours.js?v=3.50.0"></script>
-<script src="en/potentiel.js?v=3.50.0"></script>
-<script src="en/espoirs.js?v=3.50.0"></script>
-<script src="en/farm.js?v=3.50.0"></script>
-<script src="en/gestion.js?v=3.50.0"></script>
-<script src="en/news.js?v=3.50.0"></script>
-<script src="en/repliques.js?v=3.50.0"></script>
-<script src="en/room.js?v=3.50.0"></script>
-<script src="en/chambre.js?v=3.50.0"></script>
-<script src="en/relations.js?v=3.50.0"></script>
-<script src="en/backstage.js?v=3.50.0"></script>
-<script src="en/ambiance.js?v=3.50.0"></script>
-<script src="en/recits.js?v=3.50.0"></script>
-<script src="en/pause.js?v=3.50.0"></script>
-<script src="en/reprise.js?v=3.50.0"></script>
-<script src="en/anime.js?v=3.50.0"></script>
-<script src="en/vie.js?v=3.50.0"></script>
-<script src="en/micro.js?v=3.50.0"></script>
-<script src="en/finances.js?v=3.50.0"></script>
-<script src="en/rentree.js?v=3.50.0"></script>
-<script src="en/coupe.js?v=3.50.0"></script>
-<script src="en/retraite.js?v=3.50.0"></script>
-<script src="en/incertains.js?v=3.50.0"></script>
-<script src="en/camp.js?v=3.50.0"></script>
-<script src="en/reaction.js?v=3.50.0"></script>
-<script src="en/jugement.js?v=3.50.0"></script>
-<script src="en/contreoffre.js?v=3.50.0"></script>
-<script src="en/trade.js?v=3.50.0"></script>
-<script src="en/conseiller.js?v=3.50.0"></script>
-<script src="en/diagnostic.js?v=3.50.0"></script>
-<script src="en/negotiation.js?v=3.50.0"></script>
-<script src="en/draftroom.js?v=3.50.0"></script>
-<script src="en/threeway.js?v=3.50.0"></script>
-<script src="en/courrier.js?v=3.50.0"></script>
-<script src="en/discipline.js?v=3.50.0"></script>
-<script src="en/bilan.js?v=3.50.0"></script>
-<script src="en/bruit.js?v=3.50.0"></script>
-<script src="en/suites.js?v=3.50.0"></script>
-<script src="en/travail.js?v=3.50.0"></script>
-<script src="en/appels.js?v=3.50.0"></script>
-<script src="en/carriere.js?v=3.50.0"></script>
-<script src="en/chronique.js?v=3.50.0"></script>
-<script src="en/ligue.js?v=3.50.0"></script>
-<script src="en/nuage.js?v=3.50.0"></script>
-<script src="en/secours.js?v=3.50.0"></script>
-<script src="en/logos.js?v=3.50.0"></script>
-<script src="langue.js?v=3.50.0"></script>
-<script src="en/dehors.js?v=3.50.0"></script>
-<script src="en/pages.js?v=3.50.0"></script>
-<script src="en/ui.js?v=3.50.0"></script>
+<script src="en/jeu.js?v=3.50.0"></script>
 </body>
 </html>

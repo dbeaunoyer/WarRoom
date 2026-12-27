@@ -53,6 +53,6 @@ function entrees(fichier) {
   return { code, ast, out };
 }
 function trouver(n, f) { if (!n || typeof n !== 'object') return null; if (Array.isArray(n)) { for (const x of n) { const r = trouver(x, f); if (r) return r; } return null; } if (n.type && f(n)) return n; for (const k in n) if (k !== 'type') { const r = trouver(n[k], f); if (r) return r; } return null; }
-const FICHIERS = () => fs.readdirSync(SRC).filter(f => f.endsWith('.js') && f !== 'sw.js' && f !== 'langue.js');
+const FICHIERS = () => fs.readdirSync(SRC).filter(f => f.endsWith('.js') && f !== 'sw.js' && f !== 'langue.js' && f !== 'jeu.js');
 module.exports = { SRC, lire, morceaux, francais, cle, entrees, FICHIERS, acorn, COURTS };
 if (require.main === module) { let T = new Set(), m = 0; for (const f of FICHIERS()) for (const x of entrees(f).out) for (const g of x.garde) if (!T.has(g.k)) { T.add(g.k); m += g.k.split(/\s+/).length; } console.log(T.size, 'textes différents,', m, 'mots'); }

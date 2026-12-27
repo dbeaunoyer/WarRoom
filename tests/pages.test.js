@@ -17,8 +17,7 @@ test('Le moins de pages gagne, et à égalité le moins de colonnes', () => {
   assert.equal(P.meilleur([{ n: 1, pages: 2 }, { n: 2, pages: 1 }, { n: 3, pages: 1 }]).n, 2);
 });
 test('Le fichier est chargé par le jeu, dans les deux langues, et gardé hors ligne', () => {
-  for (const f of ['index.html', 'en.html']) { const h = lire(f), i = h.search(/<script[^>]*pages\.js/), j = h.search(/<script[^>]*\bui\.js/); assert.ok(i > 0 && i < j, f); }
-  assert.match(lire('sw.js'), /'pages'/);
+  for (const f of ['jeu.js', 'en/jeu.js']) { const plan = JSON.parse(lire(f).split('\n')[0].slice(11, -1)).map(x => x[0]), i = plan.indexOf('pages'); assert.ok(i >= 0 && i < plan.indexOf('ui'), f); }
 });
 test('Le rangement par pages reste réservé au grand écran', () => {
   const ui = lire('ui.js');

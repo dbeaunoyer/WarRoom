@@ -11,7 +11,7 @@ test('aucune fonction de l’interface ne remplace une fonction du navigateur', 
 test('le numéro de version affiché est celui du paquet', () => {
   const v = require('../package.json').version;
   assert.ok(fs.readFileSync(__dirname + '/../src/ui.js', 'utf8').includes(`VERSION = '${v}'`));
-  assert.ok(fs.readFileSync(__dirname + '/../src/index.html', 'utf8').includes(`ui.js?v=${v}"`));
+  assert.ok(fs.readFileSync(__dirname + '/../src/index.html', 'utf8').includes(`jeu.js?v=${v}"`));
 });
 
 test('le jeu hors ligne garde tous les scripts de la page', () => {
@@ -62,4 +62,15 @@ test('le guide des premiers pas ne partage pas son style avec un autre élément
   const lire = f => fs.readFileSync(__dirname + '/../src/' + f, 'utf8');
   assert.strictEqual([...lire('ui.js').matchAll(/class="pas9[" ]/g)].length, 1);
   assert.ok(!/\.pas9\{[^}]*display:flex/.test(lire('index.html')));
+});
+
+test('le jeu en un fichier contient tous les modules, et PLAN retrouve la bonne ligne', () => {
+  const lire = f => fs.readFileSync(__dirname + '/../src/' + f, 'utf8'), l = lire('jeu.js').split('\n'), plan = JSON.parse(l[0].slice(11, -1));
+  const modules = fs.readdirSync(__dirname + '/../src/').filter(n => n.endsWith('.js') && !['sw.js', 'jeu.js'].includes(n)).map(n => n.slice(0, -3));
+  assert.deepStrictEqual(plan.map(x => x[0]).sort(), modules.sort());
+  for (const [n, debut] of plan) {
+    const o = lire(`${n}.js`).split('\n'), k = o.findIndex((x, i) => i > 3 && x.length > 30 && !/\/[/*]|\*/.test(x));
+    if (k > 0) assert.strictEqual(l[debut - 1 + k], o[k], n);
+  }
+  assert.ok(!/^(const|let) /m.test(l.join('\n')), 'au premier niveau, seulement var');
 });
