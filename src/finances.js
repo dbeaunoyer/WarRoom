@@ -5,14 +5,22 @@
 const Finances = (() => {
   const Eng = typeof E !== 'undefined' ? E : require('./engine.js'), C = typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js');
   const Pr = () => typeof News !== 'undefined' ? News : require('./news.js'), Pe = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js'), De = () => typeof Dehors !== 'undefined' ? Dehors : require('./dehors.js');
+  const Cr = () => typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js');
   const borne = (x, a = 0, b = 100) => Math.max(a, Math.min(b, x)), cent = x => Math.round(x / 100) * 100, nom = p => `${p.f} ${p.l}`;
   const MODES = ['Désactivé', 'Simple', 'Complet'], NEUTRE = .87, PLANCHER = .45;
   const INVEST = {
-    centre: { nom: 'Centre d’entraînement', cout: 8000, effet: 'Tes jeunes progressent un peu plus vite.' },
-    clinique: { nom: 'Clinique', cout: 6000, effet: 'Les blessures durent un peu moins longtemps.' },
-    loges: { nom: 'Loges', cout: 10000, effet: 'Rapportent 2,5 M$ par saison dès l’an prochain.' },
+    centre: { nom: 'Centre d’entraînement', effet: 'Chaque été, un jeune sur quatre progresse davantage.' },
+    clinique: { nom: 'Clinique', effet: 'Les blessures durent 15 % moins longtemps.' },
+    loges: { nom: 'Loges', effet: 'Rapportent 2,5 M$ par saison dès l’an prochain.' },
   };
   const MAX_INV = 2, LOGE = 2500, LIMITE = 3000, CHOIX = 10; // l'adjoint signe un commanditaire après dix matchs
+  /* Deux années de suite au-delà de sa limite, et le propriétaire vend. L'acheteur a son caractère : un plus gros budget
+     avec peu de patience, des comptes serrés, ou deux investissements par saison. Un plus petit budget attend la saison suivante. */
+  const ACHETEURS = {
+    ambition: { qui: 'Un riche entrepreneur', budget: 6000, limite: 6000, conf: 45, mot: 'Je veux gagner, et vite. Je te donne plus d’argent, mais je ne serai pas patient.' },
+    prudence: { qui: 'Un groupe d’investisseurs', budget: -4000, limite: 1000, conf: 65, mot: 'On veut des comptes en ordre. Le budget va baisser l’an prochain, mais on te laisse du temps.' },
+    releve: { qui: 'Une famille de la région', budget: 0, limite: LIMITE, conf: 60, mot: 'On bâtit pour longtemps. Tu auras deux investissements par saison.' },
+  };
   const COMMANDITAIRES = ['Assurances Cormoran', 'Quincaillerie Tournevent', 'Transport Grandquai', 'Boulangerie Farinel', 'Télécom Hautsignal', 'Pneus Rouleroc', 'Meubles Boisjour', 'Énergie Vivolt', 'Outils Fortemain'];
 
   /* ---------- Outils ---------- */
@@ -57,20 +65,21 @@ const Finances = (() => {
   /* ---------- La saison ---------- */
   const depenses = S => ({ arena: Math.round((13000 + places(S) * .45) * cout(S)), voyages: Math.round((S.teams[S.me].conf ? 7400 : 6200) * cout(S)), personnel: Math.round(5000 * cout(S) + (S.pers ? Pe().engage(S) : 4000) + (S.dep?.depense || 3500)) });
   const facteur = S => f(S) * (.8 + (S.fans ?? 50) / 250) * cout(S);
+  // Deux offres seulement : l'argent sûr, ou un pari sur les séries
   function offres(S) {
     const k = facteur(S), d = Math.floor(jet(S, 501) * 9), n = x => COMMANDITAIRES[(d + x * 2) % 9];
-    return [{ n: n(0), m: cent(6000 * k), an: 3, boni: 0 }, { n: n(1), m: cent(4500 * k), an: 1, boni: cent(4000 * k) }, { n: n(2), m: cent(7500 * k), an: 5, boni: 0 }];
+    return [{ n: n(0), m: cent(6000 * k), an: 3, boni: 0 }, { n: n(1), m: cent(4500 * k), an: 1, boni: cent(4000 * k) }];
   }
   // Ce que le propriétaire veut payer en salaires, selon la taille du marché
   const viser = S => Math.round(C.plafond(S.yr, S) * borne(.81 + (f(S) - 1) * .35, .8, 1) / 500) * 500;
   function borner(S, b) { return Math.round(borne(b, C.plancher(S.yr, S) + 5000, C.plafond(S.yr, S)) / 500) * 500; }
   function ouvrir(S, m) {
     const v = S.fin, an = S.yr, suite = v && v.hist?.[0]?.yr === an - 1 && v.tele ? v : null, b = suite?.hist[0], masse = C.masse(S, S.me);
-    const e = S.fin = { mode: m, an, hist: v?.hist || [], hum: v?.hum ?? S.fans ?? 50, suite: 0, gens: [], prix: v?.prix || reference(S), inv: v?.inv || { centre: 0, clinique: 0, loges: 0 }, b: 0, bt: 0, s: 0, ns: 0, j: 0, jr: 0, star: null, gros: v?.gros, tous: v?.tous, eff: 0, effP: 0 };
-    e.loges = e.inv.loges; e.droit = !b || b.ok; e.limite = LIMITE;
+    const e = S.fin = { mode: m, an, hist: v?.hist || [], hum: v?.hum ?? S.fans ?? 50, suite: 0, gens: [], prix: suite ? Math.round(v.prix * C.plafond(an, S) / C.plafond(an - 1, S)) : v?.prix || reference(S), inv: v?.inv || { centre: 0, clinique: 0, loges: 0 }, b: 0, bt: 0, s: 0, ns: 0, j: 0, jr: 0, star: null, gros: v?.gros, tous: v?.tous, eff: 0, effP: 0 };
+    e.loges = e.inv.loges; e.droit = !b || b.ok; e.proprio = v?.proprio; e.limite = ACHETEURS[e.proprio?.k]?.limite || LIMITE;
     // La première année, le budget couvre l'équipe reçue ; ensuite, il suit les bilans
     e.budget = suite ? borner(S, b.suivant * C.plafond(an, S) / C.plafond(an - 1, S)) : borner(S, Math.max(viser(S), masse + 1500));
-    const com = v?.com; if (com && com.an > 1) e.com = { ...com, an: com.an - 1, neuf: 0 }; else e.off = offres(S);
+    const com = v?.com; if (com && com.an > 1) e.com = { ...com, an: com.an - 1 }; else e.off = offres(S);
     // La télé et le partage de la ligue : posés une fois pour qu'une saison ordinaire sans séries finisse un peu dans le rouge, puis ils suivent le plafond
     if (suite) e.tele = Math.round(v.tele * C.plafond(an, S) / C.plafond(an - 1, S));
     else {
@@ -81,8 +90,25 @@ const Finances = (() => {
       // L'adjoint suit le marché, monte un peu quand l'aréna est pleine et baisse quand elle se vide
       const a = b?.moy / places(S), r = reference(S); if (b) e.prix = Math.round(borne(e.prix + (a >= .96 ? 5 : a < .75 ? -5 : 0), r * .8, r * 1.25)); if (e.off) signer(S, 0);
     }
+    const h = e.hist; if (b && !b.ok && h[1]?.yr === an - 2 && !h[1].ok && !(an - e.proprio?.yr < 3)) mettreEnVente(S);
     e.prix0 = e.prix; return e;
   }
+  const annoncer = (S, cle, titre, corps) => {
+    Pr().publier(S, { genre: 'Finances du club', titre, corps });
+    Cr().poste(S, `${cle}:${S.yr}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: S.teams[S.me].city, suj: titre, corps });
+  };
+  function mettreEnVente(S) {
+    S.fin.vente = 25 + Math.floor(jet(S, 611) * 25);
+    annoncer(S, 'vente', 'Le club est à vendre', ['Le propriétaire a perdu trop d’argent deux années de suite. Il cherche un acheteur.', 'D’ici la vente, aucun investissement. Le nouveau propriétaire arrive pendant la saison, avec ses propres idées.']);
+  }
+  function vendre(S) {
+    const e = S.fin, l = Object.keys(ACHETEURS).filter(k => k !== 'releve' || e.mode === 2), k = l[Math.floor(jet(S, 612) * l.length)], a = ACHETEURS[k];
+    delete e.vente; e.proprio = { k, yr: S.yr }; e.limite = Math.max(e.limite, a.limite); S.confiance = a.conf;
+    if (a.budget > 0) e.budget = borner(S, e.budget + a.budget); else e.coupe = -a.budget;
+    if (k === 'releve') e.droit = true;
+    annoncer(S, 'vendu', 'Le club est vendu', [`${a.qui} achète le club.`, `« ${a.mot} »`, 'Sa confiance en toi repart à neuf.']);
+  }
+  const parAn = S => S.fin.proprio?.k === 'releve' ? 2 : 1;
   /* Appelé avant de regarder les finances et après chaque journée : ferme l'année finie et ouvre la nouvelle */
   function assurer(S) {
     // Les contrats d'abord : une partie toute neuve n'en a pas encore
@@ -103,20 +129,20 @@ const Finances = (() => {
   }
 
   /* ---------- Les décisions ---------- */
-  function signer(S, n) { const e = S.fin, o = e.off?.[n]; if (!o) return null; e.com = { ...o, neuf: 1 }; delete e.off; return e.com; }
+  function signer(S, n) { const e = S.fin, o = e.off?.[n]; if (!o) return null; e.com = o; delete e.off; return e.com; }
   const prixOuvert = S => S.ph === 'intersaison' || (S.ph === 'season' && (S.r === 0 || (!S.fin.prixAn && S.r < S.sched.length * .9)));
   function options(S) {
     const e = S.fin, base = S.ph === 'season' && S.r > 0 ? e.prix : e.prix0, reste = mesMatchs(S) - e.gens.length - (e.air || 0), p0 = part(S, { neutre: true, prix: base }), l = places(S);
     return [-10, 0, 10].map(d => { const p = base + d, x = part(S, { neutre: true, prix: p }); return { k: d < 0 ? 'b' : d ? 'h' : 'g', prix: p, gens: Math.round(l * x / 100) * 100, delta: Math.round(reste * l * (x * p - p0 * base) / 1000), choisi: p === e.prix }; });
   }
   function fixerPrix(S, k) { if (mode(S) !== 2 || !prixOuvert(S)) return null; const o = options(S).find(x => x.k === k); if (!o) return null; if (S.ph === 'season' && S.r > 0) { if (o.prix === S.fin.prix) return null; S.fin.prixAn = 1; } S.fin.prix = o.prix; return o; }
-  const investir = S => { const e = S.fin; return Object.entries(INVEST).map(([k, x]) => ({ k, ...x, cout: cent(x.cout * cout(S)), niv: e.inv[k], plein: e.inv[k] >= MAX_INV })); };
-  function batir(S, k) { const e = S.fin; if (mode(S) !== 2 || !INVEST[k] || !e.droit || e.invAn || e.inv[k] >= MAX_INV) return false; e.inv[k]++; e.invAn = k; return true; }
+  const investir = S => { const e = S.fin; return Object.entries(INVEST).map(([k, x]) => ({ k, ...x, niv: e.inv[k], plein: e.inv[k] >= MAX_INV })); };
+  function batir(S, k) { const e = S.fin; if (mode(S) !== 2 || !INVEST[k] || !e.droit || e.invAn || e.inv[k] >= MAX_INV) return false; e.inv[k]++; e.invN = (e.invN || 0) + 1; if (e.invN >= parAn(S)) e.invAn = k; return true; }
   // Les effets des investissements, demandés par le reste du jeu
   const niveau = (S, k) => actif(S) || (mode(S) && S.fin.an === S.yr - 1) ? S.fin.inv[k] : 0;
-  const soigner = (S, t, d) => t === S.me && d >= 8 && niveau(S, 'clinique') ? Math.max(7, Math.round(d * (1 - .08 * niveau(S, 'clinique')))) : d;
+  const soigner = (S, t, d) => t === S.me && d >= 8 && niveau(S, 'clinique') ? Math.max(7, Math.round(d * (1 - .15 * niveau(S, 'clinique')))) : d;
   function pousser(S, p, R) {
-    const n = niveau(S, 'centre'); if (!n || p.age > 24 || !(p.t === S.me || p.ferme === S.me) || !p.pot || Eng.ovr(p) >= p.pot || R() >= .15 * n) return false;
+    const n = niveau(S, 'centre'); if (!n || p.age > 24 || !(p.t === S.me || p.ferme === S.me) || !p.pot || Eng.ovr(p) >= p.pot || R() >= .25 * n) return false;
     p.a = p.a.map(x => R() < .5 ? borne(x + 1, 1, 20) : x); return true;
   }
 
@@ -150,7 +176,7 @@ const Finances = (() => {
           if (air) e.air = (e.air || 0) + 1; else e.gens.push([S.r - 1, b.a, gens]);
           if (e.star) e.star.n++;
           // Un prix trop haut use la patience des partisans, un petit prix la refait
-          S.fans = borne((S.fans ?? 55) - (e.prix / reference(S) - 1) * .8);
+          S.fans = borne((S.fans ?? 55) - (e.prix / reference(S) - 1) * 3);
           articles(S);
         }
         e.hum += ((S.fans ?? 50) - e.hum) * .12;
@@ -159,7 +185,7 @@ const Finances = (() => {
     }
     if (ph === 'season' && S.ph === 'season') {
       if (e.off && S.r >= CHOIX) { const c = signer(S, 0); Pr().publier(S, { genre: 'Finances du club', titre: `${c.n} s’associe au club`, corps: ['Personne n’avait tranché, alors ton adjoint a signé l’offre la plus sûre.'] }); }
-      surveiller(S);
+      surveiller(S); if (e.vente && S.r >= e.vente) vendre(S);
     }
     if (S.ph === 'done' && !e.bilan) fermer(S);
   }
@@ -186,7 +212,7 @@ const Finances = (() => {
     const rev = { billets: e.b + reste * places(S) * x * e.prix / 1000 + e.loges * LOGE, com: e.tele + (e.com?.m || e.off?.[0].m || 0) + (e.com?.boni && S.ph !== 'season' && S.ph !== 'intersaison' && Eng.enSeries(S, S.me) ? e.com.boni : 0), boutique: e.bt + reste * boutique(S) * (.55 + e.hum / 111), series: e.s };
     const dep = { joueurs: e.j + (fini || !(enSaison || S.ph === 'intersaison') ? 0 : masse * (N - e.jr) / N), arena: d.arena, personnel: d.personnel, voyages: d.voyages };
     const tot = o => { for (const k in o) o[k] = Math.round(o[k]); return Object.values(o).reduce((a, b) => a + b, 0); };
-    const r = tot(rev), t = tot(dep); return { rev, dep, revenus: r, depenses: t, solde: r - t, masse, budget: e.budget, reste: e.budget - masse };
+    const r = tot(rev), t = tot(dep); return { rev, dep, fixes: dep.arena + dep.personnel + dep.voyages, revenus: r, depenses: t, solde: r - t, masse, budget: e.budget, reste: e.budget - masse };
   }
   function fermer(S, tard) {
     const e = S.fin; if (e.bilan || (!e.gens.length && !e.j)) { e.bilan ||= 1; return null; }
@@ -194,12 +220,13 @@ const Finances = (() => {
     let suivant = e.budget;
     if (!ok) suivant -= Math.min(6000, 1500 + (-x.solde - e.limite) / 2); else if (x.solde > 0) suivant += Math.min(4000, x.solde * .4);
     if (serie) suivant += 3000;
-    suivant = borner(S, suivant + (viser(S) - e.budget) * .15);
+    suivant = borner(S, suivant + (viser(S) - e.budget) * .15 - (e.coupe || 0));
     const conf = ok ? (x.solde >= 5000 ? 6 : x.solde >= 0 ? 4 : 1) : -Math.round(borne(5 + (-x.solde - e.limite) / 1500, 5, 12));
-    const compte = [[serie ? e.ns === 1 ? 'Séries, un match à domicile' : `Séries, ${e.ns} matchs à domicile` : 'Hors des séries', Math.round(e.s)]];
+    // Seulement ce qui a changé quelque chose
+    const compte = e.ns ? [[e.ns === 1 ? 'Séries, un match à domicile' : `Séries, ${e.ns} matchs à domicile`, Math.round(e.s)]] : [];
     if (Math.abs(e.eff) >= 100) compte.push([e.eff < 0 ? 'Boutique, vedette partie' : 'Boutique, nouvelle vedette', Math.round(e.eff)]);
     if (Math.abs(e.effP) >= 100) compte.push([e.prix > e.prix0 ? 'Billets plus chers' : 'Billets moins chers', Math.round(e.effP)]);
-    if (e.com?.neuf) compte.push(['Nouveau commanditaire', e.com.m]);
+    if (serie && e.com?.boni) compte.push(['Boni du commanditaire', e.com.boni]);
     if (Math.abs(e.budget - e.j) >= 500) compte.push([e.budget > e.j ? 'Masse sous le budget' : 'Masse au-dessus du budget', Math.round(e.budget - e.j)]);
     const b = { yr: e.an, revenus: x.revenus, depenses: x.depenses, solde: x.solde, limite: e.limite, ok, budget: e.budget, suivant, conf, moy: moyenne(S), compte };
     e.bilan = 1; e.hist = [b, ...e.hist].slice(0, 12); S.confiance = borne((S.confiance ?? 60) + conf);
@@ -209,9 +236,11 @@ const Finances = (() => {
   }
   const verdict = b => b.solde >= 5000 ? ['Belle année. Tu vas avoir plus d’argent pour travailler.', 'Le club finit l’année avec un beau profit'] : b.solde >= 0 ? ['On finit du bon côté. C’est tout ce que je demandais.', 'Le club termine l’année sans perdre d’argent']
     : b.ok ? ['C’est serré, mais tu as respecté ma limite.', 'Une petite perte pour le club'] : ['Tu as dépassé ma limite. Je coupe dans ton budget.', 'Le club perd trop d’argent'];
+  // Ce que le propriétaire dit de la saison en cours
+  const attente = S => { const e = S.fin, h = e.hist[0]; return e.vente ? 'Je vends le club. L’acheteur décidera de la suite.' : h && !h.ok && h.yr === e.an - 1 && !(e.an + 1 - e.proprio?.yr < 3) ? `Une autre perte de plus de ${M(e.limite)} et je vends le club.` : `Ne perds pas plus de ${M(e.limite)} cette saison, sinon je coupe ton budget l’an prochain.`; };
   // Le dernier bilan reste affiché jusqu'au premier match de la saison suivante
   const dernier = S => mode(S) && S.fin.hist[0] && (S.ph !== 'season' || S.r === 0) && S.ph !== 'playoffs' ? S.fin.hist[0] : null;
   const adjoint = S => { const x = prevoir(S); return x.reste < 0 ? 'La masse dépasse le budget. Le propriétaire va m’en parler.' : x.solde < -S.fin.limite ? 'On s’enligne vers une trop grosse perte. Il faudrait alléger la masse ou gagner plus.' : x.solde < 0 ? 'On s’enligne vers une petite perte. Garde un œil sur la masse.' : 'On s’enligne vers un profit. Tu as un peu de marge.'; };
-  return { MODES, INVEST, MAX_INV, COMMANDITAIRES, mode, actif, ouvert, reference, assurer, choisir, part, attendus, moyenne, signer, options, prixOuvert, fixerPrix, investir, batir, niveau, soigner, pousser, jour, depasse, prevoir, fermer, dernier, verdict, adjoint, rivaux };
+  return { MODES, INVEST, MAX_INV, ACHETEURS, COMMANDITAIRES, parAn, attente, mode, actif, ouvert, reference, assurer, choisir, part, attendus, moyenne, signer, options, prixOuvert, fixerPrix, investir, batir, niveau, soigner, pousser, jour, depasse, prevoir, fermer, dernier, verdict, adjoint, rivaux };
 })();
 if (typeof module !== 'undefined') module.exports = Finances;

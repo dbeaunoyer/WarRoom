@@ -6,16 +6,16 @@
    "Three modes to pick from: the cap only, a simple budget, or running it all yourself."
   ],
   [
-   "Tickets and sponsors",
-   "In Full mode, set ticket prices, sign a sponsor and pick an investment."
+   "Tickets, sponsor, projects",
+   "In Full mode, every choice has a price: money now or fans later."
   ],
   [
    "Attendance that changes",
    "The crowd depends on your results, ticket prices, the opponent and the day."
   ],
   [
-   "In your current game",
-   "Turn them on in Settings. They begin the following season."
+   "Your team can be sold",
+   "Two big losses in a row and a new owner arrives, with their own ideas."
   ]
  ],
  "historique": [
@@ -25,6 +25,7 @@
     "Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments",
     "Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game",
     "At the end of the season, the result sets your next budget and affects the owner’s confidence",
+    "Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more",
     "For a game already in progress: Settings, Team finances. Simple and Full begin the following season"
    ]
   ],
