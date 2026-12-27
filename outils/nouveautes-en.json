@@ -8,13 +8,28 @@
   [
    "Find a team faster",
    "Two menus: show one division, buyers or sellers, and sort by cap space, offense or power play."
+  ],
+  [
+   "A team’s page",
+   "Record, rank, cap space, injuries and draft picks at a glance."
+  ],
+  [
+   "A player’s playoffs",
+   "In his profile, Stats tab: his playoff numbers, year by year."
+  ],
+  [
+   "The full standings",
+   "On phones, three views: points, goals and form over the last five games."
   ]
  ],
  "historique": [
   [
    "3.43.0",
    [
-    "League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order"
+    "League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order",
+    "Team page: record, rank, cap space, injuries and draft picks",
+    "Player profile: his playoffs, year by year",
+    "Standings on phones: goals, then home and road form"
    ]
   ],
   [

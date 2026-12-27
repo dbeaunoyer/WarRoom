@@ -130,7 +130,7 @@
   const VERSION = '3.43.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.43.0', ['Ligue, Équipes : la place qui reste à chaque club sous le plafond salarial, et deux menus pour choisir lesquels voir et dans quel ordre']],
+    ['3.43.0', ['Ligue, Équipes : la place qui reste à chaque club sous le plafond salarial, et deux menus pour choisir lesquels voir et dans quel ordre', 'Fiche d’une équipe : sa fiche, son rang, sa place sous le plafond, ses blessés et ses choix au repêchage', 'Fiche d’un joueur : ses séries, année par année', 'Classement au téléphone : les buts, puis la forme à domicile et à l’étranger']],
     ['3.42.0', ['Deuxième position : plus d’un attaquant sur quatre est aussi à l’aise ailleurs. « AG/C » joue au centre sans rien perdre, les autres sont hors position', 'La chambre : après un échange, choisis comment en parler. Expliquer, remercier, miser sur le nouveau ou tourner la page', 'Transactions : l’historique affiche la condition d’un choix conditionnel, puis comment elle a fini', 'Club-école : la fiche du joueur montre sa saison en cours et garde les suivantes, année par année']],
     ['3.41.0', ['War Room en anglais : tout le jeu est traduit. Change de langue quand tu veux dans les Réglages, ta partie te suit']],
     ['3.40.0', ['Match en direct : sous la minute, le tableau montre les dixièmes et l’horloge coule en continu, un peu plus lentement']],
@@ -1909,10 +1909,15 @@
   }
 
   // Une table de classement ; `coupe` trace la ligne sous ce rang
-  const tabClass = (TB, mini, coupe = -1) => `<div class="scroll classement"><table><tr><th>Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th>${mini ? '' : '<th>BP</th><th>BC</th><th>Diff</th><th>Domicile</th><th>Étranger</th><th>5 derniers</th>'}</tr>${TB.map((x, i) => `<tr class="${x.t === S.me ? 'me' : ''} ${i === coupe ? 'cut' : ''}" style="--eqc:${T(x.t).c1}"><td data-ab="${esc(T(x.t).ab)}"><i class="rg">${i + 1}</i>${crest(T(x.t), 24)}<button class="lk" data-a="team:${x.t}">${esc(T(x.t).city)}</button></td><td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td><b>${x.pts}</b></td>${mini ? '' : `<td>${x.gf}</td><td>${x.ga}</td><td>${sg(x.gf - x.ga)}</td><td>${x.hr.join('-')}</td><td>${x.ar.join('-')}</td><td>${x.f.slice(-5).map(r => `<span class="${r === 'D' ? 'D' : r === 'P' ? 'P' : 'V'}">${r === 'P' ? 'DP' : r}</span>`).join(' ')}</td>`}</tr>`).join('')}</table></div>`;
+  // Au téléphone, trois vues au lieu d'une table trop large
+  let colsClass = 'pts';
+  const forme43 = x => `<span class="f5">${x.f.slice(-5).map(r => `<i class="${r === 'D' ? 'D' : r === 'P' ? 'P' : 'V'}">${r === 'P' ? 'DP' : r}</i>`).join('') || '–'}</span>`;
+  const VUES43 = { but: [['BP', 'BC', 'Diff', 'PTS'], x => [x.gf, x.ga, sg(x.gf - x.ga), `<b>${x.pts}</b>`]], forme: [['Dom.', 'Étr.', '5 derniers'], x => [x.hr.join('-'), x.ar.join('-'), forme43(x)]] };
+  const vues43 = () => `<div class="sub v43" role="group" aria-label="Colonnes">${[['pts', 'Points'], ['but', 'Buts'], ['forme', 'Forme']].map(([k, n]) => `<button data-a="colsclass:${k}" aria-pressed="${colsClass === k}">${n}</button>`).join('')}</div>`;
+  const tabClass = (TB, mini, coupe = -1) => mini && VUES43[colsClass] ? `<div class="scroll classement c43"><table><tr><th>Équipe</th>${VUES43[colsClass][0].map(n => `<th>${n}</th>`).join('')}</tr>${TB.map((x, i) => `<tr class="${x.t === S.me ? 'me' : ''} ${i === coupe ? 'cut' : ''}" style="--eqc:${T(x.t).c1}"><td data-ab="${esc(T(x.t).ab)}"><i class="rg">${i + 1}</i>${crest(T(x.t), 24)}<button class="lk" data-a="team:${x.t}">${colsClass === 'forme' ? esc(T(x.t).ab) : esc(T(x.t).city)}</button></td>${VUES43[colsClass][1](x).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</table></div>` : `<div class="scroll classement"><table><tr><th>Équipe</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>PTS</th>${mini ? '' : '<th>BP</th><th>BC</th><th>Diff</th><th>Domicile</th><th>Étranger</th><th>5 derniers</th>'}</tr>${TB.map((x, i) => `<tr class="${x.t === S.me ? 'me' : ''} ${i === coupe ? 'cut' : ''}" style="--eqc:${T(x.t).c1}"><td data-ab="${esc(T(x.t).ab)}"><i class="rg">${i + 1}</i>${crest(T(x.t), 24)}<button class="lk" data-a="team:${x.t}">${esc(T(x.t).city)}</button></td><td>${x.gp}</td><td>${x.w}</td><td>${x.l}</td><td>${x.o}</td><td><b>${x.pts}</b></td>${mini ? '' : `<td>${x.gf}</td><td>${x.ga}</td><td>${sg(x.gf - x.ga)}</td><td>${x.hr.join('-')}</td><td>${x.ar.join('-')}</td><td>${x.f.slice(-5).map(r => `<span class="${r === 'D' ? 'D' : r === 'P' ? 'P' : 'V'}">${r === 'P' ? 'DP' : r}</span>`).join(' ')}</td>`}</tr>`).join('')}</table></div>`;
   let vueClass = 'div';
   function classement(TB) {
-    const mini = telephone(), chips = `<div class="sub">${[['div', 'Divisions'], ['assoc', 'Course aux séries'], ['ligue', 'Toute la ligue']].map(([k, n]) => `<button data-a="vc:${k}" aria-pressed="${vueClass === k}">${n}</button>`).join('')}</div>`;
+    const mini = telephone(), chips = `<div class="sub">${[['div', 'Divisions'], ['assoc', 'Course aux séries'], ['ligue', 'Toute la ligue']].map(([k, n]) => `<button data-a="vc:${k}" aria-pressed="${vueClass === k}">${n}</button>`).join('')}</div>${mini ? vues43() : ''}`;
     if (vueClass === 'ligue') return chips + tabClass(TB, mini);
     const mienne = T(S.me).conf, confs = [mienne, 1 - mienne];
     if (vueClass === 'div') return chips + confs.flatMap(c => [c * 2, c * 2 + 1]).map(d => `<h3 class="div-titre">${E.DIVISIONS[d]}</h3>${tabClass(TB.filter(x => T(x.t).div === d), mini, 3)}`).join('');
@@ -2011,7 +2016,10 @@
     const tot = i => l.reduce((n, x) => n + x.s[i], 0);
     const ligne = x => g ? `<td>${x[1]}</td><td>${x[6]}</td><td>${x[4] ? pct(E.sv(x)) : '-'}</td>` : `<td>${x[1]}</td><td>${x[2]}</td><td><b>${x[1] + x[2]}</b></td><td>${x[4]}</td>`;
     const total = Array.from({ length: l[0].s.length }, (_, i) => tot(i));
-    return `<h2>Carrière</h2><div class="scroll"><table class="car"><tr><th>Saison</th><th>Éq.</th><th>PJ</th>${g ? '<th>V</th><th>BL</th><th>%ARR</th>' : '<th>B</th><th>A</th><th>PTS</th><th>PUN</th>'}<th>Salaire</th></tr>${l.map(x => `<tr><td>${x.an}</td><td>${esc(T(x.t).ab)}</td><td>${x.s[0]}</td>${ligne(x.s)}<td>${x.sal ? M$(x.sal) : '-'}</td></tr>`).join('')}<tr class="me"><td>Carrière</td><td></td><td>${total[0]}</td>${ligne(total)}<td></td></tr></table></div>${parcours}`;
+    // Ses séries, année par année : le club de la fin de saison
+    const se = [...(p.car || []).filter(x => x.q?.[0]).map(x => [x.an, x.t, x.q]), ...(S.archive !== S.yr && p.q?.[0] ? [[`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, p.t >= 0 ? p.t : p.eq, p.q]] : [])], totQ = se.length ? se[0][2].map((_, i) => se.reduce((n, x) => n + (x[2][i] || 0), 0)) : [];
+    const series43 = se.length ? `<h2>En séries</h2><div class="scroll"><table class="car"><tr><th>Saison</th><th>Éq.</th><th>PJ</th>${g ? '<th>V</th><th>BL</th><th>%ARR</th>' : '<th>B</th><th>A</th><th>PTS</th><th>PUN</th>'}</tr>${se.map(([an, t, q]) => `<tr><td>${an}</td><td>${t == null ? '–' : esc(T(t).ab)}</td><td>${q[0]}</td>${ligne(q)}</tr>`).join('')}${se.length > 1 ? `<tr class="me"><td>Total</td><td></td><td>${totQ[0]}</td>${ligne(totQ)}</tr>` : ''}</table></div>` : '';
+    return `<h2>Carrière</h2><div class="scroll"><table class="car"><tr><th>Saison</th><th>Éq.</th><th>PJ</th>${g ? '<th>V</th><th>BL</th><th>%ARR</th>' : '<th>B</th><th>A</th><th>PTS</th><th>PUN</th>'}<th>Salaire</th></tr>${l.map(x => `<tr><td>${x.an}</td><td>${esc(T(x.t).ab)}</td><td>${x.s[0]}</td>${ligne(x.s)}<td>${x.sal ? M$(x.sal) : '-'}</td></tr>`).join('')}<tr class="me"><td>Carrière</td><td></td><td>${total[0]}</td>${ligne(total)}<td></td></tr></table></div>${series43}${parcours}`;
   }
 
   /* ---------- Échanges ---------- */
@@ -3231,10 +3239,10 @@
     ${zero.length ? `<details class="zeros21"><summary>${zero.length > 1 ? `${zero.length} autres postes, tous à zéro` : '1 autre poste, à zéro'}</summary><ul class="ls">${zero.map(dit).join('')}</ul></details>` : ''}</section></div>
     ${grilleChoix()}${projection()}`;
   }
-  function grilleChoix() {
+  function grilleChoix(t = S.me) {
     const annees = [...new Set(S.choix.map(c => c.an))].sort((a, b) => a - b).slice(0, 3), rondes = Array.from({ length: Repechage.RONDES }, (_, i) => i + 1);
     const cellule = (an, ronde) => {
-      const miens = S.choix.filter(c => c.an === an && c.ronde === ronde && c.t === S.me), parti = !miens.some(c => c.orig === S.me && !c.comp);
+      const miens = S.choix.filter(c => c.an === an && c.ronde === ronde && c.t === t), parti = !miens.some(c => c.orig === t && !c.comp);
       return `<td>${parti ? '<span class="vide" role="img" aria-label="Choix échangé" title="Choix échangé"></span>' : ''}${miens.map(c => `<span role="img" aria-label="${esc(T(c.orig).city)}" title="${esc(T(c.orig).city)}">${crest(T(c.orig), 26)}</span>`).join('')}</td>`;
     };
     return `<h2>Choix au repêchage</h2><div class="scroll"><table class="grille choix9"><tr><th>Année</th>${rondes.map(n => `<th>R${n}</th>`).join('')}</tr>${annees.map(an => `<tr><td><b>${2026 + an}</b></td>${rondes.map(n => cellule(an, n)).join('')}</tr>`).join('')}</table></div><p class="mut"><span class="vide petit"></span> Choix échangé. Un écusson d’une autre équipe indique un choix obtenu d’elle.</p>`;
@@ -3593,7 +3601,13 @@
     const duos = l.filter(x => x.duo && !x.riv).slice(0, 5).map(x => P(x.j)), rivaux = l.filter(x => x.riv).slice(0, 5).map(x => P(x.j));
     return `<section class="liens9"><h2>Relations</h2>${k ? `<p class="recit9 coach9 ${k.ton > 0 ? 'oui' : k.ton < 0 ? 'non' : ''}"><b>Coach</b><span><strong>${k.nom}</strong><small>${esc(k.mot)}</small></span></p>` : ''}${recit('Duo', 'duo9', duos)}${recit('Rival', 'riv9', rivaux)}${jum ? `<p class="mentor9 recit9"><b>${jum.m === p.i ? 'Protégé' : 'Mentor'}</b><span>${lk(jum.m === p.i ? jum.jeune : jum.mentor)}<small>${jum.nom}. ${jum.g ? `${jum.g} progrès jusqu’ici.` : 'Pas encore de progrès.'}</small></span></p>` : m ? groupe('Mentor', 'mentor9', [m], () => '') : ''}${groupe('Compatriote', 'compat9', comp, q => ` <span class="mut">${esc(q.pays)}</span>`)}${effets.length ? `<p class="recit9 contrat9"><b>Contrat</b><span>${effets.map(x => `<small>${esc(x[1])}</small>`).join('')}</span></p>` : ''}</section>`;
   }
-  function team(t) { const x = T(t), o = x.T, g = t === S.me || E.humain(S, t) ? null : S.dgs[t]; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `${g ? `<div class="dg9"><b>${Carriere.nomDG(t, S)}, DG</b><span>${Carriere.DESCRIPTION(g.style).join('. ')} Plan : ${Carriere.PLANS[Carriere.planDe(S, t)].join('. ')} Relation ${Carriere.LIEN(Carriere.relation(S, t)).toLowerCase()}.</span>${(g.faits || []).map(f => `<small>${2025 + f.yr}-${String(26 + f.yr).slice(-2)} : ${esc(f.t)}</small>`).join('')}</div>` : ''}<p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}`); }
+  // Ce qu'un DG veut savoir d'un club avant d'appeler : sa fiche, sa place sous le plafond, ses blessés
+  function bilanClub(t) {
+    const TB = E.table(S), k = TB.findIndex(x => x.t === t), x = TB[k], e = Contrats.espace(S, t), c = (n, v, cl = '') => `<div><small>${n}</small><b class="${cl}">${v}</b></div>`, l = E.roster(S, t).filter(p => p.inj).sort((a, b) => E.ovr(b) - E.ovr(a));
+    return `<div class="ch34 trois cl43">${c('Fiche', `${x.w}-${x.l}-${x.o}`)}${c('Rang', x.gp ? rangDe(x, k + 1) : '–')}${c(e < 0 ? 'De trop' : 'Plafond libre', M$(Math.abs(e)), e < 0 ? 'neg' : '')}</div>
+      <h2>Blessés <span class="mut">${l.length}</span></h2>${l.length ? `<ul class="rx9">${l.map(p => `<li style="--k:var(--red)"><div>${lk(p)} <span class="mut">${E.postes(p)} · cote ${E.ovr(p)}</span></div><small>${esc(p.iw || '')}${p.rt?.hors ? '' : `, ${E.duree(p.inj)}`}</small></li>`).join('')}</ul>` : '<p class="mut">Personne.</p>'}`;
+  }
+  function team(t) { const x = T(t), o = x.T, g = t === S.me || E.humain(S, t) ? null : S.dgs[t]; fenetre(`${esc(x.city)}, ${esc(x.nick)}`, `${g ? `<div class="dg9"><b>${Carriere.nomDG(t, S)}, DG</b><span>${Carriere.DESCRIPTION(g.style).join('. ')} Plan : ${Carriere.PLANS[Carriere.planDe(S, t)].join('. ')} Relation ${Carriere.LIEN(Carriere.relation(S, t)).toLowerCase()}.</span>${(g.faits || []).map(f => `<small>${2025 + f.yr}-${String(26 + f.yr).slice(-2)} : ${esc(f.t)}</small>`).join('')}</div>` : ''}${bilanClub(t)}<h2>Son jeu</h2><p>Échec avant : ${E.TAC.fore.o[o.fore][0]}. Attaque : ${E.TAC.style.o[o.style][0].toLowerCase()}. Avantage numérique : ${E.TAC.pp.o[o.pp][0]}.</p>${rosterT(t)}${grilleChoix(t)}`); }
   // Les trois étoiles en cartes : au sommaire du calendrier comme à la fin d'un match en direct
   const etoiles3 = (st, buts, club) => `<div class="etoiles">${st.map((i, n) => { const p = P(i), t = club(i, n), b = buts.filter(g => g.sh === i).length, a = buts.filter(g => g.as.includes(i)).length; return `<button data-a="player:${i}" style="--eqc:${T(t).c1}"><i>${'★'.repeat(3 - n)}</i><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><span>${esc(T(t).ab)} · ${p.p === 'G' ? 'gardien' : `${b} B, ${a} A`}</span></button>`; }).join('')}</div>`;
   let shownBox = null;
@@ -4131,7 +4145,7 @@
     negan: (i, n, d) => { Negociation.saison(S, +i, +n, +d); save(); negocier(+i); },
     negsal: (i, d) => { const o = Negociation.dossier(S, +i).off; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr, S), o.sal + +d)); Negociation.ajusterPar(S, +i); save(); negocier(+i); },
     negcopier: i => { const p = P(+i), d = Negociation.dossier(S, +i), v = Negociation.demandes(S, p, d); Object.assign(d.off, { an: v.an, sal: v.sal, sb: v.sb, cl: v.cl, role: v.role }); Negociation.ajusterPar(S, +i); save(); negocier(+i); toast('Ton offre reprend ses demandes.'); },
-    vc: k => { vueClass = k; draw(); },
+    vc: k => { vueClass = k; draw(); }, colsclass: k => { colsClass = k; draw(); },
     loterie: q => {
       if (lg) { if (q === 'fin') { lg.lotPasse = cleLot(); lg.lot = 0; try { localStorage.setItem(cleLot(), '1'); } catch { } } else lg.lot = Math.max((lg.lot || 0) + 1, S.rep.dehors.length - 3); return draw(q === 'fin'); }
       if (q === 'fin') { S.rep.lotVue = true; salle.dernier = Date.now(); } else S.rep.lot = Math.max(S.rep.lot + 1, S.rep.dehors.length - 3); save(); draw(q === 'fin'); },

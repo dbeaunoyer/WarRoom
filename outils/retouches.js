@@ -108,3 +108,5 @@ module.exports = {
 for (const f of require('fs').readdirSync(require('path').join(__dirname, '../src')).filter(f => f.endsWith('.js'))) if (require('fs').readFileSync(require('path').join(__dirname, '../src', f), 'utf8').includes(',${String(Math.round(')) (module.exports[f] ||= []).push([',${String(Math.round(', '.${String(Math.round(']);
 for (const f of ['draft_', 'news_']) delete module.exports[f];
 module.exports['ui.js'] = module.exports['ui.js'].filter(([a]) => a !== "n.replace('antage numérique', 'antage num.')");
+module.exports['ui.js'].push(["[['BP', 'BC', 'Diff', 'PTS']", "[['§GF', '§GA', '§Diff', '§PTS']"], ["[['Dom.', 'Étr.', '5 derniers']", "[['§Home', '§Away', '§Last 5']"],
+  ["['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']", "['', '§GP', '§RTG', '§G', '§A', '§PTS', '+/-', '§PIM', '§PPG', '§TOI/G']"], ['return `<h2>Choix au repêchage</h2>', 'return `<h2>§Draft picks</h2>']);
