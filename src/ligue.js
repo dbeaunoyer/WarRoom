@@ -156,7 +156,7 @@ const Ligue = (() => {
     // Les duels de la saison qui finit restent au dossier
     (S.ligue.duels ||= []).push(...saison(S).map(({ yr, h, a, s, x, po }) => ({ yr, h, a, s, x, po })));
     // Ce qui touche toute la ligue se joue une seule fois ; la part de chaque DG, dans son bureau
-    Arch.archiver(S); Banc.intersaison(S); Eng.replay(S);
+    Arch.archiver(S); (typeof Potentiel !== 'undefined' ? Potentiel : require('./potentiel.js')).ete(S); Banc.intersaison(S); Eng.replay(S);
     chacun(() => { S.suivis = []; S.news ||= []; S.majeurs = []; delete S.gala; });
     const avant = new Map(humains(S).map(t => [t, Eng.roster(S, t).map(p => p.i)]));
     Cont.ouvrir(S);

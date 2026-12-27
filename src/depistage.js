@@ -168,7 +168,7 @@ const Depistage = (() => {
   function temoins(S, p) {
     const e = S.dep?.vus?.[p.i], tous = S.scouts || []; let l = e ? tous.map(s => ({ s, n: e[s.id] || 0 })).filter(x => x.n >= 5) : [];
     // Une saison commencée avant les carnets : ceux qui étaient les mieux placés
-    if (!l.length && S.carnets !== S.yr && (p.vu || 0) >= 15 && p.t === -3 && p.lieu !== undefined && (!p.av && S.classe?.includes(p.i))) {
+    if (!l.length && S.carnets !== S.yr && (p.vu || 0) >= 15 && p.t === -3 && p.lieu !== undefined && (!p.avi && S.classe?.includes(p.i))) {
       const pays = LIEUX[p.lieu].pays, place = s => (s.ville === p.lieu ? 3 : 0) + (s.ville != null && LIEUX[s.ville].pays === pays ? 2 : 0) + connait(s, pays) + s.oeil * .1;
       l = [...tous].sort((a, b) => place(b) - place(a)).slice(0, 3).map((s, k) => ({ s, n: Math.max(5, p.vu * [1, .5, .25][k]) }));
     }

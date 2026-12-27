@@ -98,11 +98,11 @@ const Repechage = (() => {
     // Ton recruteur-chef garde un œil sur la centrale, surtout pour un joueur que tes gens n'ont presque pas vu
     const w = p.droits !== undefined ? 1 : Math.min(1, k / .45) * .78; return e * w + (p.cen || 0) * (1 - w);
   }
-  // Fin du repêchage : les carnets se ferment. Mes choix gardent l'avis de chacun (p.av) et la même évaluation que ce jour-là
+  // Fin du repêchage : les carnets se ferment. Mes choix gardent l'avis de chacun (p.avi) et la même évaluation que ce jour-là
   function classer(S, miens) {
     for (const p of miens) {
       const l = opinions(S, p, 1 - connu(S, p)).slice(0, 3), e = erreur(S, p); if (!l.length) continue;
-      p.av = l.map(x => [x.s.id ?? 0, x.s.nom, Math.round(x.vu), Dp.matchs(x.n), Math.round(x.cr * 100) / 100]); p.err = Math.round(e / .4 * 10) / 10;
+      p.avi = l.map(x => [x.s.id ?? 0, x.s.nom, Math.round(x.vu), Dp.matchs(x.n), Math.round(x.cr * 100) / 100]); p.err = Math.round(e / .4 * 10) / 10;
     }
     Dp.bilanParis(S, (S, p) => opinions(S, p, 1 - connu(S, p)), central);
   }
@@ -115,9 +115,9 @@ const Repechage = (() => {
     const table = p.p === 'G' ? PROJ_G : p.p === 'D' ? PROJ_D : PROJ;
     const haut = mot(table, pot + 7 * flou), bas = mot(table, pot - 7 * flou);
     const tri = p.a.map((v, i) => [v, (p.p === 'G' ? Eng.GK : Eng.SK)[i]]).sort((a, b) => b[0] - a[0]);
-    // Une fois repêché, l'avis du jour reste au dossier (p.av)
+    // Une fois repêché, l'avis du jour reste au dossier (p.avi)
     const avis = l.length ? k < .15 ? [] : l.slice(0, 3).map(x => ({ id: x.s.id ?? 0, nom: x.s.nom, vu: x.vu, n: Dp.matchs(x.n), cr: x.cr, texte: phrase(table, p, x.s.id ?? 0, x.vu) }))
-      : (p.av || []).map(([id, nom, vu, n, cr]) => ({ id, nom, vu, n, cr, texte: phrase(table, p, id, vu) }));
+      : (p.avi || []).map(([id, nom, vu, n, cr]) => ({ id, nom, vu, n, cr, texte: phrase(table, p, id, vu) }));
     return {
       connu: k, estime: pot + niveau * .5, avis,
       potentiel: haut === bas ? haut : `${bas} à ${haut}`, niveau: k < .15 ? 'peu vu' : mot(MURIT, niveau),
@@ -196,6 +196,7 @@ const Repechage = (() => {
   }
   // Passé 27 ans, un joueur a donné ce qu'il avait à donner
   const plafondJoueur = p => p.age < 28 ? Math.max(p.pot || 0, Eng.ovr(p)) : Eng.ovr(p);
+  const Po = () => typeof Potentiel !== 'undefined' ? Potentiel : require('./potentiel.js');
   const lettre = p => cote({ pot: plafondJoueur(p) });
 
   /* Chaque équipe détient ses choix des trois prochains repêchages. */
@@ -383,7 +384,7 @@ const Repechage = (() => {
   }
   /* L'avis de l'adjoint sur un espoir : le geste à faire aujourd'hui et pourquoi, ou null s'il n'y a rien à décider */
   function conseil(S, p, t = S.me) {
-    const l = options(S, p, t), signe = p.k?.an > 0, bon = 'ABC'.includes(lettre(p));
+    const l = options(S, p, t), signe = p.k?.an > 0, bon = 'ABC'.includes(Po().vu(S, p).lettre);
     if (l.includes('parler')) return ['parler', Esp().motif(p)];
     if (p.refus && !signe) return l.length ? ['droits', `Il ne signera pas avec toi. Échange ses droits avant juin ${finDroits(S, p)}, sinon tu les perds.`] : null;
     if (l.includes('urgence')) return ['urgence', 'Il te manque du monde à sa position, et personne au club-école ne peut monter.'];
@@ -460,9 +461,9 @@ const Repechage = (() => {
         const rang = p.rep?.rang; if (rang >= 1 && rang <= S.teams.length && !(p.k?.an > 0) && S.choix?.some(c => c.an === S.yr)) { S.choix.push({ id: ++S.nChoix, an: S.yr, ronde: 2, orig: p.droits, t: p.droits, comp: rang }); (comps[p.droits] ||= []).push(`${nieme(rang)} de la 2e ronde`); }
         if (Eng.humain(S, p.droits)) (perdus[p.droits] ||= []).push(p); p.t = Eng.ovr(p) >= 68 ? -1 : -2; delete p.droits; delete p.refus; }
     }
-    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${lettre(p)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
+    for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

@@ -30,7 +30,7 @@ test('le palmarès : quatre paris par an, jugés un an plus tard', () => {
   for (let k = 0; k < 60; k++) { S.d++; D.depister(S); }
   S.ph = 'done'; assert.ok(D.ouvrir(S, true)); D.finir(S); D.fermer(S); assert.strictEqual(S.dep.vus, undefined);
   const l = S.scouts.filter(x => x.paris?.length); assert.ok(l.length >= 5 && l.every(x => x.paris.length <= 4)); const avant = new Map(l.map(x => [x.id, Dp.palmares(x)[1]]));
-  const mien = S.P.find(p => p.av); assert.ok(mien, 'mes choix gardent l’avis du jour'); assert.strictEqual(D.rapport(S, mien).avis.length, mien.av.length);
+  const mien = S.P.find(p => p.avi); assert.ok(mien, 'mes choix gardent l’avis du jour'); assert.strictEqual(D.rapport(S, mien).avis.length, mien.avi.length);
   S.yr++; S.ph = 'season'; S.d = 0; D.preparer(S); for (let k = 0; k < 40; k++) { S.d++; D.depister(S); } S.ph = 'done'; D.ouvrir(S, true); D.finir(S); D.fermer(S);
   for (const x of l) assert.ok(x.pal[1] > avant.get(x.id) && x.paris.every(y => y[0] === 2026 + S.yr));
   const q = B.depisteurs(S); assert.ok(q.length && q.every(x => x.justes <= x.vus));

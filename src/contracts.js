@@ -405,8 +405,8 @@ const Contrats = (() => {
     // Avant 23 ans, rien n'est écrit : certains plafonnent tôt, d'autres éclosent
     if (p.pot && p.age <= 22) {
       // Un gros travaillant plafonne moins souvent et éclot plus souvent
-      const tr = Eng.traits(p).t, bas = .06 - tr * .03, r = R(), d = r < bas ? -ri(4, 9) : r < bas + .05 + tr * .025 ? ri(5, 10) : 0;
-      if (d) { const avant = p.pot; p.pot = Math.round(borne(p.pot + d, Eng.ovr(p), 96)); if (p.pot !== avant) p.reval = { d: p.pot - avant, age: p.age }; }
+      const tr = Eng.traits(p).t, bas = .06 - tr * .03, fp = (typeof Potentiel !== 'undefined' ? Potentiel : require('./potentiel.js')).force(p), r = R() / fp, d = r < bas ? -ri(4, 9) : r < bas + .05 + tr * .025 ? ri(5, 10) : 0;
+      if (d) { const avant = p.pot; p.pot = Math.round(borne(p.pot + d, Eng.ovr(p), 96)); if (p.pot !== avant) p.reval = p.reval?.age === p.age ? { ...p.reval, d: p.reval.d + p.pot - avant } : { d: p.pot - avant, age: p.age }; }
     }
     // Un jeune avec du potentiel monte vite
     const marge = p.pot && Eng.ovr(p) < p.pot, trav = marge ? Eng.traits(p).t : 0;

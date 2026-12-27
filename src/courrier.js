@@ -197,6 +197,7 @@ const Courrier = (() => {
   function assurer(S) { S.mail ||= []; S.courrier ||= { vu: {}, n: 0, entrevue: S.d, tuyau: S.d }; S.courrier.vu ||= {}; return S; }
 
   // Aux trente jours, le recruteur-chef fait le point sur les meilleurs espoirs, région par région
+  const Po = () => typeof Potentiel !== 'undefined' ? Potentiel : require('./potentiel.js');
   function depistage(S) {
     if (S.ph !== 'season' || S.d < 14 || !S.classe?.length) return;
     const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js'), rangs = D.rangs(S), corps = [['Voici où on en est, région par région.', 'Mon tour d’horizon du mois, une région à la fois.', 'Voici les noms qui ressortent de nos tournées.', 'La cellule a fait le point. Voici notre liste.'][Math.floor(S.d / 30) % 4]];
@@ -205,7 +206,7 @@ const Courrier = (() => {
       const l = dispo.filter(p => p.region === r).slice(0, 3);
       if (!l.length) return;
       corps.push(region.toUpperCase());
-      for (const p of l) { const x = D.rapport(S, p); corps.push(`${p.f} ${p.l}, ${p.p} : potentiel ${D.lettre(p)} (${x.potentiel}), rang ${rangs.get(p.i)}${x.connu < .15 ? ', encore peu vu' : ''}.`); }
+      for (const p of l) { const x = D.rapport(S, p); corps.push(`${p.f} ${p.l}, ${p.p} : potentiel ${Po().vu(S, p).long} (${x.potentiel}), rang ${rangs.get(p.i)}${x.connu < .15 ? ', encore peu vu' : ''}.`); }
     });
     poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', suj: 'Rapport de dépistage par région', corps });
   }
@@ -300,7 +301,7 @@ const Courrier = (() => {
       corps: [p.bil.d < 0 ? tour(S, 'bilp', [`${p.f} ${p.l} récupère plus vite que prévu : environ ${Eng.duree(-p.bil.d)} de gagné.`, `${p.f} ${p.l} a passé tous mes tests ce matin. On gagne environ ${Eng.duree(-p.bil.d)}.`, `J’ai rarement vu quelqu’un guérir aussi vite. ${p.f} ${p.l} a environ ${Eng.duree(-p.bil.d)} d’avance.`]) : tour(S, 'biln', [`La guérison de ${p.f} ${p.l} ralentit : il faut ajouter environ ${Eng.duree(p.bil.d)}.`, `${p.f} ${p.l} a senti une douleur en patinant. Ajoute environ ${Eng.duree(p.bil.d)}.`, `J’espérais mieux des derniers examens de ${p.f} ${p.l}. Il faut compter environ ${Eng.duree(p.bil.d)} de plus.`]), `Retour maintenant prévu dans ${Eng.duree(p.inj)}.`] });
     // Un de tes jeunes change de trajectoire : ton recruteur te le dit
     for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Dépistage', joueur: p.i, suj: `${p.reval.d > 0 ? 'Il éclot' : 'Il plafonne'} : ${p.l}`,
-      corps: [p.reval.d > 0 ? `${p.f} ${p.l} a pris une nouvelle dimension. Je révise son potentiel à la hausse.` : `Je dois être honnête : ${p.f} ${p.l} ne progresse plus comme prévu. Je révise son potentiel à la baisse.`] });
+      corps: [p.reval.d > 0 ? `${p.f} ${p.l} a pris une nouvelle dimension. ${p.reval.m ? p.reval.m + ' ' : ''}Je révise son potentiel à la hausse.` : `Je dois être honnête : ${p.f} ${p.l} ne progresse plus comme prévu. ${p.reval.m ? p.reval.m + ' ' : ''}Je révise son potentiel à la baisse.`] });
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: moi.city, suj: 'Objectif de la saison', corps: [`Pour cette saison, la consigne tient en une phrase : ${S.obj.texte.toLowerCase()}.`, 'Je ne me mêle pas de tes décisions. Je les juge au classement et dans les gradins.'] });
 
     for (const o of S.offres || []) {

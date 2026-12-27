@@ -1719,7 +1719,7 @@ const E = (() => {
   const vide = (n) => v => Array.isArray(v) && v.length === n && v.every(x => x === 0);
   const OMIS = [['s', vide(15), () => sStat()], ['s', vide(8), () => gStat()], ['q', vide(15), () => sStat()], ['q', vide(8), () => gStat()], ['inj', v => v === 0, () => 0], ['c', v => v === 100, () => 100],
     ['chim', v => v === 0, () => 0], ['graveAn', v => v === false, () => false], ['rechute', v => v === false, () => false], ['demande', v => v === false, () => false], ['courbe', v => v === 'normale', () => 'normale']];
-  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'nt', 'grippe', 'conge', 'jf', 'jm', 'jeq', 'jbl', 'vie', 'vecu', 'mef', 'eq', 'et']; // sans objet à la retraite
+  const PERDU = ['hb', 'ref', 'moral', 'demande', 'chim', 'courbe', 'graveAn', 'rechute', 'iw', 'err', 'cen', 'vu', 'serie', 'nt', 'grippe', 'conge', 'jf', 'jm', 'jeq', 'jbl', 'vie', 'vecu', 'mef', 'eq', 'et', 'ev', 'avi', 'reval']; // sans objet à la retraite
   /* La saison d'un joueur, club par club. p.eq : son club au dernier match joué ; p.et : ses totaux au moment de chaque départ. */
   function passer(p, t) { if (p.eq !== undefined && p.eq !== t && p.s[0]) (p.et ||= []).push([p.eq, sansFin([...p.s])]); p.eq = t; }
   function etapes(p) {
