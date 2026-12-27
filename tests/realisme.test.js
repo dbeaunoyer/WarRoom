@@ -45,3 +45,15 @@ test('les blessés : une infirmerie pleine se remplit moins vite', () => {
   for (let i = 0; i < 45; i++) { E.finishDay(S); for (const t of S.teams) { const b = S.P.filter(p => p.t === t.id && p.inj > 0).length; n++; tot += b; if (b >= 7) gros++; } }
   assert.ok(tot / n > 1 && tot / n < 3.6, `${tot / n} blessés par club`); assert.ok(gros / n < .02, `${gros} fois sur ${n} avec sept blessés ou plus`);
 });
+
+test('Ligue : une seule rangée d’onglets sur téléphone, les séries devant quand elles se jouent', () => {
+  const ui = require('fs').readFileSync(require('path').join(__dirname, '../src/ui.js'), 'utf8'), f = ui.match(/function onglets52\(l\) \{[\s\S]*?\n {2}\}/)[0];
+  const rendre = (ph, ouvert, l, sub = 'class', pc = false) => new Function('S', 'sub', 'autres52', 'large', 'subs', `${f}; return onglets52`)({ ph }, { ligue: sub }, ouvert, { matches: pc }, (k, x) => `subs${x.length}`)(l);
+  const tous = ['class', 'men', 'eq', 'ser', 'pal', 'hist'].map(k => [k, k]), cles = h => [...h.matchAll(/sub:ligue:(\w+)/g)].map(x => x[1]);
+  assert.deepStrictEqual(cles(rendre('season', false, tous)), ['class', 'men', 'eq']);
+  assert.deepStrictEqual(cles(rendre('season', true, tous)), ['class', 'men', 'eq', 'ser', 'pal', 'hist'], 'aucun écran perdu');
+  assert.deepStrictEqual(cles(rendre('playoffs', false, tous)), ['ser', 'men', 'eq']);
+  assert.deepStrictEqual(cles(rendre('playoffs', true, tous)).sort(), tous.map(x => x[0]).sort());
+  assert.match(rendre('season', false, tous, 'pal'), /aria-pressed="true"[^>]*>pal/, 'le bouton prend le nom de l’écran ouvert');
+  assert.strictEqual(rendre('season', false, tous, 'class', true), 'subs6', 'ordinateur inchangé'); assert.strictEqual(rendre('season', false, tous.slice(0, 4)), 'subs4', 'pas de menu pour un seul écran');
+});
