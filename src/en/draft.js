@@ -8,7 +8,8 @@ const Repechage = (() => {
   const RONDES = 7, ANNEES = 3, FIN_DROITS = 23;
   // Valeur d'échange d'un choix, dans la même unité que la valeur d'un joueur
   const VALEURS = [7, 2.6, 1.5, 1, .7, .5, .4];
-  const POSITIONS = ['C', 'C', 'LW', 'LW', 'RW', 'RW', 'D', 'D', 'D', 'D', 'G'];
+  // Un défenseur pour deux attaquants, comme dans un alignement. Avec plus, la ligue déborde de bons défenseurs après quelques années
+  const POSITIONS = ['C', 'C', 'LW', 'LW', 'RW', 'RW', 'D', 'D', 'D', 'G'];
 
   const REGIONS = ['Quebec', 'Ontario and West', 'United States', 'Europe'];
   const Dp = typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');

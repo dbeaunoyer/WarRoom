@@ -498,7 +498,7 @@
   function signaler() {
     fenetre('Signaler un problème', `<div class="sig9"><label for="sig-texte">Qu’est-ce qui s’est passé ?</label><textarea id="sig-texte" maxlength="1500" placeholder="Ce que tu faisais, et ce qui cloche"></textarea>
       <p class="mut">Ton application de courriel s’ouvre avec le message prêt. Ajoute une capture d’écran si tu peux. Le créateur du jeu verra ton adresse de courriel.</p><details><summary>Ce qui est ajouté à ton message</summary><pre>${esc(details())}</pre></details>
-      <button class="btn" data-a="sigenvoi">Écrire le courriel</button><button class="btn alt" data-a="sigcopie">Copier le message</button><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
+      <div class="pied9"><button class="btn" data-a="sigenvoi">Écrire le courriel</button><button class="btn alt" data-a="sigcopie">Copier le message</button></div><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
   }
   const copierRapport = () => navigator.clipboard.writeText(rapport()).then(() => toast('Message copié. Colle-le où tu veux.'), () => toast('Ton navigateur bloque la copie.'));
   const envoyerRapport = () => {
@@ -1266,7 +1266,7 @@
     fenetre('Remplacements', `<p>${n ? `${n} absent${n > 1 ? 's' : ''}. Voici qui joue à leur place.` : 'Personne à remplacer dans les trios.'}</p>
       <ul class="rempl9">${r.lignes.map(x => `<li><small class="mut">${x.poste}</small><span class="mut">${petit(x.i)}</span><span class="mut">→</span><span>${x.par == null ? '<span class="neg">personne</span>' : `<b>${petit(x.par)}</b>${r.rappels.includes(x.par) ? '<small>rappelé</small>' : ''}`}</span></li>`).join('')}</ul>
       ${r.ltir.length ? `<p class="mut">${r.ltir.length > 1 ? `${r.ltir.length} blessés vont` : 'Un blessé va'} sur la liste à long terme : ${M$(libere)} libérés.</p>` : ''}${r.lignes.some(x => x.par == null) && r.raison ? `<p class="neg">${esc(r.raison)}</p>` : ''}<p class="mut">L’alignement d’avant revient à leur retour.</p>
-      <div class="row"><button class="btn" data-a="releveok">Régler</button><button class="btn alt" data-a="releveajuster">Ajuster les trios</button></div>
+      <div class="row fin54"><button class="btn" data-a="releveok">Régler</button><button class="btn alt" data-a="releveajuster">Ajuster les trios</button></div>
       ${lg ? '' : '<label class="case9"><input type="checkbox" id="toujours9"> Toujours laisser mon adjoint s’en occuper</label>'}`);
   }
   function reglerReleve() {

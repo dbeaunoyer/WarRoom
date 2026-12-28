@@ -342,7 +342,7 @@ ${details()}`;
   function signaler() {
     fenetre('Report a problem', `<div class="sig9"><label for="sig-texte">What happened?</label><textarea id="sig-texte" maxlength="1500" placeholder="What you were doing, and what went wrong"></textarea>
       <p class="mut">Your email app will open with the message ready. Add a screenshot if you can. The game’s creator will see your email address.</p><details><summary>What gets added to your message</summary><pre>${esc(details())}</pre></details>
-      <button class="btn" data-a="sigenvoi">Write the email</button><button class="btn alt" data-a="sigcopie">Copy the message</button><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
+      <div class="pied9"><button class="btn" data-a="sigenvoi">Write the email</button><button class="btn alt" data-a="sigcopie">Copy the message</button></div><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
   }
   const copierRapport = () => navigator.clipboard.writeText(rapport()).then(() => toast('Message copied. Paste it wherever you like.'), () => toast('Your browser is blocking the copy.'));
   const envoyerRapport = () => {
@@ -1110,7 +1110,7 @@ ${details()}`;
     fenetre('Replacements', `<p>${n ? `${n} player${(n !== 1 ? 's' : '')?'s':''} out. Here’s who plays instead.` : 'Nobody to replace in the lines.'}</p>
       <ul class="rempl9">${r.lignes.map(x => `<li><small class="mut">${x.poste}</small><span class="mut">${petit(x.i)}</span><span class="mut">→</span><span>${x.par == null ? '<span class="neg">nobody</span>' : `<b>${petit(x.par)}</b>${r.rappels.includes(x.par) ? '<small>recalled</small>' : ''}`}</span></li>`).join('')}</ul>
       ${r.ltir.length ? `<p class="mut">${r.ltir.length > 1 ? `${r.ltir.length} injured players go` : 'One injured player goes'} on long-term injured reserve: ${M$(libere)} in cap relief.</p>` : ''}${r.lignes.some(x => x.par == null) && r.raison ? `<p class="neg">${esc(r.raison)}</p>` : ''}<p class="mut">The previous lineup comes back when they do.</p>
-      <div class="row"><button class="btn" data-a="releveok">Fix it</button><button class="btn alt" data-a="releveajuster">Adjust the lines</button></div>
+      <div class="row fin54"><button class="btn" data-a="releveok">Fix it</button><button class="btn alt" data-a="releveajuster">Adjust the lines</button></div>
       ${lg ? '' : '<label class="case9"><input type="checkbox" id="toujours9"> Always let my assistant handle it</label>'}`);
   }
   function reglerReleve() {

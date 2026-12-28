@@ -105,6 +105,8 @@ const Entraineurs = (() => {
   }
   function assurer(S) {
     S.indemnites ||= [];
+    // Une embauche faite l'été notait la fiche du club de l'an passé : la nouvelle saison part de zéro
+    if (S.debCoach && S.bancs) for (const x of Eng.table(S)) { const b = S.debCoach[x.t]; if (b && (b.w > x.w || b.l > x.l || b.o > x.o)) delete S.debCoach[x.t]; }
     if (S.bancs) return S;
     S.bancs = S.teams.map((t, i) => DEPART[i] ?? i);
     marquer(S);
@@ -116,6 +118,7 @@ const Entraineurs = (() => {
   /* La fiche d'un entraîneur dans ta partie. La saison en cours se lit au classement, moins ce que le club
      avait déjà au moment de son arrivée ; les saisons passées s'additionnent à l'entre-saison. */
   function saison(S, t) {
+    if (S.ph === 'intersaison') return { w: 0, l: 0, o: 0 }; // L'an passé est déjà à la fiche, la nouvelle saison n'a pas commencé
     const x = Eng.table(S).find(z => z.t === t), b = S.debCoach?.[t] || { w: 0, l: 0, o: 0 };
     return { w: x.w - b.w, l: x.l - b.l, o: x.o - b.o };
   }
@@ -139,7 +142,7 @@ const Entraineurs = (() => {
     (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).departCoach(S);
     if (S.pers) Pers().departChef(S, ix, c); else S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
     archiver(S, S.me);
-    const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = { w: x.w, l: x.l, o: x.o };
+    const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = S.ph === 'intersaison' ? { w: 0, l: 0, o: 0 } : { w: x.w, l: x.l, o: x.o };
     S.bancs[S.me] = i; S.regain = 10;
     S.confiance = Math.max(0, (S.confiance ?? 60) - 4);
     marquer(S);
@@ -147,7 +150,7 @@ const Entraineurs = (() => {
   }
   // Un club change de banc sans indemnité pour toi : un autre club, ou l'entre-saison
   function changer(S, t, i) {
-    archiver(S, t); const x = Eng.table(S).find(z => z.t === t); (S.debCoach ||= {})[t] = x ? { w: x.w, l: x.l, o: x.o } : { w: 0, l: 0, o: 0 };
+    archiver(S, t); const x = Eng.table(S).find(z => z.t === t); (S.debCoach ||= {})[t] = x && S.ph !== 'intersaison' ? { w: x.w, l: x.l, o: x.o } : { w: 0, l: 0, o: 0 };
     S.bancs[t] = i; marquer(S);
   }
   const du = S => (S.indemnites || []).reduce((s, x) => s + x.salaire, 0);

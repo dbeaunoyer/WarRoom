@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2142],["personnel",2201],["contracts",2691],["depistage",3423],["draft",3654],["entrevues",4125],["semaine",4270],["parcours",4616],["potentiel",4894],["espoirs",5014],["farm",5143],["gestion",5493],["news",5820],["repliques",6177],["room",6316],["chambre",6878],["relations",7240],["backstage",7494],["ambiance",7629],["recits",7741],["pause",7953],["reprise",8238],["anime",8483],["vie",8723],["micro",9020],["finances",9403],["rentree",9682],["coupe",9962],["retraite",10073],["incertains",10458],["camp",10561],["reaction",10740],["jugement",11018],["contreoffre",11094],["trade",11343],["conseiller",12236],["diagnostic",12403],["negotiation",12509],["draftroom",12909],["threeway",13201],["courrier",13379],["discipline",13900],["bilan",14017],["bruit",14173],["suites",14340],["travail",14429],["appels",14492],["carriere",14745],["chronique",15091],["ligue",15362],["nuage",15573],["secours",15685],["place",15719],["logos",15752],["langue",15822],["dehors",15907],["plans",15969],["pages",16031],["ui",16150]];
+var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3426],["draft",3657],["entrevues",4129],["semaine",4274],["parcours",4620],["potentiel",4898],["espoirs",5018],["farm",5147],["gestion",5497],["news",5824],["repliques",6181],["room",6320],["chambre",6882],["relations",7244],["backstage",7498],["ambiance",7633],["recits",7745],["pause",7957],["reprise",8242],["anime",8487],["vie",8727],["micro",9024],["finances",9407],["rentree",9686],["coupe",9966],["retraite",10077],["incertains",10462],["camp",10565],["reaction",10744],["jugement",11022],["contreoffre",11098],["trade",11347],["conseiller",12240],["diagnostic",12407],["negotiation",12513],["draftroom",12913],["threeway",13205],["courrier",13383],["discipline",13904],["bilan",14021],["bruit",14177],["suites",14344],["travail",14433],["appels",14496],["carriere",14749],["chronique",15095],["ligue",15366],["nuage",15577],["secours",15689],["place",15723],["logos",15756],["langue",15826],["dehors",15911],["plans",15973],["pages",16035],["ui",16154]];
 
 
 
@@ -2049,6 +2049,8 @@ var Entraineurs = (() => {
   }
   function assurer(S) {
     S.indemnites ||= [];
+    
+    if (S.debCoach && S.bancs) for (const x of Eng.table(S)) { const b = S.debCoach[x.t]; if (b && (b.w > x.w || b.l > x.l || b.o > x.o)) delete S.debCoach[x.t]; }
     if (S.bancs) return S;
     S.bancs = S.teams.map((t, i) => DEPART[i] ?? i);
     marquer(S);
@@ -2060,6 +2062,7 @@ var Entraineurs = (() => {
   
 
   function saison(S, t) {
+    if (S.ph === 'intersaison') return { w: 0, l: 0, o: 0 }; 
     const x = Eng.table(S).find(z => z.t === t), b = S.debCoach?.[t] || { w: 0, l: 0, o: 0 };
     return { w: x.w - b.w, l: x.l - b.l, o: x.o - b.o };
   }
@@ -2083,7 +2086,7 @@ var Entraineurs = (() => {
     (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).departCoach(S);
     if (S.pers) Pers().departChef(S, ix, c); else S.indemnites.push({ nom: ancien.nom, salaire: ancien.salaire, an: 2 });
     archiver(S, S.me);
-    const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = { w: x.w, l: x.l, o: x.o };
+    const x = Eng.table(S).find(z => z.t === S.me); (S.debCoach ||= {})[S.me] = S.ph === 'intersaison' ? { w: 0, l: 0, o: 0 } : { w: x.w, l: x.l, o: x.o };
     S.bancs[S.me] = i; S.regain = 10;
     S.confiance = Math.max(0, (S.confiance ?? 60) - 4);
     marquer(S);
@@ -2091,7 +2094,7 @@ var Entraineurs = (() => {
   }
   
   function changer(S, t, i) {
-    archiver(S, t); const x = Eng.table(S).find(z => z.t === t); (S.debCoach ||= {})[t] = x ? { w: x.w, l: x.l, o: x.o } : { w: 0, l: 0, o: 0 };
+    archiver(S, t); const x = Eng.table(S).find(z => z.t === t); (S.debCoach ||= {})[t] = x && S.ph !== 'intersaison' ? { w: x.w, l: x.l, o: x.o } : { w: 0, l: 0, o: 0 };
     S.bancs[t] = i; marquer(S);
   }
   const du = S => (S.indemnites || []).reduce((s, x) => s + x.salaire, 0);
@@ -3661,7 +3664,8 @@ var Repechage = (() => {
   const RONDES = 7, ANNEES = 3, FIN_DROITS = 23;
   
   const VALEURS = [7, 2.6, 1.5, 1, .7, .5, .4];
-  const POSITIONS = ['C', 'C', 'LW', 'LW', 'RW', 'RW', 'D', 'D', 'D', 'D', 'G'];
+  
+  const POSITIONS = ['C', 'C', 'LW', 'LW', 'RW', 'RW', 'D', 'D', 'D', 'G'];
 
   const REGIONS = ['Quebec', 'Ontario and West', 'United States', 'Europe'];
   const Dp = typeof Depistage !== 'undefined' ? Depistage : require('./depistage.js');
@@ -16491,7 +16495,7 @@ ${details()}`;
   function signaler() {
     fenetre('Report a problem', `<div class="sig9"><label for="sig-texte">What happened?</label><textarea id="sig-texte" maxlength="1500" placeholder="What you were doing, and what went wrong"></textarea>
       <p class="mut">Your email app will open with the message ready. Add a screenshot if you can. The game’s creator will see your email address.</p><details><summary>What gets added to your message</summary><pre>${esc(details())}</pre></details>
-      <button class="btn" data-a="sigenvoi">Write the email</button><button class="btn alt" data-a="sigcopie">Copy the message</button><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
+      <div class="pied9"><button class="btn" data-a="sigenvoi">Write the email</button><button class="btn alt" data-a="sigcopie">Copy the message</button></div><p class="mut" id="sig-aide" role="status" hidden></p></div>`);
   }
   const copierRapport = () => navigator.clipboard.writeText(rapport()).then(() => toast('Message copied. Paste it wherever you like.'), () => toast('Your browser is blocking the copy.'));
   const envoyerRapport = () => {
@@ -17259,7 +17263,7 @@ ${details()}`;
     fenetre('Replacements', `<p>${n ? `${n} player${(n !== 1 ? 's' : '')?'s':''} out. Here’s who plays instead.` : 'Nobody to replace in the lines.'}</p>
       <ul class="rempl9">${r.lignes.map(x => `<li><small class="mut">${x.poste}</small><span class="mut">${petit(x.i)}</span><span class="mut">→</span><span>${x.par == null ? '<span class="neg">nobody</span>' : `<b>${petit(x.par)}</b>${r.rappels.includes(x.par) ? '<small>recalled</small>' : ''}`}</span></li>`).join('')}</ul>
       ${r.ltir.length ? `<p class="mut">${r.ltir.length > 1 ? `${r.ltir.length} injured players go` : 'One injured player goes'} on long-term injured reserve: ${M$(libere)} in cap relief.</p>` : ''}${r.lignes.some(x => x.par == null) && r.raison ? `<p class="neg">${esc(r.raison)}</p>` : ''}<p class="mut">The previous lineup comes back when they do.</p>
-      <div class="row"><button class="btn" data-a="releveok">Fix it</button><button class="btn alt" data-a="releveajuster">Adjust the lines</button></div>
+      <div class="row fin54"><button class="btn" data-a="releveok">Fix it</button><button class="btn alt" data-a="releveajuster">Adjust the lines</button></div>
       ${lg ? '' : '<label class="case9"><input type="checkbox" id="toujours9"> Always let my assistant handle it</label>'}`);
   }
   function reglerReleve() {
