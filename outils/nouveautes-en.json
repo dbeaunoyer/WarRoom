@@ -1,19 +1,6 @@
 {
  "version": "3.57.1",
- "points": [
-  [
-   "Real offer sheets",
-   "Build a contract for another team’s young player. They must match it or let him go for your picks."
-  ],
-  [
-   "Target tight teams",
-   "A capped-out team or a small market will hesitate. If they match, they’re stuck with your contract."
-  ],
-  [
-   "A tense wait",
-   "While they think it over, rumors come in. Your picks and your money stay frozen until the verdict."
-  ]
- ],
+ "points": [],
  "historique": [
   [
    "3.57.0",
