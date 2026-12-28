@@ -1566,7 +1566,7 @@ ${details()}`;
   function ent() {
     if (!S.pers) return entSeul();
     const c = Pe.contratCoach(S), k = Entraineurs.coach(S), att = Pe.attend(S);
-    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} wants to talk to ${esc(att.p.nom)}</b></p><p class="mut">A head coaching job. Without an answer, he leaves.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'My staff'], ['lib', 'For hire']], 'persvue')}${groupes25()}`;
+    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} wants to talk to ${esc(att.p.nom)}</b></p><p class="mut">A head coaching job. Without an answer, he leaves.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'My staff'], ['lib', 'Free agency']], 'persvue')}${groupes25()}`;
     if (groupeP === 'dep') return tete + depisteursP();
     if (vuePers === 'lib') return tete + libresP();
     const rang = (a, poste, nom, b, sal, an, cote) => `<li><button data-a="${a}"><div class="t25">${cote25(cote)}<div><small>${poste}</small><strong>${esc(nom)}</strong></div><em>${k$(sal)}${duree25(an)}</em></div>${b}</button></li>`;
