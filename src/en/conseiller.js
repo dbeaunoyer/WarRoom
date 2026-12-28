@@ -118,8 +118,8 @@ const Conseiller = (() => {
     if (mm) plus('sante', .7, `${nom(mm)} is out for another ${Eng.duree(mm.inj)}`, null);
     // Le vestiaire
     const duo = mi.flatMap(p => Eng.liens(S, p.i).filter(l => l.duo && !l.riv && S.P[l.j]?.t === S.me && !lot.miens.includes(l.j)).map(l => [p, S.P[l.j]]))[0], riv = le.flatMap(p => Eng.liens(S, p.i).filter(l => l.riv && S.P[l.j]?.t === S.me && !lot.miens.includes(l.j)).map(l => [p, S.P[l.j]]))[0], dem = mi.find(p => p.demande);
-    if (duo) plus('chimie', -.8, `${nom(duo[0])} and ${duo[1].l} find each other with their eyes closed`, null);
-    if (riv) plus('chimie', -.7, `${nom(riv[0])} and ${riv[1].l} can’t stand each other`, null);
+    if (duo) plus('chimie', -.8, `you would break the chemistry between ${nom(duo[0])} and your player ${duo[1].l}`, null);
+    if (riv) plus('chimie', -.7, `${nom(riv[0])} and your player ${riv[1].l} can’t stand each other`, null);
     if (dem) plus('chimie', 1.3, `${nom(dem)} wants out and his price will only drop`, null);
     if (o.de >> 3 === S.me >> 3) plus('rival', -.45, `we’d be helping ${S.teams[o.de].city}, a division rival`, null);
     return { l: out, vrai: ecart, calme: Math.abs(deltaNow) < 1.5 };
