@@ -135,7 +135,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.57.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.57.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.57.0', ['Vraies offres hostiles : Monte un contrat à un jeune d’un autre club. Son équipe doit égaler, ou te le laisser contre tes choix.', 'Vise les clubs serrés : Un club sans espace ou un petit marché hésite. S’il égale, il reste pris avec ton contrat.', 'Une attente sous tension : Pendant qu’ils réfléchissent, les rumeurs tombent. Tes choix et ton argent restent gelés jusqu’au verdict.']],
@@ -669,9 +669,9 @@
   const vif = t => clarte(t.c1) < .035 ? t.c2 : t.c1;
 
   /* ---------- Écrans ---------- */
-  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courriel', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactique', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['contacts', 'Téléphone', '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Réglages', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
+  const NAV = [['bureau', 'Bureau', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Courriel', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Calendrier', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Équipe', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'Ligue', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['contacts', 'Téléphone', '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'], ['nouv', 'Nouvelles', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Réglages', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
   // Sur cellulaire, ces quatre sections passent sous « Plus »
-  const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'reg'];
+  const SECONDAIRES = ['cal', 'fin', 'nouv', 'reg'];
   const POINT = '<span class="badge point" role="img" aria-label="nouveau"></span>';
   const menuPlus = () => fenetre('Plus', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? POINT : ''}</button>`).join('')}</div>`);
   // Dans le téléphone : le logo pour un DG, les initiales pour les autres
@@ -720,7 +720,7 @@
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `jouée le ${new Date(g.ts).toLocaleString('fr-CA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, saison ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} rang`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Ta partie a avancé sur deux appareils.' : 'Une autre partie existe dans ta sauvegarde en ligne.'}</b> Laquelle gardes-tu ? L’autre sera remplacée.</p><p>En ligne : ${resume(hold)}<br>Sur cet appareil : ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Prendre celle en ligne</button><button class="btn alt" data-a="hold:0">Garder celle d’ici</button></div>` : '';
     suivrePas();
-    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
+    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
     plier();
     // Sur grand écran, tout tient dans la fenêtre
@@ -743,7 +743,7 @@
       b.onclick = () => { if (!deplie.delete(cle)) deplie.add(cle); draw(); };
       (l.closest('.scroll') || l).after(b);
     });
-    if (tab === 'tact') [...app.querySelectorAll(':scope > h2')].forEach((h, n) => {
+    if (tab === 'equipe' && sub.equipe === 'tact') [...app.querySelectorAll(':scope > h2')].forEach((h, n) => {
       const corps = [];
       for (let e = h.nextElementSibling; e && e.tagName !== 'H2'; e = e.nextElementSibling) corps.push(e);
       if (!n) return; // le résumé du plan reste toujours visible
@@ -765,11 +765,10 @@
     const [sur, titre, chiffres] = {
       bureau: S.ph === 'repechage' ? ['Soirée du repêchage', `Repêchage ${2026 + S.yr}`, []] : S.ph === 'intersaison' ? ['Le marché est ouvert', 'Entre-saison', []] : ['Ta saison', 'Statistiques', [['Buts pour', m.gf], ['Buts contre', m.ga], ['Rang', rangDe(m, k + 1)]]],
       equipe: ['Ton effectif', 'L’équipe', [['Formation', Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `${Contrats.places(S, S.me)}/${Contrats.MAX_EFFECTIF}` : eff.length], ['Cote', Math.round(o.all)], ['Blessés', eff.filter(p => p.inj).length]]],
-      tact: ['Derrière le banc', 'Tactique', [['Attaque', Math.round(o.f)], ['Défense', Math.round(o.d)], ['Gardien', Math.round(o.g)]]],
       mail: ['Ton bureau', 'Courriel', [['Non lus', Courrier.nonLus(S)], ['À répondre', Courrier.aRepondre(S)]]],
       nouv: ['La presse', 'Nouvelles', [['Non lus', nonLus()], ['Partisans', `${Math.round(S.fans)} %`]]],
       reg: ['Ton jeu', 'Réglages', []],
-      contacts: ['Au bout du fil', 'Contacts', []],
+      contacts: ['Au bout du fil', 'Téléphone', []],
       cal: ['La route', 'Calendrier', [['Joués', m.gp], ['Restants', Math.max(0, S.sched.length - m.gp)], ['Fiche', `${m.w}-${m.l}-${m.o}`]]],
       face: ['Toi contre ton ami', 'Face-à-face', []],
       ligue: ['Coupe War Room', 'La ligue', [['Meneur', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Ton rang', rangDe(m, k + 1)]]],
@@ -929,7 +928,7 @@
     let jour = null;
     return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'tiroir' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Dossiers">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b>${Trade.ouvert(S) ? `<button class="ecrire21" data-a="voir:ech" aria-label="Proposer un échange" title="Proposer un échange">${ico('plume')}</button>` : ''}<button data-a="mtoutlu" aria-label="Tout marquer comme lu">${ico('lu')}</button></div>
     ${mdos === 'recu' ? `<div class="ol ol-onglets">${[['r', 'À répondre'], ['l', 'À lire']].map(([v, n]) => { const c = v === 'r' ? dues.length : tous.filter(x => !x.lu && !Courrier.attend(S, x)).length; return `<button data-a="mfil:${v}" aria-pressed="${fil28 === v}">${n}${c ? ` <em>${c}</em>` : ''}</button>`; }).join('')}</div>` : ''}
-    <div class="outils-haut"><button class="btn alt" data-a="tab:contacts">Contacts</button>${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Proposer un échange</button>' : ''}<button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
+    <div class="outils-haut"><button class="btn alt" data-a="tab:contacts">Téléphone</button>${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Proposer un échange</button>' : ''}<button class="btn alt" data-a="mtoutlu">Tout marquer comme lu</button></div>
     <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
     <div class="liste">${l.length ? (etroit ? l.slice(0, mvus) : l).map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)}<i>${esc(x.role)}</i></span><time class="ol">${x.yr !== S.yr ? '' : x.d >= E.auj(S) ? 'Auj.' : day(x.d, { day: 'numeric', month: 'short' })}${Courrier.reste(S, x) !== null ? `<span class="delai9">${Courrier.reste(S, x) ? `${Courrier.reste(S, x)} j` : 'dernier jour'}</span>` : ''}</time><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') + (etroit && l.length > mvus ? `<button class="btn alt suite9" data-a="mplus">Voir les ${Math.min(PAGE9, l.length - mvus)} suivants<small>${l.length - mvus} plus anciens</small></button>` : '') : '<p class="mut">Aucun message dans ce dossier.</p>'}</div>
     <article>${lecture(m)}</article></div>`;
@@ -1362,7 +1361,7 @@
     }
     return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${y === null ? '#2b333c' : T(y).c1}" data-a1="${esc(T(x).ab)}"${y === null ? '' : ` data-b1="${esc(T(y).ab)}"`}>${eq(x)}
       <div class="pc8-centre"><small>${haut}</small><div class="pc8-vs">${chez ? 'VS' : '@'}</div>
-      ${geste}${sim('sim:7', 'Semaine')}${sim('sim:ev', 'Événement')}${sim('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries')}</div></div>${y === null ? venir() : eq(y)}</section>`;
+      ${geste}${sim('sim:7', 'Semaine')}${sim('sim:ev', 'Prochain événement')}${sim('sim:end', S.ph === 'season' ? 'Fin de saison' : 'Fin des séries')}</div></div>${y === null ? venir() : eq(y)}</section>`;
   }
   function faceAFace(TB) {
     const g = E.myGame(S); if (!g) return '';
@@ -1501,17 +1500,17 @@
   const ANCIENS28 = { ferme: ['eff', () => { mvt = 'ecole'; }], bles: ['eff', () => { mvt = 'bles'; }], dispo: ['ech', () => { vueEch = 'bloc'; }], bal: ['lib', () => { vueLib = 'bal'; }] };
   let vueEch = 'table';
   function versEquipe(v) {
-    mvt = 'pro'; vueEch = 'table'; vueLib = 'libres'; armeMvt = null;
+    mvt = 'pro'; vueEch = 'table'; vueLib = 'libres'; vueCtr = 'an'; armeMvt = null;
     const x = ANCIENS28[v]; sub.equipe = x ? x[0] : v; x?.[1]();
   }
   const nbBal28 = () => (S.bal || []).filter(b => P(b.i).t === b.de).length;
   function equipe() {
     if (ANCIENS28[sub.equipe]) versEquipe(sub.equipe);
-    const groupes = [['Alignement', [['trios', 'Lignes'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', S.pers ? 'Personnel' : 'Entraîneur']]],
+    const groupes = [['Alignement', [['trios', 'Lignes'], ['tact', 'Tactique'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', S.pers ? 'Personnel' : 'Entraîneur']]],
       ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', `Agents libres${nbBal28() ? `&nbsp;(${nbBal28()})` : ''}`], ['ctr', 'Contrats'], ['histo', 'Historique']]],
       ['Relève', [['esp', 'Plan de relève'], ['dep', 'Dépistage']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
-    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, tact, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -1727,7 +1726,7 @@
   function ent() {
     if (!S.pers) return entSeul();
     const c = Pe.contratCoach(S), k = Entraineurs.coach(S), att = Pe.attend(S);
-    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} veut parler à ${esc(att.p.nom)}</b></p><p class="mut">Un poste d’entraîneur-chef. Sans réponse, il part.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'Mon équipe'], ['lib', 'Agents libres']], 'persvue')}${groupes25()}`;
+    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} veut parler à ${esc(att.p.nom)}</b></p><p class="mut">Un poste d’entraîneur-chef. Sans réponse, il part.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'Mon équipe'], ['lib', 'À engager']], 'persvue')}${groupes25()}`;
     if (groupeP === 'dep') return tete + depisteursP();
     if (vuePers === 'lib') return tete + libresP();
     const rang = (a, poste, nom, b, sal, an, cote) => `<li><button data-a="${a}"><div class="t25">${cote25(cote)}<div><small>${poste}</small><strong>${esc(nom)}</strong></div><em>${k$(sal)}${duree25(an)}</em></div>${b}</button></li>`;
@@ -2530,8 +2529,19 @@
     const e = Contrats.espace(S, S.me), al = Contrats.allegement(S, S.me);
     return `${avis ? '' : `<div class="cap"><div><small>Plafond</small><b>${M$(Contrats.plafond(S.yr, S))}</b></div><div><small>Masse salariale</small><b>${M$(Contrats.masse(S, S.me))}</b></div><div><small>Espace</small><b class="${e < 0 ? 'neg' : ''}">${M$(e)}</b></div></div>`}${al ? `<p class="mut">Blessés à long terme : ${M$(al)} d’allègement.</p>` : ''}${Contrats.coussin(S, S.me) ? `<p class="mut">L’été, tu peux dépasser le plafond de 10 % : il te reste ${M$(Math.max(0, Contrats.marge(S, S.me)))} en tout. Il faudra revenir dessous pour commencer la saison.</p>` : ''}`;
   }
-  const situation = p => p.k.an === 0 ? `<b class="neg">Sans contrat (${Contrats.statut(p)})</b>` : `${ans(p.k.an)}${p.k.prol ? ' + prolongé' : p.k.an === 1 ? ` · ${Contrats.statut(p)}` : ''}`;
+  // Deux limites différentes : le plafond de la ligue et le budget du propriétaire. On les montre côte à côte, avec leur nom
+  function limites60() {
+    const e = Contrats.espace(S, S.me), b = Finances.actif(S) ? S.fin.budget - Contrats.masse(S, S.me) : null;
+    const carte = (nom, v, de) => `<div><small>${nom}</small><b class="${v < 0 ? 'neg' : ''}">${M$(v)}</b><small>${de}</small></div>`;
+    return `<div class="cap lim60 ${b === null ? 'seul' : ''}">${carte('Libre sous le plafond', e, `Ligue : ${M$(Contrats.plafond(S.yr, S))}`)}${b === null ? '' : carte('Libre au budget', b, `Propriétaire : ${M$(S.fin.budget)}`)}</div><p class="mut">Tes joueurs comptent pour ${M$(Contrats.masse(S, S.me))}.</p>${sommaireCap(true)}`;
+  }
+  let vueCtr = 'an';
   function ctr() {
+    const choix = `<div class="sub f27 v28">${[['an', 'Cette saison'], ['suite', 'Années à venir']].map(([k, n]) => `<button data-a="ctrv:${k}" aria-pressed="${vueCtr === k}">${n}</button>`).join('')}</div>`;
+    return `${choix}${vueCtr === 'suite' ? projection() : `${limites60()}${contratsAn()}`}`;
+  }
+  const situation = p => p.k.an === 0 ? `<b class="neg">Sans contrat (${Contrats.statut(p)})</b>` : `${ans(p.k.an)}${p.k.prol ? ' + prolongé' : p.k.an === 1 ? ` · ${Contrats.statut(p)}` : ''}`;
+  function contratsAn() {
     const r = E.roster(S, S.me).sort((a, b) => Contrats.coup(b) - Contrats.coup(a)), f = Contrats.frais(S, S.me);
     // Ceux qui attendent une décision passent devant, à part
     const echus = r.filter(p => p.k.an === 0 || (p.k.an === 1 && !p.k.prol));
@@ -2540,16 +2550,19 @@
       const fin = p => `<span class="${Contrats.autonome(p) || Contrats.statut(p) === 'UFA' ? 'neg' : ''}">${Contrats.statut(p)}</span>`, plus = p => `${p.k.cl ? ` · ${p.k.cl}` : ''}${volet(p)}`;
       const ligne = (p, x, bouton) => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${p.age} ans${bouton ? ` · <b>${p.k.an ? M$(Contrats.coup(p)) : 'sans contrat'}</b>` : x ? ` · ${x}` : ''}</small>${bouton ? `<small>${x}</small>` : ''}</button>${bouton || `<span class="sal23"><b>${M$(Contrats.coup(p))}</b><small>${ans(p.k.an)}</small></span>`}</li>`;
       const reste = r.filter(p => !echus.includes(p));
-      return `${sommaireCap()}${echus.length ? `<div class="tq28"><h2>À échéance <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'les termes d’un contrat')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'Offre envoyée' : p.k.an ? 'Prolonger' : 'Offrir'}</button>` : '<span class="mut att23">Pas encore</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Sous contrat <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'les termes d’un contrat')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'prolongé', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
+      return `${echus.length ? `<div class="tq28"><h2>À échéance <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'les termes d’un contrat')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'Offre envoyée' : p.k.an ? 'Prolonger' : 'Offrir'}</button>` : '<span class="mut att23">Pas encore</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Sous contrat <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'les termes d’un contrat')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'prolongé', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
     }
-    return `${sommaireCap()}<div class="tq28"><p class="mut">Touche un joueur pour voir son contrat. ${r.length} joueurs.</p>${aide28('ctr', 'les termes d’un contrat')}</div>${tableCtr(echus, 'À échéance')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Sous contrat' : '')}${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
+    return `<div class="tq28"><p class="mut">Touche un joueur pour voir son contrat. ${r.length} joueurs.</p>${aide28('ctr', 'les termes d’un contrat')}</div>${tableCtr(echus, 'À échéance')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Sous contrat' : '')}${f.length ? `<h2>Autres frais sur le plafond</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
   }
   let vueLib = 'libres', posFin = '', lib2v = false;
   // Ceux dont le contrat finit cette saison ailleurs : les nôtres sont dans Contrats
   const echeants = () => S.P.filter(p => p.t >= 0 && p.t !== S.me && p.k?.an <= 1 && !p.k.prol);
   function lib() {
-    const fin = echeants(), onglets = `<div class="sub f27 v28">${[['libres', 'Agents libres'], ['bal', `Ballottage${nbBal28() ? ` ${nbBal28()}` : ''}`], ['fin', 'Fin de contrat']].map(([k, n]) => `<button data-a="libv:${k}" aria-pressed="${vueLib === k}">${n}</button>`).join('')}</div>`;
+    const hos = S.hostiles?.length || Carriere.cibles(S).length || (S.feuilles || []).some(f => f.de === S.me);
+    if (vueLib === 'hos' && !hos) vueLib = 'libres';
+    const fin = echeants(), onglets = `<div class="sub f27 v28">${[['libres', 'Agents libres'], ['bal', `Ballottage${nbBal28() ? ` ${nbBal28()}` : ''}`], ['fin', 'Bientôt libres'], ...(hos ? [['hos', 'Offres hostiles']] : [])].map(([k, n]) => `<button data-a="libv:${k}" aria-pressed="${vueLib === k}">${n}</button>`).join('')}</div>`;
     if (vueLib === 'bal') return `${onglets}${sommaireCap(true)}${bal()}`;
+    if (vueLib === 'hos') return `${onglets}${sommaireCap(true)}${attentes()}${hostiles()}`;
     // Le même filtre de position pour les deux onglets
     const auPoste = p => !posFin || (posFin === 'A' ? p.p === 'AG' || p.p === 'AD' : p.p === posFin);
     const filtres = `<div class="pastilles p28">${[['', 'Tous'], ['C', 'Centres'], ['A', 'Ailiers'], ['D', 'Défense'], ['G', 'Gardiens']].map(([k, n]) => `<button data-a="finpos:${k}" aria-pressed="${posFin === k}">${n}</button>`).join('')}${vueLib === 'fin' ? '' : `<button data-a="lib2v" aria-pressed="${lib2v}">2 volets</button>`}</div>`;
@@ -3600,7 +3613,7 @@
     <div class="fins21"><section><div class="tuiles21">${tuile('Équipe', `${Contrats.places(S, S.me)} / ${Contrats.MAX_EFFECTIF}`)}${tuile('Club-école', `${ecole.length} / ${Ferme.MAX}`)}${tuile('Retenues libres', `${3 - retenues} / 3`)}</div></section>
     <section><ul class="ls">${cle([`Déjà engagé pour ${an}`, M$(suivant)])}${cle([`Espace en ${an}`, `<span class="${libre1 < 0 ? 'neg' : ''}">${M$(libre1)}</span>`])}${postes.filter(x => x[1]).map(dit).join('')}</ul>
     ${zero.length ? `<details class="zeros21"><summary>${zero.length > 1 ? `${zero.length} autres postes, tous à zéro` : '1 autre poste, à zéro'}</summary><ul class="ls">${zero.map(dit).join('')}</ul></details>` : ''}</section></div>
-    ${projection()}`;
+    <div class="row" style="margin-top:14px"><button class="btn alt" data-a="voirctr:suite">Voir tes contrats</button></div>`;
   }
   function grilleChoix(t = S.me) {
     const annees = [...new Set(S.choix.map(c => c.an))].sort((a, b) => a - b).slice(0, 3), rondes = Array.from({ length: Repechage.RONDES }, (_, i) => i + 1);
@@ -3910,7 +3923,7 @@
     const stats = rows ? `<h2>Statistiques</h2><div class="scroll"><table><tr>${(g ? ['', 'PJ', 'V-D-DP', 'MOY', '% ARR', 'BL', 'NOTE'] : ['', 'PJ', 'NOTE', 'B', 'A', 'PTS', '+/-', 'PUN', 'BAN', 'TG/PJ']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${!g && p.s[0] ? `<p class="mut">${p.s[5]} tirs · ${p.s[10]} mises en échec · ${p.s[11]} tirs bloqués<br>${p.s[9]} but${p.s[9] > 1 ? 's' : ''} gagnant${p.s[9] > 1 ? 's' : ''} · ${p.s[5] ? dec(p.s[1] / p.s[5] * 100, 1) : 0} % des tirs dans le but${p.s[13] >= 20 ? ` · ${dec(p.s[12] / p.s[13] * 100, 1)} % aux mises au jeu` : ''}</p>` : ''}${p.nt?.d?.length ? `<p class="cinq9"><span>Derniers matchs</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Fiche de joueur', `${bande}</section><div class="onglets-f">${[['ap', 'Aperçu'], ['ct', 'Contrat'], ['hb', 'Habiletés'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
     ${volet('ap', `${apercu34(p, etat)}`)}
-    ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<h2>Sur le marché</h2><p class="mut">${Trade.interet(S, p).texte}</p><p><button class="btn alt" data-a="bloc:${p.i}">${Trade.bloc(S).includes(p.i) ? 'Retirer du bloc' : 'Mettre sur le bloc'}</button></p>` : ''}`)}
+    ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<h2>Sur le marché</h2><p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Habiletés</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">Aucune relation pour l’instant. Un duo se forme sur la même ligne ; une rivalité naît d’un geste salaud.</p>')}
     ${volet('st', `${stats}${rondelle24(p)}${p.t === -4 ? ecole42(p) + carriere(p) : carriere(p) + ecole42(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
@@ -4481,7 +4494,7 @@
     nouveautes: () => fenetre('Nouveautés', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'On finit la journée…'; } },
     aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : ecranInstall('offre') : fenetre('Installer sur le téléphone', aideIcone + '<div class="row"><button class="btn" data-a="close">Compris</button></div>'),
-    majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } tab = t; draw(true); },
+    majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } if (t === 'tact') return act.voir('tact'); tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { autres52 = false; if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
     new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; choisirMode(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
@@ -4660,6 +4673,7 @@
       save(); draw(v !== 'passe');
     },
     tel8o: v => { telOnglet = v; draw(); },
+    ctrv: v => { vueCtr = v; draw(); }, voirctr: v => { act.voir('ctr'); vueCtr = v; draw(true); },
     jf2: v => { vueJF.v2 = +v; draw(); },
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); const hs = (d.hostiles || []).filter(x => x.de === S.me); if (hs.length) reponseHostile(hs); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },

@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { execSync } = require('child_
 const SRC = path.join(__dirname, '../src');
 const { chromium } = (() => { try { return require('playwright'); } catch { try { return require(path.join(execSync('npm root -g', { encoding: 'utf8', stdio: 'pipe' }).trim(), 'playwright')); } catch { return {}; } } })();
 const installe = () => { try { return !!chromium && fs.existsSync(chromium.executablePath()); } catch { return false; } };
-const ONGLETS = ['bureau', 'mail', 'cal', 'equipe', 'tact', 'fin', 'ligue', 'contacts', 'nouv', 'reg'];
+const ONGLETS = ['bureau', 'mail', 'cal', 'equipe', 'fin', 'ligue', 'contacts', 'nouv', 'reg'];
 
 const CLE = 'hockey-simule.dg.v2'; let JOUEURS = [], texte = '';
 // Deux mois de saison avec le club 3, puis la partie telle que le jeu l'enregistre

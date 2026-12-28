@@ -136,7 +136,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.57.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.57.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [["3.57.0",["Real offer sheets: Build a contract for another team’s young player. They must match it or let him go for your picks.","Target tight teams: A capped-out team or a small market will hesitate. If they match, they’re stuck with your contract.","A tense wait: While they think it over, rumors come in. Your picks and your money stay frozen until the verdict."]],["3.56.0",["In-season extensions: Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."]],["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   // Jouer sans compte : l'appareil s'en souvient, jusqu'à une déconnexion
@@ -509,9 +509,9 @@ ${details()}`;
   const vif = t => clarte(t.c1) < .035 ? t.c2 : t.c1;
 
   /* ---------- Écrans ---------- */
-  const NAV = [['bureau', 'Office', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Mail', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Schedule', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Team', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['tact', 'Tactics', '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8l3 3M11 8l-3 3M8 16c4 0 3-3 8-3m-2-2l2 2-2 2"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'League', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['contacts', 'Phone', '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'], ['nouv', 'News', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
+  const NAV = [['bureau', 'Office', '<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'], ['mail', 'Mail', '<path d="M3 6h18v12H3zM3 7l9 7 9-7"/>'], ['cal', 'Schedule', '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>'], ['equipe', 'Team', '<circle cx="9" cy="8" r="3.500"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14c2 .8 3 3 3 6"/>'], ['fin', 'Finances', '<circle cx="12" cy="12" r="9"/><path d="M15 9c-1-1.500-6-1.500-6 .800s6 1.700 6 4.200-5 2.500-6 1M12 6v12"/>'], ['ligue', 'League', '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 5H4c0 4 2 5 4 5M16 5h4c0 4-2 5-4 5M12 13v4M8 20h8M10 17h4"/>'], ['contacts', 'Phone', '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>'], ['nouv', 'News', '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4"/>'], ['reg', 'Settings', '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>']];
   // Sur cellulaire, ces quatre sections passent sous « Plus »
-  const SECONDAIRES = ['cal', 'tact', 'fin', 'nouv', 'reg'];
+  const SECONDAIRES = ['cal', 'fin', 'nouv', 'reg'];
   const POINT = '<span class="badge point" role="img" aria-label="new"></span>';
   const menuPlus = () => fenetre('More', `<div class="menu">${NAV.filter(x => SECONDAIRES.includes(x[0])).map(([i, n, d]) => `<button class="btn alt ${i === 'nouv' && nonLusClub() ? 'aneuf' : ''}" data-a="tab:${i}"><svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>${n}${i === 'nouv' && nonLusClub() ? POINT : ''}</button>`).join('')}</div>`);
   // Dans le téléphone : le logo pour un DG, les initiales pour les autres
@@ -560,7 +560,7 @@ ${details()}`;
     const resume = g => { const k = E.table(g).findIndex(x => x.t === g.me), x = E.table(g)[k]; return `played ${new Date(g.ts).toLocaleString('en-US', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}, season ${g.yr}, ${esc(g.teams[g.me].nick)}, ${x.w}-${x.l}-${x.o}, ${ords(k + 1)} place`; };
     $('sync').innerHTML = hold ? `<p><b>${hold.gid === S.gid ? 'Your game has moved forward on two devices.' : 'Another game exists in your online save.'}</b> Which one do you keep? The other will be replaced.</p><p>Online: ${resume(hold)}<br>On this device: ${resume(S)}</p><div class="row"><button class="btn" data-a="hold:1">Take the online one</button><button class="btn alt" data-a="hold:0">Keep this one</button></div>` : '';
     suivrePas();
-    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, tact, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
+    const corps = (lg && tab === 'bureau' ? blocSemaine() : '') + { mail, bureau, equipe, fin, cal, ligue, nouv, face, reg, contacts }[tab](TB);
     app.innerHTML = (S.ph === 'repechage' && loterieEnCours() ? '' : banniere(TB)) + corps; if (top) scrollTo(0, 0);
     plier();
     // Sur grand écran, tout tient dans la fenêtre
@@ -583,7 +583,7 @@ ${details()}`;
       b.onclick = () => { if (!deplie.delete(cle)) deplie.add(cle); draw(); };
       (l.closest('.scroll') || l).after(b);
     });
-    if (tab === 'tact') [...app.querySelectorAll(':scope > h2')].forEach((h, n) => {
+    if (tab === 'equipe' && sub.equipe === 'tact') [...app.querySelectorAll(':scope > h2')].forEach((h, n) => {
       const corps = [];
       for (let e = h.nextElementSibling; e && e.tagName !== 'H2'; e = e.nextElementSibling) corps.push(e);
       if (!n) return; // le résumé du plan reste toujours visible
@@ -605,11 +605,10 @@ ${details()}`;
     const [sur, titre, chiffres] = {
       bureau: S.ph === 'repechage' ? ['Draft night', `${2026 + S.yr} draft`, []] : S.ph === 'intersaison' ? ['Free agency is open', 'Offseason', []] : ['Your season', 'Stats', [['Goals for', m.gf], ['Goals against', m.ga], ['Rank', rangDe(m, k + 1)]]],
       equipe: ['Your roster', 'The team', [['Lineup', Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `${Contrats.places(S, S.me)}/${Contrats.MAX_EFFECTIF}` : eff.length], ['Overall', Math.round(o.all)], ['Injured', eff.filter(p => p.inj).length]]],
-      tact: ['Behind the bench', 'Tactics', [['Offense', Math.round(o.f)], ['Defense', Math.round(o.d)], ['Goalie', Math.round(o.g)]]],
       mail: ['Your office', 'Mail', [['Unread', Courrier.nonLus(S)], ['Need a reply', Courrier.aRepondre(S)]]],
       nouv: ['The press', 'News', [['Unread', nonLus()], ['Fans', `${Math.round(S.fans)}%`]]],
       reg: ['Your game', 'Settings', []],
-      contacts: ['On the line', 'Contacts', []],
+      contacts: ['On the line', 'Phone', []],
       cal: ['The road', 'Schedule', [['Played', m.gp], ['Remaining', Math.max(0, S.sched.length - m.gp)], ['Record', `${m.w}-${m.l}-${m.o}`]]],
       face: ['You vs. your friend', 'Head to head', []],
       ligue: ['War Room Cup', 'The league', [['Leader', esc(T(TB[0].t).ab)], ['Points', TB[0].pts], ['Your rank', rangDe(m, k + 1)]]],
@@ -769,7 +768,7 @@ ${details()}`;
     let jour = null;
     return `<div class="courrier ${m ? 'lire' : ''} ${mmenu ? 'tiroir' : ''}"><div class="ol ol-tete"><button data-a="mmenu" aria-label="Folders">${ico('menu')}</button><b>${DOSSIERS.find(d => d[0] === mdos)[1]}</b>${Trade.ouvert(S) ? `<button class="ecrire21" data-a="voir:ech" aria-label="Propose a trade" title="Propose a trade">${ico('plume')}</button>` : ''}<button data-a="mtoutlu" aria-label="Mark all as read">${ico('lu')}</button></div>
     ${mdos === 'recu' ? `<div class="ol ol-onglets">${[['r', 'Need a reply'], ['l', 'Unread']].map(([v, n]) => { const c = v === 'r' ? dues.length : tous.filter(x => !x.lu && !Courrier.attend(S, x)).length; return `<button data-a="mfil:${v}" aria-pressed="${fil28 === v}">${n}${c ? ` <em>${c}</em>` : ''}</button>`; }).join('')}</div>` : ''}
-    <div class="outils-haut"><button class="btn alt" data-a="tab:contacts">Contacts</button>${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Propose a trade</button>' : ''}<button class="btn alt" data-a="mtoutlu">Mark all as read</button></div>
+    <div class="outils-haut"><button class="btn alt" data-a="tab:contacts">Phone</button>${Trade.ouvert(S) ? '<button class="btn" data-a="voir:ech">Propose a trade</button>' : ''}<button class="btn alt" data-a="mtoutlu">Mark all as read</button></div>
     <div class="dossiers">${DOSSIERS.map(([d, n]) => { const c = S.mail.filter(x => dans(x, d) && !x.lu && x.etat !== 'supprime').length; return `<button data-a="mdos:${d}" aria-pressed="${mdos === d}">${n}${c ? `<b>${c}</b>` : ''}</button>`; }).join('')}</div>
     <div class="liste">${l.length ? (etroit ? l.slice(0, mvus) : l).map(x => { const q = quand(x), t = q !== jour ? `<h3>${q}</h3>` : ''; jour = q; return `${t}<button class="m ${x.lu ? '' : 'nl'} ${x.id === msel ? 'sel' : ''}" data-a="mail:${x.id}">${pastille(x)}<span class="de">${esc(x.de)}<i>${esc(x.role)}</i></span><time class="ol">${x.yr !== S.yr ? '' : x.d >= E.auj(S) ? 'Today' : day(x.d, { day: 'numeric', month: 'short' })}${Courrier.reste(S, x) !== null ? `<span class="delai9">${Courrier.reste(S, x) ? `${Courrier.reste(S, x)} d` : 'last day'}</span>` : ''}</time><span class="suj">${x.drap ? '⚑ ' : ''}${esc(x.suj)}</span><span class="ap">${esc(x.corps[0])}</span></button>`; }).join('') + (etroit && l.length > mvus ? `<button class="btn alt suite9" data-a="mplus">Show the next ${Math.min(PAGE9, l.length - mvus)}<small>${l.length - mvus} older</small></button>` : '') : '<p class="mut">No messages in this folder.</p>'}</div>
     <article>${lecture(m)}</article></div>`;
@@ -1202,7 +1201,7 @@ ${details()}`;
     }
     return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${y === null ? '#2b333c' : T(y).c1}" data-a1="${esc(T(x).ab)}"${y === null ? '' : ` data-b1="${esc(T(y).ab)}"`}>${eq(x)}
       <div class="pc8-centre"><small>${haut}</small><div class="pc8-vs">${chez ? 'VS' : '@'}</div>
-      ${geste}${sim('sim:7', 'Week')}${sim('sim:ev', 'Event')}${sim('sim:end', S.ph === 'season' ? 'End of season' : 'End of the playoffs')}</div></div>${y === null ? venir() : eq(y)}</section>`;
+      ${geste}${sim('sim:7', 'Week')}${sim('sim:ev', 'Next event')}${sim('sim:end', S.ph === 'season' ? 'End of season' : 'End of the playoffs')}</div></div>${y === null ? venir() : eq(y)}</section>`;
   }
   function faceAFace(TB) {
     const g = E.myGame(S); if (!g) return '';
@@ -1341,17 +1340,17 @@ ${details()}`;
   const ANCIENS28 = { ferme: ['eff', () => { mvt = 'ecole'; }], bles: ['eff', () => { mvt = 'bles'; }], dispo: ['ech', () => { vueEch = 'bloc'; }], bal: ['lib', () => { vueLib = 'bal'; }] };
   let vueEch = 'table';
   function versEquipe(v) {
-    mvt = 'pro'; vueEch = 'table'; vueLib = 'libres'; armeMvt = null;
+    mvt = 'pro'; vueEch = 'table'; vueLib = 'libres'; vueCtr = 'an'; armeMvt = null;
     const x = ANCIENS28[v]; sub.equipe = x ? x[0] : v; x?.[1]();
   }
   const nbBal28 = () => (S.bal || []).filter(b => P(b.i).t === b.de).length;
   function equipe() {
     if (ANCIENS28[sub.equipe]) versEquipe(sub.equipe);
-    const groupes = [['Lineup', [['trios', 'Lines'], ['eff', 'Roster'], ['vest', 'Locker room'], ['ent', S.pers ? 'Staff' : 'Coach']]],
+    const groupes = [['Lineup', [['trios', 'Lines'], ['tact', 'Tactics'], ['eff', 'Roster'], ['vest', 'Locker room'], ['ent', S.pers ? 'Staff' : 'Coach']]],
       ['Transactions', [['ech', `Trades${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', `Free agents${nbBal28() ? `&nbsp;(${nbBal28()})` : ''}`], ['ctr', 'Contracts'], ['histo', 'History']]],
       ['Pipeline', [['esp', 'Depth plan'], ['dep', 'Scouting']]]];
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
-    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
+    return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, tact, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
   }
   function bal() {
     const l = (S.bal || []).filter(b => P(b.i).t === b.de);
@@ -1567,7 +1566,7 @@ ${details()}`;
   function ent() {
     if (!S.pers) return entSeul();
     const c = Pe.contratCoach(S), k = Entraineurs.coach(S), att = Pe.attend(S);
-    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} wants to talk to ${esc(att.p.nom)}</b></p><p class="mut">A head coaching job. Without an answer, he leaves.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'My staff'], ['lib', 'Free agency']], 'persvue')}${groupes25()}`;
+    const tete = `${att ? `<div class="offre"><p><b>${esc(att.ville)} wants to talk to ${esc(att.p.nom)}</b></p><p class="mut">A head coaching job. Without an answer, he leaves.</p>${choixAtt(att)}</div>` : ''}${groupeP === 'dep' ? bandeauD() : bandeauP()}${seg25(vuePers, [['eq', 'My staff'], ['lib', 'For hire']], 'persvue')}${groupes25()}`;
     if (groupeP === 'dep') return tete + depisteursP();
     if (vuePers === 'lib') return tete + libresP();
     const rang = (a, poste, nom, b, sal, an, cote) => `<li><button data-a="${a}"><div class="t25">${cote25(cote)}<div><small>${poste}</small><strong>${esc(nom)}</strong></div><em>${k$(sal)}${duree25(an)}</em></div>${b}</button></li>`;
@@ -2370,8 +2369,19 @@ ${details()}`;
     const e = Contrats.espace(S, S.me), al = Contrats.allegement(S, S.me);
     return `${avis ? '' : `<div class="cap"><div><small>Cap</small><b>${M$(Contrats.plafond(S.yr, S))}</b></div><div><small>Payroll</small><b>${M$(Contrats.masse(S, S.me))}</b></div><div><small>Space</small><b class="${e < 0 ? 'neg' : ''}">${M$(e)}</b></div></div>`}${al ? `<p class="mut">Long-term injured reserve: ${M$(al)} in relief.</p>` : ''}${Contrats.coussin(S, S.me) ? `<p class="mut">In summer, you can go 10% over the cap: you have ${M$(Math.max(0, Contrats.marge(S, S.me)))} left in total. You’ll have to get back under it to start the season.</p>` : ''}`;
   }
-  const situation = p => p.k.an === 0 ? `<b class="neg">Unsigned (${Contrats.statut(p)})</b>` : `${ans(p.k.an)}${p.k.prol ? ' + extended' : p.k.an === 1 ? ` · ${Contrats.statut(p)}` : ''}`;
+  // Deux limites différentes : le plafond de la ligue et le budget du propriétaire. On les montre côte à côte, avec leur nom
+  function limites60() {
+    const e = Contrats.espace(S, S.me), b = Finances.actif(S) ? S.fin.budget - Contrats.masse(S, S.me) : null;
+    const carte = (nom, v, de) => `<div><small>${nom}</small><b class="${v < 0 ? 'neg' : ''}">${M$(v)}</b><small>${de}</small></div>`;
+    return `<div class="cap lim60 ${b === null ? 'seul' : ''}">${carte('Cap space', e, `League: ${M$(Contrats.plafond(S.yr, S))}`)}${b === null ? '' : carte('Budget space', b, `Owner: ${M$(S.fin.budget)}`)}</div><p class="mut">Your players count for ${M$(Contrats.masse(S, S.me))}.</p>${sommaireCap(true)}`;
+  }
+  let vueCtr = 'an';
   function ctr() {
+    const choix = `<div class="sub f27 v28">${[['an', 'This season'], ['suite', 'Coming years']].map(([k, n]) => `<button data-a="ctrv:${k}" aria-pressed="${vueCtr === k}">${n}</button>`).join('')}</div>`;
+    return `${choix}${vueCtr === 'suite' ? projection() : `${limites60()}${contratsAn()}`}`;
+  }
+  const situation = p => p.k.an === 0 ? `<b class="neg">Unsigned (${Contrats.statut(p)})</b>` : `${ans(p.k.an)}${p.k.prol ? ' + extended' : p.k.an === 1 ? ` · ${Contrats.statut(p)}` : ''}`;
+  function contratsAn() {
     const r = E.roster(S, S.me).sort((a, b) => Contrats.coup(b) - Contrats.coup(a)), f = Contrats.frais(S, S.me);
     // Ceux qui attendent une décision passent devant, à part
     const echus = r.filter(p => p.k.an === 0 || (p.k.an === 1 && !p.k.prol));
@@ -2380,16 +2390,19 @@ ${details()}`;
       const fin = p => `<span class="${Contrats.autonome(p) || Contrats.statut(p) === 'UFA' ? 'neg' : ''}">${Contrats.statut(p)}</span>`, plus = p => `${p.k.cl ? ` · ${p.k.cl}` : ''}${volet(p)}`;
       const ligne = (p, x, bouton) => `<li><b class="cote9">${E.ovr(p)}${fleche(p)}</b><button class="corps" data-a="player:${p.i}"><span>${full(p)}</span><small>${poste52(p)} · ${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.age,'yr')}${bouton ? ` · <b>${p.k.an ? M$(Contrats.coup(p)) : 'unsigned'}</b>` : x ? ` · ${x}` : ''}</small>${bouton ? `<small>${x}</small>` : ''}</button>${bouton || `<span class="sal23"><b>${M$(Contrats.coup(p))}</b><small>${ans(p.k.an)}</small></span>`}</li>`;
       const reste = r.filter(p => !echus.includes(p));
-      return `${sommaireCap()}${echus.length ? `<div class="tq28"><h2>Expiring <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'Offer sent' : p.k.an ? 'Extend' : 'Make an offer'}</button>` : '<span class="mut att23">Not yet</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Under contract <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'extended', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
+      return `${echus.length ? `<div class="tq28"><h2>Expiring <span class="mut">${echus.length}</span></h2>${aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${echus.map(p => ligne(p, fin(p) + plus(p), negociable(p) ? `<button class="btn alt" data-a="negocier:${p.i}">${Negociation.attente(S, p.i) ? 'Offer sent' : p.k.an ? 'Extend' : 'Make an offer'}</button>` : '<span class="mut att23">Not yet</span>')).join('')}</ul>` : ''}${reste.length ? `<div class="tq28"><h2>Under contract <span class="mut">${reste.length}</span></h2>${echus.length ? '' : aide28('ctr', 'contract terms')}</div><ul class="mv9 ct23">${reste.map(p => ligne(p, [p.k.prol && 'extended', p.k.cl, volet(p).slice(3)].filter(Boolean).join(' · '))).join('')}</ul>` : ''}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
     }
-    return `${sommaireCap()}<div class="tq28"><p class="mut">Tap a player to see his contract. ${((n,m)=>n+" "+(+n===1?m:m+"s"))(r.length,'player')}.</p>${aide28('ctr', 'contract terms')}</div>${tableCtr(echus, 'Expiring')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Under contract' : '')}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
+    return `<div class="tq28"><p class="mut">Tap a player to see his contract. ${((n,m)=>n+" "+(+n===1?m:m+"s"))(r.length,'player')}.</p>${aide28('ctr', 'contract terms')}</div>${tableCtr(echus, 'Expiring')}${tableCtr(r.filter(p => !echus.includes(p)), echus.length ? 'Under contract' : '')}${f.length ? `<h2>Other cap charges</h2><ul class="ls">${f.map(x => `<li><span class="g">${esc(x.lib)}</span><span>${M$(x.montant)} · ${ans(x.an)}</span></li>`).join('')}</ul>` : ''}${carteAgents()}`;
   }
   let vueLib = 'libres', posFin = '', lib2v = false;
   // Ceux dont le contrat finit cette saison ailleurs : les nôtres sont dans Contrats
   const echeants = () => S.P.filter(p => p.t >= 0 && p.t !== S.me && p.k?.an <= 1 && !p.k.prol);
   function lib() {
-    const fin = echeants(), onglets = `<div class="sub f27 v28">${[['libres', 'Free agency'], ['bal', `Waivers${nbBal28() ? ` ${nbBal28()}` : ''}`], ['fin', 'Expiring']].map(([k, n]) => `<button data-a="libv:${k}" aria-pressed="${vueLib === k}">${n}</button>`).join('')}</div>`;
+    const hos = S.hostiles?.length || Carriere.cibles(S).length || (S.feuilles || []).some(f => f.de === S.me);
+    if (vueLib === 'hos' && !hos) vueLib = 'libres';
+    const fin = echeants(), onglets = `<div class="sub f27 v28">${[['libres', 'Free agency'], ['bal', `Waivers${nbBal28() ? ` ${nbBal28()}` : ''}`], ['fin', 'Expiring deals'], ...(hos ? [['hos', 'Offer sheets']] : [])].map(([k, n]) => `<button data-a="libv:${k}" aria-pressed="${vueLib === k}">${n}</button>`).join('')}</div>`;
     if (vueLib === 'bal') return `${onglets}${sommaireCap(true)}${bal()}`;
+    if (vueLib === 'hos') return `${onglets}${sommaireCap(true)}${attentes()}${hostiles()}`;
     // Le même filtre de position pour les deux onglets
     const auPoste = p => !posFin || (posFin === 'A' ? p.p === 'LW' || p.p === 'RW' : p.p === posFin);
     const filtres = `<div class="pastilles p28">${[['', 'All'], ['C', 'Centers'], ['A', 'Wingers'], ['D', 'Defense'], ['G', 'Goalies']].map(([k, n]) => `<button data-a="finpos:${k}" aria-pressed="${posFin === k}">${n}</button>`).join('')}${vueLib === 'fin' ? '' : `<button data-a="lib2v" aria-pressed="${lib2v}">Two-way</button>`}</div>`;
@@ -3440,7 +3453,7 @@ ${details()}`;
     <div class="fins21"><section><div class="tuiles21">${tuile('Team', `${Contrats.places(S, S.me)} / ${Contrats.MAX_EFFECTIF}`)}${tuile('Farm team', `${ecole.length} / ${Ferme.MAX}`)}${tuile('Retention slots', `${3 - retenues} / 3`)}</div></section>
     <section><ul class="ls">${cle([`Already committed for ${an}`, M$(suivant)])}${cle([`Space in ${an}`, `<span class="${libre1 < 0 ? 'neg' : ''}">${M$(libre1)}</span>`])}${postes.filter(x => x[1]).map(dit).join('')}</ul>
     ${zero.length ? `<details class="zeros21"><summary>${zero.length > 1 ? `${zero.length} other items, all at zero` : '1 other item, at zero'}</summary><ul class="ls">${zero.map(dit).join('')}</ul></details>` : ''}</section></div>
-    ${projection()}`;
+    <div class="row" style="margin-top:14px"><button class="btn alt" data-a="voirctr:suite">See your contracts</button></div>`;
   }
   function grilleChoix(t = S.me) {
     const annees = [...new Set(S.choix.map(c => c.an))].sort((a, b) => a - b).slice(0, 3), rondes = Array.from({ length: Repechage.RONDES }, (_, i) => i + 1);
@@ -3750,7 +3763,7 @@ ${details()}`;
     const stats = rows ? `<h2>Stats</h2><div class="scroll"><table><tr>${(g ? ['', 'GP', 'V-D-DP', 'GAA', 'SV%', 'BL', 'RTG'] : ['', 'GP', 'RTG', 'G', 'A', 'PTS', '+/-', 'PIM', 'PPG', 'TOI/G']).map(x => `<th>${x}</th>`).join('')}</tr>${rows}</table></div>${!g && p.s[0] ? `<p class="mut">${((n,m)=>n+" "+(+n===1?m:m+"s"))(p.s[5],'shot')} · ${p.s[10]} hits · ${p.s[11]} blocked shots<br>${p.s[9]} game-winning goal${p.s[9] !== 1 ? 's' : ''} · ${p.s[5] ? dec(p.s[1] / p.s[5] * 100, 1) : 0}% shooting${p.s[13] >= 20 ? ` · ${dec(p.s[12] / p.s[13] * 100, 1)}% on faceoffs` : ''}</p>` : ''}${p.nt?.d?.length ? `<p class="cinq9"><span>Recent games</span>${p.nt.d.map(n => note9(n)).join('')}</p>` : ''}` : '';
     fenetre('Player profile', `${bande}</section><div class="onglets-f">${[['ap', 'Overview'], ['ct', 'Contract'], ['hb', 'Skills'], ['rl', 'Relations'], ['st', 'Stats']].map(([k, n]) => `<button data-a="of:${k}" aria-pressed="${k === ongletF}">${n}</button>`).join('')}</div>
     ${volet('ap', `${apercu34(p, etat)}`)}
-    ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<h2>On the market</h2><p class="mut">${Trade.interet(S, p).texte}</p><p><button class="btn alt" data-a="bloc:${p.i}">${Trade.bloc(S).includes(p.i) ? 'Take off the block' : 'Put on the trade block'}</button></p>` : ''}`)}
+    ${volet('ct', `${blocContrat(p)}${blocFerme(p)}${p.t === S.me && p.k?.an ? `<h2>On the market</h2><p class="mut">${Trade.interet(S, p).texte}</p>` : ''}`)}
     ${volet('hb', `<h2>Skills</h2>${E.style(p).length ? `<p class="styles">${E.style(p).map(x => `<span>${x}</span>`).join('')}</p>` : ''}${habiletes(p)}`)}
     ${volet('rl', blocLiens(p) || '<p class="mut">No relationships yet. A duo forms on the same line; a rivalry starts with a dirty play.</p>')}
     ${volet('st', `${stats}${rondelle24(p)}${p.t === -4 ? ecole42(p) + carriere(p) : carriere(p) + ecole42(p)}${avantPros(p)}${blessures(p)}${discipline(p)}${progression(p)}`)}`);
@@ -4321,7 +4334,7 @@ ${details()}`;
     nouveautes: () => fenetre('What’s new', NOUVEAUTES.map(([v, l], i) => `<details ${i ? '' : 'open'}><summary>Version ${v}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('')),
     simstop: () => { if (simu) { simu.arret = true; const b = boiteSimu.querySelector('button'); b.disabled = true; b.textContent = 'Finishing the day…'; } },
     aideinst: () => surApple() || dansAppli() ? dansAppli() ? ecranInstall('appli') : ecranInstall('offre') : fenetre('Install on your phone', aideIcone + '<div class="row"><button class="btn" data-a="close">Got it</button></div>'),
-    majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } tab = t; draw(true); },
+    majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } if (t === 'tact') return act.voir('tact'); tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { autres52 = false; if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('New league rolled.'); },
     new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; choisirMode(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
@@ -4500,6 +4513,7 @@ ${details()}`;
       save(); draw(v !== 'passe');
     },
     tel8o: v => { telOnglet = v; draw(); },
+    ctrv: v => { vueCtr = v; draw(); }, voirctr: v => { act.voir('ctr'); vueCtr = v; draw(true); },
     jf2: v => { vueJF.v2 = +v; draw(); },
     jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); const hs = (d.hostiles || []).filter(x => x.de === S.me); if (hs.length) reponseHostile(hs); if (d.fini) toast('6 p.m.: the first day is over.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
