@@ -189,7 +189,7 @@ const Carriere = (() => {
     for (const r of l) { const k = dispo.findIndex(c => c.ronde === r); if (k < 0) return null; pris.push(...dispo.splice(k, 1)); }
     return pris;
   }
-  function signer(S, p, t, sal, an) { p.t = t; p.k = { sal, an, de: an, type: 'STD', cl: null, ret: [] }; delete p.rfaAn; }
+  function signer(S, p, t, sal, an) { p.t = t; p.k = { sal, an, de: an, type: 'STD', cl: null, ret: [] }; }
   // Les autres DG visent mes agents libres avec restriction
   function viser(S) {
     assurer(S);
@@ -216,22 +216,121 @@ const Carriere = (() => {
     Presse.note(S, egaler ? `Offre hostile égalée : ${nom(p)} reste.` : `${nom(p)} part pour ${ville(S, o.t)} après une offre hostile.`);
     return { ok: true };
   }
-  // Mes cibles : les jeunes avec restriction qui viennent de signer chez les autres
-  const cibles = S => S.P.filter(p => p.rfaAn === S.yr && p.t >= 0 && p.t !== S.me && Eng.ovr(p) >= 72).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
-  const prixHostile = (S, p) => Math.round(C.marche(S, p) * 1.18 / 25) * 25;
-  function offrir(S, i) {
-    const p = S.P[i];
-    if (S.ph !== 'intersaison' || p.rfaAn !== S.yr) return { ok: false, raison: 'Ce joueur ne peut pas recevoir d’offre hostile.' };
-    const sal = prixHostile(S, p), t = p.t, pris = choixRequis(S, S.me, sal);
-    if (C.marge(S, S.me) < sal) return { ok: false, raison: 'Pas assez d’espace sous le plafond.' };
-    if (!pris) return { ok: false, raison: 'Il te manque les choix de compensation requis.' };
-    delete p.rfaAn;
-    if (C.espace(S, t) >= sal - C.coup(p) && R() < .6) { signer(S, p, t, sal, 4); Presse.note(S, `${ville(S, t)} égale ton offre hostile pour ${nom(p)}.`); return { ok: true, egale: true }; }
-    pris.forEach(c => c.t = t);
-    signer(S, p, S.me, sal, 4);
-    (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Passe à ${ville(S, S.me)} par une offre hostile`]);
-    Presse.note(S, `Ton offre hostile passe : ${nom(p)} quitte ${ville(S, t)}.`);
-    return { ok: true, egale: false };
+  /* Mes cibles : les jeunes avec restriction qui n'ont pas encore signé. Leur club garde leurs droits et négocie :
+     p.rfa = { sal, an, h }, ce qu'il a prévu pour eux, et l'heure de la signature. Son plafond en tient déjà compte. */
+  const feuilleDe = (S, i) => (S.feuilles || []).find(f => f.i === i);
+  const cibles = S => S.P.filter(p => p.rfa && p.t >= 0 && !Eng.humain(S, p.t) && !feuilleDe(S, p.i)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+  const PLANCHER_RFA = 72, boni = o => Math.round(o.sal * (o.sb || 0) / 100);
+  // Son club a une entente en tête : il attend, et le marché peut s'en mêler
+  function attendre(S, p, sal, an) { p.rfa = { sal, an, h: R() < .3 ? ri(14, 18) : 0 }; p.k.an = 0; p.k.ret = []; delete p.k.prol; }
+  function signerChezLui(S, p) { const { sal, an } = p.rfa; delete p.rfa; signer(S, p, p.t, sal, an); }
+  // Le salaire qui le fait signer ailleurs : plus que le marché, et nettement plus que ce que son club prépare
+  function exigeFeuille(S, p, an, sb = 0) {
+    const prevu = p.rfa.an === 1 ? 0 : p.rfa.sal * 1.08;
+    return Math.min(C.maximum(S.yr, S), Math.ceil(Math.max(C.demande(S, p, an, null, S.me) * 1.04 * Eng.attrait(S), prevu) * (1 - sb / 60 * .05) / 25) * 25);
+  }
+  const moyens = (S, t) => S.teams[t].mf ?? Eng.TEAMS[t].mf;
+  /* Le casse-tête du club qui a ses droits. Il égale si le joueur compte pour lui, si le prix a du bon sens et s'il a la place.
+     Les petits marchés souffrent des gros bonis à la signature, payés tout de suite. */
+  function casseTete(S, i, o) {
+    const p = S.P[i], t = p.t, libre = C.espace(S, t) + p.rfa.sal, reste = libre - o.sal, m = moyens(S, t), g = S.dgs?.[t] || {};
+    const trop = o.sal / C.marche(S, p) - 1, rang = Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p) && Eng.ovr(q) > Eng.ovr(p)).length;
+    let x = .98 - Math.max(0, trop - .05) * 1.9;
+    x += (rang < 2 ? .15 : rang < 4 ? .05 : -.1) + (Math.max(p.pot || 0, Eng.ovr(p)) >= 86 ? .12 : 0) + (!rang && Eng.ovr(p) >= 84 ? .1 : 0) + (g.plan === 'reconstruction' && p.age <= 24 ? .08 : 0);
+    if (m < 1) x -= (1 - m) * 1.2 * Math.min(1, trop > 0 ? 1 : .4) + (o.sb || 0) / 60 * (1.05 - m) * 1.6;
+    x -= C.serre(S, t) ? .1 : 0;
+    // Moins de place : il coupe ailleurs, ou il renonce. Au-dessus du plafond, il faudrait libérer un autre contrat
+    const aise = C.plafond(S.yr, S) * .03;
+    if (reste < aise) x -= .15 + (aise - reste) / C.plafond(S.yr, S) * 5;
+    x = reste < -C.plafond(S.yr, S) * .05 ? 0 : Math.max(.03, Math.min(.95, x));
+    return { x, libre, reste, moyens: m < 1 ? 'petit marché' : m > 1.15 ? 'gros marché' : 'marché moyen', mot: x >= .7 ? 'très élevées' : x >= .4 ? 'une sur deux' : x >= .15 ? 'assez faibles' : 'presque nulles' };
+  }
+  // Les choix que je dois avoir en main, sans ceux déjà engagés dans mes autres offres
+  function gageDispo(S, sal) {
+    const mises = (S.feuilles || []).filter(f => f.de === S.me).flatMap(f => f.choix), garde = S.choix;
+    if (!mises.length) return choixRequis(S, S.me, sal);
+    S.choix = garde.filter(c => !mises.includes(c.id));
+    try { return choixRequis(S, S.me, sal); } finally { S.choix = garde; }
+  }
+  function offrir(S, i, o) {
+    const p = S.P[i], non = raison => ({ ok: false, raison }), sal = Math.round(o.sal / 25) * 25, an = +o.an, sb = +o.sb || 0;
+    if (S.ph !== 'intersaison' || !p.rfa || p.t === S.me || Eng.humain(S, p.t)) return non('Ce joueur ne peut pas recevoir d’offre hostile.');
+    if (feuilleDe(S, i)) return non('Il a déjà signé une offre hostile.');
+    if (an < 1 || an > 7) return non('Durée maximale : 7 ans.');
+    if (sal < C.minimum(S.yr)) return non('Sous le salaire minimum.');
+    if (sal > C.maximum(S.yr, S)) return non('Au-dessus du maximum de 20 % du plafond.');
+    if (C.marge(S, S.me) < sal) return non('Pas assez d’espace sous le plafond.');
+    if (C.contrats(S, S.me) >= C.MAX_CONTRATS) return non(`Limite de ${C.MAX_CONTRATS} contrats par organisation atteinte.`);
+    const pris = gageDispo(S, sal);
+    if (!pris) return non('Il te manque les choix de compensation requis.');
+    const Rl = typeof Relations !== 'undefined' ? Relations : require('./relations.js'), mauvais = Rl.refus(S, p, S.me);
+    if (mauvais) return non(mauvais);
+    const veut = exigeFeuille(S, p, an, sb);
+    if (sal < veut) return { ok: true, accepte: false, veut };
+    // Le 1er juillet, son club prend son temps, au plus tard jusqu'à 18 h ; après, il a sept jours
+    const juil = C.enJuillet(S), f = { i, de: S.me, t: p.t, sal, an, sb, choix: pris.map(c => c.id), jet: R(), hr: juil ? ri(S.jf.h + 1, 18) : 0, j: 1, bruits: [] };
+    (S.feuilles ||= []).push(f); toucher(S, p.t, -.04);
+    Presse.note(S, `${nom(p)} signe ton offre hostile. ${ville(S, p.t)} doit égaler ou le laisser partir.`);
+    return { ok: true, accepte: true, juillet: juil };
+  }
+  /* L'attente : les rumeurs penchent souvent du bon côté, pas toujours. La barre part des vraies chances et suit les rumeurs. */
+  const BRUITS = {
+    1: ['Le propriétaire de {ville} aurait donné le feu vert pour égaler.', 'Un autre contrat serait à vendre à {ville}. Ils font de la place.', 'Des coéquipiers de {nom} l’ont appelé. Ils veulent le garder.', 'Le DG de {ville} répète qu’il ne perdra pas {nom} pour des choix.'],
+    0: ['Silence radio à {ville}. Personne ne retourne les appels.', '{ville} trouverait ton contrat trop lourd.', 'Les dépisteurs de {ville} étudieraient déjà tes choix.', '{nom} aurait demandé à quoi ressemble la vie chez toi.']
+  };
+  function bruit(S, f) {
+    const p = S.P[f.i], vrai = f.jet < casseTete(S, f.i, f).x ? 1 : 0, sens = R() < .68 ? vrai : 1 - vrai, dits = f.bruits.map(b => b.n), libres = [0, 1, 2, 3].filter(n => !dits.includes(sens * 4 + n));
+    if (!libres.length) return null;
+    const n = pick(libres), texte = BRUITS[sens][n].replace('{ville}', ville(S, f.t)).replace('{nom}', p.l);
+    f.bruits.push({ n: sens * 4 + n, sens, texte }); return texte;
+  }
+  const tendance = (S, f) => Math.max(.08, Math.min(.92, casseTete(S, f.i, f).x + f.bruits.reduce((a, b) => a + (b.sens ? .11 : -.11), 0)));
+  // Hors du 1er juillet : les jours 3 et 5 apportent une rumeur, le jour 7 la réponse
+  function lendemain(S, i) {
+    const f = feuilleDe(S, i);
+    if (!f || C.enJuillet(S)) return null;
+    f.j += 2;
+    if (f.j >= 7) return regler(S, f);
+    bruit(S, f); return null;
+  }
+  function regler(S, f) {
+    const p = S.P[f.i], non = raison => ({ i: f.i, t: f.t, sal: f.sal, an: f.an, tombe: true, raison });
+    S.feuilles = S.feuilles.filter(x => x !== f);
+    return Eng.chez(S, f.de, () => {
+      if (!p.rfa || p.t !== f.t) return non('Il n’est plus disponible.');
+      // Le joueur est encore à lui : son plafond compte ce qu'il prévoyait, pas l'offre
+      const pris = f.choix.map(id => S.choix.find(c => c.id === id && c.t === S.me));
+      if (pris.some(c => !c)) return non('Tu n’as plus les choix de compensation requis.');
+      if (C.marge(S, S.me) < f.sal) return non('Pas assez d’espace sous le plafond.');
+      const k = casseTete(S, f.i, f), egale = (f.jet ?? R()) < k.x, an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`;
+      delete p.rfa; signer(S, p, egale ? f.t : S.me, f.sal, f.an); if (boni(f)) p.k.sb = boni(f);
+      if (egale) Presse.note(S, `${ville(S, f.t)} égale ton offre hostile pour ${nom(p)}.`);
+      else {
+        pris.forEach(c => c.t = f.t);
+        (p.fil ||= []).push([an, `Passe à ${ville(S, S.me)} par une offre hostile`]);
+        (S.signes ||= []).push({ i: p.i, t: S.me }); if (S.signes.length > 20) S.signes.shift();
+        Presse.note(S, `Ton offre hostile passe : ${nom(p)} quitte ${ville(S, f.t)}.`);
+      }
+      return { i: f.i, t: f.t, sal: f.sal, an: f.an, egale, reste: k.reste, choix: pris.map(c => c.ronde) };
+    });
+  }
+  // Une heure passe le 1er juillet : les clubs répondent aux offres hostiles, d'autres jeunes signent chez eux
+  function heure(S, h) {
+    const rendus = [], signes = [], bruits = [];
+    for (const f of [...(S.feuilles || [])]) if (h >= 18 || h >= f.hr) rendus.push({ de: f.de, ...regler(S, f) }); else { const x = bruit(S, f); if (x) bruits.push(x); }
+    for (const p of S.P) if (p.rfa && p.rfa.h && p.rfa.h <= h && !feuilleDe(S, p.i)) { signerChezLui(S, p); signes.push(p); }
+    return { rendus, signes, bruits };
+  }
+  // Avant la saison : ceux que personne n'a visés s'entendent avec leur club
+  function finirRfa(S) { for (const f of [...(S.feuilles || [])]) regler(S, f); for (const p of S.P) if (p.rfa) { if (p.t >= 0) signerChezLui(S, p); else delete p.rfa; } }
+  /* Une partie sauvegardée en plein été, avant la 3.57 : tous les jeunes avaient déjà signé avec leur club. On remet les
+     meilleurs en négociation, une seule fois, avec l'entente qu'ils venaient de conclure. */
+  function reprendre(S) {
+    if (S.rfa57) return false;
+    S.rfa57 = 1;
+    if (S.ph === 'intersaison') for (const p of S.P) if (p.rfaAn === S.yr && p.t >= 0 && !Eng.humain(S, p.t) && p.k?.an > 0 && Eng.ovr(p) >= PLANCHER_RFA) { const { sal, an } = p.k; attendre(S, p, sal, an); p.rfa.h = 0; }
+    for (const p of S.P) delete p.rfaAn;
+    return true;
   }
 
   /* ---------- Courbes de carrière ---------- */
@@ -339,6 +438,6 @@ const Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
+  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, offrir, attendre, exigeFeuille, casseTete, gageDispo, feuilleDe, lendemain, tendance, heure, finirRfa, reprendre, PLANCHER_RFA, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

@@ -1,4 +1,17 @@
 {
-  "version": "3.56.2",
-  "points": []
+  "version": "3.57.0",
+  "points": [
+    [
+      "Vraies offres hostiles",
+      "Monte un contrat à un jeune d’un autre club. Son équipe doit égaler, ou te le laisser contre tes choix."
+    ],
+    [
+      "Vise les clubs serrés",
+      "Un club sans espace ou un petit marché hésite. S’il égale, il reste pris avec ton contrat."
+    ],
+    [
+      "Une attente sous tension",
+      "Pendant qu’ils réfléchissent, les rumeurs tombent. Tes choix et ton argent restent gelés jusqu’au verdict."
+    ]
+  ]
 }

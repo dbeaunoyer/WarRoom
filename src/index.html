@@ -1265,6 +1265,12 @@ dialog.pages47 .flux47 table{font-size:12.5px}dialog.pages47 .flux47 :is(td,th){
 nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47 #app.w{gap:8px;padding-block:8px 10px}
 .flux47 td{padding-block:5px}.pc47 .pc8-eq em{margin-top:2px;font-size:20px}.pc47 .pc8-sims button{padding-block:4px}.pc47 .pc8-tuiles>div{padding-block:2px}.pc47 .pc8-tuiles b{font-size:22px}
 }
+.att57{margin:14px 0;padding:14px 16px;border-radius:8px;border-bottom:3px solid var(--or);background:linear-gradient(100deg,color-mix(in srgb,var(--a) 70%,#0c1015),#12171e 50%,color-mix(in srgb,var(--b) 70%,#0c1015))}.att57 small{display:block;letter-spacing:1.5px;text-transform:uppercase;font-size:13px;color:#d5dde2}.att57 strong{display:block;font:700 24px/1.2 'IBM Plex Sans Condensed',sans-serif;color:#fff}.att57 .mut{color:#c6d0d6}.att57 .btn{width:100%;margin-top:12px}
+.tir57{position:relative;height:16px;margin:14px 0 6px;border-radius:8px;overflow:hidden;border:1px solid #ffffff40;background:color-mix(in srgb,var(--b) 75%,#fff)}.tir57 i{position:absolute;inset:0 auto 0 0;width:var(--t);background:color-mix(in srgb,var(--a) 75%,#fff);border-right:3px solid #fff;transition:width .6s;animation:tir57 1.1s ease-in-out infinite alternate}
+.cot57{display:flex;justify-content:space-between;gap:10px;margin:0;font-size:13px;color:#eef2f4}.ru57{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--or);background:#0a0e1399;color:#e8edf0;font-size:14.5px}.ru57.neuf{animation:ru57 .7s .25s both}
+.ver57{display:grid}.ver57>*{grid-area:1/1;min-width:0}.dit57{animation:ru57 .5s 2.6s both}.sil57{align-self:center;text-align:center;opacity:0;pointer-events:none;animation:sil57 2.6s both}.sil57 small{display:block;letter-spacing:1.5px;text-transform:uppercase;font-size:13px;color:var(--mut)}.sil57 b{display:block;font:700 30px/1.25 'IBM Plex Sans Condensed',sans-serif}.sil57 span{color:var(--mut)}.sil57 i{display:block;width:54px;height:4px;margin:14px auto 0;background:var(--or);border-radius:2px;animation:pou57 .5s ease-in-out infinite alternate}
+@keyframes tir57{from{transform:translateX(-4px)}to{transform:translateX(4px)}}@keyframes ru57{from{opacity:0;transform:translateY(8px);visibility:hidden}to{opacity:1;transform:none;visibility:visible}}@keyframes sil57{0%{opacity:0}12%,88%{opacity:1}100%{opacity:0}}@keyframes pou57{from{transform:scaleX(.4)}to{transform:scaleX(1.6)}}
+@media(prefers-reduced-motion:reduce){.tir57 i,.ru57.neuf,.dit57,.sil57,.sil57 i{animation:none!important}}
 </style>
 <dialog id="maj9" class="maj9" aria-labelledby="maj9-titre"></dialog>
 <dialog id="dlg"></dialog>
@@ -1341,6 +1347,6 @@ nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="jeu.js?v=3.56.2"></script>
+<script src="jeu.js?v=3.57.0"></script>
 </body>
 </html>

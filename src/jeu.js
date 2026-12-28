@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3460],["draft",3690],["entrevues",4205],["semaine",4349],["parcours",4694],["potentiel",4971],["espoirs",5090],["farm",5218],["gestion",5567],["news",5893],["repliques",6249],["room",6387],["chambre",6951],["relations",7312],["backstage",7565],["ambiance",7700],["recits",7811],["pause",8022],["reprise",8306],["anime",8550],["vie",8789],["micro",9085],["finances",9502],["rentree",9780],["coupe",10059],["retraite",10169],["incertains",10553],["camp",10655],["reaction",10833],["jugement",11110],["contreoffre",11194],["trade",11442],["conseiller",12371],["diagnostic",12537],["negotiation",12642],["draftroom",13041],["threeway",13332],["courrier",13512],["discipline",14032],["bilan",14148],["bruit",14303],["suites",14470],["travail",14558],["appels",14620],["carriere",14877],["chronique",15222],["ligue",15492],["nuage",15702],["secours",15813],["place",15846],["logos",15878],["langue",15947],["dehors",16032],["plans",16093],["pages",16154],["ui",16272]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3471],["draft",3701],["entrevues",4216],["semaine",4360],["parcours",4705],["potentiel",4982],["espoirs",5101],["farm",5229],["gestion",5578],["news",5904],["repliques",6260],["room",6398],["chambre",6962],["relations",7323],["backstage",7576],["ambiance",7711],["recits",7822],["pause",8033],["reprise",8317],["anime",8561],["vie",8800],["micro",9096],["finances",9513],["rentree",9791],["coupe",10070],["retraite",10180],["incertains",10564],["camp",10666],["reaction",10844],["jugement",11121],["contreoffre",11205],["trade",11453],["conseiller",12382],["diagnostic",12548],["negotiation",12653],["draftroom",13052],["threeway",13343],["courrier",13523],["discipline",14043],["bilan",14159],["bruit",14314],["suites",14481],["travail",14569],["appels",14631],["carriere",14888],["chronique",15332],["ligue",15602],["nuage",15812],["secours",15923],["place",15956],["logos",15988],["langue",16057],["dehors",16142],["plans",16203],["pages",16264],["ui",16382]];
 
 
 var E = (() => {
@@ -2806,7 +2806,8 @@ var Contrats = (() => {
 
   
   const retenu = p => p.k.ret.reduce((s, x) => s + x.pct, 0);
-  const coup = p => p.k.an ? Math.round(p.k.sal * (100 - retenu(p)) / 100) : 0;
+  
+  const coup = p => p.k.an ? Math.round(p.k.sal * (100 - retenu(p)) / 100) : p.rfa ? p.rfa.sal : 0;
   
   
   const sansRepit = k => !!k?.c35 && k.de > 1 && (k.sb > 0 || !!k.par?.some((x, n, l) => n && x < l[n - 1]));
@@ -2826,7 +2827,7 @@ var Contrats = (() => {
     }
     return l;
   }
-  const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0);
+  const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0) + (S.feuilles || []).reduce((s, f) => s + (f.de === t ? f.sal : 0), 0);
   
   
   const LTIR_JOURS = 24;
@@ -3111,6 +3112,12 @@ var Contrats = (() => {
     if (!enJuillet(S)) return null;
     const jf = S.jf;
     jf.h++;
+    
+    const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), hr = Ca.heure(S, jf.h);
+    jf.hostiles = hr.rendus;
+    for (const x of hr.bruits) noter(S, jf.rumeurs, x);
+    for (const x of hr.rendus) noter(S, jf.resultats[x.de] ||= [], `${vedette(S, x.i)} : ${x.tombe ? `ton offre hostile tombe. ${x.raison}` : x.egale ? `${ville(S, x.t)} égale ton offre. Il reste là-bas.` : `${ville(S, x.t)} n’égale pas. Il est à toi.`}`);
+    for (const p of hr.signes.sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 3)) noter(S, jf.fil, `${p.f} ${p.l} s’entend avec ${ville(S, p.t)} : ${p.k.an} an${p.k.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.`);
     for (const i of Object.keys(jf.offres)) if (S.P[i].t === -1) trancher(S, +i); else delete jf.offres[i];
     for (const i of Object.keys(jf.rivaux)) {
       if (S.P[i].t !== -1) { delete jf.rivaux[i]; continue; }
@@ -3251,7 +3258,7 @@ var Contrats = (() => {
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 15 && p.pot > Eng.ovr(p) && R() < ({ vedette: .75, regulier: .55, reserve: .3 }[role.get(p.i)] || .5) + (S.coach !== undefined && p.ferme === S.me ? .08 : 0)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.par ? p.k.par.at(-1) : p.k.sal; 
-      delete p.rfaAn; if (p.t >= 0 && !Eng.humain(S, p.t) && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;
+      delete p.rfa;
       
       if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
@@ -3277,12 +3284,13 @@ var Contrats = (() => {
         const an = Math.min(7, dureeVoulue(p)), sal = demande(S, p, an, null) * 1.03;
         
         const reste = espace(S, t.id), lourd = p.age >= 31 && an >= 2 && sal > 3500 && serre(S, t.id);
-        if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) p.k = contrat(S, p, sal, an, clause(p, sal));
-        else if (!autonome(p) && qualificative(S, p) <= reste) p.k = contrat(S, p, qualificative(S, p), 1, null);
+        const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), jeune = !autonome(p) && Eng.ovr(p) >= Ca.PLANCHER_RFA;
+        if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) { if (jeune) Ca.attendre(S, p, arrondi(sal), an); else p.k = contrat(S, p, sal, an, clause(p, sal)); }
+        else if (!autonome(p) && qualificative(S, p) <= reste) { if (jeune) Ca.attendre(S, p, qualificative(S, p), 1); else p.k = contrat(S, p, qualificative(S, p), 1, null); }
         else { p.t = -1; bilan.partis.push(p.i); }
       }
     }
-    S.ph = 'intersaison'; S.bilan = bilan; S.offres = [];
+    S.ph = 'intersaison'; S.bilan = bilan; S.offres = []; S.feuilles = []; S.rfa57 = 1;
     return S;
   }
 
@@ -3294,6 +3302,7 @@ var Contrats = (() => {
     if (enJuillet(S)) l.push('La journée du 1er juillet n’est pas terminée.');
     const attente = Eng.roster(S, S.me).filter(p => p.k.an === 0).length;
     if (S.hostiles?.length) l.push(`${S.hostiles.length} offre${S.hostiles.length > 1 ? 's' : ''} hostile${S.hostiles.length > 1 ? 's' : ''} à régler : égale-les ou laisse partir.`);
+    if (S.feuilles?.some(f => f.de === S.me)) l.push('Un club n’a pas encore répondu à ton offre hostile.');
     if (attente) l.push(`${attente} joueur${attente > 1 ? 's' : ''} sans contrat : signe-les ou laisse-les partir.`);
     for (const [c, nom] of [['F', 'attaquants'], ['D', 'défenseurs'], ['G', 'gardiens']]) if (n[c] < BESOINS[c]) l.push(`Il te manque des ${nom} (${n[c]} sur ${BESOINS[c]}).`);
     const eff = places(S, S.me);
@@ -3433,12 +3442,14 @@ var Contrats = (() => {
   const LIBRES_MAX = 220;
   function commencer(S) {
     if (S.ph !== 'intersaison' || obstacles(S).length) return false;
+    (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).finirRfa(S);
     for (const t of S.teams) {
       if (!Eng.humain(S, t.id)) {
         completer(S, t.id);
         
         for (let n = 0; espace(S, t.id) < 0 && n < 12; n++) {
-          const p = Eng.roster(S, t.id).filter(p => p.k.sal > minimum(S.yr) * 1.5).sort((a, b) => coup(b) / Eng.ovr(b) - coup(a) / Eng.ovr(a))[0];
+          
+          const trop = -espace(S, t.id), l = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(4).filter(p => p.k.sal > minimum(S.yr) * 1.5), p = l.filter(p => coup(p) >= trop + minimum(S.yr)).at(-1) || l.sort((a, b) => coup(b) - coup(a))[0];
           if (!p) break;
           p.t = -1; p.k.an = 0; p.k.ret = []; completer(S, t.id);
         }
@@ -15065,7 +15076,7 @@ var Carriere = (() => {
     for (const r of l) { const k = dispo.findIndex(c => c.ronde === r); if (k < 0) return null; pris.push(...dispo.splice(k, 1)); }
     return pris;
   }
-  function signer(S, p, t, sal, an) { p.t = t; p.k = { sal, an, de: an, type: 'STD', cl: null, ret: [] }; delete p.rfaAn; }
+  function signer(S, p, t, sal, an) { p.t = t; p.k = { sal, an, de: an, type: 'STD', cl: null, ret: [] }; }
   
   function viser(S) {
     assurer(S);
@@ -15093,21 +15104,120 @@ var Carriere = (() => {
     return { ok: true };
   }
   
-  const cibles = S => S.P.filter(p => p.rfaAn === S.yr && p.t >= 0 && p.t !== S.me && Eng.ovr(p) >= 72).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
-  const prixHostile = (S, p) => Math.round(C.marche(S, p) * 1.18 / 25) * 25;
-  function offrir(S, i) {
-    const p = S.P[i];
-    if (S.ph !== 'intersaison' || p.rfaAn !== S.yr) return { ok: false, raison: 'Ce joueur ne peut pas recevoir d’offre hostile.' };
-    const sal = prixHostile(S, p), t = p.t, pris = choixRequis(S, S.me, sal);
-    if (C.marge(S, S.me) < sal) return { ok: false, raison: 'Pas assez d’espace sous le plafond.' };
-    if (!pris) return { ok: false, raison: 'Il te manque les choix de compensation requis.' };
-    delete p.rfaAn;
-    if (C.espace(S, t) >= sal - C.coup(p) && R() < .6) { signer(S, p, t, sal, 4); Presse.note(S, `${ville(S, t)} égale ton offre hostile pour ${nom(p)}.`); return { ok: true, egale: true }; }
-    pris.forEach(c => c.t = t);
-    signer(S, p, S.me, sal, 4);
-    (p.fil ||= []).push([`${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`, `Passe à ${ville(S, S.me)} par une offre hostile`]);
-    Presse.note(S, `Ton offre hostile passe : ${nom(p)} quitte ${ville(S, t)}.`);
-    return { ok: true, egale: false };
+
+  const feuilleDe = (S, i) => (S.feuilles || []).find(f => f.i === i);
+  const cibles = S => S.P.filter(p => p.rfa && p.t >= 0 && !Eng.humain(S, p.t) && !feuilleDe(S, p.i)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a));
+  const PLANCHER_RFA = 72, boni = o => Math.round(o.sal * (o.sb || 0) / 100);
+  
+  function attendre(S, p, sal, an) { p.rfa = { sal, an, h: R() < .3 ? ri(14, 18) : 0 }; p.k.an = 0; p.k.ret = []; delete p.k.prol; }
+  function signerChezLui(S, p) { const { sal, an } = p.rfa; delete p.rfa; signer(S, p, p.t, sal, an); }
+  
+  function exigeFeuille(S, p, an, sb = 0) {
+    const prevu = p.rfa.an === 1 ? 0 : p.rfa.sal * 1.08;
+    return Math.min(C.maximum(S.yr, S), Math.ceil(Math.max(C.demande(S, p, an, null, S.me) * 1.04 * Eng.attrait(S), prevu) * (1 - sb / 60 * .05) / 25) * 25);
+  }
+  const moyens = (S, t) => S.teams[t].mf ?? Eng.TEAMS[t].mf;
+  
+
+  function casseTete(S, i, o) {
+    const p = S.P[i], t = p.t, libre = C.espace(S, t) + p.rfa.sal, reste = libre - o.sal, m = moyens(S, t), g = S.dgs?.[t] || {};
+    const trop = o.sal / C.marche(S, p) - 1, rang = Eng.roster(S, t).filter(q => Eng.cat(q) === Eng.cat(p) && Eng.ovr(q) > Eng.ovr(p)).length;
+    let x = .98 - Math.max(0, trop - .05) * 1.9;
+    x += (rang < 2 ? .15 : rang < 4 ? .05 : -.1) + (Math.max(p.pot || 0, Eng.ovr(p)) >= 86 ? .12 : 0) + (!rang && Eng.ovr(p) >= 84 ? .1 : 0) + (g.plan === 'reconstruction' && p.age <= 24 ? .08 : 0);
+    if (m < 1) x -= (1 - m) * 1.2 * Math.min(1, trop > 0 ? 1 : .4) + (o.sb || 0) / 60 * (1.05 - m) * 1.6;
+    x -= C.serre(S, t) ? .1 : 0;
+    
+    const aise = C.plafond(S.yr, S) * .03;
+    if (reste < aise) x -= .15 + (aise - reste) / C.plafond(S.yr, S) * 5;
+    x = reste < -C.plafond(S.yr, S) * .05 ? 0 : Math.max(.03, Math.min(.95, x));
+    return { x, libre, reste, moyens: m < 1 ? 'petit marché' : m > 1.15 ? 'gros marché' : 'marché moyen', mot: x >= .7 ? 'très élevées' : x >= .4 ? 'une sur deux' : x >= .15 ? 'assez faibles' : 'presque nulles' };
+  }
+  
+  function gageDispo(S, sal) {
+    const mises = (S.feuilles || []).filter(f => f.de === S.me).flatMap(f => f.choix), garde = S.choix;
+    if (!mises.length) return choixRequis(S, S.me, sal);
+    S.choix = garde.filter(c => !mises.includes(c.id));
+    try { return choixRequis(S, S.me, sal); } finally { S.choix = garde; }
+  }
+  function offrir(S, i, o) {
+    const p = S.P[i], non = raison => ({ ok: false, raison }), sal = Math.round(o.sal / 25) * 25, an = +o.an, sb = +o.sb || 0;
+    if (S.ph !== 'intersaison' || !p.rfa || p.t === S.me || Eng.humain(S, p.t)) return non('Ce joueur ne peut pas recevoir d’offre hostile.');
+    if (feuilleDe(S, i)) return non('Il a déjà signé une offre hostile.');
+    if (an < 1 || an > 7) return non('Durée maximale : 7 ans.');
+    if (sal < C.minimum(S.yr)) return non('Sous le salaire minimum.');
+    if (sal > C.maximum(S.yr, S)) return non('Au-dessus du maximum de 20 % du plafond.');
+    if (C.marge(S, S.me) < sal) return non('Pas assez d’espace sous le plafond.');
+    if (C.contrats(S, S.me) >= C.MAX_CONTRATS) return non(`Limite de ${C.MAX_CONTRATS} contrats par organisation atteinte.`);
+    const pris = gageDispo(S, sal);
+    if (!pris) return non('Il te manque les choix de compensation requis.');
+    const Rl = typeof Relations !== 'undefined' ? Relations : require('./relations.js'), mauvais = Rl.refus(S, p, S.me);
+    if (mauvais) return non(mauvais);
+    const veut = exigeFeuille(S, p, an, sb);
+    if (sal < veut) return { ok: true, accepte: false, veut };
+    
+    const juil = C.enJuillet(S), f = { i, de: S.me, t: p.t, sal, an, sb, choix: pris.map(c => c.id), jet: R(), hr: juil ? ri(S.jf.h + 1, 18) : 0, j: 1, bruits: [] };
+    (S.feuilles ||= []).push(f); toucher(S, p.t, -.04);
+    Presse.note(S, `${nom(p)} signe ton offre hostile. ${ville(S, p.t)} doit égaler ou le laisser partir.`);
+    return { ok: true, accepte: true, juillet: juil };
+  }
+  
+  const BRUITS = {
+    1: ['Le propriétaire de {ville} aurait donné le feu vert pour égaler.', 'Un autre contrat serait à vendre à {ville}. Ils font de la place.', 'Des coéquipiers de {nom} l’ont appelé. Ils veulent le garder.', 'Le DG de {ville} répète qu’il ne perdra pas {nom} pour des choix.'],
+    0: ['Silence radio à {ville}. Personne ne retourne les appels.', '{ville} trouverait ton contrat trop lourd.', 'Les dépisteurs de {ville} étudieraient déjà tes choix.', '{nom} aurait demandé à quoi ressemble la vie chez toi.']
+  };
+  function bruit(S, f) {
+    const p = S.P[f.i], vrai = f.jet < casseTete(S, f.i, f).x ? 1 : 0, sens = R() < .68 ? vrai : 1 - vrai, dits = f.bruits.map(b => b.n), libres = [0, 1, 2, 3].filter(n => !dits.includes(sens * 4 + n));
+    if (!libres.length) return null;
+    const n = pick(libres), texte = BRUITS[sens][n].replace('{ville}', ville(S, f.t)).replace('{nom}', p.l);
+    f.bruits.push({ n: sens * 4 + n, sens, texte }); return texte;
+  }
+  const tendance = (S, f) => Math.max(.08, Math.min(.92, casseTete(S, f.i, f).x + f.bruits.reduce((a, b) => a + (b.sens ? .11 : -.11), 0)));
+  
+  function lendemain(S, i) {
+    const f = feuilleDe(S, i);
+    if (!f || C.enJuillet(S)) return null;
+    f.j += 2;
+    if (f.j >= 7) return regler(S, f);
+    bruit(S, f); return null;
+  }
+  function regler(S, f) {
+    const p = S.P[f.i], non = raison => ({ i: f.i, t: f.t, sal: f.sal, an: f.an, tombe: true, raison });
+    S.feuilles = S.feuilles.filter(x => x !== f);
+    return Eng.chez(S, f.de, () => {
+      if (!p.rfa || p.t !== f.t) return non('Il n’est plus disponible.');
+      
+      const pris = f.choix.map(id => S.choix.find(c => c.id === id && c.t === S.me));
+      if (pris.some(c => !c)) return non('Tu n’as plus les choix de compensation requis.');
+      if (C.marge(S, S.me) < f.sal) return non('Pas assez d’espace sous le plafond.');
+      const k = casseTete(S, f.i, f), egale = (f.jet ?? R()) < k.x, an = `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`;
+      delete p.rfa; signer(S, p, egale ? f.t : S.me, f.sal, f.an); if (boni(f)) p.k.sb = boni(f);
+      if (egale) Presse.note(S, `${ville(S, f.t)} égale ton offre hostile pour ${nom(p)}.`);
+      else {
+        pris.forEach(c => c.t = f.t);
+        (p.fil ||= []).push([an, `Passe à ${ville(S, S.me)} par une offre hostile`]);
+        (S.signes ||= []).push({ i: p.i, t: S.me }); if (S.signes.length > 20) S.signes.shift();
+        Presse.note(S, `Ton offre hostile passe : ${nom(p)} quitte ${ville(S, f.t)}.`);
+      }
+      return { i: f.i, t: f.t, sal: f.sal, an: f.an, egale, reste: k.reste, choix: pris.map(c => c.ronde) };
+    });
+  }
+  
+  function heure(S, h) {
+    const rendus = [], signes = [], bruits = [];
+    for (const f of [...(S.feuilles || [])]) if (h >= 18 || h >= f.hr) rendus.push({ de: f.de, ...regler(S, f) }); else { const x = bruit(S, f); if (x) bruits.push(x); }
+    for (const p of S.P) if (p.rfa && p.rfa.h && p.rfa.h <= h && !feuilleDe(S, p.i)) { signerChezLui(S, p); signes.push(p); }
+    return { rendus, signes, bruits };
+  }
+  
+  function finirRfa(S) { for (const f of [...(S.feuilles || [])]) regler(S, f); for (const p of S.P) if (p.rfa) { if (p.t >= 0) signerChezLui(S, p); else delete p.rfa; } }
+  
+
+  function reprendre(S) {
+    if (S.rfa57) return false;
+    S.rfa57 = 1;
+    if (S.ph === 'intersaison') for (const p of S.P) if (p.rfaAn === S.yr && p.t >= 0 && !Eng.humain(S, p.t) && p.k?.an > 0 && Eng.ovr(p) >= PLANCHER_RFA) { const { sal, an } = p.k; attendre(S, p, sal, an); p.rfa.h = 0; }
+    for (const p of S.P) delete p.rfaAn;
+    return true;
   }
 
   
@@ -15215,7 +15325,7 @@ var Carriere = (() => {
     Presse.note(S, `Nouveau départ avec les ${S.teams[t].nick} de ${ville(S, t)}.`);
     return true;
   }
-  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
+  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, offrir, attendre, exigeFeuille, casseTete, gageDispo, feuilleDe, lendemain, tendance, heure, finirRfa, reprendre, PLANCHER_RFA, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;
 ;
@@ -16406,9 +16516,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.56.2'; 
+  const VERSION = '3.57.0'; 
   
   const NOUVEAUTES = [
+    ['3.57.0', ['Vraies offres hostiles : Monte un contrat à un jeune d’un autre club. Son équipe doit égaler, ou te le laisser contre tes choix.', 'Vise les clubs serrés : Un club sans espace ou un petit marché hésite. S’il égale, il reste pris avec ton contrat.', 'Une attente sous tension : Pendant qu’ils réfléchissent, les rumeurs tombent. Tes choix et ton argent restent gelés jusqu’au verdict.']],
     ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
     ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
     ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
@@ -16979,7 +17090,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
-    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); if (!lg && (!S.tete56 || S.ph === 'repechage' && !S.rep.v)) corrigerRep(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); if (!lg && Carriere.reprendre(S)) save(); if (!lg && (!S.tete56 || S.ph === 'repechage' && !S.rep.v)) corrigerRep(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     if (!lg && Finances.assurer(S)) save();
     $('top').hidden = $('nav').hidden = false;
     const [quoi, esp] = limite52();
@@ -18840,7 +18951,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   function blocContrat(p) {
     if (p.t === -2) return '<p>Retraité.</p>';
     let h = `<div class="tq28"><h2>Contrat</h2>${aide28('ctr', 'les termes d’un contrat')}</div>${p.k.an ? phraseContrat(p) : ''}${saisonsContrat(p)}${(l => l.length ? `<p>${l.join(' ')}</p>` : '')([
-      !p.k.an && `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`,
+      !p.k.an && (p.rfa ? `Sans contrat. ${T(p.t).city} garde ses droits et négocie avec lui.` : `Sans contrat, agent libre ${Contrats.autonome(p) ? 'sans' : 'avec'} restriction.`),
       p.k.cl === 'M-NTC' && `Il refuse d’aller à : ${(p.k.motifs || []).map(x => `${T(x[0]).city} (${Contrats.motRefus(S, x)})`).join(', ')}.`,
       p.k.ret.length && `Salaire retenu : ${p.k.ret.map(x => `${T(x.t).ab} ${x.pct} %`).join(', ')}.`].filter(Boolean))}`;
     if (p.t === S.me && p.k.cl && p.leve !== S.yr) h += `<button class="btn alt lever22" data-a="lever:${p.i}">Lui demander de lever sa clause</button> `;
@@ -19709,10 +19820,59 @@ if (typeof module !== 'undefined') module.exports = Pages;
     <div class="humeurs">${S.congedie.clubs.map(t => { const c = T(t), x = E.table(S).find(z => z.t === t); return `<article class="humeur" style="--h:${c.c1}"><div class="tete" data-ab="${esc(c.ab)}" style="--c1:${c.c1}"><small>${x.w}-${x.l}-${x.o} · cote ${Math.round(E.teamOvr(S, t).all)}</small><strong>${esc(c.city)} ${esc(c.nick)}</strong></div><p class="trait">${M$(Contrats.espace(S, t))} d’espace sous le plafond. Une équipe à reconstruire.</p><footer><button class="btn" data-a="poste:${t}">Prendre ce poste</button></footer></article>`; }).join('')}</div>
     <p style="margin-top:20px"><button class="btn alt" data-a="reset">Recommencer avec une nouvelle ligue</button></p>`;
   }
+  
+
+  const compRondes = l => l.length ? l.map(r => r === 1 ? '1re' : r + 'e').join(', ') : 'aucune';
+  const vueH = { tri: 'cote', plus: false, off: {} };
+  const nCibles = () => Carriere.cibles(S).length;
+  function listeHostile() {
+    const l = Carriere.cibles(S), serres = vueH.tri === 'serre', marge = new Map(l.map(p => [p.i, Contrats.espace(S, p.t)]));
+    if (!l.length) return '';
+    if (serres) l.sort((a, b) => marge.get(a.i) - marge.get(b.i) || E.ovr(b) - E.ovr(a));
+    return `<h2>Faire une offre hostile</h2><p class="mut">Ils n’ont pas encore signé. Monte un contrat : si le joueur dit oui, son club doit égaler ou le laisser partir contre tes choix.</p>
+    <div class="sub">${[['cote', 'Les meilleurs'], ['serre', 'Clubs serrés']].map(([k, n]) => `<button data-a="htri:${k}" aria-pressed="${vueH.tri === k}">${n}</button>`).join('')}</div>${dll(l.slice(0, vueH.plus ? 40 : 8).map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${p.age} ans · Potentiel <b>${pot9(p)}</b><br>${esc(T(p.t).city)} : ${marge.get(p.i) < 0 ? '<span class="neg">aucun espace</span>' : `${M$(marge.get(p.i))} d’espace`}</small></div><button class="btn alt" data-a="hofr:${p.i}">Offrir</button></li>`).join(''))}${l.length > 8 && !vueH.plus ? '<div class="row"><button class="btn alt" data-a="hplus">Voir plus de joueurs</button></div>' : ''}`;
+  }
   function hostiles() {
-    const c = Carriere.cibles(S).slice(0, 6), comp = sal => Carriere.compensation(sal, S).map(r => `${r === 1 ? '1re' : r + 'e'}`).join(', ') || 'aucune';
-    return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${comp(o.sal)}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}
-    ${c.length ? `<h2>Faire une offre hostile</h2><p class="mut">Ces jeunes viennent de s’entendre avec leur club, qui peut égaler. S’il ne le fait pas, tu paies en choix de repêchage.</p><ul class="ls">${c.map(p => { const sal = Carriere.prixHostile(S, p); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(p.t).city)} · ${p.p} · ${E.ovr(p)} · ${p.age} ans · ${M$(sal)} × 4 ans · compensation : ${comp(sal)}</span></span><button class="btn alt" data-a="offre-hostile:${p.i}">Offrir</button></li>`; }).join('')}</ul>` : ''}`;
+    return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><p class="mut">Ces clubs ont fait signer tes joueurs. Tu égales le contrat, ou tu prends les choix.</p><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${compRondes(Carriere.compensation(o.sal, S))}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}${listeHostile()}`;
+  }
+  function feuille(i) {
+    const p = P(i);
+    if (!p.rfa || Carriere.feuilleDe(S, i)) return toast('Ce joueur ne peut plus recevoir d’offre hostile.');
+    const haut = dlg.open && dlg.dataset.feu === String(i) ? dlg.scrollTop : 0, c = T(p.t), ville = esc(c.city);
+    const o = vueH.off[i] ||= (an => ({ an, sal: Carriere.exigeFeuille(S, p, an), sb: 0 }))(Math.min(7, Contrats.dureeVoulue(p)));
+    const veut = Carriere.exigeFeuille(S, p, o.an, o.sb), ok = o.sal >= veut, k = Carriere.casseTete(S, i, o), pris = Carriere.gageDispo(S, o.sal), moi = Contrats.espace(S, S.me) - o.sal, bon = Math.round(o.sal * o.sb / 100);
+    const choix = (n, nom, v, l) => `<select data-feu="${n}" aria-label="${nom}">${l.map(([x, t]) => `<option value="${x}" ${x === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const rang = (n, v, neg) => `<p class="mo26"><span>${n}</span><b class="${neg ? 'neg' : ''}">${v}</b></p>`;
+    fenetre(`Offre hostile · ${full(p)}`, `<p class="mut">${poste52(p)} · ${p.age} ans · cote ${E.ovr(p)} · droits à ${ville}</p>
+    <div class="table-nego"><div>
+    ${bloc('Ton contrat', ok ? 'Il signerait' : 'Il refuserait', `<div class="scroll"><table class="termes"><tr><th>Terme</th><th>Ton offre</th><th>Demande</th><th>Écart</th></tr>
+      <tr><td>Durée</td><td>${choix('an', 'Durée', o.an, [1, 2, 3, 4, 5, 6, 7].map(n => [n, ans(n)]))}</td><td></td><td></td></tr>
+      <tr><td>Cap annuel (M$)</td><td><span class="pas"><button type="button" data-a="feusal:${i}:-100" aria-label="Baisser de 100 000 $">−</button><input data-feu="sal" aria-label="Salaire annuel en millions" type="number" inputmode="decimal" step="0.025" min="${Contrats.minimum(S.yr) / 1000}" max="${Contrats.maximum(S.yr, S) / 1000}" value="${o.sal / 1000}"><button type="button" data-a="feusal:${i}:100" aria-label="Monter de 100 000 $">+</button></span></td><td>${M$(veut)}</td><td class="${ok ? 'V' : 'D'}">${ok ? '✓' : M$(veut - o.sal)}</td></tr>
+      <tr><td>Bonis à la signature</td><td>${choix('sb', 'Bonis à la signature', o.sb, [0, 10, 20, 30, 40, 50, 60].map(x => [x, x + ' %']))}</td><td></td><td></td></tr></table></div>
+      <div class="pad"><p class="mut">Payé tout de suite, un gros boni fait mal à un petit marché.</p></div>`)}
+    ${bloc('Ce que ça te coûte', '', `<div class="pad">${rang('Choix à céder', pris ? compRondes(pris.map(c => c.ronde)) : `${compRondes(Carriere.compensation(o.sal, S))} : il t’en manque`, !pris)}${rang('Salaire', `${M$(o.sal)} × ${ans(o.an)}`)}${bon ? rang('Dont boni, chaque saison', M$(bon)) : ''}${rang('Espace qu’il te resterait', M$(moi), moi < 0)}</div>`)}
+    </div><div>
+    ${bloc(`Casse-tête de ${ville}`, '', `<div class="pad">${rang('Moyens du club', k.moyens)}${rang('Espace sans lui', M$(k.libre), k.libre < 0)}${rang('S’ils égalent, il reste', M$(k.reste), k.reste < 0)}<div class="lab"><span>Chances qu’ils égalent</span><b>${k.mot}</b></div>${barre(Math.round(k.x * 100))}<p class="mut">${k.reste < 0 ? 'Pour égaler, ils devraient libérer un autre contrat.' : 'Plus ton offre est salée, plus ils hésitent. S’ils égalent, ils gardent ce contrat-là.'}</p></div>`)}
+    </div></div>
+    <div class="actions"><button class="btn" data-a="feuenvoi:${i}" ${ok && pris && Contrats.marge(S, S.me) >= o.sal ? '' : 'disabled'}>Envoyer l’offre</button><button class="btn alt" data-a="close">Annuler</button></div>`);
+    dlg.dataset.feu = i; dlg.classList.add('large'); dlg.scrollTop = haut;
+  }
+  
+  function carteAttente(f, seul) {
+    const p = P(f.i), t = Math.round(Carriere.tendance(S, f) * 100), juil = Contrats.enJuillet(S), der = f.bruits.at(-1);
+    return `<section class="att57" style="--a:${T(f.t).c1};--b:${me().c1};--t:${t}%"><small>${juil ? `Réponse au plus tard à 18 h` : `Jour ${f.j} sur 7`}</small><strong>${full(p)}</strong><span class="mut">${M$(f.sal)} × ${ans(f.an)}</span>
+      <div class="tir57" role="img" aria-label="${esc(T(f.t).city)} ${t} %"><i></i></div><p class="cot57"><b>${esc(T(f.t).ab)} égale</b><b>Il vient à ${esc(me().ab)}</b></p>
+      ${seul ? f.bruits.map((b, n) => `<p class="ru57${n === f.bruits.length - 1 ? ' neuf' : ''}">${esc(b.texte)}</p>`).join('') || '<p class="ru57 neuf">La ligue a reçu le contrat. Le compte à rebours commence.</p>' : `<p class="ru57">${der ? esc(der.texte) : 'Tes choix et ton argent sont gelés jusqu’à leur réponse.'}</p>`}
+      ${seul || juil ? '' : `<button class="btn" data-a="suivreh:${f.i}">Suivre l’attente</button>`}</section>`;
+  }
+  const attentes = () => (S.feuilles || []).filter(f => f.de === S.me).map(f => carteAttente(f)).join('');
+  function suivreHostile(i) {
+    const f = Carriere.feuilleDe(S, i); if (!f) return;
+    fenetre('Ils ont sept jours', `${carteAttente(f, true)}<div class="pied9"><button class="btn" data-a="jourh:${i}">${f.j >= 5 ? 'Dernier jour : leur réponse' : 'Attendre deux jours'}</button></div>`);
+  }
+  
+  function reponseHostile(l) {
+    fenetre('Réponse à ton offre hostile', `<div class="ver57"><div class="sil57" aria-hidden="true"><small>Le téléphone de la ligue sonne</small><b>${esc(T(l[0].t).city)}</b><span>${esc(l.length > 1 ? `${l.length} réponses` : `${P(l[0].i).f} ${P(l[0].i).l}`)}</span><i></i></div><div class="dit57">${l.map(x => { const p = P(x.i), v = esc(T(x.t).city); return `<section class="affiche banniere" style="--a:${T(x.egale || x.tombe ? x.t : S.me).c1};--b:${T(x.egale || x.tombe ? x.t : S.me).c1}" data-b1="${esc(T(x.egale || x.tombe ? x.t : S.me).ab)}"><div><small>${x.tombe ? 'Ton offre tombe' : x.egale ? `${v} égale` : `${v} n’égale pas`}</small><b>${full(p)}</b></div></section><p>${x.tombe ? esc(x.raison) : x.egale ? `Il reste à ${v}, à ton prix : ${M$(x.sal)} pour ${ans(x.an)}. ${x.reste < 0 ? `Ils dépassent le plafond de ${M$(-x.reste)} et devront libérer un contrat avant la saison.` : `Il leur reste ${M$(x.reste)} sous le plafond.`}` : `Il est à toi : ${M$(x.sal)} pour ${ans(x.an)}. Choix cédés : ${compRondes(x.choix)}.`}</p>`; }).join('')}<div class="pied9"><button class="btn" data-a="close">Compris</button></div></div></div>`);
   }
   function intersaison() {
     const attente = E.roster(S, S.me).filter(p => p.k.an === 0), non = Contrats.obstacles(S), b = S.bilan || { retraites: [] };
@@ -19720,7 +19880,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     return `<h2>Entre-saison ${S.yr - 1}-${S.yr}</h2>${sommaireCap()}
     ${Retraite.bilanEte(S) ? '<p><button class="btn alt" data-a="retraites">Les retraites de l’été</button></p>' : b.retraites.length ? `<p>Retraite : ${liste(b.retraites)}.</p>` : ''}${Repechage.espoirs(S, S.me).length ? `<p>${Repechage.espoirs(S, S.me).length} espoirs à surveiller : <button class="lk" data-a="voir:esp">voir la liste</button></p>` : ''}
     ${Coulisses.aEmbaucher(S).length ? `<h2>Anciens à embaucher</h2><ul class="ls">${Coulisses.aEmbaucher(S).map(a => `<li><span class="g">${full(P(a.i))}</span><span class="row"><button class="btn alt" data-a="embauche:${a.i}:coach">Entraîneur au club-école</button><button class="btn alt" data-a="embauche:${a.i}:depisteur">Dépisteur</button></span></li>`).join('')}</ul>` : ''}
-    ${bilanJuillet()}${hostiles()}
+    ${bilanJuillet()}${attentes()}${hostiles()}
     ${attente.length ? `<h2>Contrats échus</h2><ul class="ls">${attente.map(p => `<li><span class="g">${lk(p)} <span class="mut">${p.p} · ${E.ovr(p)} · ${p.age} ans · ${Contrats.statut(p)}</span></span><button class="btn" data-a="player:${p.i}">Gérer</button></li>`).join('')}</ul>` : ''}
     <div class="row" style="margin-top:14px"><button class="btn alt" data-a="voir:ctr">Mes contrats et rachats</button><button class="btn alt" data-a="voir:lib">Agents libres</button><button class="btn alt" data-a="completer">Compléter l’effectif</button></div>
     ${non.length ? `<ul>${non.map(x => `<li class="neg">${esc(x)}</li>`).join('')}</ul>` : ''}
@@ -19992,7 +20152,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     d.innerHTML = `<div class="dh"><h3>${AIDES[k][0]}</h3><button class="x" aria-label="Fermer">×</button></div><div class="db">${AIDES[k][1]()}</div>`;
     if (!d.open) d.showModal(); d.scrollTop = 0;
   }
-  function fenetre(title, body) { dlg.classList.remove('large', 'tel9', 'salle9', 'pers34'); delete dlg.dataset.tri; delete dlg.dataset.neg; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
+  function fenetre(title, body) { dlg.classList.remove('large', 'tel9', 'salle9', 'pers34'); delete dlg.dataset.tri; delete dlg.dataset.neg; delete dlg.dataset.feu; dlg.innerHTML = `<div class="dh"><h3>${title}</h3><button class="x" data-a="close" aria-label="Fermer">×</button></div><div class="db">${body}</div>`; if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   
   function identite(p) {
     const g = p.p === 'G', zone = p.t === -3 && p.region !== undefined ? ZONES[p.region] : null, t = p.t >= 0 ? T(p.t) : p.t === -4 ? T(p.ferme) : null, c1 = t ? t.c1 : zone ? zone[1] : '#3b4656', ab = t ? t.ab : zone ? zone[0] : 'AL';
@@ -20138,7 +20298,8 @@ if (typeof module !== 'undefined') module.exports = Pages;
     
     const gestes = [
       p.t === S.me && [`jaser:${p.i}`, 'Lui parler'],
-      p.t >= 0 && p.t !== S.me && Trade.ouvert(S) && [`viser:${p.i}`, 'Échanger'],
+      p.rfa && p.t !== S.me && !Carriere.feuilleDe(S, p.i) && [`hofr:${p.i}`, 'Offre hostile'],
+      p.t >= 0 && p.t !== S.me && !p.rfa && Trade.ouvert(S) && [`viser:${p.i}`, 'Échanger'],
       p.t >= -1 && p.k && [`comparer:${p.i}`, 'Comparer'],
       p.t === S.me && p.k?.an && [`bloc:${p.i}`, Trade.bloc(S).includes(p.i) ? 'Retirer du bloc' : 'Au bloc']
     ].filter(Boolean);
@@ -20593,8 +20754,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const carte = (p, sous, bouton) => { const top = Contrats.meilleur(d.rivaux[p.i]); return `<li ${top ? fond(top.t) : ''}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${sous}</small></div>${bouton}</li>`; };
     const vues = {
       libres: () => {
-        const deux = vueJF.v2, l = S.P.filter(p => p.t === -1 && p.k && (!deux || Contrats.accepte2v(S, p))).sort((a, b) => (d.rivaux[b.i] ? 1 : 0) - (d.rivaux[a.i] ? 1 : 0) || E.ovr(b) - E.ovr(a)).slice(0, 12);
-        return `<h2>Les plus recherchés</h2><div class="sub">${[[0, 'Tous'], [1, 'Acceptent 2 volets']].map(([v, n]) => `<button data-a="jf2:${v}" aria-pressed="${!!deux === !!v}">${n}</button>`).join('')}</div>${dll(l.map(p => { const r = d.rivaux[p.i] || [], top = Contrats.meilleur(r); return carte(p, `${poste52(p)} · ${p.age} ans · Potentiel <b>${pot9(p)}</b>${Contrats.accepte2v(S, p) ? ' · 2 volets' : ''}<br>${r.length ? `<span class="neg">${r.length} club${r.length > 1 ? 's' : ''}</span>, jusqu’à environ ${M$(Math.round(top.sal / 250) * 250)}` : 'personne encore'}`, `<button class="btn alt" data-a="negocier:${p.i}">Offrir</button>`); }).join(''))}<div class="row"><button class="btn alt" data-a="voir:lib">Tous les agents libres</button></div>`;
+        const nh = nCibles(), filtres = `<div class="sub">${[[0, 'Tous'], [1, 'Acceptent 2 volets'], ...(nh ? [[2, `Offre hostile (${nh})`]] : [])].map(([v, n]) => `<button data-a="jf2:${v}" aria-pressed="${(vueJF.v2 || 0) === v}">${n}</button>`).join('')}</div>`;
+        if (vueJF.v2 === 2 && nh) return filtres + listeHostile();
+        const deux = vueJF.v2 === 1, l = S.P.filter(p => p.t === -1 && p.k && (!deux || Contrats.accepte2v(S, p))).sort((a, b) => (d.rivaux[b.i] ? 1 : 0) - (d.rivaux[a.i] ? 1 : 0) || E.ovr(b) - E.ovr(a)).slice(0, 12);
+        return `<h2>Les plus recherchés</h2>${filtres}${dll(l.map(p => { const r = d.rivaux[p.i] || [], top = Contrats.meilleur(r); return carte(p, `${poste52(p)} · ${p.age} ans · Potentiel <b>${pot9(p)}</b>${Contrats.accepte2v(S, p) ? ' · 2 volets' : ''}<br>${r.length ? `<span class="neg">${r.length} club${r.length > 1 ? 's' : ''}</span>, jusqu’à environ ${M$(Math.round(top.sal / 250) * 250)}` : 'personne encore'}`, `<button class="btn alt" data-a="negocier:${p.i}">Offrir</button>`); }).join(''))}<div class="row"><button class="btn alt" data-a="voir:lib">Tous les agents libres</button></div>`;
       },
       offres: () => `<h2>Offres en attente</h2>${dll(miennes.map(([i, o]) => carte(P(+i), `${o[S.me].an} an${o[S.me].an > 1 ? 's' : ''} · ${M$(o[S.me].sal)} · réponse à ${d.h + 1} h`, `<button class="btn alt" data-a="jfretirer:${i}">Retirer</button>`)).join('') || '<li class="mut">Aucune offre déposée.</li>')}${engage ? `<p class="mut">Engagé si tous disent oui : ${M$(engage)}.</p>` : ''}
         <h2>Réponses</h2>${fil(res)}`,
@@ -20602,7 +20765,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
       club: () => `<h2>Tes contrats échus</h2>${dll(attente.map(p => `<li ${fond(S.me)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${p.age} ans · ${Contrats.statut(p)}</small></div><button class="btn alt" data-a="player:${p.i}">Gérer</button></li>`).join('') || '<li class="mut">Tout est réglé.</li>')}<div class="row"><button class="btn alt" data-a="voir:ctr">Mes contrats et rachats</button></div>`,
     };
     return `<section class="affiche dl9" style="--a:${me().c1};--b:${me().c1}" data-b1="${esc(me().ab)}"><small>1er juillet · agents libres</small><div class="dlh"><b>${d.h} h 00</b><span>${18 - d.h} heure${18 - d.h > 1 ? 's' : ''} restante${18 - d.h > 1 ? 's' : ''}<br>Plafond libre : ${M$(Contrats.espace(S, S.me))}</span></div><div class="dlb">${[13, 14, 15, 16, 17, 18].map(h => `<i class="${h <= d.h ? 'on' : ''}"></i>`).join('')}</div></section>
-    ${lg ? '' : `<button class="btn large-plein" data-a="jfh">${d.h < 17 ? `Avancer à ${d.h + 1} h` : 'Terminer la journée (18 h)'}</button>`}
+    ${lg ? '' : `<button class="btn large-plein" data-a="jfh">${d.h < 17 ? `Avancer à ${d.h + 1} h` : 'Terminer la journée (18 h)'}</button>`}${attentes()}
     <div class="sub dlo">${[['libres', 'Libres'], ['offres', `Tes offres${miennes.length ? ` (${miennes.length})` : ''}`], ['direct', 'En direct'], ['club', `Mon club${attente.length ? ` (${attente.length})` : ''}`]].map(([k, n]) => `<button data-a="jfv:${k}" aria-pressed="${vueJF.o === k}">${n}</button>`).join('')}</div>${vues[vueJF.o]()}`;
   }
   
@@ -20746,7 +20909,17 @@ if (typeof module !== 'undefined') module.exports = Pages;
     entrevue: (id, n) => { const mot = Courrier.repondre(S, +id, +n); save(); draw(); if (mot) toast(mot); },
     poste: t => { if (!Carriere.accepter(S, +t)) return; undo = []; tab = 'bureau'; Vestiaire.assurer(S); Coulisses.assurer(S); save(); draw(true); },
     hostile: (i, e) => { const r = Carriere.repondre(S, +i, e === '1'); if (!r.ok) return toast(r.raison); save(); draw(); },
-    'offre-hostile': i => { const r = Carriere.offrir(S, +i); if (!r.ok) return toast(r.raison); save(); draw(); toast(r.egale ? 'Son club égale l’offre. Il reste là-bas.' : 'Ils n’égalent pas : le joueur est à toi.'); },
+    hofr: i => feuille(+i), htri: k => { vueH.tri = k; draw(); }, hplus: () => { vueH.plus = true; draw(); },
+    feusal: (i, d) => { const o = vueH.off[i]; o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr, S), o.sal + +d)); feuille(+i); },
+    feuenvoi: i => {
+      const r = Carriere.offrir(S, +i, vueH.off[i]);
+      if (!r.ok) return toast(r.raison);
+      if (!r.accepte) return feuille(+i);
+      delete vueH.off[i]; Reaction.signatures(S); save(); draw();
+      if (r.juillet) { dlg.close(); scrollTo(0, 0); return toast('Il a signé ton offre. Son club a jusqu’à 18 h pour répondre.'); }
+      suivreHostile(+i);
+    }, suivreh: i => suivreHostile(+i),
+    jourh: i => { const r = Carriere.lendemain(S, +i); Reaction.signatures(S); save(); draw(); if (r) reponseHostile([r]); else suivreHostile(+i); },
     histoire: (id, n) => { if (Chronique.repondre(S, +id, +n) === null) return; save(); draw(); },
     dose: n => { S.dose = +n; save(); draw(); }, bles: n => { S.blessures = +n; save(); draw(); },
     prol: (id, c) => { if (Courrier.prolongation(S, +id, c) !== null) { save(); draw(); } },
@@ -20869,7 +21042,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     },
     tel8o: v => { telOnglet = v; draw(); },
     jf2: v => { vueJF.v2 = +v; draw(); },
-    jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); if (d.fini) toast('18 h : la première journée est terminée.'); },
+    jfh: () => { const d = Contrats.avancerJuillet(S); if (!d) return; Reaction.signatures(S); save(); draw(); const hs = (d.hostiles || []).filter(x => x.de === S.me); if (hs.length) reponseHostile(hs); if (d.fini) toast('18 h : la première journée est terminée.'); },
     jfv: k => { vueJF.o = k; draw(); }, jfretirer: i => { Contrats.retirer(S, +i); save(); draw(); },
     dlv: k => { vueDL.o = k; draw(); }, dlpos: k => { vueDL.pos = k || ''; draw(); },
     jaser: i => discussion(+i), causer: (i, k) => { const r = Vestiaire.causer(S, +i, k); if (!r.ok) return toast(r.raison); save(); draw(); discussion(+i, r); },
@@ -20992,7 +21165,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     tab = e.state.tab; Object.assign(sub, e.state.sub); msel = tab === 'mail' ? e.state.m ?? null : null; if (S) draw(true); history.replaceState(vue(), '');
   });
   document.addEventListener('input', e => { const k = e.target.dataset.k; if (k) { me().T[k] = +e.target.value; $('l-' + k).innerHTML = `<b>${{ ment: MENT, phys: PHYS, pull: PULL }[k][+e.target.value - (k === 'pull' ? 0 : 1)]}</b>`; } });
-  document.addEventListener('change', e => { if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.classe) { if (e.target.dataset.classe === 'vc') vueClass = e.target.value; else colsClass = e.target.value; draw(); return; } if (e.target.dataset.eq43) { eq43[e.target.dataset.eq43] = e.target.value; draw(); return; } if (e.target.dataset.bloct !== undefined) { vueBloc.t = +e.target.value; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cmp !== undefined) { comparer(+e.target.dataset.cmp, +e.target.value); return; } if (e.target.dataset.cap) { Vestiaire.nommer(S, +e.target.dataset.cap, +e.target.value); save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; if (['sal', 'an', 'sb'].includes(c2)) Negociation.ajusterPar(S, i); save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = memeCote(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
+  document.addEventListener('change', e => { if (e.target.dataset.feu !== undefined && dlg.dataset.feu !== undefined) { const i = +dlg.dataset.feu, o = vueH.off[i], v = parseFloat(String(e.target.value).replace(',', '.')); if (e.target.dataset.feu === 'sal') { if (v > 0) o.sal = Math.max(Contrats.minimum(S.yr), Math.min(Contrats.maximum(S.yr, S), Math.round(v * 40) * 25)); } else o[e.target.dataset.feu] = v; return feuille(i); } if (e.target.dataset.dep !== undefined && e.target.value !== '') { const r = Depistage.envoyer(S, +e.target.dataset.dep, +e.target.value); dlg.close(); save(); draw(); return toast(r.ok ? `En route : ${r.km.toLocaleString('fr-CA')} km, ${r.jours} jour${r.jours > 1 ? 's' : ''}, ${r.cout} k$.` : r.raison); } if (e.target.dataset.tri !== undefined && e.target.dataset.tri !== '1') return reglerTrois(e.target.dataset.tri, e.target.value); if (e.target.dataset.classe) { if (e.target.dataset.classe === 'vc') vueClass = e.target.value; else colsClass = e.target.value; draw(); return; } if (e.target.dataset.eq43) { eq43[e.target.dataset.eq43] = e.target.value; draw(); return; } if (e.target.dataset.bloct !== undefined) { vueBloc.t = +e.target.value; draw(); return; } if (e.target.dataset.jour) { Vestiaire.plan(S).j[e.target.dataset.jour] = e.target.value; save(); draw(); return; } if (e.target.dataset.prat) { Vestiaire.plan(S).def = e.target.value; Vestiaire.plan(S).j = {}; save(); draw(); return; } if (e.target.dataset.rec) { const k = e.target.dataset.rec; RECRU[k] = k === 'region' ? +e.target.value : e.target.value; RECRU.n = 12; draw(); return; } if (e.target.dataset.cmp !== undefined) { comparer(+e.target.dataset.cmp, +e.target.value); return; } if (e.target.dataset.cap) { Vestiaire.nommer(S, +e.target.dataset.cap, +e.target.value); save(); draw(); return; } const sc = e.target.dataset.scout; if (sc !== undefined) { S.scouts[+sc].region = +e.target.value; save(); draw(); return; } if (e.target.dataset.region) { region = +e.target.value; draw(); return; } const c2 = e.target.dataset.neg; if (c2) { const i = +dlg.dataset.neg, d = Negociation.dossier(S, i), x = e.target.value; d.off[c2] = c2 === 'sal' ? Math.round(parseFloat(String(x).replace(',', '.')) * 40) * 25 || 0 : c2 === 'cl' ? x : +x; if (['sal', 'an', 'sb'].includes(c2)) Negociation.ajusterPar(S, i); save(); if (c2 === 'an') negocier(i); else chiffres(i); return; } const q = e.target.dataset.prop; if (q) { const v = e.target.value; if (q === 't') prop = memeCote(+v); else if (q === 'b') prop.b = +v; else if (q === 'bp') prop.bpm = v; else if (q.startsWith('ret:')) { const i = +q.slice(4), x = enPct(P(i), v); if (x) prop.ret[i] = x; else delete prop.ret[i]; } prop.msg = ''; return draw(); } if (e.target.dataset.k) save(); const c = e.target.dataset.c; if (c && M) { me().T[c] = c === 'ment' ? +e.target.value : e.target.value; M.refit(M.sd[my]); } });
   if (!ANGLAIS && lireLangue() === 'en' && /^https?:/.test(location.protocol)) location.replace('en.html');
   let abimee = false;
   $('maj9').addEventListener('cancel', e => { e.preventDefault(); if ($('maj9').querySelector('.vas9')) act.majfin(); });

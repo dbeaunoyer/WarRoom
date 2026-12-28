@@ -119,7 +119,8 @@ const Contrats = (() => {
 
   /* ---------- Plafond ---------- */
   const retenu = p => p.k.ret.reduce((s, x) => s + x.pct, 0);
-  const coup = p => p.k.an ? Math.round(p.k.sal * (100 - retenu(p)) / 100) : 0;
+  // Un jeune que son club s'apprête à signer (p.rfa) compte déjà dans la masse de ce club
+  const coup = p => p.k.an ? Math.round(p.k.sal * (100 - retenu(p)) / 100) : p.rfa ? p.rfa.sal : 0;
   // Un contrat renvoyé au club-école compte seulement pour ce qui dépasse le minimum + 375 000 $
   // Signé à 35 ans et plus, pour plus d'un an, avec un boni chaque saison ou un salaire qui baisse : aucun allègement
   const sansRepit = k => !!k?.c35 && k.de > 1 && (k.sb > 0 || !!k.par?.some((x, n, l) => n && x < l[n - 1]));
@@ -139,7 +140,7 @@ const Contrats = (() => {
     }
     return l;
   }
-  const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0);
+  const masse = (S, t) => Eng.roster(S, t).reduce((s, p) => s + coup(p), 0) + frais(S, t).reduce((s, f) => s + f.montant, 0) + (S.feuilles || []).reduce((s, f) => s + (f.de === t ? f.sal : 0), 0);
   // Liste des blessés à long terme : un blessé pour 24 jours ou plus libère son salaire
   // Mon club doit placer le joueur sur la liste ; les autres le font d'office
   const LTIR_JOURS = 24;
@@ -424,6 +425,12 @@ const Contrats = (() => {
     if (!enJuillet(S)) return null;
     const jf = S.jf;
     jf.h++;
+    // Les offres hostiles d'abord : une vedette qui change de club change le plafond de deux équipes
+    const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), hr = Ca.heure(S, jf.h);
+    jf.hostiles = hr.rendus;
+    for (const x of hr.bruits) noter(S, jf.rumeurs, x);
+    for (const x of hr.rendus) noter(S, jf.resultats[x.de] ||= [], `${vedette(S, x.i)}: ${x.tombe ? `your offer sheet falls through. ${x.raison}` : x.egale ? `${ville(S, x.t)} matches your offer. He stays there.` : `${ville(S, x.t)} does not match. He is yours.`}`);
+    for (const p of hr.signes.sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 3)) noter(S, jf.fil, `${p.f} ${p.l} agrees to terms with ${ville(S, p.t)}: ${p.k.an} year${p.k.an !== 1 ? 's' : ''}, ${argent(p.k.sal)} per season.`);
     for (const i of Object.keys(jf.offres)) if (S.P[i].t === -1) trancher(S, +i); else delete jf.offres[i];
     for (const i of Object.keys(jf.rivaux)) {
       if (S.P[i].t !== -1) { delete jf.rivaux[i]; continue; }
@@ -564,7 +571,7 @@ const Contrats = (() => {
       if (p.t === -4 && p.age <= 24 && p.lah?.[0] >= 15 && p.pot > Eng.ovr(p) && R() < ({ vedette: .75, regulier: .55, reserve: .3 }[role.get(p.i)] || .5) + (S.coach !== undefined && p.ferme === S.me ? .08 : 0)) p.a = p.a.map(x => R() < .6 ? borne(x + 1, 1, 20) : x);
       delete p.lah;
       p.ancien = p.k.par ? p.k.par.at(-1) : p.k.sal; // la dernière saison fixe l'offre qualificative
-      delete p.rfaAn; if (p.t >= 0 && !Eng.humain(S, p.t) && p.k.an <= 1 && !autonome(p)) p.rfaAn = S.yr;
+      delete p.rfa;
       // Contrat d'entrée d'un joueur de 18 ou 19 ans : sous 10 matchs, il glisse d'un an
       if (p.k.an > 0 && !glisse) p.k.an--;
       if (p.k.an === 0 && p.k.prol) p.k = p.k.prol;
@@ -590,12 +597,13 @@ const Contrats = (() => {
         const an = Math.min(7, dureeVoulue(p)), sal = demande(S, p, an, null) * 1.03;
         // Il pense aux deux prochaines années : un vétéran cher ne passe pas avant la relève à payer
         const reste = espace(S, t.id), lourd = p.age >= 31 && an >= 2 && sal > 3500 && serre(S, t.id);
-        if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) p.k = contrat(S, p, sal, an, clause(p, sal));
-        else if (!autonome(p) && qualificative(S, p) <= reste) p.k = contrat(S, p, qualificative(S, p), 1, null);
+        const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), jeune = !autonome(p) && Eng.ovr(p) >= Ca.PLANCHER_RFA;
+        if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) { if (jeune) Ca.attendre(S, p, arrondi(sal), an); else p.k = contrat(S, p, sal, an, clause(p, sal)); }
+        else if (!autonome(p) && qualificative(S, p) <= reste) { if (jeune) Ca.attendre(S, p, qualificative(S, p), 1); else p.k = contrat(S, p, qualificative(S, p), 1, null); }
         else { p.t = -1; bilan.partis.push(p.i); }
       }
     }
-    S.ph = 'intersaison'; S.bilan = bilan; S.offres = [];
+    S.ph = 'intersaison'; S.bilan = bilan; S.offres = []; S.feuilles = []; S.rfa57 = 1;
     return S;
   }
 
@@ -607,6 +615,7 @@ const Contrats = (() => {
     if (enJuillet(S)) l.push('July 1 isn’t over yet.');
     const attente = Eng.roster(S, S.me).filter(p => p.k.an === 0).length;
     if (S.hostiles?.length) l.push(`${S.hostiles.length} offer sheet${(S.hostiles.length !== 1 ? 's' : '')?'s':''} to settle: match or let go.`);
+    if (S.feuilles?.some(f => f.de === S.me)) l.push('A team has not answered your offer sheet yet.');
     if (attente) l.push(`${attente} unsigned player${(attente !== 1 ? 's' : '')?'s':''}: sign them or let them go.`);
     for (const [c, nom] of [['F', 'forwards'], ['D', 'defensemen'], ['G', 'goalies']]) if (n[c] < BESOINS[c]) l.push(`You’re short on ${nom} (${n[c]} of ${BESOINS[c]}).`);
     const eff = places(S, S.me);
@@ -746,12 +755,14 @@ const Contrats = (() => {
   const LIBRES_MAX = 220;
   function commencer(S) {
     if (S.ph !== 'intersaison' || obstacles(S).length) return false;
+    (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).finirRfa(S);
     for (const t of S.teams) {
       if (!Eng.humain(S, t.id)) {
         completer(S, t.id);
         // Trop cher : on libère les salaires les moins rentables
         for (let n = 0; espace(S, t.id) < 0 && n < 12; n++) {
-          const p = Eng.roster(S, t.id).filter(p => p.k.sal > minimum(S.yr) * 1.5).sort((a, b) => coup(b) / Eng.ovr(b) - coup(a) / Eng.ovr(a))[0];
+          // Ses quatre meilleurs restent : il coupe le moins bon qui règle le dépassement, sinon le plus cher
+          const trop = -espace(S, t.id), l = Eng.roster(S, t.id).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(4).filter(p => p.k.sal > minimum(S.yr) * 1.5), p = l.filter(p => coup(p) >= trop + minimum(S.yr)).at(-1) || l.sort((a, b) => coup(b) - coup(a))[0];
           if (!p) break;
           p.t = -1; p.k.an = 0; p.k.ret = []; completer(S, t.id);
         }
