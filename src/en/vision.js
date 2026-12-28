@@ -13,14 +13,16 @@ const Vision = (() => {
     { k: 'c', nom: 'Aim for the Cup', texte: 'Reach the semifinals at least once', but: 'Within three years: reach the semifinals at least once.', mot: 'This group can win. The window is open, and it will not stay open forever.' },
   ];
   const plan = k => PLANS.find(p => p.k === k), rangPlan = k => PLANS.findIndex(p => p.k === k);
-  const choisir = S => { const r = (S.pred || []).indexOf(S.me) + 1 || 18; return r <= 8 ? 'c' : r <= 21 ? 's' : 'r'; };
+  const selon = r => r <= 8 ? 'c' : r <= 21 ? 's' : 'r';
+  // Le plan promis quand un autre club est venu te chercher passe avant tout
+  const choisir = S => S.visionPromis?.t === S.me ? S.visionPromis.k : selon((S.pred || []).indexOf(S.me) + 1 || 18);
   const courante = S => !S.ligue && S.vision?.t === S.me ? S.vision : null;
 
   // Une nouvelle vision au début d'une saison ; une partie déjà commencée en reçoit une avant la mi-saison
   function assurer(S) {
     if (S.ligue || S.ph !== 'season' || S.r > 40) return S;
     const v = courante(S);
-    if (!v || v.fin && v.fini < S.yr || S.yr >= v.an + DUREE) S.vision = { t: S.me, an: S.yr, k: choisir(S), res: [], deb: S.r };
+    if (!v || v.fin && v.fini < S.yr || S.yr >= v.an + DUREE) S.vision = { t: S.me, an: S.yr, k: choisir(S), res: [], deb: S.r }, delete S.visionPromis;
     return S;
   }
   const atteint = v => { const n = v.res.filter(x => x.serie).length; return v.k === 'r' ? n >= 1 && v.res.some(x => x.jeunes >= JEUNES) : v.k === 's' ? n >= 2 : v.res.some(x => x.tour >= 3); };
@@ -74,6 +76,6 @@ const Vision = (() => {
     Pr().publier(S, { genre: 'Owner', titre: tenu ? 'The owner got what he wanted' : 'The owner expected better', corps: [`His three-year vision: ${p.texte.toLowerCase()}.`, tenu ? 'It is done. He will set a new plan before next season.' : 'It did not happen. He will set a new plan before next season, with less patience.', ...(S.visionB ? [tenu ? 'The player budget will go up by $4M next year.' : 'The player budget will go down by $2M next year.'] : [])] });
   }
   const annee = x => x.coupe ? 'Cup won' : TOURS[x.tour];
-  return { PLANS, JEUNES, assurer, suivi, discussion, repondre, noter, patient, annee };
+  return { PLANS, JEUNES, selon, assurer, suivi, discussion, repondre, noter, patient, annee };
 })();
 if (typeof module !== 'undefined') module.exports = Vision;

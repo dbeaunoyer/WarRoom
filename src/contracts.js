@@ -189,6 +189,7 @@ const Contrats = (() => {
   }
   // Salaire exigé pour une durée et une clause données (sans hasard)
   const Rel = () => typeof Relations !== 'undefined' ? Relations : require('./relations.js');
+  const Ri = () => typeof Rival !== 'undefined' ? Rival : require('./rival.js');
   /* L'impôt sur un gros salaire, en pourcentage, selon la ville du club (fédéral et local, arrondi). Le joueur compare ce qu'il lui reste :
      il demande un peu moins où l'impôt est bas, un peu plus où il est haut. Une petite part seulement : le reste pèse plus lourd. */
   const IMPOT = [54, 53, 48, 50, 44, 39, 54, 39, 43, 43, 44, 50, 50, 54, 45, 47, 44, 44, 39, 49, 39, 44, 44, 50, 53, 48, 48, 53, 53, 39, 54, 39], IMPOT_MOY = IMPOT.reduce((a, b) => a + b, 0) / IMPOT.length;
@@ -197,7 +198,7 @@ const Contrats = (() => {
   const impots = t => { const x = Math.round((impot(t) - 1) * 100); return { sens: x >= 2 ? 1 : x <= -2 ? -1 : 0, pct: Math.abs(x) }; };
   function demande(S, p, an, cl, t = p.t === -1 ? S.me : p.t) {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
-    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * impot(t) * Rel().prix(S, p, t) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
+    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * impot(t) * Rel().prix(S, p, t) * (t === S.me ? Ri().hausse(S, p) : 1) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
   }
   // Jusqu'au 30 juin, repêchage compris : le marché ouvre le 1er juillet
   const prolongeable = (S, p) => p.t === S.me && ['season', 'playoffs', 'done', 'repechage'].includes(S.ph) && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
@@ -226,6 +227,7 @@ const Contrats = (() => {
     S.proj = S.d;
     const f = avancement(S), rangs = Eng.table(S).map(x => x.t), an1 = plafond(S.yr + 1, S);
     for (const p of echeantsIA(S).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
+      if (Ri().garde(S, p.i)) continue; // son agent t'a promis d'attendre l'été
       if (!veutSigner(S, p, rangs)) {
         if (!attend.length && autonome(p) && Eng.ovr(p) >= 86 && p.att !== S.yr && f >= .4 + tirage(S, p, 4) * .25) { p.att = S.yr; attend.push(p); }
         continue;
@@ -240,7 +242,7 @@ const Contrats = (() => {
     return { signes, attend };
   }
   const libre = (S, p) => p.t === -1;
-  const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0;
+  const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0 && !(S.hostiles || []).some(h => h.i === p.i); // une offre hostile en main : on égale ou on le laisse partir
 
   /* ---------- Le salaire d'une année à l'autre ----------
      k.par : ce que chaque saison du contrat paie, dans l'ordre. Absent : toutes pareilles. Le plafond compte toujours la moyenne. */
@@ -413,7 +415,7 @@ const Contrats = (() => {
     delete S.jf.offres[i];
     let gagnant = null;
     for (const c of choix.sort((a, b) => b.n - a.n)) {
-      if (!c.dg) { gagnant = c; signerRival(S, i, c); break; }
+      if (!c.dg) { gagnant = c; signerRival(S, i, c); if (o[S.me]) Ri().vole(S, i, c.t); break; }
       const r = Eng.chez(S, c.t, () => offrir(S, i, c.sal, c.an, c.cl, c.bonis, { accepte: true, sb: c.sb, par: c.par, decision: true }, c.v2));
       if (!r.ok) { noter(S, S.jf.resultats[c.t] ||= [], `${vedette(S, i)} : ton offre tombe. ${r.raison}`); continue; }
       gagnant = c;
@@ -436,11 +438,15 @@ const Contrats = (() => {
     for (const x of hr.bruits) noter(S, jf.rumeurs, x);
     for (const x of hr.rendus) noter(S, jf.resultats[x.de] ||= [], `${vedette(S, x.i)} : ${x.tombe ? `ton offre hostile tombe. ${x.raison}` : x.egale ? `${ville(S, x.t)} égale ton offre. Il reste là-bas.` : `${ville(S, x.t)} n’égale pas. Il est à toi.`}`);
     for (const p of hr.signes.sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice(0, 3)) noter(S, jf.fil, `${p.f} ${p.l} s’entend avec ${ville(S, p.t)} : ${p.k.an} an${p.k.an > 1 ? 's' : ''}, ${argent(p.k.sal)} par saison.`);
-    for (const i of Object.keys(jf.offres)) if (S.P[i].t === -1) trancher(S, +i); else delete jf.offres[i];
+    // Ton rival double une offre : le joueur se donne une heure avant de choisir
+    const db = Ri().doubler(S);
+    if (db) { const l = (jf.rivaux[db.i] ||= []).filter(x => x.t !== db.t); l.push({ t: db.t, sal: db.sal, an: db.an }); jf.rivaux[db.i] = l; noter(S, jf.resultats[S.me] ||= [], `${vedette(S, db.i)} : ${db.nom} vient de doubler ton offre, ${argent(db.sal)} par saison. Le joueur se donne une heure.`); }
+    for (const i of Object.keys(jf.offres)) if (db?.i === +i) continue; else if (S.P[i].t === -1) trancher(S, +i); else delete jf.offres[i];
     for (const i of Object.keys(jf.rivaux)) {
       if (S.P[i].t !== -1) { delete jf.rivaux[i]; continue; }
       const l = jf.rivaux[i] = jf.rivaux[i].filter(x => peutPayer(S, x.t, x.sal));
       if (!l.length) { delete jf.rivaux[i]; continue; }
+      if (db?.i === +i) continue;
       if (jf.h >= 18 || R() < (jf.h - 12) * .09 + .06) signerRival(S, +i, meilleur(l));
       else if (R() < .22) {
         const x = pick(l); x.sal = Math.min(maximum(S.yr, S), arrondi(x.sal * 1.05));
@@ -610,7 +616,7 @@ const Contrats = (() => {
         const reste = espace(S, t.id), lourd = p.age >= 31 && an >= 2 && sal > 3500 && serre(S, t.id);
         const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), gene = reste - sal < 4000 || serre(S, t.id), cote = Eng.ovr(p);
         // La plupart des jeunes s'entendent avec leur club avant le 1er juillet, surtout les vedettes. Ceux d'un club serré attendent plus souvent
-        const jeune = !autonome(p) && cote >= Ca.PLANCHER_RFA && R() < (cote >= 85 ? .25 : cote >= 80 ? .4 : .5) * (gene ? 1.7 : 1);
+        const jeune = !autonome(p) && cote >= Ca.PLANCHER_RFA && (Ri().garde(S, p.i, S.yr - 1) || R() < (cote >= 85 ? .25 : cote >= 80 ? .4 : .5) * (gene ? 1.7 : 1));
         if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) { if (jeune) Ca.attendre(S, p, arrondi(sal), an); else p.k = contrat(S, p, sal, an, clause(p, sal)); }
         else if (!autonome(p) && qualificative(S, p) <= reste) { if (jeune) Ca.attendre(S, p, qualificative(S, p), 1); else p.k = contrat(S, p, qualificative(S, p), 1, null); }
         else { p.t = -1; bilan.partis.push(p.i); }

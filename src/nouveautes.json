@@ -1,21 +1,21 @@
 {
-  "version": "3.58.0",
+  "version": "3.59.0",
   "points": [
     [
-      "Trois niveaux de difficulté",
-      "Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages."
+      "Un DG rival",
+      "Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre."
     ],
     [
-      "La vision du propriétaire",
-      "Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus."
+      "Une histoire qui te suit",
+      "Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix."
     ],
     [
-      "Les impôts comptent",
-      "Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto."
+      "Un été plus tendu",
+      "Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne."
     ],
     [
-      "Des jeunes signés plus tôt",
-      "Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés."
+      "Un autre club te veut",
+      "Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse."
     ]
   ]
 }

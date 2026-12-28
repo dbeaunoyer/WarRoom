@@ -7,6 +7,7 @@ const Carriere = (() => {
   const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
   const Presse = typeof News !== 'undefined' ? News : require('./news.js');
   const R = Math.random, pick = a => a[Math.floor(R() * a.length)], ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const Ri = () => typeof Rival !== 'undefined' ? Rival : require('./rival.js');
   const nom = p => `${p.f} ${p.l}`, ville = (S, t) => S.teams[t].city;
 
   /* ---------- Les DG d'en face ---------- */
@@ -132,7 +133,7 @@ const Carriere = (() => {
   function insulte(S, t) {
     const g = assurer(S).dgs[t], jour = `${S.yr}-${S.d}`;
     if (g.insulte === jour) return false;
-    g.insulte = jour; g.rancune = Math.min(.18, g.rancune + .04); fait(S, g, 'You made an insulting offer.'); noterNego(S, -6, `Insulting offer to ${ville(S, t)}`);
+    g.insulte = jour; g.rancune = Math.min(.18, g.rancune + .04); fait(S, g, 'You made an insulting offer.'); Ri().accrocher(S, t, 1, 'You made an insulting offer.'); noterNego(S, -6, `Insulting offer to ${ville(S, t)}`);
     return true;
   }
   /* Une offre restée sans réponse : un rappel, puis il la retire. La rancune s'efface avec les mois. */
@@ -166,7 +167,7 @@ const Carriere = (() => {
     assurer(S);
     const g = S.dgs[o.de];
     if (!Eng.humain(S, o.de)) {
-      if (recu > donne * 1.18) { g.rancune = Math.min(.18, g.rancune + .07); g.bon = 0; fait(S, g, 'Got fleeced in a trade with you.'); noterNego(S, -4, `One-sided trade with ${ville(S, o.de)}`); Presse.note(S, `${ville(S, o.de)}’s GM feels fleeced, and will remember it.`); }
+      if (recu > donne * 1.18) { g.rancune = Math.min(.18, g.rancune + .07); g.bon = 0; fait(S, g, 'Got fleeced in a trade with you.'); Ri().accrocher(S, o.de, 2, 'You fleeced them in a trade.'); noterNego(S, -4, `One-sided trade with ${ville(S, o.de)}`); Presse.note(S, `${ville(S, o.de)}’s GM feels fleeced, and will remember it.`); }
       else if (donne > recu * 1.05) { g.bon = Math.min(.1, (g.bon || 0) + Math.min(.08, (donne / recu - 1) * .5)); g.rancune = Math.max(0, g.rancune - .04); fait(S, g, 'You gave them a nice gift.'); noterNego(S, 5, `Generous trade with ${ville(S, o.de)}`); Presse.note(S, `${nomDG(o.de, S)} (${ville(S, o.de)}) won’t forget that you were generous.`); }
       else { g.bon = Math.max(0, Math.min(.1, (g.bon || 0) + (recu > donne ? -(recu / donne - 1) || 0 : .02))); fait(S, g, 'Fair trade between you.'); noterNego(S, 4, `Fair trade with ${ville(S, o.de)}`); }
       (g.envoyes ||= []).push(...(envoyes || [o.veut]).filter(i => i != null && !S.P[i].inj).map(i => ({ i, d: S.d, yr: S.yr })));
@@ -195,11 +196,16 @@ const Carriere = (() => {
   function viser(S) {
     assurer(S);
     S.hostiles = [];
+    // Ton rival en fait une par été, pas plus : ensuite, il passe en dernier
+    const riv = Ri().viseEte(S), rang0 = t => t !== S.rival?.t ? 0 : S.hostiles.some(h => h.t === t) || riv ? -1 : 1;
     for (const p of Eng.roster(S, S.me)) {
-      if (p.k.an !== 0 || C.autonome(p) || Eng.ovr(p) < 72 || R() > .3) continue;
-      const sal = Math.round(C.marche(S, p) * (1.04 + R() * .12) / 25) * 25;
-      const t = S.teams.map(x => x.id).filter(t => !Eng.humain(S, t) && C.espace(S, t) >= sal && choixRequis(S, t, sal)).sort(() => R() - .5)[0];
-      if (t !== undefined) S.hostiles.push({ i: p.i, t, sal, an: ri(3, 5) });
+      // Le joueur que ton rival avait dans sa mire reçoit son offre à coup sûr, avec ou sans restriction
+      const sur = riv?.vise.i === p.i, rang = t => sur && t === riv.t ? 2 : rang0(t);
+      if (p.k.an !== 0 || !sur && (C.autonome(p) || Eng.ovr(p) < 72 || R() > .3)) continue;
+      const sal = Math.round(C.marche(S, p) * (1.04 + R() * .12) / 25) * 25, an = ri(3, 5);
+      if (sur && C.autonome(p)) { if (C.espace(S, riv.t) >= sal) S.hostiles.push({ i: p.i, t: riv.t, sal, an: p.age >= 33 ? 2 : an, libre: 1 }); else Presse.note(S, `${ville(S, riv.t)} no longer has the cap space for ${nom(p)}: your rival gives up.`); continue; }
+      const t = S.teams.map(x => x.id).filter(t => !Eng.humain(S, t) && C.espace(S, t) >= sal && choixRequis(S, t, sal)).sort(() => R() - .5).sort((a, b) => rang(b) - rang(a))[0];
+      if (t !== undefined) S.hostiles.push({ i: p.i, t, sal, an });
     }
   }
   function repondre(S, i, egaler) {
@@ -210,8 +216,9 @@ const Carriere = (() => {
       if (C.marge(S, S.me) < o.sal) return { ok: false, raison: 'You don’t have the cap space to match.' };
       signer(S, p, S.me, o.sal, o.an);
     } else {
-      (choixRequis(S, o.t, o.sal) || []).forEach(c => c.t = S.me);
+      (!o.libre && choixRequis(S, o.t, o.sal) || []).forEach(c => c.t = S.me);
       signer(S, p, o.t, o.sal, o.an);
+      Ri().accrocher(S, o.t, 2, `${Ri().qui(S, o.t)} took ${nom(p)} from you with an offer sheet.`, 1);
     }
     S.hostiles = S.hostiles.filter(x => x !== o);
     Presse.note(S, egaler ? `Offer sheet matched: ${nom(p)} stays.` : `${nom(p)} leaves for ${ville(S, o.t)} after an offer sheet.`);
@@ -318,7 +325,7 @@ const Carriere = (() => {
   // Une heure passe le 1er juillet : les clubs répondent aux offres hostiles, d'autres jeunes signent chez eux
   function heure(S, h) {
     const rendus = [], signes = [], bruits = [];
-    for (const f of [...(S.feuilles || [])]) if (h >= 18 || h >= f.hr) rendus.push({ de: f.de, ...regler(S, f) }); else { const x = bruit(S, f); if (x) bruits.push(x); }
+    for (const f of [...(S.feuilles || [])]) if (h >= 18 || h >= f.hr) { const x = { de: f.de, ...regler(S, f) }; rendus.push(x); if (x.de === S.me && !x.tombe && !x.egale) Ri().accrocher(S, x.t, 3, `You took ${nom(S.P[x.i])} from them with an offer sheet.`); } else { const x = bruit(S, f); if (x) bruits.push(x); }
     for (const p of S.P) if (p.rfa && p.rfa.h && p.rfa.h <= h && !feuilleDe(S, p.i)) { signerChezLui(S, p); signes.push(p); }
     return { rendus, signes, bruits };
   }
@@ -365,6 +372,13 @@ const Carriere = (() => {
     }
     return faits;
   }
+  // Tu passes d'un club à l'autre : celui que tu quittes engage un DG, celui dont tu prends la place se cherche un poste
+  function remplacer(S, pris, quitte) {
+    assurer(S); const g = S.dgs[pris], libres = S.dgLibres ||= [], ancien = nomDG(pris, S), noms = new Set([...S.teams.map(x => nomDG(x.id, S)), ...libres.map(x => x.nom)]), neufs = RELEVE.concat(DGS).filter(n => !noms.has(n)), styles = Object.keys(STYLES);
+    S.dgs[quitte] = { style: styles[Math.floor(R() * styles.length)], rancune: .06, nom: neufs[Math.floor(R() * neufs.length)] || ancien, arr: S.yr };
+    libres.push({ nom: ancien, style: g.style, de: S.teams[pris].city, yr: S.yr }); if (libres.length > 6) libres.shift();
+    delete S.planFort; planifier(S);
+  }
   const PRESENTE = ['“I have nothing against you, and nothing for you. We’re starting from zero.”', '“What my predecessor thought of you is not my business. Call me whenever you want.”', '“I’m coming in with my own ideas. Some players will become available again, others won’t.”', '“Give me two weeks to read my files, then we’ll talk.”'];
   function annoncerDG(S, l) {
     if (!l.length) return;
@@ -380,7 +394,7 @@ const Carriere = (() => {
     assurer(S);
     const neufs = changerDG(S);
     S.dgs.forEach(g => { g.rancune = Math.max(0, g.rancune - .02); g.bon = Math.max(0, (g.bon || 0) - .02); g.envoyes = []; });
-    courbes(S); viser(S);
+    Ri().ete(S); courbes(S); viser(S);
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => (typeof Bilan !== 'undefined' ? Bilan : require('./bilan.js')).annuel(S));
     // Les clubs qui changent de cap l'annoncent
     const plans = planifier(S); annoncerDG(S, neufs);
@@ -439,6 +453,6 @@ const Carriere = (() => {
     Presse.note(S, `A new start with the ${ville(S, t)} ${S.teams[t].nick}.`);
     return true;
   }
-  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, offrir, attendre, exigeFeuille, casseTete, gageDispo, feuilleDe, lendemain, tendance, heure, finirRfa, reprendre, PLANCHER_RFA, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
+  return { erreur, potVu, noterSaison, risque, remplacer, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, offrir, attendre, exigeFeuille, casseTete, gageDispo, feuilleDe, lendemain, tendance, heure, finirRfa, reprendre, PLANCHER_RFA, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

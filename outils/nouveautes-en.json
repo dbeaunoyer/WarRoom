@@ -1,24 +1,33 @@
 {
- "version": "3.58.0",
+ "version": "3.59.0",
  "points": [
   [
-   "Three difficulty levels",
-   "Easy, normal or hard, for games and for trades. Change them anytime in Settings."
+   "A rival GM",
+   "A GM has it in for you: they target your players, trash-talk you and offer bets. You decide how to answer."
   ],
   [
-   "The owner’s vision",
-   "Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it."
+   "A story that follows you",
+   "Their moves and your playoff series stay on file from season to season. You can also make peace."
   ],
   [
-   "Taxes matter",
-   "A player asks for a bit less in Texas or Florida, a bit more in Montreal or Toronto."
+   "A tenser summer",
+   "Your rival can top your offer to a free agent. You get one hour to raise yours."
   ],
   [
-   "Young players sign earlier",
-   "Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."
+   "Another team wants you",
+   "After a good season, a team may offer you its GM job. Leave, use it with your owner, or say no."
   ]
  ],
  "historique": [
+  [
+   "3.59.0",
+   [
+    "A rival GM: A GM has it in for you: they target your players, trash-talk you and offer bets. You decide how to answer.",
+    "A story that follows you: Their moves and your playoff series stay on file from season to season. You can also make peace.",
+    "A tenser summer: Your rival can top your offer to a free agent. You get one hour to raise yours.",
+    "Another team wants you: After a good season, a team may offer you its GM job. Leave, use it with your owner, or say no."
+   ]
+  ],
   [
    "3.58.0",
    [

@@ -879,6 +879,7 @@ const Trade = (() => {
     V.apres(S, matchs, ph);
     (typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).jour(S);
     (typeof Vision !== 'undefined' ? Vision : require('./vision.js')).noter(S);
+    (typeof Rival !== 'undefined' ? Rival : require('./rival.js')).jour(S, matchs, ph); (typeof Poste !== 'undefined' ? Poste : require('./poste.js')).jour(S);
     (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).jour(S, matchs, ph);
     agents(S);
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).signatures(S);

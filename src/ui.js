@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.58.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.59.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],
     ['3.58.0', ['Trois niveaux de difficulté : Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages.', 'La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.']],
     ['3.57.0', ['Vraies offres hostiles : Monte un contrat à un jeune d’un autre club. Son équipe doit égaler, ou te le laisser contre tes choix.', 'Vise les clubs serrés : Un club sans espace ou un petit marché hésite. S’il égale, il reste pris avec ton contrat.', 'Une attente sous tension : Pendant qu’ils réfléchissent, les rumeurs tombent. Tes choix et ton argent restent gelés jusqu’au verdict.']],
     ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
@@ -1302,6 +1303,8 @@
     if (Finances.mode(S) === 2 && S.ph === 'season' && S.r < 20 && Finances.reste(S) && Finances.investir(S).some(x => !x.plein)) add('Un investissement à choisir', 'Le propriétaire paie. À toi de décider quoi.', 'aller49', 'Choisir', 0, 1);
     if (Finances.mode(S) === 2 && S.fin.off && S.ph === 'season') add('Commanditaire : deux offres', 'Sans réponse après dix matchs, ton adjoint signe la première.', 'aller49', 'Choisir', 0, 1);
     if (Finances.depasse(S) > 500 && S.ph === 'season') add('Masse au-dessus du budget', `Le propriétaire tolère ${M1(Finances.depasse(S))} de trop, mais sa confiance baisse.`, 'aller49:bud', 'Voir', 0, 1);
+    { const x = Rival.attend(S); if (x) add(esc(x.titre), 'Sans réponse d’ici une semaine, tu laisses passer.', 'rival', 'Répondre', 1); }
+    { const x = Poste.attend(S); if (x) add('Un autre club te veut', `${esc(x.ville)} t’offre son poste de DG. Réponds avant le repêchage.`, 'autreclub', 'Regarder', 1); }
     { const x = Vision.discussion(S); if (x) add('La vision du propriétaire', `${esc(x.texte)}. Tu peux en discuter une fois.`, 'vision', 'En parler', 0, 1); }
     if (Rentree.revision(S)) add('Mi-saison : ton objectif', 'Le garder, le hausser ou le baisser. Une seule fois.', 'objectif', 'Décider', 0, 1);
     { Micro.avant(S); const x = Micro.attend(S); if (x) add(x.qui === 'joueur' ? `${esc(P(x.i).l)} s’est vidé le cœur` : x.qui === 'dg' ? 'Les journalistes te convoquent' : 'Point de presse', esc(x.titre), 'micro', x.qui === 'joueur' ? 'Écouter' : 'Y aller'); }
@@ -1417,7 +1420,7 @@
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
     const soir = soiree(), volet = x => `<div class="cols"><section>${x[0]}</section><section>${x[1]}</section></div>`;
     if (sub.bureau === 'hier') return strip + sirene() + volet([`<h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}`, soir.reseaux]);
-    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteBut()}${carteVision()}${carteDg()}${carteBilan()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}${jg('Crédibilité auprès des médias', Bruit.credit(S))}
+    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteBut()}${carteRival()}${carteVision()}${carteDg()}${carteBilan()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}${jg('Crédibilité auprès des médias', Bruit.credit(S))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
     // Aujourd'hui : le match et ce qui attend une décision
@@ -2804,6 +2807,26 @@
     return `<h2>La vision du propriétaire</h2><div class="jr48" style="--k:${coul}"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>${esc(x.but)}</span></p></div>
       ${x.res.length ? `<ul class="ls">${x.res.map(r => `<li><span class="g">${2025 + r.yr}-${String(26 + r.yr).slice(-2)}${x.k === 'r' ? `<br><span class="mut">${r.jeunes} jeune${r.jeunes > 1 ? 's' : ''} avec un vrai rôle</span>` : ''}</span><b>${Vision.annee(r)}</b></li>`).join('')}</ul>` : ''}${Vision.discussion(S) ? '<p><button class="btn alt" data-a="vision">En discuter avec lui</button></p>' : ''}`;
   }
+  /* ---------- Le DG rival, et le club qui te veut ---------- */
+  const tete59 = (nom, t) => `<svg class="te59" viewBox="4 -8 112 108" aria-hidden="true" style="background:${T(t).c1}">${Visages.tete(Visages.dg(nom), T(t).c1)}</svg>`;
+  const quand59 = x => x.ete ? `Été ${2025 + x.yr}` : new Date(Date.UTC(2025 + x.yr, 9, 2 + x.d)).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const depuis59 = n => n > 1 ? ` · depuis ${n} ans` : n ? ' · depuis un an' : '';
+  function carteRival() {
+    const x = Rival.fiche(S); if (!x) return '';
+    return `<h2>Ton rival</h2><div class="riv59" style="--c1:${T(x.t).c1}">${tete59(x.nom, x.t)}<div><small>DG de ${esc(T(x.t).city)}${depuis59(x.depuis)}</small><b>${esc(x.nom)}</b><span>« ${esc(x.mot)} »</span></div></div>
+      <div class="nbs9 trois59"><div><b>${x.mm.join('-')}</b><span>Contre ce club</span></div><div><b>${x.ser.join('-')}</b><span>En séries</span></div><div><b>${x.vol}</b><span>Joueurs perdus</span></div></div>
+      ${x.enjeu ? `<p class="mut">${esc(x.enjeu)}</p>` : ''}<ul class="ls">${x.h.map(y => `<li><span class="g">${esc(y.t)}<br><span class="mut">${esc(quand59(y))}</span></span></li>`).join('')}</ul>`;
+  }
+  const choix59 = (l, act) => `<div class="mots9 liste9 conf48">${l.map(c => `<button data-a="${act}:${c.k}"><b>${esc(c.nom)}</b><small class="but48">${esc(c.but)}</small>${indice9(c.effet)}</button>`).join('')}</div>`;
+  function coupRival() {
+    const x = Rival.attend(S); if (!x) return toast('C’est déjà réglé.');
+    fenetre(esc(x.titre), `<div class="ch9"><div class="riv59" style="--c1:${T(x.t).c1}">${tete59(x.nom, x.t)}<div><small>DG de ${esc(T(x.t).city)}</small><b>${esc(x.nom)}</b><span>« ${esc(x.dit)} »</span></div></div><p>${esc(x.texte)}</p>${choix59(x.choix, 'rivalrep')}</div>`);
+  }
+  function offrePoste() {
+    const x = Poste.attend(S); if (!x) return toast('Cette offre n’est plus là.');
+    const col = y => `<div style="--c1:${y.c1}"><b>${esc(y.ville)}</b>${[['Saison', `${ords(y.rang)}, ${y.serie}`], ['Plafond libre', M1(y.espace)], ['Meilleur joueur', esc(y.as || '—')], ['Vision du proprio', esc(y.mission)]].map(([k, v]) => `<span>${k}<strong>${v}</strong></span>`).join('')}</div>`;
+    fenetre('Un autre club te veut', `<div class="ch9"><p>Le propriétaire de <b>${esc(x.ville)}</b> cherche un DG et il a pensé à toi. Il attend ta réponse avant le repêchage.</p><div class="cmp59">${col(x.ici)}${col(x.la)}</div>${choix59(x.choix, 'offreposte')}</div>`);
+  }
   function parlerVision() {
     const x = Vision.discussion(S); if (!x) return toast('Sa vision est fixée pour les trois ans.');
     fenetre('La vision du propriétaire', `<div class="ch9"><div class="jr48"><p><small>Sur trois ans</small><b>${esc(x.texte)}</b><span>« ${esc(x.dire)} »</span></p></div>
@@ -3478,7 +3501,7 @@
     <div class="sub">${[['cote', 'Les meilleurs'], ['serre', 'Clubs serrés']].map(([k, n]) => `<button data-a="htri:${k}" aria-pressed="${vueH.tri === k}">${n}</button>`).join('')}</div>${dll(l.slice(0, vueH.plus ? 40 : 8).map(p => `<li ${fond(p.t)}><b class="cote9">${E.ovr(p)}${fleche(p)}</b><div>${lk(p)}<small>${poste52(p)} · ${p.age} ans · Potentiel <b>${pot9(p)}</b><br>${esc(T(p.t).city)} : ${marge.get(p.i) < 0 ? '<span class="neg">aucun espace</span>' : `${M$(marge.get(p.i))} d’espace`}</small></div><button class="btn alt" data-a="hofr:${p.i}">Offrir</button></li>`).join(''))}${l.length > 8 && !vueH.plus ? '<div class="row"><button class="btn alt" data-a="hplus">Voir plus de joueurs</button></div>' : ''}`;
   }
   function hostiles() {
-    return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><p class="mut">Ces clubs ont fait signer tes joueurs. Tu égales le contrat, ou tu prends les choix.</p><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${compRondes(Carriere.compensation(o.sal, S))}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}${listeHostile()}`;
+    return `${S.hostiles.length ? `<h2>Offres hostiles reçues</h2><p class="mut">Ces clubs ont fait signer tes joueurs. Tu égales le contrat, ou tu prends les choix.</p><ul class="ls">${S.hostiles.map(o => { const p = P(o.i); return `<li><span class="g">${lk(p)} <span class="mut">${esc(T(o.t).city)}${S.rival?.t === o.t ? ' (ton rival)' : ''} offre ${M$(o.sal)} × ${ans(o.an)} · compensation : ${o.libre ? 'aucune, il est autonome' : compRondes(Carriere.compensation(o.sal, S))}</span></span><span class="row"><button class="btn" data-a="hostile:${o.i}:1">Égaler</button><button class="btn alt" data-a="hostile:${o.i}:0">Laisser partir</button></span></li>`; }).join('')}</ul>` : ''}${listeHostile()}`;
   }
   function feuille(i) {
     const p = P(i);
@@ -4453,10 +4476,10 @@
     armeFin = 0;
     const wasPh = S.ph, d0 = S.d, avant = S.nArt || 0, connus = new Set(S.majeurs || []); let c = 0;
     // Blessure sérieuse, suspension ou autre nouvelle grave touchant ton club
-    const rep0 = S.reponses9 || 0, bal0 = S.alertesBal || 0, aideBal = () => (S.alertesBal || 0) > bal0, grave = () => (S.reponses9 || 0) > rep0 || aideBal() || (S.majeurs || []).some(e => !e.discret && !connus.has(e)); const my0 = E.myGame(S); let res;
+    const riv0 = !!Rival.attend(S), rep0 = S.reponses9 || 0, bal0 = S.alertesBal || 0, aideBal = () => (S.alertesBal || 0) > bal0, grave = () => (S.reponses9 || 0) > rep0 || !riv0 && !!Rival.attend(S) || aideBal() || (S.majeurs || []).some(e => !e.discret && !connus.has(e)); const my0 = E.myGame(S); let res;
     // Journée par journée jusqu'au prochain match : une blessure à l'entraînement arrête tout
     const pratiques = un => { const p = Vestiaire.plan(S); while (p.auj < S.d) { Vestiaire.vivre(S, p.auj); if (un || (n !== 'end' && grave())) return true; } return false; };
-    if (n === 'jour' || n === 'match') { pratiques(n === 'jour'); save(); draw(true); if ((S.reponses9 || 0) > rep0) toast('Un agent a répondu à ton offre : regarde tes courriels.'); else if (grave()) toast('Blessure à l’entraînement : regarde ton alignement.'); return annoncer(avant); }
+    if (n === 'jour' || n === 'match') { pratiques(n === 'jour'); save(); draw(true); if ((S.reponses9 || 0) > rep0) toast('Un agent a répondu à ton offre : regarde tes courriels.'); else if (!riv0 && Rival.attend(S)) toast('Ton rival fait parler de lui.'); else if (grave()) toast('Blessure à l’entraînement : regarde ton alignement.'); return annoncer(avant); }
     let o, halte = false, arret = false; const long = ['7', 'ev', 'end'].includes(n), partie = S;
     if (long) { ouvrirSimu({ 7: 'Une semaine', ev: 'Jusqu’au prochain événement', end: S.ph === 'playoffs' ? 'Fin des séries' : 'Fin de la saison' }[n], true); avancerSimu(n === '7' ? 0 : partSaison()); await souffler(); }
     try { do {
@@ -4717,6 +4740,9 @@
     accueil: () => accueil9(), saluer: (i, oui) => { const ok = Relations.saluer(S, +i, oui === '1'); dlg.close(); if (!ok) return; save(); draw(); toast(oui === '1' ? 'La vidéo sera prête pour ce soir.' : 'Un match comme un autre.'); },
     rentree: () => { entree48 = !!S.rentree?.att?.rep.length; conference(); }, confmoi: () => { entree48 = true; conference(); dlg.scrollTop = 0; }, confnon: () => { const r = Rentree.laisser(S); if (!r) return; save(); draw(); apresConf(r); },
     confrep: n => { entree48 = true; const r = Rentree.repondre(S, n === 'tous' ? n : +n); save(); if (r) { draw(); apresConf(r); } else conference(); dlg.scrollTop = 0; },
+    rival: () => coupRival(), rivalrep: k => { const r = Rival.repondre(S, k); if (!r) return; save(); dlg.close(); draw(); if (r.k === 'vise' && k === 'signe') return act.negocier(r.i); toast(r.texte); },
+    autreclub: () => offrePoste(), offreposte: k => { if (k === 'oui') { const x = Poste.attend(S); if (!x) return; return fenetre('Tu pars pour de bon ?', `<p>Tu quittes ${esc(x.ici.ville)} pour ${esc(x.ville)}. Tu ne pourras pas revenir en arrière.</p><div class="pied9"><button class="btn" data-a="offreposte:sur">Prendre ce poste</button><button class="btn alt" data-a="autreclub">Retour</button></div>`); }
+      const r = Poste.repondre(S, k === 'sur' ? 'oui' : k); if (!r) return; if (r.parti) { undo = []; tab = 'bureau'; Vestiaire.assurer(S); Coulisses.assurer(S); } save(); dlg.close(); draw(!!r.parti); toast(r.texte); },
     vision: () => parlerVision(), visionrep: k => { if (!Vision.repondre(S, k)) return; save(); dlg.close(); draw(); toast(k === 'g' ? 'Le propriétaire compte sur toi.' : `Nouvelle vision : ${Vision.suivi(S).texte.toLowerCase()}.`); },
     objectif: () => reviserBut(), objrev: k => { if (!Rentree.reviser(S, k)) return; save(); dlg.close(); draw(); toast(k === 'g' ? 'Ton objectif reste le même.' : `Nouvel objectif : ${S.obj.texte.toLowerCase()}.`); },
     micro: () => { micPris = false; micro(); }, micmoi: () => { micPris = true; micro(); }, micrep: n => { micPris = true; const r = Micro.repondre(S, n === 'rien' ? n : +n); save(); if (r) { micPris = false; draw(); apresMicro(r); } else { micro(); dlg.scrollTop = 0; } },

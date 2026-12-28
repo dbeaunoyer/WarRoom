@@ -12,14 +12,16 @@ const Vision = (() => {
     { k: 'c', nom: 'Viser la Coupe', texte: 'Atteindre la demi-finale au moins une fois', but: 'En trois ans : te rendre en demi-finale au moins une fois.', mot: 'Ce groupe-là peut gagner. La fenêtre est ouverte, et elle ne le restera pas toujours.' },
   ];
   const plan = k => PLANS.find(p => p.k === k), rangPlan = k => PLANS.findIndex(p => p.k === k);
-  const choisir = S => { const r = (S.pred || []).indexOf(S.me) + 1 || 18; return r <= 8 ? 'c' : r <= 21 ? 's' : 'r'; };
+  const selon = r => r <= 8 ? 'c' : r <= 21 ? 's' : 'r';
+  // Le plan promis quand un autre club est venu te chercher passe avant tout
+  const choisir = S => S.visionPromis?.t === S.me ? S.visionPromis.k : selon((S.pred || []).indexOf(S.me) + 1 || 18);
   const courante = S => !S.ligue && S.vision?.t === S.me ? S.vision : null;
 
   // Une nouvelle vision au début d'une saison ; une partie déjà commencée en reçoit une avant la mi-saison
   function assurer(S) {
     if (S.ligue || S.ph !== 'season' || S.r > 40) return S;
     const v = courante(S);
-    if (!v || v.fin && v.fini < S.yr || S.yr >= v.an + DUREE) S.vision = { t: S.me, an: S.yr, k: choisir(S), res: [], deb: S.r };
+    if (!v || v.fin && v.fini < S.yr || S.yr >= v.an + DUREE) S.vision = { t: S.me, an: S.yr, k: choisir(S), res: [], deb: S.r }, delete S.visionPromis;
     return S;
   }
   const atteint = v => { const n = v.res.filter(x => x.serie).length; return v.k === 'r' ? n >= 1 && v.res.some(x => x.jeunes >= JEUNES) : v.k === 's' ? n >= 2 : v.res.some(x => x.tour >= 3); };
@@ -73,6 +75,6 @@ const Vision = (() => {
     Pr().publier(S, { genre: 'Propriétaire', titre: tenu ? 'Le propriétaire a eu ce qu’il voulait' : 'Le propriétaire attendait mieux', corps: [`Sa vision sur trois ans : ${p.texte.toLowerCase()}.`, tenu ? 'C’est fait. Il fixera un nouveau plan avant la prochaine saison.' : 'Ce n’est pas arrivé. Il fixera un nouveau plan avant la prochaine saison, avec moins de patience.', ...(S.visionB ? [tenu ? 'Le budget des joueurs montera de 4 M$ l’an prochain.' : 'Le budget des joueurs baissera de 2 M$ l’an prochain.'] : [])] });
   }
   const annee = x => x.coupe ? 'Coupe gagnée' : TOURS[x.tour];
-  return { PLANS, JEUNES, assurer, suivi, discussion, repondre, noter, patient, annee };
+  return { PLANS, JEUNES, selon, assurer, suivi, discussion, repondre, noter, patient, annee };
 })();
 if (typeof module !== 'undefined') module.exports = Vision;

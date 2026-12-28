@@ -52,6 +52,13 @@ const Visages = (() => {
     const [a, b] = (typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js')).femme(k) ? FEMMES : HOMMES;
     return a + (i - 1000) % (b - a);
   }
-  return { TETES, tete, rang };
+  // Un DG garde la même tête d'une saison à l'autre : elle est tirée de son nom
+  const DAMES = /^(Sylvie|Dana|Julie|Nancy|Ingrid|Chantal|Hélène|Francine|Karen|Audrey) /;
+  function dg(nom) {
+    const f = DAMES.test(nom), l = TETES.map((x, i) => i).filter(i => /[a-e]/.test(TETES[i][2]) === f); let h = 7;
+    for (const c of nom) h = (h * 31 + c.charCodeAt(0)) % 99991;
+    return l[h % l.length];
+  }
+  return { TETES, tete, rang, dg };
 })();
 if (typeof module !== 'undefined') module.exports = Visages;
