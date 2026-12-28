@@ -237,15 +237,20 @@ const Appels = (() => {
   }
 
   /* Un DG qui fait sonner le téléphone pour un joueur important (cote 79 et plus). La date limite a déjà ses propres appels */
+  // Une offre déjà lue au courriel ou posée sur la table : le DG n'appelle pas pour répéter la même chose
+  const courriel = (S, o) => (S.mail || []).find(m => m.offre === o.id && m.eq === o.de && m.yr === S.yr);
+  const connue = (S, o) => !!(o.vue || courriel(S, o)?.lu);
+  // L'offre vient d'être vue quelque part : ni appel ni courriel non lu pour elle
+  function voir(S, o) { o.vue = true; const m = courriel(S, o); if (m) m.lu = true; }
   function sonnerie(S) {
     if ((S.ph !== 'season' && S.ph !== 'intersaison') || Tr().enCours(S)) return null;
-    return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 79) || null;
+    return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !connue(S, o) && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 79) || null;
   }
   // Les DG qui ont appelé et dont l'offre tient encore : ils attendent une réponse
   const enAttente = S => (S.offres || []).filter(o => (o.sonne || o.appel) && !Eng.humain(S, o.de) && Tr().valide(S, o));
   // Refuser ou laisser sonner : le DG le prend mal
   function ignorer(S, o) { o.sonne = true; Ca().toucher(S, o.de, -.015); }
 
-  return { historique, GROUPES, contacts, ouvrir, repondre, sonnerie, ignorer, enAttente };
+  return { historique, GROUPES, contacts, ouvrir, repondre, sonnerie, ignorer, enAttente, connue, voir };
 })();
 if (typeof module !== 'undefined') module.exports = Appels;

@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.54.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.55.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
     ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
     ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],
     ['3.52.0', ['De vraies vedettes : Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100.', 'Des DG selon leur club : Un club en reconstruction vend dès octobre. Un club fort cherche à acheter.', 'Des refus expliqués : Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas.', 'Défenseur gauche ou droit : DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier.']],
@@ -2364,12 +2365,12 @@
     const nMoi = prop.miens.length + prop.cm.length, nEux = prop.leurs.length + prop.cl.length;
     // Sans rien offrir, un toucher suffit pour connaître son prix
     const sonPrix = nEux && !nMoi && !entre() && !carte21;
-    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="${sonPrix ? 'prix' : 'tbl:cote:offre'}"><span><small>Tu donnes</small>${noms9(prop.miens, prop.cm)}</span><span><small>Tu reçois</small>${noms9(prop.leurs, prop.cl)}</span><b>${sonPrix ? 'Demander<small>son prix</small>' : carte21 ? 'Voir<small>sa réponse</small>' : x && !x.raison && !entre() ? `${x.interet} %<small>d’intérêt</small>` : 'Voir<small>l’offre</small>'}</b>${x?.raison && !carte21 ? `<em class="bloc55"><i>Bloqué</i>${esc(x.raison)}</em>` : ''}</button>` : '';
+    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="${sonPrix ? 'prix' : 'tbl:cote:offre'}"><span><small>Tu donnes</small>${noms9(prop.miens, prop.cm)}</span><span><small>Tu reçois</small>${noms9(prop.leurs, prop.cl)}</span><b>${sonPrix ? 'Demander<small>son prix</small>' : carte21 ? 'Voir<small>sa réponse</small>' : x && !x.raison && !entre() ? `${x.interet} %<small>d’intérêt</small>` : 'Voir<small>l’offre</small>'}</b></button>` : '';
     return `${titre ? '<h2 style="margin-top:14px">Table d’échange</h2>' : ''}
     <div class="ch38"><select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>${versBloc}</div>
     ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Je donne${nMoi ? ` (${nMoi})` : ''}</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Je reçois${nEux ? ` (${nEux})` : ''}</button><button data-a="tbl:cote:offre" aria-pressed="${prop.cote === 'offre'}">L’offre</button></div>
     ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${carte21 || `${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}${co && !co.fin && !co.non && co.genre !== 'prix' ? '<button class="btn alt revoir21" data-a="contre:revoir">Revoir sa contre-offre</button>' : ''}
-    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix" ${nEux ? '' : 'disabled'}>Demander son prix</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
+    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${nMoi + nEux ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix" ${nEux ? '' : 'disabled'}>Demander son prix</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
   }
   // Un toucher dans la table : ajouter, retirer, changer de côté
   // L'offre en vue : l'onglet sur téléphone, le panneau du centre sur PC
@@ -2390,6 +2391,9 @@
     if (o && matchMedia('(max-width:899px)').matches && (quoi === 'cote' || o.getBoundingClientRect().top > 110)) o.scrollIntoView();
   }
   function soumettre() {
+    // Une règle bloque l'échange : la raison s'affiche au moment d'envoyer, et l'autre DG n'en sait rien
+    const bloque = Trade.evaluer(S, offreTable()).raison;
+    if (bloque) return fenetre('Échange impossible', `<p>${esc(bloque)}</p><p class="mut">Ton offre reste sur la table. Tu peux la changer.</p><div class="pied9"><button class="btn" data-a="close">Compris</button></div>`);
     if (entre()) {
       const x = Ligue.offrir(S, S.me, prop.t, { joueurs: prop.miens, choix: prop.cm }, { joueurs: prop.leurs, choix: prop.cl });
       if (x.ok) { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: 'Offre envoyée. Elle tient une semaine.' }; save(); }
@@ -2405,6 +2409,7 @@
   // Reprend une offre reçue sur la table pour la changer avant de répondre
   function modifier(id) {
     const o = (S.offres || []).find(o => o.id === id); if (!o) return;
+    Appels.voir(S, o); save();
     if (dlg.open) dlg.close();
     const un = v => v === null || v === undefined ? [] : [v];
     prop = { ...tableVide(o.de), ...(o.lot ? { miens: [...o.lot.miens], leurs: [...o.lot.leurs], cm: [...o.lot.cm], cl: [...o.lot.cl] } : { miens: un(o.veut), leurs: un(o.donne), cm: un(o.cm), cl: un(o.cl) }), origine: id, cote: 'offre', msg: `Voici leur offre. Change ce que tu veux, puis envoie-la à ${T(o.de).city}.` };
@@ -2494,7 +2499,7 @@
   setInterval(sonnerie, 250);
   function voirOffre(id) {
     const o = (S.offres || []).find(o => o.id === id); if (!o) return;
-    file = file.filter(x => x !== 'offre:' + id);
+    file = file.filter(x => x !== 'offre:' + id); Appels.voir(S, o); save();
     if (o.appel) { delete o.appel; o.sonne = true; save(); return sonner(o); }
     fenetre(`Offre pour toi : ${esc(T(o.de).city)}`, `<p>${esc(T(o.de).city)} te propose un échange. À toi de répondre.</p>` + offre(o) + `<button class="btn alt" data-a="${file[0] || 'close'}">${file.length ? 'Article suivant' : 'Décider plus tard'}</button>`);
   }
@@ -4444,7 +4449,7 @@
       draw(); conversation();
     },
     retouroffre: () => { const o = appel && (S.offres || []).find(o => o.id === appel.id); if (o) { appel.fiche = false; appel.quand = Date.now(); montrerAppel(o); } },
-    decrocher: id => { const o = S.offres?.find(x => x.id === +id); if (!o) { dlg.close(); return toast('Il a raccroché.'); } Appels.ouvrir(S, 'dg', o.de, 'appel', o.id); save(); conversation(); },
+    decrocher: id => { const o = S.offres?.find(x => x.id === +id); if (!o) { dlg.close(); return toast('Il a raccroché.'); } Appels.voir(S, o); Appels.ouvrir(S, 'dg', o.de, 'appel', o.id); save(); conversation(); },
     refuserappel: id => { const o = S.offres?.find(x => x.id === +id); if (o) Appels.ignorer(S, o); dlg.close(); save(); draw(); toast('Appel refusé. Son offre reste dans ta boîte.'); },
     mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
     mmenu: () => { mmenu = !mmenu; draw(); }, mfil: v => { mfil = v; mvus = PAGE9; draw(); }, mplus: () => { mvus += PAGE9; draw(); },
@@ -4561,7 +4566,7 @@
     dlh: () => {
       const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) return toast('15 h : le marché est fermé. Tu peux reprendre la saison.');
       // Une offre de l'heure : le téléphone sonne
-      const o = !S.nopop && !dlg.open && (S.offres || []).find(o => o.appel && Trade.valide(S, o)); if (o) voirOffre(o.id);
+      const o = !S.nopop && !dlg.open && (S.offres || []).find(o => o.appel && !Appels.connue(S, o) && Trade.valide(S, o)); if (o) voirOffre(o.id);
     },
     reac: () => montrerReac(),
     campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campinv: i => { const r = Camp.inviter(S, +i); if (!r.ok) return toast(r.raison); if (r.refus) toast(`${P(+i).l} a choisi un autre camp.`); save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },

@@ -466,6 +466,10 @@ test('en ligue, chaque DG a son bilan de l’entre-saison et reçoit ses appels'
   const vedette = S.P.filter(p => p.t === S.me).sort((a, b) => E.ovr(b) - E.ovr(a))[0];
   S.offres = [{ id: 1, de: 7, veut: vedette.i, donne: null }]; S.ph = 'season';
   assert.equal(A.sonnerie(S)?.id, 1);
+  // Lue au courriel ou ouverte sur la table : pas d'appel pour la même offre
+  S.mail = [{ id: 1, offre: 1, eq: 7, yr: S.yr, lu: false }]; assert.equal(A.sonnerie(S)?.id, 1);
+  S.mail[0].lu = true; assert.equal(A.sonnerie(S), null);
+  S.mail[0].lu = false; A.voir(S, S.offres[0]); assert.equal(A.sonnerie(S), null); assert.equal(S.mail[0].lu, true);
 });
 
 test('le cahier d’avant-saison paraît une fois, avant le premier match', () => {

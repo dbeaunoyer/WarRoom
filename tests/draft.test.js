@@ -66,12 +66,16 @@ test('le dépistage resserre les évaluations au fil de la saison', () => {
   const cible = S.classe.map(i => S.P[i]).find(p => p.region === 3);
   assert.strictEqual(D.rapport(S, cible).connu, 0);
   assert.ok(D.suivre(S, cible.i).ok);
+  // Tôt dans la saison, tes dépisteurs connaissent surtout le coin où ils travaillent ; plus tard, ils ont fait le tour
+  for (let j = 0; j < 10; j++) { S.d = j * 2; D.depister(S); }
+  const tot = r => { const l = S.classe.map(i => S.P[i]).filter(p => p.region === r && p !== cible); return l.reduce((s, p) => s + D.rapport(S, p).connu, 0) / l.length; };
+  assert.ok(tot(0) > tot(3), `${tot(0)} ${tot(3)}`);
   finir(S);
   assert.ok(D.rapport(S, cible).connu > .5, 'joueur suivi mieux connu');
   // En moyenne : un espoir isolé peut être vu par hasard pendant une tournée
   const region = r => S.classe.map(i => S.P[i]).filter(p => p.region === r && p !== cible);
   const moyen = r => region(r).reduce((s, p) => s + D.rapport(S, p).connu, 0) / region(r).length;
-  assert.ok(moyen(0) > moyen(3));
+  assert.ok(moyen(0) > .3 && D.rapport(S, cible).connu > moyen(3));
   const couvert = region(0)[0];
   couvert.vu = 100;
   const r = D.rapport(S, couvert);

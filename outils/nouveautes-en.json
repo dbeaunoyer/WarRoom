@@ -1,16 +1,28 @@
 {
- "version": "3.54.0",
+ "version": "3.55.0",
  "points": [
   [
-   "Confirm your game plan",
-   "In Prepare your game, the Ready button keeps your matchups."
+   "Your stars in the spotlight",
+   "At the all-star game, your players wear your team colors and their rank shows right away."
   ],
   [
-   "A better balanced draft",
-   "Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."
+   "More realistic fans",
+   "Their mood follows your results, without sticking at the maximum or at zero."
+  ],
+  [
+   "A more mysterious draft",
+   "Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."
   ]
  ],
  "historique": [
+  [
+   "3.55.0",
+   [
+    "Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.",
+    "More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.",
+    "A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."
+   ]
+  ],
   [
    "3.54.0",
    [

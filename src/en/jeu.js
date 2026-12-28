@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3428],["draft",3659],["entrevues",4131],["semaine",4276],["parcours",4622],["potentiel",4900],["espoirs",5020],["farm",5149],["gestion",5499],["news",5826],["repliques",6183],["room",6322],["chambre",6884],["relations",7246],["backstage",7500],["ambiance",7636],["recits",7748],["pause",7960],["reprise",8245],["anime",8490],["vie",8730],["micro",9027],["finances",9410],["rentree",9689],["coupe",9969],["retraite",10080],["incertains",10465],["camp",10568],["reaction",10747],["jugement",11025],["contreoffre",11101],["trade",11350],["conseiller",12243],["diagnostic",12410],["negotiation",12516],["draftroom",12916],["threeway",13208],["courrier",13386],["discipline",13907],["bilan",14024],["bruit",14180],["suites",14347],["travail",14436],["appels",14499],["carriere",14752],["chronique",15098],["ligue",15369],["nuage",15580],["secours",15692],["place",15726],["logos",15759],["langue",15829],["dehors",15914],["plans",15976],["pages",16038],["ui",16157]];
+var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3428],["draft",3659],["entrevues",4134],["semaine",4279],["parcours",4625],["potentiel",4903],["espoirs",5023],["farm",5152],["gestion",5502],["news",5829],["repliques",6186],["room",6325],["chambre",6887],["relations",7249],["backstage",7503],["ambiance",7639],["recits",7751],["pause",7963],["reprise",8248],["anime",8493],["vie",8733],["micro",9030],["finances",9413],["rentree",9692],["coupe",9972],["retraite",10083],["incertains",10468],["camp",10571],["reaction",10750],["jugement",11028],["contreoffre",11104],["trade",11353],["conseiller",12246],["diagnostic",12413],["negotiation",12519],["draftroom",12919],["threeway",13211],["courrier",13389],["discipline",13910],["bilan",14027],["bruit",14183],["suites",14350],["travail",14439],["appels",14502],["carriere",14760],["chronique",15106],["ligue",15377],["nuage",15588],["secours",15700],["place",15734],["logos",15767],["langue",15837],["dehors",15922],["plans",15984],["pages",16046],["ui",16165]];
 
 
 
@@ -3715,6 +3715,9 @@ var Repechage = (() => {
   }
   
 
+  
+
+  const apprendre = (vu, g, suivi) => { const r = Math.min(1, (100 - vu) / 80); return Math.min(100, vu + g * r ** 3 + (suivi ? 1.2 * r : 0)); };
   function depister(S) {
     preparer(S);
     if (!S.classe) return;
@@ -3722,7 +3725,7 @@ var Repechage = (() => {
     const gain = Dp.journee(S);
     for (const i of S.classe) {
       const p = S.P[i];
-      p.vu = Math.min(100, (p.vu || 0) + gain(p.lieu) + (S.suivis.includes(i) ? 1.2 : 0) + .05); gain.noter(p);
+      p.vu = apprendre(p.vu || 0, gain(p.lieu) + .05, S.suivis.includes(i)); gain.noter(p);
     }
   }
   function suivre(S, i) {
@@ -14736,16 +14739,21 @@ var Appels = (() => {
   }
 
   
+  
+  const courriel = (S, o) => (S.mail || []).find(m => m.offre === o.id && m.eq === o.de && m.yr === S.yr);
+  const connue = (S, o) => !!(o.vue || courriel(S, o)?.lu);
+  
+  function voir(S, o) { o.vue = true; const m = courriel(S, o); if (m) m.lu = true; }
   function sonnerie(S) {
     if ((S.ph !== 'season' && S.ph !== 'intersaison') || Tr().enCours(S)) return null;
-    return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 79) || null;
+    return (S.offres || []).find(o => !o.sonne && !o.contre && !o.appel && !connue(S, o) && !Eng.humain(S, o.de) && o.veut != null && Eng.ovr(S.P[o.veut]) >= 79) || null;
   }
   
   const enAttente = S => (S.offres || []).filter(o => (o.sonne || o.appel) && !Eng.humain(S, o.de) && Tr().valide(S, o));
   
   function ignorer(S, o) { o.sonne = true; Ca().toucher(S, o.de, -.015); }
 
-  return { historique, GROUPES, contacts, ouvrir, repondre, sonnerie, ignorer, enAttente };
+  return { historique, GROUPES, contacts, ouvrir, repondre, sonnerie, ignorer, enAttente, connue, voir };
 })();
 if (typeof module !== 'undefined') module.exports = Appels;
 ;
@@ -16292,9 +16300,9 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.54.0'; 
+  const VERSION = '3.55.0'; 
   
-  const NOUVEAUTES = [["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
+  const NOUVEAUTES = [["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   
   const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
   const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
@@ -18363,12 +18371,12 @@ ${details()}`;
     const nMoi = prop.miens.length + prop.cm.length, nEux = prop.leurs.length + prop.cl.length;
     
     const sonPrix = nEux && !nMoi && !entre() && !carte21;
-    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="${sonPrix ? 'prix' : 'tbl:cote:offre'}"><span><small>You give</small>${noms9(prop.miens, prop.cm)}</span><span><small>You get</small>${noms9(prop.leurs, prop.cl)}</span><b>${sonPrix ? 'Ask<small>his price</small>' : carte21 ? 'View<small>his answer</small>' : x && !x.raison && !entre() ? `${x.interet}%<small>interest</small>` : 'View<small>the offer</small>'}</b>${x?.raison && !carte21 ? `<em class="bloc55"><i>Blocked</i>${esc(x.raison)}</em>` : ''}</button>` : '';
+    const barre9 = nMoi + nEux ? `<button class="barre9" data-a="${sonPrix ? 'prix' : 'tbl:cote:offre'}"><span><small>You give</small>${noms9(prop.miens, prop.cm)}</span><span><small>You get</small>${noms9(prop.leurs, prop.cl)}</span><b>${sonPrix ? 'Ask<small>his price</small>' : carte21 ? 'View<small>his answer</small>' : x && !x.raison && !entre() ? `${x.interet}%<small>interest</small>` : 'View<small>the offer</small>'}</b></button>` : '';
     return `${titre ? '<h2 style="margin-top:14px">Trade table</h2>' : ''}
     <div class="ch38"><select class="club9" data-prop="t" aria-label="With which team">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>${versBloc}</div>
     ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">I give${nMoi ? ` (${nMoi})` : ''}</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">I get${nEux ? ` (${nEux})` : ''}</button><button data-a="tbl:cote:offre" aria-pressed="${prop.cote === 'offre'}">The offer</button></div>
     ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('YOU GIVE', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('YOU GET', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${carte21 || `${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}${co && !co.fin && !co.non && co.genre !== 'prix' ? '<button class="btn alt revoir21" data-a="contre:revoir">Review his counteroffer</button>' : ''}
-    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${complet && !(x && x.raison) ? '' : 'disabled'}>${prop.origine !== undefined ? 'Send the counteroffer' : 'Send the offer'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix" ${nEux ? '' : 'disabled'}>Ask for his price</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Negotiate a three-team trade</button>`;
+    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${nMoi + nEux ? '' : 'disabled'}>${prop.origine !== undefined ? 'Send the counteroffer' : 'Send the offer'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix" ${nEux ? '' : 'disabled'}>Ask for his price</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Negotiate a three-team trade</button>`;
   }
   
   
@@ -18389,6 +18397,9 @@ ${details()}`;
     if (o && matchMedia('(max-width:899px)').matches && (quoi === 'cote' || o.getBoundingClientRect().top > 110)) o.scrollIntoView();
   }
   function soumettre() {
+    
+    const bloque = Trade.evaluer(S, offreTable()).raison;
+    if (bloque) return fenetre('Trade not possible', `<p>${esc(bloque)}</p><p class="mut">Your offer stays on the table. You can change it.</p><div class="pied9"><button class="btn" data-a="close">Got it</button></div>`);
     if (entre()) {
       const x = Ligue.offrir(S, S.me, prop.t, { joueurs: prop.miens, choix: prop.cm }, { joueurs: prop.leurs, choix: prop.cl });
       if (x.ok) { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: 'Offer sent. It’s good for a week.' }; save(); }
@@ -18404,6 +18415,7 @@ ${details()}`;
   
   function modifier(id) {
     const o = (S.offres || []).find(o => o.id === id); if (!o) return;
+    Appels.voir(S, o); save();
     if (dlg.open) dlg.close();
     const un = v => v === null || v === undefined ? [] : [v];
     prop = { ...tableVide(o.de), ...(o.lot ? { miens: [...o.lot.miens], leurs: [...o.lot.leurs], cm: [...o.lot.cm], cl: [...o.lot.cl] } : { miens: un(o.veut), leurs: un(o.donne), cm: un(o.cm), cl: un(o.cl) }), origine: id, cote: 'offre', msg: `Here’s their offer. Change what you want, then send it to ${T(o.de).city}.` };
@@ -18493,7 +18505,7 @@ ${details()}`;
   setInterval(sonnerie, 250);
   function voirOffre(id) {
     const o = (S.offres || []).find(o => o.id === id); if (!o) return;
-    file = file.filter(x => x !== 'offre:' + id);
+    file = file.filter(x => x !== 'offre:' + id); Appels.voir(S, o); save();
     if (o.appel) { delete o.appel; o.sonne = true; save(); return sonner(o); }
     fenetre(`Offer for you: ${esc(T(o.de).city)}`, `<p>${esc(T(o.de).city)} is offering you a trade. Your move.</p>` + offre(o) + `<button class="btn alt" data-a="${file[0] || 'close'}">${file.length ? 'Next article' : 'Decide later'}</button>`);
   }
@@ -20443,7 +20455,7 @@ ${details()}`;
       draw(); conversation();
     },
     retouroffre: () => { const o = appel && (S.offres || []).find(o => o.id === appel.id); if (o) { appel.fiche = false; appel.quand = Date.now(); montrerAppel(o); } },
-    decrocher: id => { const o = S.offres?.find(x => x.id === +id); if (!o) { dlg.close(); return toast('He hung up.'); } Appels.ouvrir(S, 'dg', o.de, 'appel', o.id); save(); conversation(); },
+    decrocher: id => { const o = S.offres?.find(x => x.id === +id); if (!o) { dlg.close(); return toast('He hung up.'); } Appels.voir(S, o); Appels.ouvrir(S, 'dg', o.de, 'appel', o.id); save(); conversation(); },
     refuserappel: id => { const o = S.offres?.find(x => x.id === +id); if (o) Appels.ignorer(S, o); dlg.close(); save(); draw(); toast('Call declined. His offer stays in your inbox.'); },
     mail: id => { msel = +id || null; const m = S.mail.find(x => x.id === msel); if (m) m.lu = true; save(); draw(); if (matchMedia('(max-width:860px)').matches) scrollTo(0, 0); },
     mmenu: () => { mmenu = !mmenu; draw(); }, mfil: v => { mfil = v; mvus = PAGE9; draw(); }, mplus: () => { mvus += PAGE9; draw(); },
@@ -20560,7 +20572,7 @@ ${details()}`;
     dlh: () => {
       const d = Trade.avancerLimite(S); if (!d) return; save(); draw(); if (d.fini) return toast('3 p.m.: the market is closed. You can resume the season.');
       
-      const o = !S.nopop && !dlg.open && (S.offres || []).find(o => o.appel && Trade.valide(S, o)); if (o) voirOffre(o.id);
+      const o = !S.nopop && !dlg.open && (S.offres || []).find(o => o.appel && !Appels.connue(S, o) && Trade.valide(S, o)); if (o) voirOffre(o.id);
     },
     reac: () => montrerReac(),
     campj: () => { if (!Camp.avancer(S)) return; save(); draw(); }, campinv: i => { const r = Camp.inviter(S, +i); if (!r.ok) return toast(r.raison); if (r.refus) toast(`${P(+i).l} chose another camp.`); save(); draw(); }, campconseil: () => { Camp.conseil(S); save(); draw(); }, campg: i => { Camp.basculer(S, +i); save(); draw(); },

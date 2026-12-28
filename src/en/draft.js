@@ -57,6 +57,9 @@ const Repechage = (() => {
   }
   /* Une journée de dépistage : on apprend sur les espoirs des villes où sont les dépisteurs,
      un peu sur ceux du même pays, et les joueurs suivis avancent plus vite. */
+  /* Les premiers matchs apprennent beaucoup, les suivants de moins en moins : même avec dix dépisteurs, un espoir ordinaire
+     garde sa part d'inconnu jusqu'au repêchage. Suivre un joueur (l'étoile) est ce qui le fait vraiment connaître. */
+  const apprendre = (vu, g, suivi) => { const r = Math.min(1, (100 - vu) / 80); return Math.min(100, vu + g * r ** 3 + (suivi ? 1.2 * r : 0)); };
   function depister(S) {
     preparer(S);
     if (!S.classe) return;
@@ -64,7 +67,7 @@ const Repechage = (() => {
     const gain = Dp.journee(S);
     for (const i of S.classe) {
       const p = S.P[i];
-      p.vu = Math.min(100, (p.vu || 0) + gain(p.lieu) + (S.suivis.includes(i) ? 1.2 : 0) + .05); gain.noter(p);
+      p.vu = apprendre(p.vu || 0, gain(p.lieu) + .05, S.suivis.includes(i)); gain.noter(p);
     }
   }
   function suivre(S, i) {

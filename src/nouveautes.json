@@ -1,13 +1,17 @@
 {
-  "version": "3.54.0",
+  "version": "3.55.0",
   "points": [
     [
-      "Confirme ton plan de match",
-      "Dans Prépare ton match, le bouton C’est prêt garde tes confrontations."
+      "Tes étoiles à l’honneur",
+      "Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite."
     ],
     [
-      "Une relève plus équilibrée",
-      "Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares."
+      "Des partisans plus vrais",
+      "Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro."
+    ],
+    [
+      "Un repêchage plus mystérieux",
+      "Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître."
     ]
   ]
 }
