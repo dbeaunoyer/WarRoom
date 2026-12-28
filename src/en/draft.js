@@ -83,8 +83,8 @@ const Repechage = (() => {
   const PROJ_D = [[88, 'future star'], [82, 'top pair'], [76, 'top 4'], [70, 'third pair'], [0, 'barely a big leaguer']];
   const PROJ_G = [[88, 'elite goalie'], [82, 'number one'], [76, 'possible starter'], [70, 'backup'], [0, 'barely a big leaguer']];
   const MURIT = [[76, 'ready to play now'], [68, 'one or two seasons away'], [0, 'long-term project']];
-  // Au repêchage, on choisit un avenir : ce qu'il vaut déjà à 18 ans compte pour un quart
-  const PRET = .25, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
+  // Au repêchage, on choisit un avenir : ce qu'il vaut déjà à 18 ans ne fait que départager deux espoirs voisins
+  const PRET = .1, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   const mot = (table, x) => table.find(t => x >= t[0])[1];
   // Hasard stable : le même dépisteur redit la même chose du même joueur
   const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };

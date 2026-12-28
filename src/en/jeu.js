@@ -3666,7 +3666,7 @@ var Depistage = (() => {
     };
     for (const s of [...S.scouts, ...(S.libresDep || [])]) juger(s);
     if (!S.classe) return; const par = {}, l = [...S.classe].sort((a, b) => central(S.P[b]) - central(S.P[a]));
-    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .25 - central(S.P[i])]); });
+    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .1 - central(S.P[i])]); });
     for (const s of S.scouts) { const v = (par[s.id] || []).sort((a, b) => b[2] - a[2]).slice(0, 4); if (v.length) s.paris = [...(s.paris || []), ...v.map(([rg, i]) => [an, i, rg])]; }
     delete S.dep.vus;
   }
@@ -3780,7 +3780,7 @@ var Repechage = (() => {
   const PROJ_G = [[88, 'elite goalie'], [82, 'number one'], [76, 'possible starter'], [70, 'backup'], [0, 'barely a big leaguer']];
   const MURIT = [[76, 'ready to play now'], [68, 'one or two seasons away'], [0, 'long-term project']];
   
-  const PRET = .25, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
+  const PRET = .1, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   const mot = (table, x) => table.find(t => x >= t[0])[1];
   
   const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -16453,7 +16453,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.56.0'; 
+  const VERSION = '3.56.1'; 
   
   const NOUVEAUTES = [["3.56.0",["In-season extensions: Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."]],["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   
@@ -19220,14 +19220,20 @@ ${details()}`;
       ${d.ev ? `<p class="mut">Summer ${d.ev[0]}: potential ${d.ev[1] > 0 ? 'up' : 'down'}. ${esc(d.ev[2] || '')}</p>` : ''}</section>`;
   }
   
+  const enSalle57 = p => S.ph === 'repechage' && p.droits === undefined && S.rep.classe.includes(p.i) && !Repechage.termine(S) && !loterieEnCours();
+  function gestesSalle57(p) {
+    if (Repechage.auTour(S)) return `<div class="pied9"><button class="btn" data-a="repecher:${p.i}">Draft ${esc(p.l)}</button></div>`;
+    return !lg && S.piste && !S.piste.coule && S.rep.tours.some((x, n) => n >= S.rep.n && x.t === S.me) ? `<p class="mut">Once per draft, you can make people think you want him. Teams just ahead of you might take him.</p><div class="pied9"><button class="btn alt" data-a="couler:${p.i}">Leak his name to a reporter</button></div>` : '';
+  }
+  
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
-    fenetre('Prospect file', `${identite(p)}<p>${p.uni ? 'Never drafted. He’s free to choose his team.' : dispo ? 'Not drafted yet.' : `Rights: ${esc(T(p.droits).city)}.`}</p>${dossierJunior(p)}
+    fenetre('Prospect file', `${identite(p)}<p>${p.uni ? 'Never drafted. He’s free to choose his team.' : dispo ? 'Not drafted yet.' : `Rights: ${esc(T(p.droits).city)}.`}</p>${enSalle57(p) ? motDuChef(p, Salle.profil(p, S)) : ''}${dossierJunior(p)}
     <h2>Scouting report</h2><p><b>Projection: ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">${Math.round(r.connu * 100)}% known. A projection is still an opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>“${esc(a.texte)}”</blockquote><figcaption class="mut">${esc(a.nom)} · has seen him ${((n,m)=>n+" "+(+n===1?m:m+"s"))(a.n,'time')}${jauge9(Depistage.barres(a.cr))}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Strengths: ' + r.forces.join(', ').toLowerCase() + '.' : 'Not seen enough to pin down his strengths.'}${r.faiblesses.length ? ' To work on: ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.sem ? souvenir(p) : S.semaine?.an === S.yr && S.semaine.etape !== 'accueil' && S.classe?.includes(p.i) ? `<h2>Draft week</h2>${boites4(Semaine.boites(S, p.i))}<p class="mut">${esc(Semaine.contradiction(S, p.i))}</p>${barresCombine(p.i)}` : ''}
     <h2>Estimated abilities</h2>${rapportHab(p)}
-    ${uni36(p)}${p.droits === S.me ? `<h2>${p.hes || p.refus ? 'His decision' : 'Where he can play'}</h2><p class="mut">${ou36(p)}</p>${boutonsEspoir(p)}` : !dispo && !E.humain(S, p.droits) && Trade.ouvert(S) ? `${p.refus ? `<p class="mut">He doesn’t want to sign in ${esc(T(p.droits).city)}. His rights cost less.</p>` : ''}<button class="btn" data-a="visdroit:${p.i}">Ask for his rights</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Stop following' : 'Follow this player'}</button>` : ''}`);
+    ${uni36(p)}${p.droits === S.me ? `<h2>${p.hes || p.refus ? 'His decision' : 'Where he can play'}</h2><p class="mut">${ou36(p)}</p>${boutonsEspoir(p)}` : !dispo && !E.humain(S, p.droits) && Trade.ouvert(S) ? `${p.refus ? `<p class="mut">He doesn’t want to sign in ${esc(T(p.droits).city)}. His rights cost less.</p>` : ''}<button class="btn" data-a="visdroit:${p.i}">Ask for his rights</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Stop following' : 'Follow this player'}</button>` : ''}${enSalle57(p) ? gestesSalle57(p) : ''}`);
   }
   const boutonUni = p => { const oui = S.uni.off[S.me]?.includes(p.i); return `<button class="btn ${oui ? 'alt' : ''}" data-a="offreuni:${p.i}">${oui ? 'Withdraw my offer' : 'Make him an offer'}</button>`; };
   const uni36 = p => Espoirs.ouvert(S) && S.uni.l.includes(p.i) ? (([t]) => `<h2>His choice</h2><p class="mut">${t}. He decides around ${day(S.uni.fin, { day: 'numeric', month: 'long' })}. He looks at his spot on your team, your results and your reputation.</p>${boutonUni(p)}`)(Espoirs.chance(S, p)) : '';
@@ -19404,7 +19410,7 @@ ${details()}`;
     const cartes = () => {
       const l = liste.slice(0, 10);
       if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
-      const rang = p => { const ouvert = salle.vu === p.i, x = pourquoi(p); return `<li class="${p === vise ? 'on' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><i>${liste.indexOf(p) + 1}</i><span><b>${esc(p.f)} ${esc(p.l)}</b> <em>${p.p}</em><small>${esc(suite9(Repechage.rapport(S, p).potentiel, x))}</small></span>${bouge(p)}</button>${ouvert ? dossier : ''}</li>`; };
+      const rang = p => { const x = pourquoi(p); return `<li class="${p === vise ? 'on' : ''}"><button data-a="salle:voir:${p.i}"><i>${liste.indexOf(p) + 1}</i><span><b>${esc(p.f)} ${esc(p.l)}</b> <em>${p.p}</em><small>${esc(suite9(Repechage.rapport(S, p).potentiel, x))}</small></span>${bouge(p)}</button></li>`; };
       return `<ul class="sl9 salle9">${l.slice(0, 6).map(rang).join('')}</ul><details class="plus" ${l.indexOf(vise) >= 6 ? 'open' : ''}><summary>Next up</summary><ul class="sl9 salle9">${l.slice(6).map(rang).join('')}</ul></details>`;
     };
     
@@ -19518,14 +19524,14 @@ ${details()}`;
   function gesteSalle(quoi, k) {
     if (quoi === 'pause') salle.pause = !salle.pause;
     else if (quoi === 'vite') salle.vite = 1 - salle.vite;
-    else if (quoi === 'voir') salle.vu = telephone() && salle.vu === +k ? null : +k;
+    else if (quoi === 'voir') salle.vu = +k;
     else if (quoi === 'montour') Repechage.avancer(S);
     else if (quoi === 'oui') { if (Salle.accepter(S, +k)) toast('Pick swap completed.'); }
     else if (quoi === 'non') Salle.refuser(S, +k);
     else if (quoi === 'plus') { const x = Salle.relancer(S, +k); if (x.ok) toast(x.ajoute ? 'They’re adding a pick.' : 'They’re pulling their offer.'); }
     else if (quoi === 'monter') { if (Salle.confirmerMontee(S)) toast('You move up: you’re on the clock.'); }
     if (lg) Ligue.tourner(S);
-    salle.dernier = Date.now(); save(); draw();
+    salle.dernier = Date.now(); save(); draw(); if (quoi === 'voir') ficheEspoir(P(+k));
   }
 
   
@@ -20606,7 +20612,7 @@ ${details()}`;
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Best available lineup in place.'); }, undo: () => { if (!undo.length) return toast('Nothing to undo.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     cont: k => { ongletC = k; draw(); },
-    bilandg: k => voirBilanDg(k), couler: i => { const p = P(+i), r = Bruit.coulerNom(S, +i); if (!r) return; save(); draw(); toast(r.cru ? `A reporter writes that you want ${p.l}.` : `The reporter doesn’t buy it on ${p.l}.`); },
+    bilandg: k => voirBilanDg(k), couler: i => { const p = P(+i), r = Bruit.coulerNom(S, +i); if (!r) return; if (dlg.open) dlg.close(); save(); draw(); toast(r.cru ? `A reporter writes that you want ${p.l}.` : `The reporter doesn’t buy it on ${p.l}.`); },
     apl: q => gesteAppelRep(q),
     joindre: (g, k, m) => { Appels.ouvrir(S, { dg: 'dg', joueurs: 'joueur', agents: 'agent', medias: 'media' }[g], +k, m === 'sms' ? 'sms' : 'appel'); save(); conversation(); },
     dire: (...k) => {
@@ -20689,7 +20695,7 @@ ${details()}`;
     art: id => article(+id), maj: () => majeurs(), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     sem: (q, a, b) => gesteSemaine(q, a, b),
     replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
-    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
+    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (dlg.open) dlg.close(); if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     courriel: vue => compteCourriel(vue || 'creer'),
     confirmer50: () => Nuage.confirmer(LG).then(ok => { if (ok) { compte.verifie = true; draw(); } toast(ok ? 'Your email is confirmed.' : 'Link sent. Check your spam folder too.'); }).catch(e => toast(MOTS50[Nuage.motif(e)])),

@@ -153,3 +153,9 @@ test('un repêchage commencé avant la 3.56 est corrigé une seule fois, sans to
   assert.equal(pire[0].droits, undefined); assert.equal(pire[0].rep, undefined); assert.ok(S.P[S.rep.faits[0].i].pot > pire[0].pot + 5);
   assert.equal(S.rep.classe.filter(i => S.P[i].droits !== undefined).length, 6); assert.equal(D.corriger(S), 0);
 });
+
+test('à deux points de potentiel près, la projection décide de l’ordre de ma liste, pas la cote du moment', () => {
+  const D = require('../src/draft.js'); assert.ok(D.PRET <= .1);
+  const src = require('node:fs').readFileSync(__dirname + '/../src/ui.js', 'utf8');
+  assert.match(src, /if \(quoi === 'voir'\) ficheEspoir\(P\(\+k\)\)/, 'toucher un espoir au repêchage ouvre sa fiche');
+});

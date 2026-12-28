@@ -3659,7 +3659,7 @@ var Depistage = (() => {
     };
     for (const s of [...S.scouts, ...(S.libresDep || [])]) juger(s);
     if (!S.classe) return; const par = {}, l = [...S.classe].sort((a, b) => central(S.P[b]) - central(S.P[a]));
-    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .25 - central(S.P[i])]); });
+    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .1 - central(S.P[i])]); });
     for (const s of S.scouts) { const v = (par[s.id] || []).sort((a, b) => b[2] - a[2]).slice(0, 4); if (v.length) s.paris = [...(s.paris || []), ...v.map(([rg, i]) => [an, i, rg])]; }
     delete S.dep.vus;
   }
@@ -3772,7 +3772,7 @@ var Repechage = (() => {
   const PROJ_G = [[88, 'gardien d’élite'], [82, 'numéro un'], [76, 'partant possible'], [70, 'auxiliaire'], [0, 'à peine la grande ligue']];
   const MURIT = [[76, 'prêt à jouer maintenant'], [68, 'à une ou deux saisons'], [0, 'projet à long terme']];
   
-  const PRET = .25, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
+  const PRET = .1, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   const mot = (table, x) => table.find(t => x >= t[0])[1];
   
   const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -16392,7 +16392,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.56.0'; 
+  const VERSION = '3.56.1'; 
   
   const NOUVEAUTES = [
     ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
@@ -19319,14 +19319,20 @@ if (typeof module !== 'undefined') module.exports = Pages;
       ${d.ev ? `<p class="mut">Été ${d.ev[0]} : potentiel ${d.ev[1] > 0 ? 'en hausse' : 'en baisse'}. ${esc(d.ev[2] || '')}</p>` : ''}</section>`;
   }
   
+  const enSalle57 = p => S.ph === 'repechage' && p.droits === undefined && S.rep.classe.includes(p.i) && !Repechage.termine(S) && !loterieEnCours();
+  function gestesSalle57(p) {
+    if (Repechage.auTour(S)) return `<div class="pied9"><button class="btn" data-a="repecher:${p.i}">Repêcher ${esc(p.l)}</button></div>`;
+    return !lg && S.piste && !S.piste.coule && S.rep.tours.some((x, n) => n >= S.rep.n && x.t === S.me) ? `<p class="mut">Une fois par repêchage, tu peux faire croire que tu le veux. Les clubs juste devant toi pourraient le prendre.</p><div class="pied9"><button class="btn alt" data-a="couler:${p.i}">Couler son nom à un journaliste</button></div>` : '';
+  }
+  
   function ficheEspoir(p) {
     const r = Repechage.rapport(S, p), dispo = p.droits === undefined;
-    fenetre('Dossier d’espoir', `${identite(p)}<p>${p.uni ? 'Jamais repêché. Il est libre de choisir son club.' : dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>${dossierJunior(p)}
+    fenetre('Dossier d’espoir', `${identite(p)}<p>${p.uni ? 'Jamais repêché. Il est libre de choisir son club.' : dispo ? 'Pas encore repêché.' : `Droits : ${esc(T(p.droits).city)}.`}</p>${enSalle57(p) ? motDuChef(p, Salle.profil(p, S)) : ''}${dossierJunior(p)}
     <h2>Rapport de dépistage</h2><p><b>Projection : ${r.potentiel}</b><br>${r.niveau[0].toUpperCase() + r.niveau.slice(1)}.<br><span class="mut">Connu à ${Math.round(r.connu * 100)} %. Une projection reste une opinion.</span></p><div class="citations">${r.avis.map(a => `<figure><blockquote>« ${esc(a.texte)} »</blockquote><figcaption class="mut">${esc(a.nom)} · l’a vu ${a.n} fois${jauge9(Depistage.barres(a.cr))}</figcaption></figure>`).join('')}</div>
     <p>${r.forces.length ? 'Points forts : ' + r.forces.join(', ').toLowerCase() + '.' : 'Pas assez vu pour cerner ses points forts.'}${r.faiblesses.length ? ' À travailler : ' + r.faiblesses.join(', ').toLowerCase() + '.' : ''}</p>
     ${p.sem ? souvenir(p) : S.semaine?.an === S.yr && S.semaine.etape !== 'accueil' && S.classe?.includes(p.i) ? `<h2>Semaine du repêchage</h2>${boites4(Semaine.boites(S, p.i))}<p class="mut">${esc(Semaine.contradiction(S, p.i))}</p>${barresCombine(p.i)}` : ''}
     <h2>Habiletés estimées</h2>${rapportHab(p)}
-    ${uni36(p)}${p.droits === S.me ? `<h2>${p.hes || p.refus ? 'Sa décision' : 'Où il peut jouer'}</h2><p class="mut">${ou36(p)}</p>${boutonsEspoir(p)}` : !dispo && !E.humain(S, p.droits) && Trade.ouvert(S) ? `${p.refus ? `<p class="mut">Il ne veut pas signer à ${esc(T(p.droits).city)}. Ses droits coûtent moins cher.</p>` : ''}<button class="btn" data-a="visdroit:${p.i}">Demander ses droits</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}`);
+    ${uni36(p)}${p.droits === S.me ? `<h2>${p.hes || p.refus ? 'Sa décision' : 'Où il peut jouer'}</h2><p class="mut">${ou36(p)}</p>${boutonsEspoir(p)}` : !dispo && !E.humain(S, p.droits) && Trade.ouvert(S) ? `${p.refus ? `<p class="mut">Il ne veut pas signer à ${esc(T(p.droits).city)}. Ses droits coûtent moins cher.</p>` : ''}<button class="btn" data-a="visdroit:${p.i}">Demander ses droits</button>` : dispo && S.classe?.includes(p.i) && S.ph !== 'repechage' ? `<button class="btn" data-a="suivre:${p.i}">${S.suivis.includes(p.i) ? 'Ne plus suivre' : 'Suivre ce joueur'}</button>` : ''}${enSalle57(p) ? gestesSalle57(p) : ''}`);
   }
   const boutonUni = p => { const oui = S.uni.off[S.me]?.includes(p.i); return `<button class="btn ${oui ? 'alt' : ''}" data-a="offreuni:${p.i}">${oui ? 'Retirer mon offre' : 'Lui faire une offre'}</button>`; };
   const uni36 = p => Espoirs.ouvert(S) && S.uni.l.includes(p.i) ? (([t]) => `<h2>Son choix</h2><p class="mut">${t}. Il décide vers le ${day(S.uni.fin, { day: 'numeric', month: 'long' })}. Il regarde sa place dans ton équipe, tes résultats et ta réputation.</p>${boutonUni(p)}`)(Espoirs.chance(S, p)) : '';
@@ -19503,7 +19509,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const cartes = () => {
       const l = liste.slice(0, 10);
       if (vise && salle.vu === vise.i && !l.includes(vise)) l.unshift(vise);
-      const rang = p => { const ouvert = salle.vu === p.i, x = pourquoi(p); return `<li class="${p === vise ? 'on' : ''}"><button data-a="salle:voir:${p.i}" aria-expanded="${ouvert}"><i>${liste.indexOf(p) + 1}</i><span><b>${esc(p.f)} ${esc(p.l)}</b> <em>${p.p}</em><small>${esc(suite9(Repechage.rapport(S, p).potentiel, x))}</small></span>${bouge(p)}</button>${ouvert ? dossier : ''}</li>`; };
+      const rang = p => { const x = pourquoi(p); return `<li class="${p === vise ? 'on' : ''}"><button data-a="salle:voir:${p.i}"><i>${liste.indexOf(p) + 1}</i><span><b>${esc(p.f)} ${esc(p.l)}</b> <em>${p.p}</em><small>${esc(suite9(Repechage.rapport(S, p).potentiel, x))}</small></span>${bouge(p)}</button></li>`; };
       return `<ul class="sl9 salle9">${l.slice(0, 6).map(rang).join('')}</ul><details class="plus" ${l.indexOf(vise) >= 6 ? 'open' : ''}><summary>Les suivants</summary><ul class="sl9 salle9">${l.slice(6).map(rang).join('')}</ul></details>`;
     };
     
@@ -19617,14 +19623,14 @@ if (typeof module !== 'undefined') module.exports = Pages;
   function gesteSalle(quoi, k) {
     if (quoi === 'pause') salle.pause = !salle.pause;
     else if (quoi === 'vite') salle.vite = 1 - salle.vite;
-    else if (quoi === 'voir') salle.vu = telephone() && salle.vu === +k ? null : +k;
+    else if (quoi === 'voir') salle.vu = +k;
     else if (quoi === 'montour') Repechage.avancer(S);
     else if (quoi === 'oui') { if (Salle.accepter(S, +k)) toast('Échange de choix conclu.'); }
     else if (quoi === 'non') Salle.refuser(S, +k);
     else if (quoi === 'plus') { const x = Salle.relancer(S, +k); if (x.ok) toast(x.ajoute ? 'Ils ajoutent un choix.' : 'Ils retirent leur offre.'); }
     else if (quoi === 'monter') { if (Salle.confirmerMontee(S)) toast('Tu montes : c’est à toi.'); }
     if (lg) Ligue.tourner(S);
-    salle.dernier = Date.now(); save(); draw();
+    salle.dernier = Date.now(); save(); draw(); if (quoi === 'voir') ficheEspoir(P(+k));
   }
 
   
@@ -20705,7 +20711,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     bx: v => box(shownBox, v), slot: (k, a, b) => picker(k, +a, +b), set: (k, a, b, i) => setSlot(k, +a, +b, i),
     auto: () => { undo.push(JSON.stringify(me().L)); me().L = E.autoLines(S, S.me); save(); draw(); toast('Meilleur alignement disponible en place.'); }, undo: () => { if (!undo.length) return toast('Rien à annuler.'); me().L = JSON.parse(undo.pop()); save(); draw(); },
     cont: k => { ongletC = k; draw(); },
-    bilandg: k => voirBilanDg(k), couler: i => { const p = P(+i), r = Bruit.coulerNom(S, +i); if (!r) return; save(); draw(); toast(r.cru ? `Un journaliste écrit que tu veux ${p.l}.` : `Le journaliste ne te croit pas pour ${p.l}.`); },
+    bilandg: k => voirBilanDg(k), couler: i => { const p = P(+i), r = Bruit.coulerNom(S, +i); if (!r) return; if (dlg.open) dlg.close(); save(); draw(); toast(r.cru ? `Un journaliste écrit que tu veux ${p.l}.` : `Le journaliste ne te croit pas pour ${p.l}.`); },
     apl: q => gesteAppelRep(q),
     joindre: (g, k, m) => { Appels.ouvrir(S, { dg: 'dg', joueurs: 'joueur', agents: 'agent', medias: 'media' }[g], +k, m === 'sms' ? 'sms' : 'appel'); save(); conversation(); },
     dire: (...k) => {
@@ -20788,7 +20794,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     art: id => article(+id), maj: () => majeurs(), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     sem: (q, a, b) => gesteSemaine(q, a, b),
     replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
-    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
+    salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (dlg.open) dlg.close(); if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     courriel: vue => compteCourriel(vue || 'creer'),
     confirmer50: () => Nuage.confirmer(LG).then(ok => { if (ok) { compte.verifie = true; draw(); } toast(ok ? 'Ton courriel est confirmé.' : 'Lien envoyé. Regarde aussi dans les indésirables.'); }).catch(e => toast(MOTS50[Nuage.motif(e)])),
