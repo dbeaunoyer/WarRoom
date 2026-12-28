@@ -45,7 +45,7 @@ test('gagner rapporte, perdre coûte, et le budget de l’an prochain suit', () 
     const bon = neuve(me), mal = neuve(me); for (const S of [bon, mal]) { X.choisir(S, 2); X.signer(S, 0); }
     const p0 = X.prevoir(bon).solde; assert.ok(p0 > -8000 && p0 < 12000, `départ ${me} : ${p0}`);
     const a = saison(bon, .68, 9), b = saison(mal, .28); propre(a); propre(b);
-    assert.ok(a.solde > b.solde + 8000, `${a.solde} ${b.solde}`); assert.ok(a.suivant >= b.suivant); assert.ok(a.ok); assert.ok(b.solde > -20000); assert.ok(a.conf > 0);
+    assert.ok(a.solde > b.solde + 8000, `${a.solde} ${b.solde}`); assert.ok(a.suivant - a.budget >= b.suivant - b.budget); assert.ok(a.suivant > a.budget); assert.ok(a.ok); assert.ok(b.solde > -20000); assert.ok(a.conf > 0);
     assert.equal(bon.art.filter(x => x.genre === 'Finances du club' && /profit|perte|argent/i.test(x.titre)).length, 1);
     const plaf = C.plafond(bon.yr, bon); for (const x of [a, b]) assert.ok(x.suivant <= plaf && x.suivant >= C.plancher(bon.yr, bon));
   }
