@@ -126,3 +126,16 @@ test('les retours sur les échanges ne se mêlent pas aux espoirs suivis', () =>
   assert.deepStrictEqual(S.suivis, [cible]);
   assert.strictEqual(S.retro.length, 2);
 });
+
+test('le tout premier choix est un vrai espoir, et ma liste ne met pas un potentiel faible en tête quand je connais tout le monde', () => {
+  const E = require('../src/engine.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), D = require('../src/draft.js');
+  let premiers = 0;
+  for (let n = 1; n <= 8; n++) {
+    const S = C.assurer(E.newLeague(0)); F.assurer(S); D.assurer(S); F.completer(S); S.ph = 'done'; S.r = S.sched.length; S.po = null; S.champ = 1; D.ouvrir(S);
+    const pots = S.rep.classe.map(i => S.P[i].pot).sort((a, b) => b - a); S.rep.tours[0].t = 5; D.choisirAuto(S);
+    const p = S.P[S.rep.faits[0].i]; if (p.pot >= pots[9]) premiers++;
+    // À avis égal, le potentiel l'emporte sur la cote d'aujourd'hui
+    const [a, b] = S.rep.classe.map(i => S.P[i]).filter(q => q.droits === undefined && E.ovr(q) <= 74); a.pot = 88; b.pot = 72; a.cen = b.cen = 0; assert.ok(D.central(a) > D.central(b));
+  }
+  assert.ok(premiers >= 7, `${premiers} sur 8`);
+});

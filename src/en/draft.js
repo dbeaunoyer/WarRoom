@@ -83,6 +83,8 @@ const Repechage = (() => {
   const PROJ_D = [[88, 'future star'], [82, 'top pair'], [76, 'top 4'], [70, 'third pair'], [0, 'barely a big leaguer']];
   const PROJ_G = [[88, 'elite goalie'], [82, 'number one'], [76, 'possible starter'], [70, 'backup'], [0, 'barely a big leaguer']];
   const MURIT = [[76, 'ready to play now'], [68, 'one or two seasons away'], [0, 'long-term project']];
+  // Au repêchage, on choisit un avenir : ce qu'il vaut déjà à 18 ans compte pour un quart
+  const PRET = .25, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   const mot = (table, x) => table.find(t => x >= t[0])[1];
   // Hasard stable : le même dépisteur redit la même chose du même joueur
   const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -124,7 +126,7 @@ const Repechage = (() => {
     const avis = l.length ? k < .15 ? [] : l.slice(0, 3).map(x => ({ id: x.s.id ?? 0, nom: x.s.nom, vu: x.vu, n: Dp.matchs(x.n), cr: x.cr, texte: phrase(table, p, x.s.id ?? 0, x.vu) }))
       : (p.avi || []).map(([id, nom, vu, n, cr]) => ({ id, nom, vu, n, cr, texte: phrase(table, p, id, vu) }));
     return {
-      connu: k, estime: pot + niveau * .5, avis,
+      connu: k, estime: pot + niveau * PRET, avis,
       potentiel: haut === bas ? haut : `${bas} to ${haut}`, niveau: k < .15 ? 'little seen' : mot(MURIT, niveau),
       forces: k >= .35 ? tri.slice(0, 3).map(x => x[1]) : [], faiblesses: k >= .6 ? tri.slice(-2).map(x => x[1]) : [],
     };
@@ -153,7 +155,11 @@ const Repechage = (() => {
   }
   // Le classement public de la centrale : utile, mais imparfait. Les autres équipes s'y fient.
   const Br = () => typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js');
-  const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
+  const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * PRET;
+  /* La liste d'un autre club : ses propres dépisteurs ont vu les meilleurs, la centrale ne l'influence qu'un peu.
+     Toujours la même opinion pour le même DG. */
+  const avisClub = (S, t, p) => p.pot + Ca().erreur(S, t, p) * 2.2 + (p.cen || 0) * .35 + Eng.ovr(p) * PRET;
+  const tableau = (S, t, l) => l.map(p => [p, avisClub(S, t, p)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
 
   /* Les bulletins de la centrale : octobre, novembre, janvier et mars. Entre deux, les espoirs montent et descendent. */
@@ -163,7 +169,7 @@ const Repechage = (() => {
     const n = BULLETINS.filter(d => S.d >= d).length, vieux = S.centrale?.yr === S.yr ? S.centrale : null;
     if (vieux && vieux.n >= n) return vieux;
     const avant = rangs(S);
-    if (vieux) for (const i of S.classe) S.P[i].cen = cent((S.P[i].cen || 0) + (R() - R()) * 6);
+    if (vieux) for (const i of S.classe) S.P[i].cen = cent((S.P[i].cen || 0) + (R() - R()) * 4);
     const apres = rangs(S), l = [...S.classe].sort((a, b) => apres.get(a) - apres.get(b));
     // Le top 5, avec le rang d'avant pour dire qui monte et qui descend
     const chute = vieux ? vieux.top.map(x => x[0]).filter(i => apres.get(i) > 5).map(i => [i, apres.get(i)]) : [];
@@ -263,7 +269,7 @@ const Repechage = (() => {
     Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
     // De temps en temps, le petit frère d'un joueur de la ligue arrive au repêchage
     if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && x.pays === p.pays && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
-    p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 12);
+    p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 9);
     // Quelques perles que la centrale ne voit pas venir : à toi de les trouver
     if (R() < .03) { p.pot = Math.min(95, p.pot + ri(5, 9)); p.cen = cent(p.cen - 10); } // erreurs de tes dépisteurs et de la centrale
     S.P.push(p);
@@ -344,8 +350,14 @@ const Repechage = (() => {
     if (choix) (S.arbre ||= {})[choix.id] = p.i;
     S.rep.faits.push({ n: ++S.rep.n, ronde: t.ronde, t: t.t, i: p.i });
   }
-  // Les autres équipes choisissent parmi les trois meilleurs, sans toujours prendre le premier
-  const choisirAuto = S => { const d = auTour(S) ? disponibles(S) : restants(S).sort((a, b) => central(b) - central(a)); selection(S, (!Eng.humain(S, S.rep.tours[S.rep.n].t) && Br().influence(S, d)) || d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
+  /* Les autres équipes suivent leur propre liste. Les tout premiers choix ne se jouent pas au hasard : personne ne passe à côté de son favori.
+     Mon adjoint, lui, prend le premier de ma liste. */
+  function choisirAuto(S) {
+    const n = S.rep.n, t = S.rep.tours[n].t;
+    if (Eng.humain(S, t)) { const l = t === S.me ? disponibles(S) : Eng.chez(S, t, () => disponibles(S)); return selection(S, l[0]); }
+    const d = tableau(S, t, restants(S));
+    selection(S, Br().influence(S, d) || d[Math.min(d.length - 1, n < 5 || R() < .7 ? 0 : ri(1, 2))]);
+  }
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   // Une seule sélection des autres équipes
   const pas = S => { if (S.ph !== 'repechage' || termine(S) || auTour(S)) return false; choisirAuto(S); return true; };
@@ -469,6 +481,6 @@ const Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Rights lost', [`You didn’t sign in time: ${l.map(p => `${p.f} ${p.l} (potential ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`As compensation for your 1st-round pick, you get the ${comps[t].join(' and the ')} in the ${2026 + S.yr} draft.`] : []), 'Those who are ready for the big league are now free agents, open to everyone.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

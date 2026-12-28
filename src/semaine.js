@@ -47,7 +47,7 @@ const Semaine = (() => {
       const p = S.P[i], m = medic(p), forme = .5 - c.r[i].reduce((s, x) => s + x, 0) / 5 / INVITES;
       c.med[i] = m.n; p.cenA = p.cen || 0;
       // La centrale et les autres DG se laissent impressionner par les athlètes, et reculent devant un dossier médical
-      p.cen = Math.round((p.cenA + forme * 7 - [0, 1, 3.5][m.n]) * 100) / 100;
+      p.cen = Math.round((p.cenA + forme * 5 - [0, 1, 3.5][m.n]) * 100) / 100;
     }
     const apres = D.rangs(S);
     for (const i of ids) c.mvt[i] = avant.get(i) - apres.get(i);
@@ -210,7 +210,7 @@ const Semaine = (() => {
   /* ---------- La réunion des dépisteurs ---------- */
   /* Deux dépisteurs, deux joueurs voisins sur ta liste. Leur désaccord est réel : chacun a vu son joueur, un des deux le connaît mieux.
      Le mieux informé a raison trois fois sur quatre : l'écouter améliore vraiment ta liste. */
-  const vraie = p => p.pot + Eng.ovr(p) * .5;
+  const vraie = p => p.pot + Eng.ovr(p) * D.PRET;
   function preparerDebats(S) {
     const s = S.semaine; if (s.debats.length) return;
     const rg = Math.min(80, rangPrevu(S) || 15), l = liste(S).slice(0, Math.max(60, rg + 25)), pris = new Set(), paires = [], vus = new Map(l.map(i => [i, Dp.temoins(S, S.P[i])]));

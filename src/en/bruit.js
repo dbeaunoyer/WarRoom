@@ -108,10 +108,11 @@ const Bruit = (() => {
     if (S.piste?.an === S.yr) return S.piste;
     const x = S.piste = { an: S.yr, noms: [], vise: {}, dits: {}, prises: [], coule: false }, s = S.semaine?.an === S.yr ? S.semaine : null;
     if (s?.souper != null) x.noms.push({ i: s.souper, src: 'souper', cru: R() < .55 });
-    const l = S.rep.classe.slice().sort((a, b) => D().central(S.P[b]) - D().central(S.P[a]));
+    const classe = S.rep.classe.map(i => S.P[i]);
     S.rep.tours.slice(0, 32).forEach((t, n) => {
       if (Eng.humain(S, t.t) || R() > .5) return;
-      const vrai = l[Math.max(0, n + Math.floor(R() * 7) - 2)], faux = R() < .3 ? l[Math.max(0, n + Math.floor(R() * 9) - 2)] : null;
+      // Il vise quelqu'un de sa propre liste ; plus le choix est haut, moins il s'en écarte
+      const l = D().tableau(S, t.t, classe).map(p => p.i), large = Math.min(7, 1 + n), vrai = l[Math.max(0, n + Math.floor(R() * large) - 2)], faux = R() < .3 ? l[Math.max(0, n + Math.floor(R() * 9) - 2)] : null;
       if (vrai === undefined) return;
       x.vise[n] = vrai; x.dits[n] = faux ?? vrai;
     });
@@ -132,11 +133,11 @@ const Bruit = (() => {
     const x = S.piste; if (!x || x.an !== S.rep.an) return null;
     const n = S.rep.n, t = S.rep.tours[n].t, rang = i => restants.findIndex(p => p.i === i);
     const vise = x.vise[n], k = vise !== undefined ? rang(vise) : -1;
-    if (k >= 0 && k <= 9 && (x.force === n || R() < .8)) return restants[k];
+    if (k >= 0 && k <= Math.min(9, 2 + n) && (x.force === n || R() < .8)) return restants[k];
     for (const h of Eng.humains(S)) {
       const y = Eng.chez(S, h, () => S.piste && { p: S.piste, m: monProchain(S) });
       if (!y || y.m < 0 || y.m - n > PORTEE) continue;
-      for (const z of y.p.noms) { const r = rang(z.i); if (z.cru && r >= 0 && r <= 8 + (y.m - n) && R() < .38) { y.p.prises.push({ t, i: z.i, n: n + 1, src: z.src }); return restants[r]; } }
+      for (const z of y.p.noms) { const r = rang(z.i); if (z.cru && r >= 0 && r <= Math.min(8 + (y.m - n), 3 + n) && R() < .38) { y.p.prises.push({ t, i: z.i, n: n + 1, src: z.src }); return restants[r]; } }
     }
     return null;
   }

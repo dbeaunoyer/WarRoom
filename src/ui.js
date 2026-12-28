@@ -3201,11 +3201,13 @@
   const cleLot = () => `warroom.lot.${lg.code}.${S.rep.an}`;
   const lotVue = () => { try { return !!localStorage.getItem(cleLot()); } catch { return true; } };
   const loterieEnCours = () => !!S.rep?.dehors && (lg ? lg.lotPasse !== cleLot() && !lotVue() : !S.rep.n && !S.rep.lotVue);
+  // Les deux premiers choix : le club qui parle, et d'où vient son choix
+  const gagnants9 = r => r.tours.filter(x => x.ronde === 1).slice(0, 2).map((x, i) => `${i + 1}. ${esc(T(x.t).city)}${x.t !== x.orig ? ` (choix de ${esc(T(x.orig).city)})` : ''}`).join(', ');
   function loterie() {
     const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>La saison morte commence</small><b>Soirée de la loterie</b></div></section>
     <p class="mut">Les équipes exclues des séries se disputent les deux premiers choix. La dernière au classement a les meilleures chances, et un gagnant monte d’au plus dix rangs.</p>
-    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}${x.t !== x.orig ? ` · choix détenu par ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
+    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.t), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${x.t !== x.orig ? `Choix de ${esc(T(x.orig).city)} · ` : ''}${String(ch[avant] ?? .5).replace('.', ',')} % de chances${monte > 0 ? ` · monte de ${monte} rang${monte > 1 ? 's' : ''}` : monte < 0 ? ` · recule de ${-monte}` : ''}</small>` : '<b>?</b><small>sous enveloppe</small>'}</li>`; }).reverse().join('')}</ol>
     <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Passer au repêchage</button>' : `<button class="btn" data-a="loterie:suite">${lot ? `Dévoiler le ${nieme(n - lot)} choix` : `Dévoiler du ${nieme(n)} au 4e choix`}</button><button class="btn alt" data-a="loterie:fin">Tout passer</button>`}</div>`;
   }
   function motDuChef(p, x) {
@@ -3245,7 +3247,7 @@
     // Avant ton tour comme pendant : l'échange et la montée sont en haut, pas sous la liste
     const nego = `<div class="nego35">${monte?.donne ? `<button class="btn alt" data-a="salle:monter">Prendre le ${nieme(r.n + 1)} choix<small>contre ton ${esc(noms(monte.donne))}</small></button>` : ''}<button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button></div>`;
     const offresTel = offres.length ? bloc('Offres pour ton choix', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offre son ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accepter</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Exiger plus</button>`}<button class="btn alt" data-a="salle:non:${k}">Refuser</button></div></div>`).join('')) : '';
-    const coulisses = `<details class="plus"><summary>Dépisteurs, rumeurs et loterie</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Loterie : ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>`;
+    const coulisses = `<details class="plus"><summary>Dépisteurs, rumeurs et loterie</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Loterie : ${gagnants9(r)}</p></div></details>`;
     // Ton tour, sur téléphone : ta liste d'abord, les trois gestes juste en dessous
     if (etroit && moi) return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>Ronde ${t.ronde} · ${nieme(r.n + 1)} choix${lg ? '' : ` · <span id="horloge">${mmssBas(salle.reste)}</span>`}</small><b>C’est ton tour</b></div></section><p class="mut">Ta liste, dans l’ordre. Touche un nom pour voir son dossier.</p>${offresTel ? `<details class="off9"><summary>${offres.length} offre${offres.length > 1 ? 's' : ''} pour ton choix</summary><div class="salle-tel">${offresTel}</div></details>` : ''}${cartes()}
       <div class="actions sem-bas"><button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="pex:ouvrir:0">Proposer un échange</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>
@@ -3264,7 +3266,7 @@
     ${bloc('Table des dépisteurs', '', `<div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}</div>`)}
     ${bloc('Rumeurs de la salle', '', `<div class="fil">${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}</div>`)}
     ${moi ? bloc('Choix précédents', '', faits) : ''}
-    ${bloc('Loterie', '', `<div class="pad">${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</div>`)}
+    ${bloc('Loterie', '', `<div class="pad">${gagnants9(r)}</div>`)}
     </div></div>`;
   }
   const telephone = () => matchMedia('(max-width:600px)').matches;

@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3466],["draft",3697],["entrevues",4172],["semaine",4317],["parcours",4663],["potentiel",4941],["espoirs",5061],["farm",5190],["gestion",5540],["news",5867],["repliques",6224],["room",6363],["chambre",6928],["relations",7290],["backstage",7544],["ambiance",7680],["recits",7792],["pause",8004],["reprise",8289],["anime",8534],["vie",8774],["micro",9071],["finances",9489],["rentree",9768],["coupe",10048],["retraite",10159],["incertains",10544],["camp",10647],["reaction",10826],["jugement",11104],["contreoffre",11189],["trade",11438],["conseiller",12368],["diagnostic",12535],["negotiation",12641],["draftroom",13041],["threeway",13333],["courrier",13514],["discipline",14035],["bilan",14152],["bruit",14308],["suites",14475],["travail",14564],["appels",14627],["carriere",14885],["chronique",15231],["ligue",15502],["nuage",15713],["secours",15825],["place",15859],["logos",15892],["langue",15962],["dehors",16047],["plans",16109],["pages",16171],["ui",16290]];
+var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3466],["draft",3697],["entrevues",4184],["semaine",4329],["parcours",4675],["potentiel",4953],["espoirs",5073],["farm",5202],["gestion",5552],["news",5879],["repliques",6236],["room",6375],["chambre",6940],["relations",7302],["backstage",7556],["ambiance",7692],["recits",7804],["pause",8016],["reprise",8301],["anime",8546],["vie",8786],["micro",9083],["finances",9501],["rentree",9780],["coupe",10060],["retraite",10171],["incertains",10556],["camp",10659],["reaction",10838],["jugement",11116],["contreoffre",11201],["trade",11450],["conseiller",12380],["diagnostic",12547],["negotiation",12653],["draftroom",13053],["threeway",13345],["courrier",13526],["discipline",14047],["bilan",14164],["bruit",14320],["suites",14488],["travail",14577],["appels",14640],["carriere",14898],["chronique",15244],["ligue",15515],["nuage",15726],["secours",15838],["place",15872],["logos",15905],["langue",15975],["dehors",16060],["plans",16122],["pages",16184],["ui",16303]];
 
 
 
@@ -3666,7 +3666,7 @@ var Depistage = (() => {
     };
     for (const s of [...S.scouts, ...(S.libresDep || [])]) juger(s);
     if (!S.classe) return; const par = {}, l = [...S.classe].sort((a, b) => central(S.P[b]) - central(S.P[a]));
-    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .5 - central(S.P[i])]); });
+    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .25 - central(S.P[i])]); });
     for (const s of S.scouts) { const v = (par[s.id] || []).sort((a, b) => b[2] - a[2]).slice(0, 4); if (v.length) s.paris = [...(s.paris || []), ...v.map(([rg, i]) => [an, i, rg])]; }
     delete S.dep.vus;
   }
@@ -3779,6 +3779,8 @@ var Repechage = (() => {
   const PROJ_D = [[88, 'future star'], [82, 'top pair'], [76, 'top 4'], [70, 'third pair'], [0, 'barely a big leaguer']];
   const PROJ_G = [[88, 'elite goalie'], [82, 'number one'], [76, 'possible starter'], [70, 'backup'], [0, 'barely a big leaguer']];
   const MURIT = [[76, 'ready to play now'], [68, 'one or two seasons away'], [0, 'long-term project']];
+  
+  const PRET = .25, Ca = () => typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js');
   const mot = (table, x) => table.find(t => x >= t[0])[1];
   
   const fige = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
@@ -3820,7 +3822,7 @@ var Repechage = (() => {
     const avis = l.length ? k < .15 ? [] : l.slice(0, 3).map(x => ({ id: x.s.id ?? 0, nom: x.s.nom, vu: x.vu, n: Dp.matchs(x.n), cr: x.cr, texte: phrase(table, p, x.s.id ?? 0, x.vu) }))
       : (p.avi || []).map(([id, nom, vu, n, cr]) => ({ id, nom, vu, n, cr, texte: phrase(table, p, id, vu) }));
     return {
-      connu: k, estime: pot + niveau * .5, avis,
+      connu: k, estime: pot + niveau * PRET, avis,
       potentiel: haut === bas ? haut : `${bas} to ${haut}`, niveau: k < .15 ? 'little seen' : mot(MURIT, niveau),
       forces: k >= .35 ? tri.slice(0, 3).map(x => x[1]) : [], faiblesses: k >= .6 ? tri.slice(-2).map(x => x[1]) : [],
     };
@@ -3849,7 +3851,11 @@ var Repechage = (() => {
   }
   
   const Br = () => typeof Bruit !== 'undefined' ? Bruit : require('./bruit.js');
-  const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * .5;
+  const central = p => p.pot + (p.cen || 0) + Eng.ovr(p) * PRET;
+  
+
+  const avisClub = (S, t, p) => p.pot + Ca().erreur(S, t, p) * 2.2 + (p.cen || 0) * .35 + Eng.ovr(p) * PRET;
+  const tableau = (S, t, l) => l.map(p => [p, avisClub(S, t, p)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
   const rangs = S => new Map((S.classe || S.rep?.classe || []).slice().sort((a, b) => central(S.P[b]) - central(S.P[a])).map((i, n) => [i, n + 1]));
 
   
@@ -3859,7 +3865,7 @@ var Repechage = (() => {
     const n = BULLETINS.filter(d => S.d >= d).length, vieux = S.centrale?.yr === S.yr ? S.centrale : null;
     if (vieux && vieux.n >= n) return vieux;
     const avant = rangs(S);
-    if (vieux) for (const i of S.classe) S.P[i].cen = cent((S.P[i].cen || 0) + (R() - R()) * 6);
+    if (vieux) for (const i of S.classe) S.P[i].cen = cent((S.P[i].cen || 0) + (R() - R()) * 4);
     const apres = rangs(S), l = [...S.classe].sort((a, b) => apres.get(a) - apres.get(b));
     
     const chute = vieux ? vieux.top.map(x => x[0]).filter(i => apres.get(i) > 5).map(i => [i, apres.get(i)]) : [];
@@ -3959,7 +3965,7 @@ var Repechage = (() => {
     Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
     
     if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && x.pays === p.pays && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
-    p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 12);
+    p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 9);
     
     if (R() < .03) { p.pot = Math.min(95, p.pot + ri(5, 9)); p.cen = cent(p.cen - 10); } 
     S.P.push(p);
@@ -4041,7 +4047,13 @@ var Repechage = (() => {
     S.rep.faits.push({ n: ++S.rep.n, ronde: t.ronde, t: t.t, i: p.i });
   }
   
-  const choisirAuto = S => { const d = auTour(S) ? disponibles(S) : restants(S).sort((a, b) => central(b) - central(a)); selection(S, (!Eng.humain(S, S.rep.tours[S.rep.n].t) && Br().influence(S, d)) || d[Math.min(d.length - 1, R() < .65 ? 0 : ri(1, 2))]); };
+
+  function choisirAuto(S) {
+    const n = S.rep.n, t = S.rep.tours[n].t;
+    if (Eng.humain(S, t)) { const l = t === S.me ? disponibles(S) : Eng.chez(S, t, () => disponibles(S)); return selection(S, l[0]); }
+    const d = tableau(S, t, restants(S));
+    selection(S, Br().influence(S, d) || d[Math.min(d.length - 1, n < 5 || R() < .7 ? 0 : ri(1, 2))]);
+  }
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   
   const pas = S => { if (S.ph !== 'repechage' || termine(S) || auTour(S)) return false; choisirAuto(S); return true; };
@@ -4165,7 +4177,7 @@ var Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Rights lost', [`You didn’t sign in time: ${l.map(p => `${p.f} ${p.l} (potential ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`As compensation for your 1st-round pick, you get the ${comps[t].join(' and the ')} in the ${2026 + S.yr} draft.`] : []), 'Those who are ready for the big league are now free agents, open to everyone.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;
 ;
@@ -4364,7 +4376,7 @@ var Semaine = (() => {
       const p = S.P[i], m = medic(p), forme = .5 - c.r[i].reduce((s, x) => s + x, 0) / 5 / INVITES;
       c.med[i] = m.n; p.cenA = p.cen || 0;
       
-      p.cen = Math.round((p.cenA + forme * 7 - [0, 1, 3.5][m.n]) * 100) / 100;
+      p.cen = Math.round((p.cenA + forme * 5 - [0, 1, 3.5][m.n]) * 100) / 100;
     }
     const apres = D.rangs(S);
     for (const i of ids) c.mvt[i] = avant.get(i) - apres.get(i);
@@ -4527,7 +4539,7 @@ var Semaine = (() => {
   
   
 
-  const vraie = p => p.pot + Eng.ovr(p) * .5;
+  const vraie = p => p.pot + Eng.ovr(p) * D.PRET;
   function preparerDebats(S) {
     const s = S.semaine; if (s.debats.length) return;
     const rg = Math.min(80, rangPrevu(S) || 15), l = liste(S).slice(0, Math.max(60, rg + 25)), pris = new Set(), paires = [], vus = new Map(l.map(i => [i, Dp.temoins(S, S.P[i])]));
@@ -13250,7 +13262,7 @@ var Salle = (() => {
         if (p) { donne = [premier.id]; joueur = p.i; }
       }
       if (!donne || !rangs) continue;
-      const l = S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined).sort((a, b) => D.central(b) - D.central(a)), vise = l[Math.floor(Math.random() * Math.min(4, l.length))].i;
+      const l = D.tableau(S, t, S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined)), vise = l[Math.floor(Math.random() * Math.min(4, l.length))].i;
       Object.assign(base, { t, donne, joueur, vise, reste: 165 - Math.floor(Math.random() * 90), etat: 'attente', dits: [], ajoute: false });
       return base;
     }
@@ -14415,10 +14427,11 @@ var Bruit = (() => {
     if (S.piste?.an === S.yr) return S.piste;
     const x = S.piste = { an: S.yr, noms: [], vise: {}, dits: {}, prises: [], coule: false }, s = S.semaine?.an === S.yr ? S.semaine : null;
     if (s?.souper != null) x.noms.push({ i: s.souper, src: 'souper', cru: R() < .55 });
-    const l = S.rep.classe.slice().sort((a, b) => D().central(S.P[b]) - D().central(S.P[a]));
+    const classe = S.rep.classe.map(i => S.P[i]);
     S.rep.tours.slice(0, 32).forEach((t, n) => {
       if (Eng.humain(S, t.t) || R() > .5) return;
-      const vrai = l[Math.max(0, n + Math.floor(R() * 7) - 2)], faux = R() < .3 ? l[Math.max(0, n + Math.floor(R() * 9) - 2)] : null;
+      
+      const l = D().tableau(S, t.t, classe).map(p => p.i), large = Math.min(7, 1 + n), vrai = l[Math.max(0, n + Math.floor(R() * large) - 2)], faux = R() < .3 ? l[Math.max(0, n + Math.floor(R() * 9) - 2)] : null;
       if (vrai === undefined) return;
       x.vise[n] = vrai; x.dits[n] = faux ?? vrai;
     });
@@ -14439,11 +14452,11 @@ var Bruit = (() => {
     const x = S.piste; if (!x || x.an !== S.rep.an) return null;
     const n = S.rep.n, t = S.rep.tours[n].t, rang = i => restants.findIndex(p => p.i === i);
     const vise = x.vise[n], k = vise !== undefined ? rang(vise) : -1;
-    if (k >= 0 && k <= 9 && (x.force === n || R() < .8)) return restants[k];
+    if (k >= 0 && k <= Math.min(9, 2 + n) && (x.force === n || R() < .8)) return restants[k];
     for (const h of Eng.humains(S)) {
       const y = Eng.chez(S, h, () => S.piste && { p: S.piste, m: monProchain(S) });
       if (!y || y.m < 0 || y.m - n > PORTEE) continue;
-      for (const z of y.p.noms) { const r = rang(z.i); if (z.cru && r >= 0 && r <= 8 + (y.m - n) && R() < .38) { y.p.prises.push({ t, i: z.i, n: n + 1, src: z.src }); return restants[r]; } }
+      for (const z of y.p.noms) { const r = rang(z.i); if (z.cru && r >= 0 && r <= Math.min(8 + (y.m - n), 3 + n) && R() < .38) { y.p.prises.push({ t, i: z.i, n: n + 1, src: z.src }); return restants[r]; } }
     }
     return null;
   }
@@ -15224,7 +15237,7 @@ var Carriere = (() => {
     Presse.note(S, `A new start with the ${ville(S, t)} ${S.teams[t].nick}.`);
     return true;
   }
-  return { potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
+  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;
 ;
@@ -19331,11 +19344,13 @@ ${details()}`;
   const cleLot = () => `warroom.lot.${lg.code}.${S.rep.an}`;
   const lotVue = () => { try { return !!localStorage.getItem(cleLot()); } catch { return true; } };
   const loterieEnCours = () => !!S.rep?.dehors && (lg ? lg.lotPasse !== cleLot() && !lotVue() : !S.rep.n && !S.rep.lotVue);
+  
+  const gagnants9 = r => r.tours.filter(x => x.ronde === 1).slice(0, 2).map((x, i) => `${i + 1}. ${esc(T(x.t).city)}${x.t !== x.orig ? ` (${esc(T(x.orig).city)}’s pick)` : ''}`).join(', ');
   function loterie() {
     const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>The offseason begins</small><b>Lottery night</b></div></section>
     <p class="mut">Teams that missed the playoffs compete for the first two picks. Last place has the best odds, and a winner moves up ten spots at most.</p>
-    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${String(ch[avant] ?? .5)}% chance${monte > 0 ? ` · up ${monte} spot${(monte !== 1 ? 's' : '')?'s':''}` : monte < 0 ? ` · down ${-monte}` : ''}${x.t !== x.orig ? ` · pick held by ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>still sealed</small>'}</li>`; }).reverse().join('')}</ol>
+    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.t), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${x.t !== x.orig ? `${esc(T(x.orig).city)}’s pick · ` : ''}${String(ch[avant] ?? .5)}% odds${monte > 0 ? ` · up ${monte} spot${(monte !== 1 ? 's' : '')?'s':''}` : monte < 0 ? ` · down ${-monte}` : ''}</small>` : '<b>?</b><small>still sealed</small>'}</li>`; }).reverse().join('')}</ol>
     <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Go to the draft</button>' : `<button class="btn" data-a="loterie:suite">${lot ? `Reveal the ${nieme(n - lot)} pick` : `Reveal ${nieme(n)} to 4th`}</button><button class="btn alt" data-a="loterie:fin">Skip all</button>`}</div>`;
   }
   function motDuChef(p, x) {
@@ -19375,7 +19390,7 @@ ${details()}`;
     
     const nego = `<div class="nego35">${monte?.donne ? `<button class="btn alt" data-a="salle:monter">Take the ${nieme(r.n + 1)} pick<small>for your ${esc(noms(monte.donne))}</small></button>` : ''}<button class="btn alt" data-a="pex:ouvrir:0">Propose a trade</button></div>`;
     const offresTel = offres.length ? bloc('Offers for your pick', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offers his ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accept</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Ask for more</button>`}<button class="btn alt" data-a="salle:non:${k}">Decline</button></div></div>`).join('')) : '';
-    const coulisses = `<details class="plus"><summary>Scouts, rumors and lottery</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Lottery: ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>`;
+    const coulisses = `<details class="plus"><summary>Scouts, rumors and lottery</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Lottery: ${gagnants9(r)}</p></div></details>`;
     
     if (etroit && moi) return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>Round ${t.ronde} · ${nieme(r.n + 1)} pick${lg ? '' : ` · <span id="horloge">${mmssBas(salle.reste)}</span>`}</small><b>You’re on the clock</b></div></section><p class="mut">Your list, in order. Tap a name to see his file.</p>${offresTel ? `<details class="off9"><summary>${offres.length} offer${(offres.length !== 1 ? 's' : '')?'s':''} for your pick</summary><div class="salle-tel">${offresTel}</div></details>` : ''}${cartes()}
       <div class="actions sem-bas"><button class="btn" data-a="repecher:${vise.i}">Draft ${esc(vise.l)}</button><button class="btn alt" data-a="pex:ouvrir:0">Propose a trade</button><button class="btn alt" data-a="adjoint">Let the assistant pick</button>${lg ? '' : '<button class="btn alt" data-a="toutrep">Sim the rest</button>'}</div>
@@ -19394,7 +19409,7 @@ ${details()}`;
     ${bloc('Scouts’ table', '', `<div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}</div>`)}
     ${bloc('Draft floor rumors', '', `<div class="fil">${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}</div>`)}
     ${moi ? bloc('Previous picks', '', faits) : ''}
-    ${bloc('Lottery', '', `<div class="pad">${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</div>`)}
+    ${bloc('Lottery', '', `<div class="pad">${gagnants9(r)}</div>`)}
     </div></div>`;
   }
   const telephone = () => matchMedia('(max-width:600px)').matches;

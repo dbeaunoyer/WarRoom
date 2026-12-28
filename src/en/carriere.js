@@ -340,6 +340,6 @@ const Carriere = (() => {
     Presse.note(S, `A new start with the ${ville(S, t)} ${S.teams[t].nick}.`);
     return true;
   }
-  return { potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
+  return { erreur, potVu, noterSaison, risque, changerDG, retenir, dateDe, retenirRefus, souvenir, nego, niveau, noterNego, appelsNego, toucher, PLANS, planifier, planDe,  STYLES, DESCRIPTION, DGS, silence, nomDG, relation, LIEN, insulte, jour, assurer, siege, humeur, noter, compensation, choixRequis, viser, repondre, cibles, prixHostile, offrir, courbes, intersaison, verifier, accepter, arriver, bilanClub, parcours };
 })();
 if (typeof module !== 'undefined') module.exports = Carriere;

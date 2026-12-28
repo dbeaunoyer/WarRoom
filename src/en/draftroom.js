@@ -210,7 +210,7 @@ const Salle = (() => {
         if (p) { donne = [premier.id]; joueur = p.i; }
       }
       if (!donne || !rangs) continue;
-      const l = S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined).sort((a, b) => D.central(b) - D.central(a)), vise = l[Math.floor(Math.random() * Math.min(4, l.length))].i;
+      const l = D.tableau(S, t, S.rep.classe.map(i => S.P[i]).filter(p => p.droits === undefined)), vise = l[Math.floor(Math.random() * Math.min(4, l.length))].i;
       Object.assign(base, { t, donne, joueur, vise, reste: 165 - Math.floor(Math.random() * 90), etat: 'attente', dits: [], ajoute: false });
       return base;
     }

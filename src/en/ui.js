@@ -3042,11 +3042,13 @@ ${details()}`;
   const cleLot = () => `warroom.lot.${lg.code}.${S.rep.an}`;
   const lotVue = () => { try { return !!localStorage.getItem(cleLot()); } catch { return true; } };
   const loterieEnCours = () => !!S.rep?.dehors && (lg ? lg.lotPasse !== cleLot() && !lotVue() : !S.rep.n && !S.rep.lotVue);
+  // Les deux premiers choix : le club qui parle, et d'où vient son choix
+  const gagnants9 = r => r.tours.filter(x => x.ronde === 1).slice(0, 2).map((x, i) => `${i + 1}. ${esc(T(x.t).city)}${x.t !== x.orig ? ` (${esc(T(x.orig).city)}’s pick)` : ''}`).join(', ');
   function loterie() {
     const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>The offseason begins</small><b>Lottery night</b></div></section>
     <p class="mut">Teams that missed the playoffs compete for the first two picks. Last place has the best odds, and a winner moves up ten spots at most.</p>
-    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.orig), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${String(ch[avant] ?? .5)}% chance${monte > 0 ? ` · up ${monte} spot${(monte !== 1 ? 's' : '')?'s':''}` : monte < 0 ? ` · down ${-monte}` : ''}${x.t !== x.orig ? ` · pick held by ${esc(T(x.t).city)}` : ''}</small>` : '<b>?</b><small>still sealed</small>'}</li>`; }).reverse().join('')}</ol>
+    <ol class="lot-rangs">${ordre9.map((x, i) => { const vu = i >= n - lot, t = T(x.t), avant = r.dehors.indexOf(x.orig), monte = avant - i; return `<li class="${vu ? 'vu' : ''} ${vu && x.t === S.me ? 'me' : ''}" ${vu ? `style="--h:${t.c1}" data-ab="${esc(t.ab)}"` : ''}><i>${nieme(i + 1)}</i>${vu ? `${crest(t, 40)}<b>${esc(t.city)}</b><small>${x.t !== x.orig ? `${esc(T(x.orig).city)}’s pick · ` : ''}${String(ch[avant] ?? .5)}% odds${monte > 0 ? ` · up ${monte} spot${(monte !== 1 ? 's' : '')?'s':''}` : monte < 0 ? ` · down ${-monte}` : ''}</small>` : '<b>?</b><small>still sealed</small>'}</li>`; }).reverse().join('')}</ol>
     <div class="actions">${fini ? '<button class="btn" data-a="loterie:fin">Go to the draft</button>' : `<button class="btn" data-a="loterie:suite">${lot ? `Reveal the ${nieme(n - lot)} pick` : `Reveal ${nieme(n)} to 4th`}</button><button class="btn alt" data-a="loterie:fin">Skip all</button>`}</div>`;
   }
   function motDuChef(p, x) {
@@ -3086,7 +3088,7 @@ ${details()}`;
     // Avant ton tour comme pendant : l'échange et la montée sont en haut, pas sous la liste
     const nego = `<div class="nego35">${monte?.donne ? `<button class="btn alt" data-a="salle:monter">Take the ${nieme(r.n + 1)} pick<small>for your ${esc(noms(monte.donne))}</small></button>` : ''}<button class="btn alt" data-a="pex:ouvrir:0">Propose a trade</button></div>`;
     const offresTel = offres.length ? bloc('Offers for your pick', `${offres.length}`, offres.map((o, k) => `<div class="offre-choix"><p><b>${esc(T(o.t).city)}</b> offers his ${esc(noms(o.donne))}.</p><div class="row"><button class="btn" data-a="salle:oui:${k}">Accept</button>${o.relance ? '' : `<button class="btn alt" data-a="salle:plus:${k}">Ask for more</button>`}<button class="btn alt" data-a="salle:non:${k}">Decline</button></div></div>`).join('')) : '';
-    const coulisses = `<details class="plus"><summary>Scouts, rumors and lottery</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Lottery: ${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</p></div></details>`;
+    const coulisses = `<details class="plus"><summary>Scouts, rumors and lottery</summary><div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}<p>Lottery: ${gagnants9(r)}</p></div></details>`;
     // Ton tour, sur téléphone : ta liste d'abord, les trois gestes juste en dessous
     if (etroit && moi) return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>Round ${t.ronde} · ${nieme(r.n + 1)} pick${lg ? '' : ` · <span id="horloge">${mmssBas(salle.reste)}</span>`}</small><b>You’re on the clock</b></div></section><p class="mut">Your list, in order. Tap a name to see his file.</p>${offresTel ? `<details class="off9"><summary>${offres.length} offer${(offres.length !== 1 ? 's' : '')?'s':''} for your pick</summary><div class="salle-tel">${offresTel}</div></details>` : ''}${cartes()}
       <div class="actions sem-bas"><button class="btn" data-a="repecher:${vise.i}">Draft ${esc(vise.l)}</button><button class="btn alt" data-a="pex:ouvrir:0">Propose a trade</button><button class="btn alt" data-a="adjoint">Let the assistant pick</button>${lg ? '' : '<button class="btn alt" data-a="toutrep">Sim the rest</button>'}</div>
@@ -3105,7 +3107,7 @@ ${details()}`;
     ${bloc('Scouts’ table', '', `<div class="fil">${Salle.table(S).map(([qui, mot, i]) => `<p><button class="lk" data-a="salle:voir:${i}">${esc(qui)}</button><br>${esc(mot)}</p>`).join('')}</div>`)}
     ${bloc('Draft floor rumors', '', `<div class="fil">${Salle.rumeurs(S).map(x => `<p>${esc(x)}</p>`).join('')}</div>`)}
     ${moi ? bloc('Previous picks', '', faits) : ''}
-    ${bloc('Lottery', '', `<div class="pad">${r.loterie.map((x, i) => `${i + 1}. ${esc(T(x).city)}`).join(', ')}</div>`)}
+    ${bloc('Lottery', '', `<div class="pad">${gagnants9(r)}</div>`)}
     </div></div>`;
   }
   const telephone = () => matchMedia('(max-width:600px)').matches;

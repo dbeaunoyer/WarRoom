@@ -200,7 +200,7 @@ const Depistage = (() => {
     };
     for (const s of [...S.scouts, ...(S.libresDep || [])]) juger(s);
     if (!S.classe) return; const par = {}, l = [...S.classe].sort((a, b) => central(S.P[b]) - central(S.P[a]));
-    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .5 - central(S.P[i])]); });
+    l.slice(0, 130).forEach((i, k) => { for (const x of avis(S, S.P[i])) (par[x.s.id] ||= []).push([k + 1, i, x.vu + Eng.ovr(S.P[i]) * .25 - central(S.P[i])]); });
     for (const s of S.scouts) { const v = (par[s.id] || []).sort((a, b) => b[2] - a[2]).slice(0, 4); if (v.length) s.paris = [...(s.paris || []), ...v.map(([rg, i]) => [an, i, rg])]; }
     delete S.dep.vus;
   }
