@@ -17238,7 +17238,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const effet = d.moi && d.f === 0 ? '<b class="moy">Plus d’action des deux côtés.</b>' : d.f !== mieuxF ? '<b class="neg">Un autre trio défend mieux.</b>' : d.d !== mieuxD ? '<b class="neg">Une autre paire défend mieux.</b>' : '<b class="pos">Moins de chances pour eux.</b>';
     return `<h2>Qui affronte leur 1er trio ?</h2><div class="duel53" style="--b:${T(x.adv).c1}"><div class="eux53"><div>${x.meneur && x.trio.includes(x.meneur) ? `<small>${esc(x.meneur.l)} mène son club avec ${E.pts(x.meneur[S.ph === 'playoffs' ? 'q' : 's'])} pts</small>` : ''}<b>${x.trio.map(p => esc(p.l)).join(', ')}</b></div><em>${x.cote}</em></div>
       ${x.chez ? `<div class="nous53"><small>Ton trio</small>${rang('f', L.F, ['1er', '2e', '3e', '4e'], d.f)}<small>Ta paire</small>${rang('d', L.D, ['1re', '2e', '3e'], d.d)}<p>${effet}</p></div>` : `<div class="nous53"><p>Sur la route, ${esc(T(x.adv).city)} change en dernier et choisit ses confrontations. Ton choix revient au prochain match à domicile.</p></div>`}</div>
-      ${x.chez ? d.moi ? '<p><button class="lien53" data-a="duel53:adjoint">Laisser mon adjoint choisir</button></p>' : '<p class="mut">Choisi par ton adjoint. Touche un trio ou une paire pour changer.</p>' : ''}`;
+      ${x.chez ? d.moi ? '<p class="garde54"><b class="pos">Choix enregistré</b><button class="lien53" data-a="duel53:adjoint">Laisser mon adjoint choisir</button></p>' : '<p class="mut">Choisi par ton adjoint. Touche un trio ou une paire pour changer.</p>' : ''}`;
   }
   function avant53() {
     const x = Plans.rapport(S); if (!x) return;
@@ -17247,7 +17247,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     
     const etat = [[S.me, 'Chez toi'], [x.adv, 'En face']].map(([t, n]) => { const l = [], v = E.voyage(S, t, x.g.h); if (v.facteur < .995) l.push(...[S.gap === 1 ? '2e match en deux soirs' : '', v.km > 500 ? `${v.km.toLocaleString('fr-CA')} km de route` : '', v.fuseaux ? `${v.fuseaux} fuseau${v.fuseaux > 1 ? 'x' : ''} de décalage` : ''].filter(Boolean)); l.push(...E.roster(S, t).filter(p => p.grippe || p.conge).map(p => `${esc(p.l)} ${p.grippe ? 'a la grippe' : 'est absent pour une naissance'}`)); return l.length ? `<li><span class="mut">${n}</span><span>${l.join(', ')}</span></li>` : ''; }).join('');
     const air = Dehors.soir(S, x.g), a = air && Ambiance.avantMatch(S), meteo = a?.dehors ? `<li><span class="mut">Météo</span><span>${Dehors.temps(a.dehors)}</span></li>` : '';
-    fenetre(x.chez ? `Contre ${esc(T(x.adv).city)}` : `Match à ${esc(T(x.adv).city)}`, `<div class="deux53"><div><h2>Ce qu’il faut savoir</h2>${carte(x.force, 'Leur force')}${carte(x.faible, 'Leur faiblesse')}${carte53('or', 'Leur gardien', `${esc(p.l)}, cote ${E.ovr(p)}`, s[0] && s[4] ? pct(E.sv(s)) : '', abs)}${planAdverse(x.g, x.adv)}${etat || meteo ? `<ul class="ls faits">${meteo}${etat}</ul>` : ''}</div><div>${lg ? '' : duel53(x)}</div></div>`);
+    fenetre(x.chez ? `Contre ${esc(T(x.adv).city)}` : `Match à ${esc(T(x.adv).city)}`, `<div class="deux53"><div><h2>Ce qu’il faut savoir</h2>${carte(x.force, 'Leur force')}${carte(x.faible, 'Leur faiblesse')}${carte53('or', 'Leur gardien', `${esc(p.l)}, cote ${E.ovr(p)}`, s[0] && s[4] ? pct(E.sv(s)) : '', abs)}${planAdverse(x.g, x.adv)}${etat || meteo ? `<ul class="ls faits">${meteo}${etat}</ul>` : ''}</div><div>${lg ? '' : duel53(x)}</div></div><button class="btn large-plein" data-a="close">C’est prêt</button>`);
     dlg.classList.add('large', 'prep53d');
   }
   
