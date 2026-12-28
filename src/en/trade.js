@@ -214,13 +214,19 @@ const Trade = (() => {
     return null;
   }
 
-  /* Un club qui cède un gardien fait monter celui de son club-école, sinon personne ne pourrait échanger le sien.
+  /* Un club à court à une position après l'échange (12 attaquants, 6 défenseurs, 2 gardiens) fait monter la relève de son club-école.
      r : la formation une fois l'échange fait. Rend ceux qui montent. */
   function montee(S, t, r) {
-    const manque = 2 - r.filter(p => p.p === 'G').length;
-    if (manque <= 0) return [];
-    const libre = C.MAX_CONTRATS - C.contrats(S, t);
-    return S.P.filter(p => p.t === -4 && p.ferme === t && p.p === 'G' && p.k?.an > 0 && !p.ato && !p.inj && !r.includes(p) && !F.junior(S, p) && (p.k.type !== 'AHL' || libre > 0)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i).slice(0, manque);
+    let libre = C.MAX_CONTRATS - C.contrats(S, t); const l = [];
+    for (const [c, n] of [['F', 12], ['D', 6], ['G', 2]]) {
+      let manque = n - r.filter(p => Eng.cat(p) === c).length; if (manque <= 0) continue;
+      for (const p of S.P.filter(p => p.t === -4 && p.ferme === t && Eng.cat(p) === c && p.k?.an > 0 && !p.ato && !p.inj && !r.includes(p) && !F.junior(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i)) {
+        if (!manque) break;
+        if (p.k.type === 'AHL' && libre-- <= 0) continue;
+        l.push(p); manque--;
+      }
+    }
+    return l;
   }
   function monter(S, p, t) {
     if (p.k.type === 'AHL') p.k = { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
@@ -473,8 +479,8 @@ const Trade = (() => {
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null, sous = (T.cond || []).map(id => X(S, id)).filter(c => c && D.conditionnable(S, c)), extra = c => sous.includes(c) ? D.prime(S, c) : 0;
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'One element of the trade is no longer available.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
-    // Les gardiens qui montent du club-école pour combler le filet, dans chaque club
-    const mG = miens.some(p => p.p === 'G') && S.ph !== 'intersaison' ? montee(S, S.me, Eng.roster(S, S.me).filter(p => !miens.includes(p)).concat(leurs)) : [], eG = leurs.some(p => p.p === 'G') ? montee(S, de, Eng.roster(S, de).filter(p => !leurs.includes(p)).concat(miens)) : [], monte = l => l.reduce((t, p) => t + C.coup(p) - C.enfoui(S, p), 0);
+    // Ceux qui montent du club-école pour combler les trous, dans chaque club
+    const mG = miens.length && S.ph !== 'intersaison' ? montee(S, S.me, Eng.roster(S, S.me).filter(p => !miens.includes(p)).concat(leurs)) : [], eG = leurs.length ? montee(S, de, Eng.roster(S, de).filter(p => !leurs.includes(p)).concat(miens)) : [], monte = l => l.reduce((t, p) => t + C.coup(p) - C.enfoui(S, p), 0);
     const { eux_, nous, ju, demande, offert } = peserPour(S, de, { miens, leurs, cm, cl, pctM: pct, pctL: p => tiers ? 0 : pct(p), extra, montes: eG });
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0) - monte(mG);
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0) - monte(eG);
@@ -571,7 +577,7 @@ const Trade = (() => {
     histo(S);
     for (const c of cm) c.t = de;
     for (const c of cl) c.t = S.me;
-    // Une fois l'échange fait, le filet de chaque club est comblé, puis chacun prend la place d'un partant de sa position
+    // Une fois l'échange fait, les trous de chaque club sont comblés, puis chacun prend la place d'un partant de sa position
     for (const i of x.mG || []) monter(S, S.P[i], S.me);
     for (const i of x.eG || []) monter(S, S.P[i], de);
     const placer = (sort, entre) => { const l = [...entre]; for (const p of sort) { const n = l.findIndex(q => Eng.cat(q) === Eng.cat(p)); remplacer(S, p, n < 0 ? null : l.splice(n, 1)[0]); } };

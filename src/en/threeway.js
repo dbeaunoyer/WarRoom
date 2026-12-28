@@ -87,8 +87,8 @@ const Trois = (() => {
   const clauses = (S, d) => d.actifs.filter(a => a.k === 'j' && S.P[a.id].k?.cl && T.refuseClause(S, S.P[a.id], a.vers));
   const nom = (S, a) => a.k === 'j' ? `${S.P[a.id].f} ${S.P[a.id].l}` : D.nomChoix(S, objet(S, a)).replace('Picks', 'choix');
 
-  // Le gardien du club-école qui monte quand un club cède le sien
-  const releveG = (S, t, sort, reste) => [...sort].some(i => S.P[i].p === 'G') && !(S.ph === 'intersaison' && t === S.me) ? T.montee(S, t, reste) : [];
+  // La relève du club-école qui monte quand un club se retrouve à court
+  const releve = (S, t, sort, reste) => sort.size && !(S.ph === 'intersaison' && t === S.me) ? T.montee(S, t, reste) : [];
   // Ce qui rend le montage impossible, peu importe la volonté des directeurs généraux
   function obstacle(S, d = dossier(S)) {
     if (T.fermeture(S)) return T.fermeture(S);
@@ -99,7 +99,7 @@ const Trois = (() => {
       const pars = d.actifs.filter(a => a.pct && a.par === t).length;
       if (pars && S.P.filter(p => p.k && p.t >= -1 && p.k.ret.some(x => x.t === t)).length + pars > 3) return `${ville} already retains salary on too many contracts (three at most).`;
       const sort = new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), entre = d.actifs.filter(a => a.vers === t && a.k === 'j').map(a => S.P[a.id]);
-      const reste = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), haut = releveG(S, t, sort, reste), r = reste.concat(haut), n = c => r.filter(p => Eng.cat(p) === c).length;
+      const reste = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), haut = releve(S, t, sort, reste), r = reste.concat(haut), n = c => r.filter(p => Eng.cat(p) === c).length;
       if (sort.size && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return `${ville} wouldn’t have enough players left.`;
       if (entre.length && C.compter(S, t, r) > C.limiteEffectif(S)) return `${ville} would go over the limit of ${((n,m)=>n+" "+(+n===1?m:m+"s"))(C.MAX_EFFECTIF,'player')}.`;
       if (entre.length && plafond(S, d, t).apres - haut.reduce((s, p) => s + C.coup(p) - C.enfoui(S, p), 0) + C.coussin(S, t) < 0) return `${ville} would go over the salary cap.`;
@@ -166,7 +166,7 @@ const Trois = (() => {
       if (a.vers === S.me) entres.push(x);
       T.changer(S, x, a.vers);
     }
-    for (const t of equipes(S, d)) for (const p of releveG(S, t, new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), Eng.roster(S, t))) T.monter(S, p, t);
+    for (const t of equipes(S, d)) for (const p of releve(S, t, new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), Eng.roster(S, t))) T.monter(S, p, t);
     for (const p of sortis) { const n = entres.findIndex(q => Eng.cat(q) === Eng.cat(p)); T.remplacer(S, p, n < 0 ? undefined : entres.splice(n, 1)[0]); }
     for (const t of d.t) S.teams[t].L = Eng.autoLines(S, t);
     S.offres = (S.offres || []).filter(o => T.valide(S, o));

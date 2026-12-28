@@ -41,3 +41,10 @@ test('sans relève au club-école, l’échange dit pourquoi', () => {
   const S = partie(); S.P.filter(p => p.t === -4 && p.ferme === 0 && p.p === 'G').forEach(p => p.t = -1);
   assert.match(T.evaluer(S, table(5, [G(S, 0)[0]], [patins(S, 5).at(-1)])).raison, /un seul gardien/);
 });
+
+test('à court d’attaquants, un club en fait monter un au lieu de dire non', () => {
+  const S = partie(), d = E.roster(S, 0).filter(p => p.p === 'D').at(-1), f = E.roster(S, 5).filter(p => E.cat(p) === 'F');
+  f.slice(12).forEach(p => { p.t = -4; p.ferme = 5; }); S.teams[5].L = E.autoLines(S, 5);
+  const T0 = table(5, [d], [f[11]]), x = T.evaluer(S, T0); assert.ok(x.eG.length);
+  if (!x.raison) { assert.equal(T.conclure(S, T0, true).reponse, 'oui'); assert.ok(E.roster(S, 5).filter(p => E.cat(p) === 'F').length >= 12); }
+});

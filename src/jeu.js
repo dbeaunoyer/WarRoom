@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3422],["draft",3652],["entrevues",4126],["semaine",4270],["parcours",4615],["potentiel",4892],["espoirs",5011],["farm",5139],["gestion",5488],["news",5814],["repliques",6170],["room",6308],["chambre",6869],["relations",7230],["backstage",7483],["ambiance",7618],["recits",7729],["pause",7940],["reprise",8224],["anime",8468],["vie",8707],["micro",9003],["finances",9385],["rentree",9663],["coupe",9942],["retraite",10052],["incertains",10436],["camp",10538],["reaction",10716],["jugement",10993],["contreoffre",11075],["trade",11323],["conseiller",12232],["diagnostic",12398],["negotiation",12503],["draftroom",12902],["threeway",13193],["courrier",13373],["discipline",13893],["bilan",14009],["bruit",14164],["suites",14330],["travail",14418],["appels",14480],["carriere",14737],["chronique",15082],["ligue",15352],["nuage",15562],["secours",15673],["place",15706],["logos",15738],["langue",15807],["dehors",15892],["plans",15953],["pages",16014],["ui",16132]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3422],["draft",3652],["entrevues",4126],["semaine",4270],["parcours",4615],["potentiel",4892],["espoirs",5011],["farm",5139],["gestion",5488],["news",5814],["repliques",6170],["room",6308],["chambre",6869],["relations",7230],["backstage",7483],["ambiance",7618],["recits",7729],["pause",7940],["reprise",8224],["anime",8468],["vie",8707],["micro",9003],["finances",9385],["rentree",9663],["coupe",9942],["retraite",10052],["incertains",10436],["camp",10538],["reaction",10716],["jugement",10993],["contreoffre",11075],["trade",11323],["conseiller",12238],["diagnostic",12404],["negotiation",12509],["draftroom",12908],["threeway",13199],["courrier",13379],["discipline",13899],["bilan",14015],["bruit",14170],["suites",14336],["travail",14424],["appels",14486],["carriere",14743],["chronique",15088],["ligue",15358],["nuage",15568],["secours",15679],["place",15712],["logos",15744],["langue",15813],["dehors",15898],["plans",15959],["pages",16020],["ui",16138]];
 
 
 var E = (() => {
@@ -11538,10 +11538,16 @@ var Trade = (() => {
   
 
   function montee(S, t, r) {
-    const manque = 2 - r.filter(p => p.p === 'G').length;
-    if (manque <= 0) return [];
-    const libre = C.MAX_CONTRATS - C.contrats(S, t);
-    return S.P.filter(p => p.t === -4 && p.ferme === t && p.p === 'G' && p.k?.an > 0 && !p.ato && !p.inj && !r.includes(p) && !F.junior(S, p) && (p.k.type !== 'AHL' || libre > 0)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i).slice(0, manque);
+    let libre = C.MAX_CONTRATS - C.contrats(S, t); const l = [];
+    for (const [c, n] of [['F', 12], ['D', 6], ['G', 2]]) {
+      let manque = n - r.filter(p => Eng.cat(p) === c).length; if (manque <= 0) continue;
+      for (const p of S.P.filter(p => p.t === -4 && p.ferme === t && Eng.cat(p) === c && p.k?.an > 0 && !p.ato && !p.inj && !r.includes(p) && !F.junior(S, p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i)) {
+        if (!manque) break;
+        if (p.k.type === 'AHL' && libre-- <= 0) continue;
+        l.push(p); manque--;
+      }
+    }
+    return l;
   }
   function monter(S, p, t) {
     if (p.k.type === 'AHL') p.k = { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
@@ -11795,7 +11801,7 @@ var Trade = (() => {
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
     
-    const mG = miens.some(p => p.p === 'G') && S.ph !== 'intersaison' ? montee(S, S.me, Eng.roster(S, S.me).filter(p => !miens.includes(p)).concat(leurs)) : [], eG = leurs.some(p => p.p === 'G') ? montee(S, de, Eng.roster(S, de).filter(p => !leurs.includes(p)).concat(miens)) : [], monte = l => l.reduce((t, p) => t + C.coup(p) - C.enfoui(S, p), 0);
+    const mG = miens.length && S.ph !== 'intersaison' ? montee(S, S.me, Eng.roster(S, S.me).filter(p => !miens.includes(p)).concat(leurs)) : [], eG = leurs.length ? montee(S, de, Eng.roster(S, de).filter(p => !leurs.includes(p)).concat(miens)) : [], monte = l => l.reduce((t, p) => t + C.coup(p) - C.enfoui(S, p), 0);
     const { eux_, nous, ju, demande, offert } = peserPour(S, de, { miens, leurs, cm, cl, pctM: pct, pctL: p => tiers ? 0 : pct(p), extra, montes: eG });
     const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0) - monte(mG);
     const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0) - monte(eG);
@@ -13279,7 +13285,7 @@ var Trois = (() => {
   const nom = (S, a) => a.k === 'j' ? `${S.P[a.id].f} ${S.P[a.id].l}` : D.nomChoix(S, objet(S, a)).replace('Choix', 'choix');
 
   
-  const releveG = (S, t, sort, reste) => [...sort].some(i => S.P[i].p === 'G') && !(S.ph === 'intersaison' && t === S.me) ? T.montee(S, t, reste) : [];
+  const releve = (S, t, sort, reste) => sort.size && !(S.ph === 'intersaison' && t === S.me) ? T.montee(S, t, reste) : [];
   
   function obstacle(S, d = dossier(S)) {
     if (T.fermeture(S)) return T.fermeture(S);
@@ -13290,7 +13296,7 @@ var Trois = (() => {
       const pars = d.actifs.filter(a => a.pct && a.par === t).length;
       if (pars && S.P.filter(p => p.k && p.t >= -1 && p.k.ret.some(x => x.t === t)).length + pars > 3) return `${ville} retient déjà du salaire sur trop de contrats (trois au plus).`;
       const sort = new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), entre = d.actifs.filter(a => a.vers === t && a.k === 'j').map(a => S.P[a.id]);
-      const reste = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), haut = releveG(S, t, sort, reste), r = reste.concat(haut), n = c => r.filter(p => Eng.cat(p) === c).length;
+      const reste = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), haut = releve(S, t, sort, reste), r = reste.concat(haut), n = c => r.filter(p => Eng.cat(p) === c).length;
       if (sort.size && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return `${ville} n’aurait plus assez de joueurs.`;
       if (entre.length && C.compter(S, t, r) > C.limiteEffectif(S)) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
       if (entre.length && plafond(S, d, t).apres - haut.reduce((s, p) => s + C.coup(p) - C.enfoui(S, p), 0) + C.coussin(S, t) < 0) return `${ville} dépasserait le plafond salarial.`;
@@ -13357,7 +13363,7 @@ var Trois = (() => {
       if (a.vers === S.me) entres.push(x);
       T.changer(S, x, a.vers);
     }
-    for (const t of equipes(S, d)) for (const p of releveG(S, t, new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), Eng.roster(S, t))) T.monter(S, p, t);
+    for (const t of equipes(S, d)) for (const p of releve(S, t, new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), Eng.roster(S, t))) T.monter(S, p, t);
     for (const p of sortis) { const n = entres.findIndex(q => Eng.cat(q) === Eng.cat(p)); T.remplacer(S, p, n < 0 ? undefined : entres.splice(n, 1)[0]); }
     for (const t of d.t) S.teams[t].L = Eng.autoLines(S, t);
     S.offres = (S.offres || []).filter(o => T.valide(S, o));
@@ -16269,7 +16275,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const VERSION = '3.55.0'; 
   
   const NOUVEAUTES = [
-    ['3.55.0', ['Les gardiens sur le marché : Échange un gardien contre n’importe quel joueur ou choix. S’il en manque un, la relève monte du club-école.', 'Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
+    ['3.55.0', ['Les gardiens sur le marché : Échange un gardien contre n’importe quel joueur ou choix. S’il te manque un joueur, la relève monte du club-école.', 'Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
     ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
     ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],
     ['3.52.0', ['De vraies vedettes : Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100.', 'Des DG selon leur club : Un club en reconstruction vend dès octobre. Un club fort cherche à acheter.', 'Des refus expliqués : Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas.', 'Défenseur gauche ou droit : DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier.']],
@@ -18532,7 +18538,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
       return draw();
     }
     const r = Trade.negocier(S, offreTable()), ville = T(prop.t).city;
-    if (r.reponse === 'oui') { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: `${ville} accepte.${r.leurs.length ? ` ${r.leurs.map(p => `${p.f} ${p.l}`).join(', ')} : bienvenue.` : ' La transaction est conclue.'}${r.monte?.length ? ` ${r.monte.map(p => `${p.f} ${p.l}`).join(', ')} monte du club-école pour garder le filet.` : ''}` }; undo = []; save(); }
+    if (r.reponse === 'oui') { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: `${ville} accepte.${r.leurs.length ? ` ${r.leurs.map(p => `${p.f} ${p.l}`).join(', ')} : bienvenue.` : ' La transaction est conclue.'}${r.monte?.length ? ` ${r.monte.map(p => `${p.f} ${p.l}`).join(', ')} arrive du club-école pour combler le trou.` : ''}` }; undo = []; save(); }
     else if (r.contre) { prop.msg = ''; prop.cote = 'offre'; save(); draw(); return app.querySelector('.co21')?.scrollIntoView({ block: 'center' }); }
     else prop.msg = `${ville} refuse. ${r.raison}`;
     draw();
