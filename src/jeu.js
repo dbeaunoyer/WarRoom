@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1866],["coachs",1949],["visages",2148],["personnel",2206],["contracts",2695],["depistage",3491],["draft",3721],["entrevues",4236],["semaine",4380],["parcours",4725],["potentiel",5002],["espoirs",5121],["farm",5249],["gestion",5598],["news",5924],["repliques",6280],["room",6418],["chambre",6986],["relations",7347],["backstage",7600],["ambiance",7735],["recits",7846],["pause",8057],["reprise",8341],["anime",8585],["vie",8824],["micro",9120],["finances",9537],["vision",9816],["rentree",9894],["coupe",10173],["retraite",10283],["incertains",10667],["camp",10769],["reaction",10947],["jugement",11224],["contreoffre",11308],["trade",11556],["conseiller",12488],["diagnostic",12654],["negotiation",12759],["draftroom",13160],["threeway",13451],["courrier",13631],["discipline",14153],["bilan",14269],["bruit",14424],["suites",14591],["travail",14679],["appels",14741],["carriere",14998],["chronique",15442],["ligue",15712],["nuage",15922],["secours",16033],["place",16066],["logos",16098],["langue",16167],["dehors",16252],["plans",16313],["pages",16374],["ui",16492]];
+var PLAN = [["engine",2],["trophees",1866],["coachs",1949],["visages",2148],["personnel",2206],["contracts",2695],["depistage",3491],["draft",3721],["entrevues",4236],["semaine",4380],["parcours",4725],["potentiel",5002],["espoirs",5121],["farm",5249],["gestion",5598],["news",5924],["repliques",6280],["room",6418],["chambre",6986],["relations",7347],["backstage",7600],["ambiance",7735],["recits",7846],["pause",8057],["reprise",8341],["anime",8585],["vie",8824],["micro",9120],["finances",9537],["vision",9816],["rentree",9895],["coupe",10174],["retraite",10284],["incertains",10668],["camp",10770],["reaction",10948],["jugement",11225],["contreoffre",11309],["trade",11557],["conseiller",12489],["diagnostic",12655],["negotiation",12760],["draftroom",13161],["threeway",13452],["courrier",13632],["discipline",14154],["bilan",14270],["bruit",14425],["suites",14592],["travail",14680],["appels",14742],["carriere",14999],["chronique",15443],["ligue",15713],["nuage",15923],["secours",16034],["place",16067],["logos",16099],["langue",16168],["dehors",16253],["plans",16314],["pages",16375],["ui",16493]];
 
 
 var E = (() => {
@@ -9841,7 +9841,8 @@ var Vision = (() => {
   
   const perdu = (v, reste) => v.k === 's' && v.res.filter(x => x.serie).length + reste < 2;
   
-  const patient = S => { const v = courante(S); return !!v && v.k === 'r' && !v.fin && S.yr - v.an < 2; };
+
+  const patient = S => { const v = courante(S); return !!v && v.k === 'r' && !v.fin && S.yr - v.an < 2 && (v.dit === 'b' || ((S.pred || []).indexOf(S.me) + 1 || 18) > 16); };
 
   function suivi(S) {
     const v = courante(S); if (!v) return null;

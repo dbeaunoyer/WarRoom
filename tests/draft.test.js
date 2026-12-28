@@ -67,9 +67,10 @@ test('le dépistage resserre les évaluations au fil de la saison', () => {
   assert.strictEqual(D.rapport(S, cible).connu, 0);
   assert.ok(D.suivre(S, cible.i).ok);
   // Tôt dans la saison, tes dépisteurs connaissent surtout le coin où ils travaillent ; plus tard, ils ont fait le tour
-  for (let j = 0; j < 10; j++) { S.d = j * 2; D.depister(S); }
-  const tot = r => { const l = S.classe.map(i => S.P[i]).filter(p => p.region === r && p !== cible); return l.reduce((s, p) => s + D.rapport(S, p).connu, 0) / l.length; };
-  assert.ok(tot(0) > tot(3), `${tot(0)} ${tot(3)}`);
+  const Dp = require('../src/depistage.js'), pays = new Set();
+  for (let j = 0; j < 10; j++) { S.d = j * 2; D.depister(S); for (const s of S.scouts) if (Dp.present(S, s)) pays.add(Dp.LIEUX[s.ville].pays); }
+  const tot = visite => { const l = S.classe.map(i => S.P[i]).filter(p => p !== cible && pays.has(Dp.LIEUX[p.lieu].pays) === visite); return l.reduce((s, p) => s + D.rapport(S, p).connu, 0) / l.length; };
+  assert.ok(pays.size && pays.size < Dp.PAYS_DEP.length); assert.ok(tot(true) > tot(false) * 1.3, `${tot(true)} ${tot(false)}`);
   finir(S);
   assert.ok(D.rapport(S, cible).connu > .5, 'joueur suivi mieux connu');
   // En moyenne : un espoir isolé peut être vu par hasard pendant une tournée

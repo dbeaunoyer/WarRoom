@@ -25,8 +25,9 @@ const Vision = (() => {
   const atteint = v => { const n = v.res.filter(x => x.serie).length; return v.k === 'r' ? n >= 1 && v.res.some(x => x.jeunes >= JEUNES) : v.k === 's' ? n >= 2 : v.res.some(x => x.tour >= 3); };
   // Le but ne peut plus être atteint : seulement deux séries ratées sur trois le disent avant la fin
   const perdu = (v, reste) => v.k === 's' && v.res.filter(x => x.serie).length + reste < 2;
-  /* Les deux premières saisons d'un club à rebâtir : personne ne te demande les séries, et ton poste ne tient pas à ça */
-  const patient = S => { const v = courante(S); return !!v && v.k === 'r' && !v.fin && S.yr - v.an < 2; };
+  /* Les deux premières saisons d'un club à rebâtir : personne ne te demande les séries, et ton poste ne tient pas à ça.
+     Si l'équipe est déjà bonne, il redevient exigeant, sauf quand il t'a accordé du temps */
+  const patient = S => { const v = courante(S); return !!v && v.k === 'r' && !v.fin && S.yr - v.an < 2 && (v.dit === 'b' || ((S.pred || []).indexOf(S.me) + 1 || 18) > 16); };
 
   function suivi(S) {
     const v = courante(S); if (!v) return null;

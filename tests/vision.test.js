@@ -12,6 +12,7 @@ const suivante = S => { S.yr++; S.ph = 'season'; S.r = 0; V.assurer(S); };
 test('le propriétaire fixe une vision selon la force du club', () => {
   const S = neuve(4); for (const [r, k] of [[2, 'c'], [15, 's'], [30, 'r']]) { forcer(S, r); assert.equal(S.vision.k, k); assert.equal(Vi.suivi(S).an, 1); }
   assert.ok(V.enReconstruction(S), 'il est patient avec un club à rebâtir');
+  S.pred = S.pred.filter(t => t !== S.me); S.pred.splice(9, 0, S.me); assert.ok(!Vi.patient(S), 'un club devenu bon doit gagner'); S.vision.dit = 'b'; assert.ok(Vi.patient(S), 'sauf s’il t’a donné du temps');
   S.vision = null; S.ligue = { humains: [4] }; Vi.assurer(S); assert.ok(!S.vision, 'pas de vision dans une ligue à plusieurs');
 });
 test('on en discute une seule fois, au début', () => {
