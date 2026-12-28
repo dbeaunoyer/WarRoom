@@ -67,7 +67,7 @@ const Trois = (() => {
       if (v.ju) { recu = v.offert; cede = c.length ? v.demande : 0; ecart = v.ju.ecart; } else bloque = true;
       if (x(c).length > 4) bloque = true;
     }
-    const du = cede * (s.exige + ecart) + s.service;
+    const du = cede * (s.exige + ecart + (t === S.me || Eng.humain(S, t) ? 0 : T.durete(S))) + s.service;
     const ratio = Math.min(bloque ? .55 : 9, du ? recu / du : recu ? 2 : 0);
     return { t, recu, cede, du, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: t === S.me || ratio >= 1 };
   }

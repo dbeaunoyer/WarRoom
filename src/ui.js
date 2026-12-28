@@ -138,7 +138,7 @@
   const VERSION = '3.58.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.58.0', ['La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.', 'Des vedettes plus rares : Le nombre de vedettes reste stable d’une saison à l’autre. En avoir une vaut cher.']],
+    ['3.58.0', ['Trois niveaux de difficulté : Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages.', 'La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.']],
     ['3.57.0', ['Vraies offres hostiles : Monte un contrat à un jeune d’un autre club. Son équipe doit égaler, ou te le laisser contre tes choix.', 'Vise les clubs serrés : Un club sans espace ou un petit marché hésite. S’il égale, il reste pris avec ton contrat.', 'Une attente sous tension : Pendant qu’ils réfléchissent, les rumeurs tombent. Tes choix et ton argent restent gelés jusqu’au verdict.']],
     ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
     ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
@@ -3606,10 +3606,13 @@
     fenetre('Le nouveau propriétaire', `<div class="ch9"><div class="mot49"><small>${x.qui}</small>« ${x.mot} »</div><div class="ch49">${x.choix.map(o => `<button data-a="proprio49:${o.k}"><span><b>${o.nom}</b></span><small class="bon49">${o.bon}</small><small class="mal49">${o.mal}</small></button>`).join('')}</div></div>`);
   }
   // Au début d'une carrière : comment gérer l'argent
-  let mode49 = 1, noms49 = null, cours49 = false;
+  let mode49 = 1, noms49 = null, cours49 = false, diff61 = { m: 1, e: 1 };
+  const DIFF = [['m', 'Difficulté des matchs', ['Ton équipe lance plus souvent que l’adversaire.', 'Le meilleur club a l’avantage, sans coup de pouce.', 'L’adversaire lance plus souvent que ton équipe.']], ['e', 'Difficulté des échanges', ['Les autres DG acceptent un peu moins que la valeur.', 'Les autres DG veulent un échange juste.', 'Les autres DG veulent plus que la valeur.']]];
   const jamaisDemande = () => !S.finDit && !S.finVu && !S.fin && !S.fveut && !Camp.actif(S) && ['season', 'intersaison'].includes(S.ph);
   function choisirMode(cours) {
-    fenetre('Les finances du club', `<div class="ch9"><p class="mut">Choisis comment tu veux gérer l’argent. Tu peux changer d’idée dans Réglages.</p>${cours && !Finances.ouvert(S) ? '<div class="mot49"><small>Ta saison est déjà commencée</small>Simple ou Complet commence la saison prochaine.</div>' : ''}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}<div class="row" style="margin-top:12px"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choisir' : 'Commencer'}</button></div></div>`);
+    const haut = dlg.open ? dlg.scrollTop : 0;
+    fenetre(cours ? 'Les finances du club' : 'Ta nouvelle partie', `<div class="ch9">${cours ? '' : '<h2 style="margin-top:0">Finances du club</h2>'}<p class="mut">Choisis comment tu veux gérer l’argent. Tu peux changer d’idée dans Réglages.</p>${cours && !Finances.ouvert(S) ? '<div class="mot49"><small>Ta saison est déjà commencée</small>Simple ou Complet commence la saison prochaine.</div>' : ''}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}${cours ? '' : `<h2>Difficulté</h2><div class="rg9">${DIFF.map(([k, t, mots]) => `<div class="rc9"><b>${t}</b><small>${mots[diff61[k]]}</small><div class="sg9">${E.NIVEAUX_DIFF.map((n, v) => `<button data-a="choix61:${k}${v}" aria-pressed="${v === diff61[k]}">${n}</button>`).join('')}</div></div>`).join('')}</div>`}<div class="pied9"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choisir' : 'Commencer'}</button></div></div>`);
+    dlg.scrollTop = haut;
   }
   function plafond49() {
     const r = E.roster(S, S.me), plaf = Contrats.plafond(S.yr, S), masse = Contrats.masse(S, S.me), esp = Contrats.espace(S, S.me), al = Contrats.allegement(S, S.me), ecole = Ferme.liste(S, S.me), frais = Contrats.frais(S, S.me);
@@ -3669,6 +3672,7 @@
     const dose = Chronique.dose(S), bles = S.blessures ?? 1, adj = Gestion.adjointActif(S);
     return `<div class="regl9">${groupe('Ta partie', [
       choix('Histoires et imprévus', `Entrevues, vestiaire, appels et transactions : ${['moins souvent', 'un rythme normal', 'plus souvent'][dose]}.`, seg('dose', Chronique.DOSES, dose)),
+      ...(lg ? [] : DIFF.map(([k, t, mots]) => choix(t, mots[E.difficulte(S, k)], seg(`diff${k}`, E.NIVEAUX_DIFF, E.difficulte(S, k))))),
       lg ? '' : choix('Finances du club', S.fveut ? `Le mode ${Finances.MODES[S.fveut]} commence la saison prochaine.` : MOT49[Finances.mode(S)], seg('fin49', Finances.MODES, S.fveut || Finances.mode(S))),
       choix('Blessures', ['Moins de blessés que dans la réalité.', 'Environ deux ou trois blessés par club.', 'Plus de blessés que dans la réalité.'][bles], seg('bles', Chronique.DOSES, bles)),
       lg ? '' : choix('Remplacer les blessés', adj ? 'Ton adjoint s’en occupe chaque jour. La liste à long terme reste ta décision.' : 'Tu remplaces toi-même chaque blessé.', seg('adj', ['Je décide', 'Mon adjoint'], +adj)),
@@ -4510,7 +4514,7 @@
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } if (t === 'tact') return act.voir('tact'); tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { autres52 = false; if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
-    new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; choisirMode(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
+    new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; diff61 = { m: 1, e: 1 }; choisirMode(); }, choix61: x => { diff61[x[0]] = +x[1]; choisirMode(); }, diffm: n => { E.regler(S, 'm', n); save(); draw(); }, diffe: n => { E.regler(S, 'e', n); save(); draw(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
     offre49: () => { cours49 = true; mode49 = 1; choisirMode(true); }, offre49ok: () => { S.finVu = 1; const r = Finances.choisir(S, mode49); if (dlg.open) dlg.close(); if (mode49 && r?.tout) { sub.fin = 'bud'; tab = 'fin'; } save(); draw(true); if (mode49 && r && !r.tout) toast(`Le mode ${Finances.MODES[mode49]} commence la saison prochaine.`); },
     rencontre49: () => rencontre49(), proprio49: k => { const x = Finances.repondre(S, k); if (dlg.open) dlg.close(); if (!x) return; save(); draw(); toast(k === 'p' ? 'Promesse faite : les séries.' : 'Il te donne du temps.'); },
     prix49: k => { const o = Finances.fixerPrix(S, k); if (!o) return; save(); draw(); toast(`Prix moyen d’un billet : ${dol49(o.prix)}.`); },
@@ -4519,7 +4523,7 @@
     fin49: m => { const r = Finances.choisir(S, m); if (!r) return; save(); draw(); toast(r.tout ? 'Finances du club : réglage changé.' : 'Le changement commence la saison prochaine.'); },
     new49: () => {
       const [c, n] = noms49 || ['', ''], morte = !!avantMorte; noms49 = null; if (dlg.open) dlg.close();
-      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 }; S.finVu = 1; if (mode49) S.fveut = mode49;
+      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 }; S.finVu = 1; if (mode49) S.fveut = mode49; S.diff = { ...diff61 };
       tirage = avantMorte = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (morte) act.replay();
     },
     morte: () => jouerSansMoi(), octobre: () => { tirage = JSON.parse(avantMorte); avantMorte = null; defi = ''; start(); scrollTo(0, 0); },

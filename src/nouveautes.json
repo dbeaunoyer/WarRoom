@@ -2,6 +2,10 @@
   "version": "3.58.0",
   "points": [
     [
+      "Trois niveaux de difficulté",
+      "Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages."
+    ],
+    [
       "La vision du propriétaire",
       "Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus."
     ],
@@ -12,10 +16,6 @@
     [
       "Des jeunes signés plus tôt",
       "Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés."
-    ],
-    [
-      "Des vedettes plus rares",
-      "Le nombre de vedettes reste stable d’une saison à l’autre. En avoir une vaut cher."
     ]
   ]
 }

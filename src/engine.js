@@ -222,6 +222,12 @@ const E = (() => {
   const malPlace = (p, x) => p.p === 'D' && MAIN(p) !== (x ? 'D' : 'G');
   const unCote = (S, u) => { const l = u.map(i => S.P[i]).filter(p => p && p.p !== 'D'); return l.length > 2 && l.every(p => MAIN(p) === MAIN(l[0])); };
   // Nom, durée minimale et maximale en jours, fréquence relative
+  /* La difficulté, choisie séparément pour les matchs (m) et les échanges (e) : 0 facile, 1 normal, 2 difficile.
+     Normal est le jeu tel qu'il a été équilibré. À plusieurs DG, elle ne s'applique pas. */
+  const NIVEAUX_DIFF = ['Facile', 'Normal', 'Difficile'], difficulte = (S, k) => S.ligue ? 1 : S.diff?.[k] ?? 1;
+  const regler = (S, k, n) => { S.diff = { m: difficulte(S, 'm'), e: difficulte(S, 'e'), [k]: Math.max(0, Math.min(2, +n || 0)) }; };
+  // Ce que la difficulté change aux tirs de ton club et à ceux de l'autre
+  const elanDiff = (S, t, o) => { const d = 1 - difficulte(S, 'm'); return !d || t !== S.me && o !== S.me ? 1 : 1 + d * (t === S.me ? .13 : -.13); };
   const frequenceBlessures = S => [.47, .85, 1.27][S.blessures ?? 1];
   // Une infirmerie déjà pleine se remplit moins vite : la malchance ne doit pas vider un club
   const freinBlesses = n => n < 3 ? 1 : [.8, .55, .3, .15][n - 3] ?? .1;
@@ -621,7 +627,7 @@ const E = (() => {
         const L = gameLines(S, t), T = planDuMatch(S, t, k ? h : a, !k).T, prev = S.lastG?.[t];
         const aj = playoff ? ajustement(S, t) : null, suite = k2 => playoff || S.gap >= 5 ? 0 : S.P[k2].ds || 0;
         const g = gardienPrevu(S, t, playoff, L);
-        const s = { k, t, L, T, g, aj: chambre(S, t, AJUSTEMENTS[aj]), sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, av: {}, home: k === 0 ? 1.025 : .985 };
+        const s = { k, t, L, T, g, aj: chambre(S, t, AJUSTEMENTS[aj]), sc: 0, sog: [0], pen: [], pp: [0, 0], b: {}, fx: {}, pulled: false, gd: N(0, 1.5 - S.P[g].a[5] * .06) + (R() < .05 ? 1.6 : 0), used: [g], use: Math.max(0, suite(g) - 4), hurt: new Set(), bench: new Set(), sit: {}, av: {}, home: k === 0 ? 1.025 : .985, dif: elanDiff(S, t, k === 0 ? a : h) };
         [...L.F.flat(), ...L.D.flat()].forEach(i => s.b[i] = sStat()); L.G.forEach(i => s.b[i] = gStat());
         // Voyage, décalage et matchs rapprochés : les jambes sont lourdes
         s.vide = voyage(S, t, h).facteur; s.pers = Pers_().pourMatch(S, t); if (s.pers) s.gd += s.pers.cnf * .03;
@@ -831,7 +837,7 @@ const E = (() => {
     }
     // Ce qui pousse un camp : r, la fréquence de ses tirs, et q, leur qualité
     facteurs(k, u, n, rt) {
-      const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T; let r = Math.exp(ECART_FORCE * (rt[k].o - rt[1 - k].d)) * s.home, q = 1 + VEDETTE.ligne * rt[k].x;
+      const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T; let r = Math.exp(ECART_FORCE * (rt[k].o - rt[1 - k].d)) * s.home * (s.dif || 1), q = 1 + VEDETTE.ligne * rt[k].x;
       const f = s.fx, g = o.fx;
       r *= 1 + .09 * (k ? -this.mom : this.mom);
       // Le trio défensif étouffe la vedette ; le duel de premiers trios ouvre le jeu
@@ -1852,6 +1858,6 @@ const E = (() => {
     if (S?.P) distinguer(S.P);
     return S;
   }
-  return { defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

@@ -177,7 +177,7 @@ const Trade = (() => {
   /* L'équipe `de` offre des joueurs ou des choix contre `veut`, de valeur comparable (de 82 % à 112 %). */
   // bande : ce que l'autre club est prêt à offrir par rapport à la valeur du joueur
   function proposer(S, veut, de, encore, bande = [.82, 1.12]) {
-    C.assurer(S); D.assurer(S);
+    C.assurer(S); D.assurer(S); if (durete(S)) bande = bande.map(x => x * (1 - durete(S)));
     if (!actif(S) || offres(S).filter(o => !o.contre).length >= MAX + (encore ? (S.bloc || []).length : 0)) return null;
     const pris = new Set(offres(S).flatMap(o => [o.veut, o.donne])), prisChoix = new Set(offres(S).map(o => o.cl));
     const miens = Eng.roster(S, S.me).filter(p => echangeable(S, p) && (!pris.has(p.i) || (encore && p.i === veut)) && (Eng.ovr(p) >= 62 || p.i === veut));
@@ -361,6 +361,8 @@ const Trade = (() => {
 
   /* Ce que l'équipe `t` exige en retour de son joueur : un rapport de valeur.
      Sans hasard, pour qu'on ne puisse pas redemander jusqu'à ce que ça passe. */
+  // Ce que la difficulté ajoute ou enlève au prix demandé par les autres DG
+  const durete = S => (Eng.difficulte(S, 'e') - 1) * .08;
   function exigence(S, leur, mien) {
     const seul = !mien;
     if (!mien) mien = leur;
@@ -428,7 +430,7 @@ const Trade = (() => {
     if (non) return { reponse: 'non', raison: non };
     const demande = cote(S, j, choix.leur, ret.tiers ? 0 : ret.leur) * (leur ? vuPar(S, de, leur, false).m : choixVu(S, de, false)) - (leur ? boulet(S, leur) : 0);
     const offert = cote(S, i, choix.mien, ret.mien) * (mien ? vuPar(S, de, mien, true).m : choixVu(S, de, true)) - (mien ? boulet(S, mien) : 0);
-    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm) + humeurContexte(S, de, leur).x - mefiance(S, de)), rapport = offert / Math.max(.3, demande);
+    const seuil = Math.max(.98, (leur ? exigence(S, leur, mien) : 1.03) + DG().humeur(S, de, leur, mien, !!cm) + humeurContexte(S, de, leur).x - mefiance(S, de)) + durete(S), rapport = offert / Math.max(.3, demande);
     if (rapport >= seuil) {
       const o = ajouter(S, de, i ?? null, j ?? null, false, choix.mien ?? null, choix.leur ?? null);
       o.ret = effectif(ret);
@@ -519,7 +521,7 @@ const Trade = (() => {
     if ((leurs.length && apres + C.coussin(S, S.me) < 0) || (miens.length && eux + C.coussin(S, de) < 0)) return non('The trade would go over the salary cap.');
     const porte = T.entente || Eng.humain(S, de) ? null : Co().ferme(S, de, T.leurs, T.cl);
     if (porte) return non(`${DG().nomDG(de, S)} won’t talk about ${porte.i !== undefined ? S.P[porte.i].l : 'this pick'} again before ${DG().dateDe(S, porte.jusqua)}.`);
-    const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de);
+    const cible = meilleur(leurs); let seuil = Math.max(.98 - Math.max(0, Eng.humain(S, de) ? 0 : DG().relation(S, de)) * .5, (cible ? exigence(S, cible, meilleur(miens)) : 1.03) + DG().humeur(S, de, cible, meilleur(miens), !!cm.length)) - mefiance(S, de) + (Eng.humain(S, de) ? 0 : durete(S));
     const perso = humeurContexte(S, de, cible); seuil += perso.x;
     const deja = Eng.humain(S, de) ? null : DG().souvenir(S, de, T.leurs, T.cl, offert); if (deja) seuil += deja.x;
     const course = enCours(S) ? leurs.reduce((n, p) => n + (S.dl.recherches.find(r => r.i === p.i && r.vers === undefined)?.clubs.length || 0), 0) : 0;
@@ -925,6 +927,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { prolongations, montee, monter, absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { durete, prolongations, montee, monter, absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;

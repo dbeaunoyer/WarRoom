@@ -116,14 +116,14 @@ const Carriere = (() => {
   /* Ta réputation de négociateur : ce que les DG se disent de toi. 50 au départ ; elle revient lentement vers le milieu.
      Elle joue sur le nombre d'appels et sur le prix demandé, partout dans la ligue. */
   const nego = S => S.nego9?.v ?? 50;
-  const NIVEAUX = [[70, 'Straight shooter', 'GMs call you more often and ask for a little less.'], [57, 'Fine', 'GMs are happy to call you back.'], [43, 'Like any other', 'GMs treat you like anyone else.'], [30, 'Difficult', 'GMs call you less and ask for a little more.'], [-1, 'Waste of time', 'Few GMs still call you, and they ask for more.']];
+  const NIVEAUX = [[70, 'Straight shooter', 'GMs call you more often and ask for a little less.'], [57, 'Fine', 'GMs are happy to call you back.'], [43, 'Like any other', 'GMs treat you like anyone else.'], [30, 'Hard', 'GMs call you less and ask for a little more.'], [-1, 'Waste of time', 'Few GMs still call you, and they ask for more.']];
   const niveau = v => NIVEAUX.find(n => v >= n[0]);
   function noterNego(S, x, motif) {
     const g = S.nego9 ||= { v: 50, l: [] }, avant = niveau(g.v)[1];
     g.v = Math.round(Math.max(0, Math.min(100, g.v + x)) * 10) / 10;
     g.l.unshift({ yr: S.yr, d: S.d, x, t: motif }); g.l.length = Math.min(g.l.length, 5);
     const n = niveau(g.v)[1];
-    if (n !== avant && (n === 'Straight shooter' || n === 'Difficult' && x < 0 || n === 'Waste of time')) Presse.note(S, n === 'Straight shooter' ? 'Among GMs, word is you negotiate in good faith. The phone will ring more often.' : 'Among GMs, word is negotiating with you is a waste of time. The phone will ring less often.');
+    if (n !== avant && (n === 'Straight shooter' || n === 'Hard' && x < 0 || n === 'Waste of time')) Presse.note(S, n === 'Straight shooter' ? 'Among GMs, word is you negotiate in good faith. The phone will ring more often.' : 'Among GMs, word is negotiating with you is a waste of time. The phone will ring less often.');
   }
   // Multiplie le nombre d'appels : de ×0,6 à ×1,4
   const appelsNego = S => 1 + (nego(S) - 50) * .008;

@@ -2,6 +2,10 @@
  "version": "3.58.0",
  "points": [
   [
+   "Three difficulty levels",
+   "Easy, normal or hard, for games and for trades. Change them anytime in Settings."
+  ],
+  [
    "The owner’s vision",
    "Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it."
   ],
@@ -12,20 +16,16 @@
   [
    "Young players sign earlier",
    "Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."
-  ],
-  [
-   "Rarer stars",
-   "The number of stars stays stable from season to season. Having one is worth a lot."
   ]
  ],
  "historique": [
   [
    "3.58.0",
    [
+    "Three difficulty levels: Easy, normal or hard, for games and for trades. Change them anytime in Settings.",
     "The owner’s vision: Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it.",
     "Taxes matter: A player asks for a bit less in Texas or Florida, a bit more in Montreal or Toronto.",
-    "Young players sign earlier: Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams.",
-    "Rarer stars: The number of stars stays stable from season to season. Having one is worth a lot."
+    "Young players sign earlier: Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."
    ]
   ],
   [
