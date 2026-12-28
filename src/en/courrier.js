@@ -220,7 +220,7 @@ const Courrier = (() => {
       corps.push(region.toUpperCase());
       for (const p of l) { const x = D.rapport(S, p); corps.push(`${p.f} ${p.l}, ${p.p}: potential ${Po().vu(S, p).long} (${x.potentiel}), ranked ${rangs.get(p.i)}${x.connu < .15 ? ', still not seen much' : ''}.`); }
     });
-    poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Scouting', suj: 'Scouting report by region', corps });
+    poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Head scout', role: 'Scouting', suj: 'Scouting report by region', corps });
   }
 
   // La centrale de repêchage : à quoi ressemble la cuvée, et les cinq espoirs à surveiller
@@ -312,7 +312,7 @@ const Courrier = (() => {
     for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: medecin(S), role: 'Medical staff', joueur: p.i, suj: `${p.bil.d < 0 ? 'Good news' : 'Behind'}: ${p.l}`,
       corps: [p.bil.d < 0 ? tour(S, 'bilp', [`${p.f} ${p.l} is recovering faster than expected: about ${Eng.duree(-p.bil.d)} gained.`, `${p.f} ${p.l} passed all my tests this morning. That gains us about ${Eng.duree(-p.bil.d)}.`, `I’ve rarely seen anyone heal this fast. ${p.f} ${p.l} is about ${Eng.duree(-p.bil.d)} ahead of schedule.`]) : tour(S, 'biln', [`${p.f} ${p.l}’s recovery is slowing down: add about ${Eng.duree(p.bil.d)}.`, `${p.f} ${p.l} felt pain while skating. Add about ${Eng.duree(p.bil.d)}.`, `I was hoping for better from ${p.f} ${p.l}’s latest exams. Count on about ${Eng.duree(p.bil.d)} more.`]), `Return now expected in ${Eng.duree(p.inj)}.`] });
     // Un de tes jeunes change de trajectoire : ton recruteur te le dit
-    for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Scouting', joueur: p.i, suj: `${p.reval.d > 0 ? 'He’s breaking out' : 'He’s leveling off'}: ${p.l}`,
+    for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Head scout', role: 'Scouting', joueur: p.i, suj: `${p.reval.d > 0 ? 'He’s breaking out' : 'He’s leveling off'}: ${p.l}`,
       corps: [p.reval.d > 0 ? `${p.f} ${p.l} has taken a big step. ${p.reval.m ? p.reval.m + ' ' : ''}I’m raising his potential.` : `I have to be honest: ${p.f} ${p.l} isn’t progressing as planned anymore. ${p.reval.m ? p.reval.m + ' ' : ''}I’m lowering his potential.`] });
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Owner’s office', role: moi.city, suj: 'Season goal', corps: (typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).attendue(S) ? [`For this season, I hope for one thing: ${S.obj.texte.toLowerCase()}.`, 'The press is waiting for you before the first game. You are the one who announces the goal. I will judge you on what you say.'] : [`This season, the instructions fit in one sentence: ${S.obj.texte.toLowerCase()}.`, 'I don’t meddle in your decisions. I judge them in the standings and in the stands.'] });
 

@@ -135,7 +135,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.56.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.56.2'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],

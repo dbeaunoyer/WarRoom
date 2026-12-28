@@ -7,7 +7,7 @@ const Pause = (() => {
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   // En jours depuis le 2 octobre : 26 décembre, 27, 29, 31, 2, 4 et 5 janvier ; puis le 2 février
   const MONDIAL = [85, 87, 89, 91, 93, 95], ETOILES = 123;
-  const EPREUVE = ['Preliminary round', 'Preliminary round', 'Preliminary round', 'Quarterfinals', 'Demi-finales', 'Medal games'];
+  const EPREUVE = ['Preliminary round', 'Preliminary round', 'Preliminary round', 'Quarterfinals', 'Semifinals', 'Medal games'];
   const nom = p => `${p.f} ${p.l}`;
   const annee = S => `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`;
   const pays = c => Eng.PAYS[c] || c;
@@ -269,7 +269,7 @@ const Pause = (() => {
       S.bilanMi = bilan(S);
       const gagnants = E3.epreuves.map(e => `${e.n}: ${nom(S.P[e.res[0].i])}`).join(' · ');
       Presse.publier(S, { genre: 'All-Stars', titre: `${nom(S.P[E3.mvp])} shines at All-Star Weekend`, corps: [`The ${Eng.DIVISIONS[E3.champion]} Division wins the three-on-three tournament.`, gagnants + '.'] });
-      Presse.publier(S, { genre: 'Mi-saison', titre: `Midseason report: your team’s grade is ${S.bilanMi.note}`, corps: [`${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.rang)} in the standings, against a goal of ${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.vise)}. ${S.bilanMi.mot}`] });
+      Presse.publier(S, { genre: 'Midseason', titre: `Midseason report: your team’s grade is ${S.bilanMi.note}`, corps: [`${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.rang)} in the standings, against a goal of ${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.vise)}. ${S.bilanMi.mot}`] });
     });
   }
 

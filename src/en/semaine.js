@@ -163,7 +163,7 @@ const Semaine = (() => {
   }
   /* Trois choses à vérifier, deux questions par joueur : à toi de choisir ce qui compte. */
   const N_QUESTIONS = 2;
-  const SUJETS = { travail: ['Work', 'Will he improve?', ['t'], 1.8], sang: ['Sang-froid', 'Does he hold up in big games?', ['f', 'c'], 1], equipe: ['Team spirit', 'Does he help the room?', ['e'], .8] };
+  const SUJETS = { travail: ['Work', 'Will he improve?', ['t'], 1.8], sang: ['Composure', 'Does he hold up in big games?', ['f', 'c'], 1], equipe: ['Team spirit', 'Does he help the room?', ['e'], .8] };
   const DITS = {
     t: ['He’s more likely to reach his potential.', 'He should improve at a normal pace.', 'He may level off sooner.'], f: ['He should keep his cool late in games.', 'Pressure neither helps him nor hurts him.', 'He could freeze in big games.'],
     c: ['He raises his game when it counts.', 'He plays big games like any other.', 'He could disappear in the playoffs.'], e: ['He’ll help your room.', 'He won’t change the mood in the room.', 'He could disrupt your room.'],

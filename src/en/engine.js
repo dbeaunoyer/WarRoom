@@ -12,7 +12,7 @@ const E = (() => {
   // Écarts par rapport au talent de base, dans l'ordre de SK
   const ROLES = {
     F: {
-      'Franc-tireur': [3, 0, 1, 0, 1, 0, 0, -2, -2, -3, 0, 0, -2],
+      'Sniper': [3, 0, 1, 0, 1, 0, 0, -2, -2, -3, 0, 0, -2],
       'Playmaker': [-1, 3, 2, 3, 1, 0, -2, -3, -1, -3, 0, 1, -3],
       'Power forward': [2, 0, 0, 0, -1, 0, 3, 3, -1, -1, 0, -2, 2],
       'Two-way forward': [0, 0, 0, 1, 1, 1, 0, 0, 2, 0, 1, 1, -1],
@@ -169,13 +169,13 @@ const E = (() => {
       ['Shot', [['ppr', 'Wrist shot accuracy', 0], ['ppu', 'Wrist shot power', 0], ['fpr', 'Slap shot accuracy', 0], ['fpu', 'Slap shot power', 0]]],
       ['Hands', [['pas', 'Pass', 1], ['vis', 'Vision', 3], ['con', 'Puck control', 2], ['fei', 'Dekes', 2], ['coo', 'Hand-eye', 2]]],
       ['Defense', [['pos', 'Positioning', 8], ['bat', 'Stick', 8], ['blo', 'Shot blocking', 9], ['mej', 'Faceoffs', 10]]],
-      ['Physical and mental', [['for', 'Strength', 6], ['ech', 'Hitting', 7], ['dur', 'Durability', null], ['sfr', 'Sang-froid', null], ['com', 'Compete level', 12], ['dis', 'Discipline', 11]]],
+      ['Physical and mental', [['for', 'Strength', 6], ['ech', 'Hitting', 7], ['dur', 'Durability', null], ['sfr', 'Composure', null], ['com', 'Compete level', 12], ['dis', 'Discipline', 11]]],
     ],
     gardien: [
       ['Saves', [['ref', 'Reflexes', 0], ['lat', 'Lateral movement', 0], ['ang', 'Angles', 1], ['pla', 'Positioning', 1]]],
       ['Equipment', [['mit', 'Glove', 2], ['bou', 'Blocker and pads', 3]]],
       ['Game', [['reb', 'Rebound control', 4], ['rel', 'Puck handling', 4], ['cst', 'Consistency', 5], ['end', 'Endurance', 6]]],
-      ['Mental and health', [['sfr', 'Sang-froid', null], ['dur', 'Durability', null]]],
+      ['Mental and health', [['sfr', 'Composure', null], ['dur', 'Durability', null]]],
     ],
   };
   const PARENT = {}; for (const [type, familles] of Object.entries(HAB)) PARENT[type] = familles.flatMap(f => f[1]);
@@ -322,7 +322,7 @@ const E = (() => {
   }
 
   function newPlayer(id, t, pos, talent, used, nums) {
-    const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(['Energy player', 'Defensive specialist', 'Two-way forward', 'Energy player']) : k === 'F' && talent > 13 ? pick(['Franc-tireur', 'Playmaker', 'Power forward', 'Two-way forward']) : pick(Object.keys(ROLES[k]));
+    const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(['Energy player', 'Defensive specialist', 'Two-way forward', 'Energy player']) : k === 'F' && talent > 13 ? pick(['Sniper', 'Playmaker', 'Power forward', 'Two-way forward']) : pick(Object.keys(ROLES[k]));
     const a = ROLES[k][role].map(o => clamp(Math.round(talent + o + N(0, 1.35)), 1, 20));
     if (k !== 'G') { a[10] = pos === 'C' ? clamp(Math.round(N(13, 2.2)), 7, 20) : k === 'F' ? ri(3, 9) : ri(1, 4); a[11] = clamp(Math.round(N(12, 3) + ROLES[k][role][11]), 2, 20); a[12] = clamp(Math.round(N(8, 3.2) + ROLES[k][role][12]), 1, 20); }
     // Les gardiens ont leurs numéros habituels ; s'ils sont tous pris, n'importe quel numéro libre

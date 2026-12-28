@@ -1153,7 +1153,7 @@ body .micro .row>.btn{flex:none;padding-block:10px}.micro .row .ind9{justify-con
 .sl9.suj9 li{grid-template-columns:minmax(0,1fr) auto}
 .duel9{display:flex;flex-direction:column}.duel9 p{margin:10px 0 auto;padding-bottom:6px;font-size:15px;line-height:1.4}.duel9 .lk{font-size:16px}.duel9 .vu9{color:#d5dde3}
 .jg9{display:flex;gap:3px;margin-top:6px;max-width:220px}.jg9 i{flex:1;height:7px;border-radius:2px;background:#2b333b}.jg9 i.on{background:var(--or)}
-dialog .clair9,dialog .mot9,dialog .ptl9,dialog .qr9 li{break-inside:avoid}.salle9 li{display:block;padding:0}.salle9 li>button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
+dialog .clair9,dialog .mot9,dialog .ptl9,dialog .qr9 li{break-inside:avoid}@media(max-width:600px){#app .ls>li:has(>.row>.btn+.btn),dialog .ls>li:has(>.row>.btn+.btn){flex-wrap:wrap}.ls>li:has(>.row>.btn+.btn)>.g{flex:1 1 100%}.ls>li>.row:has(>.btn+.btn){width:100%;flex:1 1 100%;margin:0}.ls>li>.row:has(>.btn+.btn)>.btn{flex:1 1 auto;min-width:0;padding-inline:10px}#app .cap{gap:6px}#app .cap>div{padding-inline:6px}.cap b{font-size:18px!important;letter-spacing:-.01em}}.salle9 li{display:block;padding:0}.salle9 li>button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:10px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left}
 .affiche.banniere:has(+.affiche.banniere){display:none}
 .off9{margin:0 0 10px}.off9 summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 14px;background:#1b2630;border-left:4px solid var(--or);border-radius:4px;font-weight:700;cursor:pointer;list-style:none}.off9 summary::after{content:"▾";color:var(--or)}.off9[open] summary::after{content:"▴"}
 .ma-liste9 th,.ma-liste9 td{text-align:left!important}.ma-liste9 tr>:last-child{text-align:right!important}
@@ -1341,6 +1341,6 @@ nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="en/jeu.js?v=3.56.1"></script>
+<script src="en/jeu.js?v=3.56.2"></script>
 </body>
 </html>

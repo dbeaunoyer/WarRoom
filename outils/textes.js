@@ -18,7 +18,7 @@ function morceaux(quasis) {
   return { s, out };
 }
 const lisible = t => t.replace(/\u0001(\d+)\u0002/g, '{$1}');
-const francais = t => { if (/^(\$1|,)"[A-Z]{2}"|^[a-z/]+\.json\?|^(\.\.?\/|https?:|rgba?\()|\.(js|png|json|html)$/.test(t)) return false; const x = t.replace(/\u0001\d+\u0002/g, ' ').replace(/\{[a-zA-Z]\w{0,7}\}/g, ' ').replace(/&[a-z]+;/g, ' '); if (!/[a-zà-ÿœ]{2}/i.test(x)) return false; if (/^[\w$.#-]+$/.test(x.trim()) && !/^[A-ZÀ-ÝŒ][a-zà-ÿœ]+$/.test(x.trim()) && !/[à-ÿœ]/i.test(x)) return false; return !/^[\s\w-]*:[^ ]|[{}]|^\W*(var|calc|rgba?|linear-gradient)\(|^(M|m)\d/.test(x); };
+const francais = t => { if (/^(\$1|,)"[A-Z]{2}"|^[a-z/]+\.json\?|^(\.\.?\/|https?:|rgba?\()|\.(js|png|json|html)$/.test(t)) return false; const x = t.replace(/\u0001\d+\u0002/g, ' ').replace(/\{[a-zA-Z]\w{0,7}\}/g, ' ').replace(/&[a-z]+;/g, ' '); if (!/[a-zà-ÿœ]{2}/i.test(x)) return false; if (/^[\w$.#-]+$/.test(x.trim()) && !/^[A-ZÀ-ÝŒ][a-zà-ÿœ]+(-[a-zà-ÿœ]+)*$/.test(x.trim()) && !/[à-ÿœ]/i.test(x)) return false; return !/^[\s\w-]*:[^ ]|[{}]|^\W*(var|calc|rgba?|linear-gradient)\(|^(M|m)\d/.test(x); };
 // Quelques bouts de code écrits pour le français (accords, montants) ont leur version anglaise : outils/retouches.js
 const RET = path.join(__dirname, 'retouches.js'), RETOUCHES = fs.existsSync(RET) ? require(RET) : {};
 const nu = o => { for (const k in o) o[k] = Object.assign(Object.create(null), o[k]); return o; };

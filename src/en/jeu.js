@@ -13,7 +13,7 @@ var E = (() => {
   
   const ROLES = {
     F: {
-      'Franc-tireur': [3, 0, 1, 0, 1, 0, 0, -2, -2, -3, 0, 0, -2],
+      'Sniper': [3, 0, 1, 0, 1, 0, 0, -2, -2, -3, 0, 0, -2],
       'Playmaker': [-1, 3, 2, 3, 1, 0, -2, -3, -1, -3, 0, 1, -3],
       'Power forward': [2, 0, 0, 0, -1, 0, 3, 3, -1, -1, 0, -2, 2],
       'Two-way forward': [0, 0, 0, 1, 1, 1, 0, 0, 2, 0, 1, 1, -1],
@@ -170,13 +170,13 @@ var E = (() => {
       ['Shot', [['ppr', 'Wrist shot accuracy', 0], ['ppu', 'Wrist shot power', 0], ['fpr', 'Slap shot accuracy', 0], ['fpu', 'Slap shot power', 0]]],
       ['Hands', [['pas', 'Pass', 1], ['vis', 'Vision', 3], ['con', 'Puck control', 2], ['fei', 'Dekes', 2], ['coo', 'Hand-eye', 2]]],
       ['Defense', [['pos', 'Positioning', 8], ['bat', 'Stick', 8], ['blo', 'Shot blocking', 9], ['mej', 'Faceoffs', 10]]],
-      ['Physical and mental', [['for', 'Strength', 6], ['ech', 'Hitting', 7], ['dur', 'Durability', null], ['sfr', 'Sang-froid', null], ['com', 'Compete level', 12], ['dis', 'Discipline', 11]]],
+      ['Physical and mental', [['for', 'Strength', 6], ['ech', 'Hitting', 7], ['dur', 'Durability', null], ['sfr', 'Composure', null], ['com', 'Compete level', 12], ['dis', 'Discipline', 11]]],
     ],
     gardien: [
       ['Saves', [['ref', 'Reflexes', 0], ['lat', 'Lateral movement', 0], ['ang', 'Angles', 1], ['pla', 'Positioning', 1]]],
       ['Equipment', [['mit', 'Glove', 2], ['bou', 'Blocker and pads', 3]]],
       ['Game', [['reb', 'Rebound control', 4], ['rel', 'Puck handling', 4], ['cst', 'Consistency', 5], ['end', 'Endurance', 6]]],
-      ['Mental and health', [['sfr', 'Sang-froid', null], ['dur', 'Durability', null]]],
+      ['Mental and health', [['sfr', 'Composure', null], ['dur', 'Durability', null]]],
     ],
   };
   const PARENT = {}; for (const [type, familles] of Object.entries(HAB)) PARENT[type] = familles.flatMap(f => f[1]);
@@ -323,7 +323,7 @@ var E = (() => {
   }
 
   function newPlayer(id, t, pos, talent, used, nums) {
-    const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(['Energy player', 'Defensive specialist', 'Two-way forward', 'Energy player']) : k === 'F' && talent > 13 ? pick(['Franc-tireur', 'Playmaker', 'Power forward', 'Two-way forward']) : pick(Object.keys(ROLES[k]));
+    const k = pos === 'G' ? 'G' : pos === 'D' ? 'D' : 'F', role = k === 'F' && talent < 10.6 ? pick(['Energy player', 'Defensive specialist', 'Two-way forward', 'Energy player']) : k === 'F' && talent > 13 ? pick(['Sniper', 'Playmaker', 'Power forward', 'Two-way forward']) : pick(Object.keys(ROLES[k]));
     const a = ROLES[k][role].map(o => clamp(Math.round(talent + o + N(0, 1.35)), 1, 20));
     if (k !== 'G') { a[10] = pos === 'C' ? clamp(Math.round(N(13, 2.2)), 7, 20) : k === 'F' ? ri(3, 9) : ri(1, 4); a[11] = clamp(Math.round(N(12, 3) + ROLES[k][role][11]), 2, 20); a[12] = clamp(Math.round(N(8, 3.2) + ROLES[k][role][12]), 1, 20); }
     
@@ -4520,7 +4520,7 @@ var Semaine = (() => {
   }
   
   const N_QUESTIONS = 2;
-  const SUJETS = { travail: ['Work', 'Will he improve?', ['t'], 1.8], sang: ['Sang-froid', 'Does he hold up in big games?', ['f', 'c'], 1], equipe: ['Team spirit', 'Does he help the room?', ['e'], .8] };
+  const SUJETS = { travail: ['Work', 'Will he improve?', ['t'], 1.8], sang: ['Composure', 'Does he hold up in big games?', ['f', 'c'], 1], equipe: ['Team spirit', 'Does he help the room?', ['e'], .8] };
   const DITS = {
     t: ['He’s more likely to reach his potential.', 'He should improve at a normal pace.', 'He may level off sooner.'], f: ['He should keep his cool late in games.', 'Pressure neither helps him nor hurts him.', 'He could freeze in big games.'],
     c: ['He raises his game when it counts.', 'He plays big games like any other.', 'He could disappear in the playoffs.'], e: ['He’ll help your room.', 'He won’t change the mood in the room.', 'He could disrupt your room.'],
@@ -6255,7 +6255,7 @@ var News = (() => {
       ...(mouv.length ? [{ titre: 'The best moves of the offseason', corps: mouv }] : []),
     ];
     
-    cahier.reverse().forEach(a => publier(S, { genre: 'Avant-saison', ...a }));
+    cahier.reverse().forEach(a => publier(S, { genre: 'Preseason', ...a }));
     return cahier.length;
   }
   return { avantSaison, varie, jouer, match, entreMatchs, sujets, publier, note, nommes };
@@ -8051,7 +8051,7 @@ var Pause = (() => {
   const R = Math.random, ri = (a, b) => a + Math.floor(R() * (b - a + 1)), pick = a => a[Math.floor(R() * a.length)];
   
   const MONDIAL = [85, 87, 89, 91, 93, 95], ETOILES = 123;
-  const EPREUVE = ['Preliminary round', 'Preliminary round', 'Preliminary round', 'Quarterfinals', 'Demi-finales', 'Medal games'];
+  const EPREUVE = ['Preliminary round', 'Preliminary round', 'Preliminary round', 'Quarterfinals', 'Semifinals', 'Medal games'];
   const nom = p => `${p.f} ${p.l}`;
   const annee = S => `${2025 + S.yr}-${String(26 + S.yr).slice(-2)}`;
   const pays = c => Eng.PAYS[c] || c;
@@ -8313,7 +8313,7 @@ var Pause = (() => {
       S.bilanMi = bilan(S);
       const gagnants = E3.epreuves.map(e => `${e.n}: ${nom(S.P[e.res[0].i])}`).join(' · ');
       Presse.publier(S, { genre: 'All-Stars', titre: `${nom(S.P[E3.mvp])} shines at All-Star Weekend`, corps: [`The ${Eng.DIVISIONS[E3.champion]} Division wins the three-on-three tournament.`, gagnants + '.'] });
-      Presse.publier(S, { genre: 'Mi-saison', titre: `Midseason report: your team’s grade is ${S.bilanMi.note}`, corps: [`${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.rang)} in the standings, against a goal of ${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.vise)}. ${S.bilanMi.mot}`] });
+      Presse.publier(S, { genre: 'Midseason', titre: `Midseason report: your team’s grade is ${S.bilanMi.note}`, corps: [`${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.rang)} in the standings, against a goal of ${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(S.bilanMi.vise)}. ${S.bilanMi.mot}`] });
     });
   }
 
@@ -8884,7 +8884,7 @@ var Vie = (() => {
         x.cos = x.l.map(() => dire(S, 'cos', COSTUMES)); x.fac = [[`${dire(S, 'plat', PLATS)} for ${n}`, plat], [`${de(vet.l)} bottles`, vin], [dire(S, 'des', DESSERTS), des]].map(([t, m]) => [t, Math.round(m / 100) * 100]); },
       sous: (S, x) => [`Tonight, ${a(x.v)}`, x.l.length > 1 ? `${NB[x.l.length]} rookies, a restaurant picked by the veterans` : 'Just one rookie, a restaurant picked by the veterans'],
       avis: (S, x) => [capitaine(S), 'your captain', `${x.l.slice(0, 2).map((i, k) => `${S.P[i].l} ${k ? '' : 'is coming '}${x.cos[k]}`).join(', ')}. ${dire(S, 'soa', ['The wine list is twelve pages long. We only ask one thing: will you let us go?', 'We booked the back room. The owner of the place looks happy, too happy.', 'It’s tradition. I went through it my first year, and I still remember it.', 'It’s going to cost somebody a lot. Do you want to step in, or sleep soundly?', 'Nobody leaves before midnight, but everybody’s at practice tomorrow. Promise.'])}`],
-      choix: (S, x) => [['amuse', 'Amusez-vous', x.l.length > 1 ? 'The group loves it. A kid on a small salary might find it less funny.' : 'The group loves it. The kid is looking at the prices.'], ['plafond', 'Yes, but with a cap', 'Less wine, fewer memories. Nobody’s mad.'], ['carte', 'Slip the waiter your card', 'The rookies won’t forget it. Neither will the owner.']],
+      choix: (S, x) => [['amuse', 'Have fun', x.l.length > 1 ? 'The group loves it. A kid on a small salary might find it less funny.' : 'The group loves it. The kid is looking at the prices.'], ['plafond', 'Yes, but with a cap', 'Less wine, fewer memories. Nobody’s mad.'], ['carte', 'Slip the waiter your card', 'The rookies won’t forget it. Neither will the owner.']],
       parDefaut: () => 'amuse', expire: (S, x) => !x.l.some(i => auClub(S, i)),
       regler(S, x, k) {
         const J = x.l.map(i => S.P[i]).filter(p => p.t === S.me), j = J[0] || sains(S)[0], vets = veterans(S), vet = vets[0] || capitaine(S), vet2 = vets[1] || vet, r = [], change = [], total = x.fac.reduce((s, f) => s + f[1], 0), seul = J.length < 2;
@@ -9039,7 +9039,7 @@ var Vie = (() => {
   const SURNOMS = [
     [p => p.p === 'G' && Eng.ovr(p) >= 78, ['The Wall', 'The Big Door', 'The Notary']], [p => p.p !== 'G' && p.a[7] >= 15, ['The Steamroller', 'The Truck', 'The Tornado']], [p => p.p !== 'G' && p.a[4] >= 16, ['The Rocket', 'The Draft', 'The Arrow']],
     [p => p.p !== 'G' && p.a[1] >= 16, ['The Professor', 'The Mailman', 'The Conductor']], [p => p.p !== 'G' && p.a[0] >= 16, ['The Cannon', 'Thunder', 'Buckshot']], [p => p.p !== 'G' && p.a[9] >= 15, ['The Screen', 'The Shield', 'The Fence']],
-    [p => p.age >= 34, ['Grand-papa', 'The Dean', 'The Museum']], [p => p.age <= 20, ['The Kid', 'Daycare', 'Baby']], [p => p.p !== 'G' && p.a[12] >= 15, ['The Sheriff', 'The Bailiff', 'Hailstorm']], [() => true, ['The Mayor', 'Coffee', 'The Machine', 'The Engine', 'The Clock', 'The Ghost', 'Pipes', 'Slipper', 'The Janitor', 'Mustache', 'Biscuit', 'The Neighbor']]
+    [p => p.age >= 34, ['Grandpa', 'The Dean', 'The Museum']], [p => p.age <= 20, ['The Kid', 'Daycare', 'Baby']], [p => p.p !== 'G' && p.a[12] >= 15, ['The Sheriff', 'The Bailiff', 'Hailstorm']], [() => true, ['The Mayor', 'Coffee', 'The Machine', 'The Engine', 'The Clock', 'The Ghost', 'Pipes', 'Slipper', 'The Janitor', 'Mustache', 'Biscuit', 'The Neighbor']]
   ];
   const SUPERSTITIONS = ['He always puts his left skate on first. Once, he got it wrong: he took everything off.', 'He eats the same spaghetti at 1:15 p.m., from the same plate.', 'He never steps on the locker room logo. He jumps over it.', 'He taps the door frame three times, and a fourth if the opponent is good.', 'He’s worn the same undershirt since junior. We keep our distance.', 'He refuses to count his goals out loud.', 'He has to be the last one out of the locker room. So does another guy. It takes a while.', 'He talks to his sticks. He swears they answer.', 'He retapes his sticks between periods, even when they’re perfect.', 'He won’t eat anything red on game day.', 'He calls his grandmother before every start. She knows the lines.', 'He always sits in the same seat on the bus. A rookie learned that the hard way.', 'He kisses his favorite post after warm-up.', 'He kept the same piece of gum through a seven-game winning streak.', 'He laces his skates, unlaces them, then laces them for real.', 'He juggles three balls before getting dressed. If he drops one, he starts over.'];
   function etiqueter(S) {
@@ -13774,7 +13774,7 @@ var Courrier = (() => {
       corps.push(region.toUpperCase());
       for (const p of l) { const x = D.rapport(S, p); corps.push(`${p.f} ${p.l}, ${p.p}: potential ${Po().vu(S, p).long} (${x.potentiel}), ranked ${rangs.get(p.i)}${x.connu < .15 ? ', still not seen much' : ''}.`); }
     });
-    poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Scouting', suj: 'Scouting report by region', corps });
+    poste(S, `dep:${S.yr}:${Math.floor(S.d / 30)}`, { dos: 'direction', de: 'Head scout', role: 'Scouting', suj: 'Scouting report by region', corps });
   }
 
   
@@ -13866,7 +13866,7 @@ var Courrier = (() => {
     for (const p of eff(S)) if (p.inj && p.bil && Math.abs(p.bil.d) >= 7) poste(S, `bil:${an}:${p.i}:${p.bil.j}`, { dos: 'medical', de: medecin(S), role: 'Medical staff', joueur: p.i, suj: `${p.bil.d < 0 ? 'Good news' : 'Behind'}: ${p.l}`,
       corps: [p.bil.d < 0 ? tour(S, 'bilp', [`${p.f} ${p.l} is recovering faster than expected: about ${Eng.duree(-p.bil.d)} gained.`, `${p.f} ${p.l} passed all my tests this morning. That gains us about ${Eng.duree(-p.bil.d)}.`, `I’ve rarely seen anyone heal this fast. ${p.f} ${p.l} is about ${Eng.duree(-p.bil.d)} ahead of schedule.`]) : tour(S, 'biln', [`${p.f} ${p.l}’s recovery is slowing down: add about ${Eng.duree(p.bil.d)}.`, `${p.f} ${p.l} felt pain while skating. Add about ${Eng.duree(p.bil.d)}.`, `I was hoping for better from ${p.f} ${p.l}’s latest exams. Count on about ${Eng.duree(p.bil.d)} more.`]), `Return now expected in ${Eng.duree(p.inj)}.`] });
     
-    for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Recruteur-chef', role: 'Scouting', joueur: p.i, suj: `${p.reval.d > 0 ? 'He’s breaking out' : 'He’s leveling off'}: ${p.l}`,
+    for (const p of S.P) if (p.reval && p.reval.age === p.age && (p.t === S.me || (p.t === -4 && p.ferme === S.me) || (p.t === -3 && p.droits === S.me))) poste(S, `reval:${p.i}:${p.age}`, { dos: 'direction', de: 'Head scout', role: 'Scouting', joueur: p.i, suj: `${p.reval.d > 0 ? 'He’s breaking out' : 'He’s leveling off'}: ${p.l}`,
       corps: [p.reval.d > 0 ? `${p.f} ${p.l} has taken a big step. ${p.reval.m ? p.reval.m + ' ' : ''}I’m raising his potential.` : `I have to be honest: ${p.f} ${p.l} isn’t progressing as planned anymore. ${p.reval.m ? p.reval.m + ' ' : ''}I’m lowering his potential.`] });
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Owner’s office', role: moi.city, suj: 'Season goal', corps: (typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).attendue(S) ? [`For this season, I hope for one thing: ${S.obj.texte.toLowerCase()}.`, 'The press is waiting for you before the first game. You are the one who announces the goal. I will judge you on what you say.'] : [`This season, the instructions fit in one sentence: ${S.obj.texte.toLowerCase()}.`, 'I don’t meddle in your decisions. I judge them in the standings and in the stands.'] });
 
@@ -16467,7 +16467,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.56.1'; 
+  const VERSION = '3.56.2'; 
   
   const NOUVEAUTES = [["3.56.0",["In-season extensions: Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."]],["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   
@@ -16934,7 +16934,7 @@ ${details()}`;
     if (tab === 'cal' || tab === 'fin') return ''; 
     const k = TB.findIndex(x => x.t === S.me), m = TB[k], eff = E.roster(S, S.me), o = E.teamOvr(S, S.me);
     const [sur, titre, chiffres] = {
-      bureau: S.ph === 'repechage' ? ['Draft night', `${2026 + S.yr} draft`, []] : S.ph === 'intersaison' ? ['Free agency is open', 'Entre-saison', []] : ['Your season', 'Stats', [['Goals for', m.gf], ['Goals against', m.ga], ['Rank', rangDe(m, k + 1)]]],
+      bureau: S.ph === 'repechage' ? ['Draft night', `${2026 + S.yr} draft`, []] : S.ph === 'intersaison' ? ['Free agency is open', 'Offseason', []] : ['Your season', 'Stats', [['Goals for', m.gf], ['Goals against', m.ga], ['Rank', rangDe(m, k + 1)]]],
       equipe: ['Your roster', 'The team', [['Lineup', Contrats.limiteEffectif(S) === Contrats.MAX_EFFECTIF ? `${Contrats.places(S, S.me)}/${Contrats.MAX_EFFECTIF}` : eff.length], ['Overall', Math.round(o.all)], ['Injured', eff.filter(p => p.inj).length]]],
       tact: ['Behind the bench', 'Tactics', [['Offense', Math.round(o.f)], ['Defense', Math.round(o.d)], ['Goalie', Math.round(o.g)]]],
       mail: ['Your office', 'Mail', [['Unread', Courrier.nonLus(S)], ['Need a reply', Courrier.aRepondre(S)]]],
@@ -17599,7 +17599,7 @@ ${details()}`;
     return bilanLimite() + hero + soireeSeries() + aFaire() + dateLimite() + pourquoi() + crise() + presse + longTerme() + soir.avant;
   }
   
-  const ORDRE = ['Gentleman', 'Foundation', 'Open Ice', 'Leadership', 'Dedication', 'Perseverance', 'GM', 'Coach', 'Brick Wall', 'Defensive Forward', 'Goaltender', 'Defenseman', 'Rookie', 'Franc-tireur', 'Scoring', 'Players’', 'Most Valuable', 'President', 'East', 'West', 'Playoff MVP', 'War Room'];
+  const ORDRE = ['Gentleman', 'Foundation', 'Open Ice', 'Leadership', 'Dedication', 'Perseverance', 'GM', 'Coach', 'Brick Wall', 'Defensive Forward', 'Goaltender', 'Defenseman', 'Rookie', 'Sniper', 'Scoring', 'Players’', 'Most Valuable', 'President', 'East', 'West', 'Playoff MVP', 'War Room'];
   function trophees() {
     const joueur = a => ({ titre: a[0], qui: lk(P(a[1]), full(P(a[1]))), note: [T(P(a[1]).t)?.ab, a[3]].filter(Boolean).map(esc).join(' · '), fiche: a[2], mien: P(a[1]).t === S.me, t: P(a[1]).t });
     const club = a => ({ titre: a[0], qui: `<b>${esc(a[1])}</b>`, note: esc(a[3]), fiche: a[2], mien: a[4] === S.me, t: a[4], club: true });
@@ -17631,7 +17631,7 @@ ${details()}`;
   
   const coupe34 = (h, nick, k) => `<svg class="coupe34" viewBox="0 0 200 210" style="height:${h}px" aria-hidden="true"><defs><linearGradient id="ag${k}" x1="0" x2="1"><stop offset="0" stop-color="#8f9ba6"/><stop offset=".22" stop-color="#f7fafc"/><stop offset=".45" stop-color="#c3ccd4"/><stop offset=".7" stop-color="#eef2f5"/><stop offset="1" stop-color="#7d8994"/></linearGradient><linearGradient id="or${k}" x1="0" x2="1"><stop offset="0" stop-color="#a87a2c"/><stop offset=".3" stop-color="#f4d58c"/><stop offset="1" stop-color="#b98634"/></linearGradient></defs><path d="M56 30C18 22 16 82 72 80M144 30c38-8 40 52-16 50" fill="none" stroke="url(#ag${k})" stroke-width="9" stroke-linecap="round"/><path d="M48 14h104c0 52-20 82-52 82S48 66 48 14z" fill="url(#ag${k})"/><ellipse cx="100" cy="14" rx="52" ry="7" fill="#5f6b76" stroke="#f7fafc" stroke-width="3"/><path d="M88 94h24l5 18H83z" fill="url(#ag${k})"/><g fill="url(#ag${k})"><rect x="66" y="112" width="68" height="24" rx="3"/><rect x="58" y="138" width="84" height="24" rx="3"/><rect x="42" y="164" width="116" height="34" rx="4"/></g><g fill="url(#or${k})"><rect x="66" y="134" width="68" height="4"/><rect x="58" y="160" width="84" height="4"/><rect x="50" y="173" width="100" height="16" rx="2"/></g><path d="M74 122h52M74 128h40M66 148h68M66 154h54" stroke="#6d7883" stroke-width="2" opacity=".75"/><text x="100" y="185" text-anchor="middle" font-family="IBM Plex Sans Condensed,sans-serif" font-weight="700" font-size="11" fill="#33240a" ${nick.length > 9 ? 'textLength="92" lengthAdjust="spacingAndGlyphs"' : ''}>${esc(nick.toUpperCase())} ${2026 + S.yr}</text></svg>`;
   let etape34 = 1, choix34 = null;
-  const NOMSRONDES = ['Round 1', 'Round 2', 'Demi-finale', 'Final'];
+  const NOMSRONDES = ['Round 1', 'Round 2', 'Semifinal', 'Final'];
   const confettis = () => { let r = 7; const al = () => (r = r * 16807 % 2147483647) / 2147483647, c = ['#fff', '#d8a34a', 'color-mix(in srgb,var(--a) 55%,#fff)', 'color-mix(in srgb,var(--a) 80%,#fff)']; return `<div class="conf34" aria-hidden="true">${Array.from({ length: 44 }, (_, i) => `<i style="left:${(al() * 100).toFixed(1)}%;top:${(al() * 44).toFixed(1)}%;width:${(4 + al() * 4).toFixed(0)}px;height:${(9 + al() * 6).toFixed(0)}px;background:${c[i % 4]};opacity:${(.4 + al() * .5).toFixed(2)};--r:${(al() * 180).toFixed(0)}deg;animation-delay:${(al() * .7).toFixed(2)}s"></i>`).join('')}</div>`; };
   function soiree34() {
     const d = $('coupe34'), c = me(), fait = Coupe.remise(S); if (!Coupe.gagnee(S)) return;
@@ -18975,7 +18975,7 @@ ${details()}`;
   function vie24() {
     const t = Vie.trophee(S), b = Vie.barbe(S), x = Vie.attend(S), h = S.vie?.an === S.yr ? S.vie.hist : [];
     return `${x ? `<div class="avis9 att24"><b>${esc(x.titre)}</b><p>${esc(x.t)}</p><button class="btn" data-a="moment">View</button></div>` : ''}
-    ${b ? `<h2>The playoff beard</h2><p class="mut">Nobody shaves as long as you’re alive.</p><div class="brb24">${['Before', 'Round 1', 'Round 2', 'Demi-finale', 'Final'].map((n, i) => `<div class="${i <= b.ronde ? 'on' : ''} ${i === b.ronde ? 'ici' : ''}">${visage24(i, i <= b.ronde)}<small>${n}</small></div>`).join('')}</div><h3>The barber’s honor roll</h3><ul class="rx9 cpt24">${b.l.map(z => `<li style="--k:${['#5fb98a', 'var(--or)', 'var(--or)', '#e0606a'][z.n]}">${lk(z.p)}<em>${z.titre}</em><small>${esc(z.mot)}</small></li>`).join('')}</ul>` : ''}
+    ${b ? `<h2>The playoff beard</h2><p class="mut">Nobody shaves as long as you’re alive.</p><div class="brb24">${['Before', 'Round 1', 'Round 2', 'Semifinal', 'Final'].map((n, i) => `<div class="${i <= b.ronde ? 'on' : ''} ${i === b.ronde ? 'ici' : ''}">${visage24(i, i <= b.ronde)}<small>${n}</small></div>`).join('')}</div><h3>The barber’s honor roll</h3><ul class="rx9 cpt24">${b.l.map(z => `<li style="--k:${['#5fb98a', 'var(--or)', 'var(--or)', '#e0606a'][z.n]}">${lk(z.p)}<em>${z.titre}</em><small>${esc(z.mot)}</small></li>`).join('')}</ul>` : ''}
     ${t ? `<h2>The locker room trophy</h2><div class="port24">${objet9(t.k)}<div>${t.i == null ? `<small>${t.nom}</small><strong>Free</strong><small>Waiting for the next win</small>` : `<small>${t.nom} belongs to</small><strong>${lk(P(t.i), full(P(t.i)))}</strong><small>${esc(t.fait)}</small>`}</div></div>${t.mot ? `<div class="avis9"><b>${t.de != null ? `${full(P(t.de))}, who handed it to him` : 'In the room'}</b><p>“\u00a0${esc(t.mot)}\u00a0”</p></div>` : ''}${t.compte.length ? `<ul class="rx9 cpt24">${t.compte.slice(0, 5).map(([i, n]) => `<li style="--k:var(--or)">${lk(P(i))}<em>${((n,m)=>n+" "+(+n===1?m:m+"s"))(n,'time')}</em></li>`).join('')}</ul>` : ''}` : ''}
     ${h.length ? `<h2>Memories of the season</h2><ul class="rx9">${h.map(([d, n, c, s]) => `<li style="--k:var(--or)"><b>${esc(n)}</b><span class="mut">${day(d)}</span><small>${esc(s)}</small></li>`).join('')}</ul>` : ''}`;
   }

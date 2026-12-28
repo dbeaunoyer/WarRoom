@@ -348,7 +348,7 @@ const News = (() => {
       ...(mouv.length ? [{ titre: 'The best moves of the offseason', corps: mouv }] : []),
     ];
     // Publiés à rebours : les pronostics se retrouvent à la une
-    cahier.reverse().forEach(a => publier(S, { genre: 'Avant-saison', ...a }));
+    cahier.reverse().forEach(a => publier(S, { genre: 'Preseason', ...a }));
     return cahier.length;
   }
   return { avantSaison, varie, jouer, match, entreMatchs, sujets, publier, note, nommes };
