@@ -9873,6 +9873,7 @@
 ["(choix de {0})","({0}’s pick)"],
 ["Repêchage corrigé","Draft fixed"],
 ["Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.","The other clubs redid their picks using their own lists. Your picks haven’t changed."],
+["Le potentiel de {0} a été corrigé. Il était trop bas pour un choix de ce rang.","{0}’s potential has been fixed. It was too low for a pick that high."],
 ["La saison morte commence","The offseason begins"],
 ["Soirée de la loterie","Lottery night"],
 ["Les équipes exclues des séries se disputent les deux premiers choix. La dernière au classement a les meilleures chances, et un gagnant monte d’au plus dix rangs.","Teams that missed the playoffs compete for the first two picks. Last place has the best odds, and a winner moves up ten spots at most."],

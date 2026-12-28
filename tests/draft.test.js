@@ -159,3 +159,22 @@ test('à deux points de potentiel près, la projection décide de l’ordre de m
   const src = require('node:fs').readFileSync(__dirname + '/../src/ui.js', 'utf8');
   assert.match(src, /if \(quoi === 'voir'\) ficheEspoir\(P\(\+k\)\)/, 'toucher un espoir au repêchage ouvre sa fiche');
 });
+
+test('les trois premiers choix de potentiel D ou E du dernier repêchage remontent, une seule fois', () => {
+  const E = require('../src/engine.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), D = require('../src/draft.js'), Po = require('../src/potentiel.js');
+  for (const ferme of [false, true]) {
+    const S = C.assurer(E.newLeague(0)); F.assurer(S); D.assurer(S); F.completer(S); S.ph = 'done'; S.r = S.sched.length; S.po = null; S.champ = 1; D.ouvrir(S, true);
+    S.rep.tours[1].t = S.me; S.rep.classe.forEach(i => { S.P[i].vu = 100; });
+    const faible = S.rep.classe.map(i => S.P[i]).filter(p => /[DE]/.test(Po.vu(S, p).lettre)).sort((a, b) => a.pot - b.pot);
+    D.choisirAuto(S); D.repecher(S, faible[0].i, true); D.repecher(S, faible[1].i, true); D.finir(S); if (ferme) D.fermer(S);
+    const lettres = new Map(S.P.filter(p => p.rep?.rang > 3).map(p => [p.i, p.pot])), l = D.corrigerTete(S);
+    assert.ok(l.some(p => p.i === faible[0].i)); assert.match(Po.vu(S, faible[0]).lettre, /[AB]/); assert.ok(faible[0].pot >= 80 && faible[0].pot <= 88);
+    for (const [i, pot] of lettres) assert.equal(S.P[i].pot, pot); assert.deepEqual(D.corrigerTete(S), []);
+  }
+});
+
+test('une partie neuve n’a aucun potentiel à corriger', () => {
+  const E = require('../src/engine.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), D = require('../src/draft.js');
+  const S = C.assurer(E.newLeague(3)); F.assurer(S); D.assurer(S); F.completer(S); require('../src/parcours.js').assurer(S);
+  assert.deepEqual(D.corrigerTete(S), []);
+});

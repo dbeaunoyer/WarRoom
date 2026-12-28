@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3460],["draft",3690],["entrevues",4191],["semaine",4335],["parcours",4680],["potentiel",4957],["espoirs",5076],["farm",5204],["gestion",5553],["news",5879],["repliques",6235],["room",6373],["chambre",6937],["relations",7298],["backstage",7551],["ambiance",7686],["recits",7797],["pause",8008],["reprise",8292],["anime",8536],["vie",8775],["micro",9071],["finances",9488],["rentree",9766],["coupe",10045],["retraite",10155],["incertains",10539],["camp",10641],["reaction",10819],["jugement",11096],["contreoffre",11180],["trade",11428],["conseiller",12357],["diagnostic",12523],["negotiation",12628],["draftroom",13027],["threeway",13318],["courrier",13498],["discipline",14018],["bilan",14134],["bruit",14289],["suites",14456],["travail",14544],["appels",14606],["carriere",14863],["chronique",15208],["ligue",15478],["nuage",15688],["secours",15799],["place",15832],["logos",15864],["langue",15933],["dehors",16018],["plans",16079],["pages",16140],["ui",16258]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3460],["draft",3690],["entrevues",4205],["semaine",4349],["parcours",4694],["potentiel",4971],["espoirs",5090],["farm",5218],["gestion",5567],["news",5893],["repliques",6249],["room",6387],["chambre",6951],["relations",7312],["backstage",7565],["ambiance",7700],["recits",7811],["pause",8022],["reprise",8306],["anime",8550],["vie",8789],["micro",9085],["finances",9502],["rentree",9780],["coupe",10059],["retraite",10169],["incertains",10553],["camp",10655],["reaction",10833],["jugement",11110],["contreoffre",11194],["trade",11442],["conseiller",12371],["diagnostic",12537],["negotiation",12642],["draftroom",13041],["threeway",13332],["courrier",13512],["discipline",14032],["bilan",14148],["bruit",14303],["suites",14470],["travail",14558],["appels",14620],["carriere",14877],["chronique",15222],["ligue",15492],["nuage",15702],["secours",15813],["place",15846],["logos",15878],["langue",15947],["dehors",16032],["plans",16093],["pages",16154],["ui",16272]];
 
 
 var E = (() => {
@@ -4061,6 +4061,20 @@ var Repechage = (() => {
     });
     return change;
   }
+  
+
+  function corrigerTete(S) {
+    if (S.tete56 || S.ligue) return []; S.tete56 = 1;
+    const yr = S.ph === 'repechage' ? S.rep.an : S.anRep, an = yr ? 2026 + yr : 0, l = [];
+    for (const p of S.P) {
+      if (!an || p.rep?.an !== an || p.rep.rang > 3 || p.t === -2 || p.age > 19 || !/[DE]/.test(Po().vu(S, p).lettre)) continue;
+      const avant = p.pot; p.pot = Math.max(p.pot, ri(80, 83));
+      while (p.pot < 88 && !/[AB]/.test(Po().vu(S, p).lettre)) p.pot++;
+      for (const a of p.avi || []) a[2] += p.pot - avant; 
+      l.push(p);
+    }
+    return l;
+  }
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   
   const pas = S => { if (S.ph !== 'repechage' || termine(S) || auTour(S)) return false; choisirAuto(S); return true; };
@@ -4184,7 +4198,7 @@ var Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { corriger, PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { corriger, corrigerTete, PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;
 ;
@@ -16965,7 +16979,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
-    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); if (!lg && S.ph === 'repechage' && !S.rep.v) corrigerRep(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); if (!lg && (!S.tete56 || S.ph === 'repechage' && !S.rep.v)) corrigerRep(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     if (!lg && Finances.assurer(S)) save();
     $('top').hidden = $('nav').hidden = false;
     const [quoi, esp] = limite52();
@@ -19468,8 +19482,8 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const gagnants9 = r => r.tours.filter(x => x.ronde === 1).slice(0, 2).map((x, i) => `${i + 1}. ${esc(T(x.t).city)}${x.t !== x.orig ? ` (choix de ${esc(T(x.orig).city)})` : ''}`).join(', ');
   
   function corrigerRep() {
-    const n = Repechage.corriger(S); save();
-    if (n && !loterieEnCours()) setTimeout(() => fenetre('Repêchage corrigé', '<div class="pad"><p>Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.</p></div><div class="pied9"><button class="btn" data-a="close">Compris</button></div>'), 300);
+    const n = S.ph === 'repechage' ? Repechage.corriger(S) : 0, l = Repechage.corrigerTete(S); save();
+    if ((n || l.length) && !loterieEnCours()) setTimeout(() => fenetre('Repêchage corrigé', `<div class="pad">${n ? '<p>Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.</p>' : ''}${l.map(p => `<p>Le potentiel de ${lk(p, full(p))} a été corrigé. Il était trop bas pour un choix de ce rang.</p>`).join('')}</div><div class="pied9"><button class="btn" data-a="close">Compris</button></div>`), 300);
   }
   function loterie() {
     const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];

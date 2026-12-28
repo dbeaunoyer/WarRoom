@@ -373,6 +373,20 @@ const Repechage = (() => {
     });
     return change;
   }
+  /* Avant la 3.56, un des trois premiers choix pouvait être un espoir de potentiel D ou E. Au dernier repêchage de la partie,
+     ceux-là remontent à ce qu'on attend d'un tel rang. Une seule fois ; rend les joueurs corrigés. */
+  function corrigerTete(S) {
+    if (S.tete56 || S.ligue) return []; S.tete56 = 1;
+    const yr = S.ph === 'repechage' ? S.rep.an : S.anRep, an = yr ? 2026 + yr : 0, l = [];
+    for (const p of S.P) {
+      if (!an || p.rep?.an !== an || p.rep.rang > 3 || p.t === -2 || p.age > 19 || !/[DE]/.test(Po().vu(S, p).lettre)) continue;
+      const avant = p.pot; p.pot = Math.max(p.pot, ri(80, 83));
+      while (p.pot < 88 && !/[AB]/.test(Po().vu(S, p).lettre)) p.pot++;
+      for (const a of p.avi || []) a[2] += p.pot - avant; // l'avis gardé au dossier dit la même chose
+      l.push(p);
+    }
+    return l;
+  }
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   // Une seule sélection des autres équipes
   const pas = S => { if (S.ph !== 'repechage' || termine(S) || auTour(S)) return false; choisirAuto(S); return true; };
@@ -496,6 +510,6 @@ const Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Rights lost', [`You didn’t sign in time: ${l.map(p => `${p.f} ${p.l} (potential ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`As compensation for your 1st-round pick, you get the ${comps[t].join(' and the ')} in the ${2026 + S.yr} draft.`] : []), 'Those who are ready for the big league are now free agents, open to everyone.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { corriger, PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { corriger, corrigerTete, PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

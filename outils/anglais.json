@@ -12337,4 +12337,5 @@
 "{0}{1} % de chances{2}":"{0}{1}% odds{2}",
 "Choix de {0} ·":"{0}’s pick ·",
 "Repêchage corrigé":"Draft fixed",
-"Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.":"The other clubs redid their picks using their own lists. Your picks haven’t changed."}
+"Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.":"The other clubs redid their picks using their own lists. Your picks haven’t changed.",
+"Le potentiel de {0} a été corrigé. Il était trop bas pour un choix de ce rang.":"{0}’s potential has been fixed. It was too low for a pick that high."}
