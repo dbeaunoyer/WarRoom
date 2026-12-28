@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.57.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.58.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.58.0', ['La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.', 'Des vedettes plus rares : Le nombre de vedettes reste stable d’une saison à l’autre. En avoir une vaut cher.']],
     ['3.57.0', ['Vraies offres hostiles : Monte un contrat à un jeune d’un autre club. Son équipe doit égaler, ou te le laisser contre tes choix.', 'Vise les clubs serrés : Un club sans espace ou un petit marché hésite. S’il égale, il reste pris avec ton contrat.', 'Une attente sous tension : Pendant qu’ils réfléchissent, les rumeurs tombent. Tes choix et ton argent restent gelés jusqu’au verdict.']],
     ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
     ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
@@ -1301,6 +1302,7 @@
     if (Finances.mode(S) === 2 && S.ph === 'season' && S.r < 20 && Finances.reste(S) && Finances.investir(S).some(x => !x.plein)) add('Un investissement à choisir', 'Le propriétaire paie. À toi de décider quoi.', 'aller49', 'Choisir', 0, 1);
     if (Finances.mode(S) === 2 && S.fin.off && S.ph === 'season') add('Commanditaire : deux offres', 'Sans réponse après dix matchs, ton adjoint signe la première.', 'aller49', 'Choisir', 0, 1);
     if (Finances.depasse(S) > 500 && S.ph === 'season') add('Masse au-dessus du budget', `Le propriétaire tolère ${M1(Finances.depasse(S))} de trop, mais sa confiance baisse.`, 'aller49:bud', 'Voir', 0, 1);
+    { const x = Vision.discussion(S); if (x) add('La vision du propriétaire', `${esc(x.texte)}. Tu peux en discuter une fois.`, 'vision', 'En parler', 0, 1); }
     if (Rentree.revision(S)) add('Mi-saison : ton objectif', 'Le garder, le hausser ou le baisser. Une seule fois.', 'objectif', 'Décider', 0, 1);
     { Micro.avant(S); const x = Micro.attend(S); if (x) add(x.qui === 'joueur' ? `${esc(P(x.i).l)} s’est vidé le cœur` : x.qui === 'dg' ? 'Les journalistes te convoquent' : 'Point de presse', esc(x.titre), 'micro', x.qui === 'joueur' ? 'Écouter' : 'Y aller'); }
     { const x = Vie.attend(S); if (x) add(esc(x.titre), esc(x.t), 'moment', 'Voir'); }
@@ -1415,7 +1417,7 @@
     const jg = (n, v, texte) => `<div class="jg"><div><span>${n}</span><b>${texte ?? `${Math.round(v)} %`}</b></div><i><u style="width:${Math.round(v)}%"></u></i></div>`;
     const soir = soiree(), volet = x => `<div class="cols"><section>${x[0]}</section><section>${x[1]}</section></div>`;
     if (sub.bureau === 'hier') return strip + sirene() + volet([`<h2>Derniers matchs</h2>${S.ph !== 'season' && serieMoi ? serie(serieMoi) : done.length ? `<ul class="ls">${done.map(([r, b]) => { const h = b.h === S.me; return `<li ${bande(h ? b.a : b.h)}><span class="g"><span class="lieu">${h ? 'contre' : 'à'}</span>${esc(T(h ? b.a : b.h).city)}</span><button class="lk" data-a="box:s:${r}:${b.h}">${last5(b, h ? 0 : 1)}</button></li>`; }).join('')}</ul>` : '<p>La saison commence. Regarde tes trios et tes tactiques avant la première mise au jeu.</p>'}`, soir.reseaux]);
-    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteBut()}${carteDg()}${carteBilan()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}${jg('Crédibilité auprès des médias', Bruit.credit(S))}
+    if (sub.bureau === 'poste') return `<div class="alertes">${alertes}</div>` + volet([`${carteBut()}${carteVision()}${carteDg()}${carteBilan()}<h2>Ton poste</h2>${jg('Confiance du propriétaire', S.confiance)}${jg('Appui des partisans', S.fans)}${jg('Moral du vestiaire', m, Vestiaire.humeur(m))}${jg('Crédibilité auprès des médias', Bruit.credit(S))}
       <p class="mut">Demande : ${esc(Coulisses.demande(S).toLowerCase())}. Marché : ${Vestiaire.MARCHES[S.me].nom.toLowerCase()}.</p>`, `<h2>Tes meneurs</h2>${sk.length ? `<div class="meneurs">${sk.map(p => `<button data-a="player:${p.i}"><strong>${esc(p.f[0])}. ${esc(p.l)}</strong><b>${E.pts(p[k])}</b><span>points · ${p[k][1]} B · ${p[k][2]} A</span></button>`).join('')}</div>` : `<p>Prévision des experts : ${ords(S.pred.indexOf(S.me) + 1)} rang.</p>`}
       <p><button class="btn alt" data-a="sub:bureau:stats">Toutes mes statistiques</button></p>`]);
     // Aujourd'hui : le match et ce qui attend une décision
@@ -2533,7 +2535,7 @@
   function limites60() {
     const e = Contrats.espace(S, S.me), b = Finances.actif(S) ? S.fin.budget - Contrats.masse(S, S.me) : null;
     const carte = (nom, v, de) => `<div><small>${nom}</small><b class="${v < 0 ? 'neg' : ''}">${M$(v)}</b><small>${de}</small></div>`;
-    return `<div class="cap lim60 ${b === null ? 'seul' : ''}">${carte('Libre sous le plafond', e, `Ligue : ${M$(Contrats.plafond(S.yr, S))}`)}${b === null ? '' : carte('Libre au budget', b, `Propriétaire : ${M$(S.fin.budget)}`)}</div><p class="mut">Tes joueurs comptent pour ${M$(Contrats.masse(S, S.me))}.</p>${sommaireCap(true)}`;
+    return `<div class="cap lim60 ${b === null ? 'seul' : ''}">${carte('Libre sous le plafond', e, `Ligue : ${M$(Contrats.plafond(S.yr, S))}`)}${b === null ? '' : carte('Libre au budget', b, `Propriétaire : ${M$(S.fin.budget)}`)}</div><p class="mut">Tes joueurs comptent pour ${M$(Contrats.masse(S, S.me))}.${(x => x.sens > 0 ? ` Impôts élevés à ${esc(me().city)} : les joueurs demandent environ ${x.pct} % de plus.` : x.sens ? ` Impôts bas à ${esc(me().city)} : les joueurs demandent environ ${x.pct} % de moins.` : '')(Contrats.impots(S.me))}</p>${sommaireCap(true)}`;
   }
   let vueCtr = 'an';
   function ctr() {
@@ -2795,6 +2797,17 @@
     const coul = { tenu: '#5fb98a', bon: '#5fb98a', rate: '#e0606a', loin: '#e0606a' }[x.etat] || 'var(--or)';
     return `<h2>${x.absent ? 'L’objectif du propriétaire' : 'Ton objectif'}</h2><div class="jr48" style="--k:${coul}"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>${x.etat === 'debut' ? esc(x.but) : `Tu es au ${ords(x.rang)} rang. ${esc(x.but)}`}</span></p></div>
       ${x.visage != null && !x.absent ? `<p>Le visage de ta saison : ${lk(P(x.visage))}.</p>` : ''}${x.change ? `<p class="mut">${x.change === 'h' ? 'Haussé' : 'Baissé'} à la mi-saison.</p>` : ''}${Rentree.revision(S) ? '<p><button class="btn alt" data-a="objectif">Réviser mon objectif</button></p>' : ''}`;
+  }
+  function carteVision() {
+    const x = Vision.suivi(S); if (!x) return '';
+    const coul = { tenu: '#5fb98a', rate: '#e0606a' }[x.etat] || 'var(--or)';
+    return `<h2>La vision du propriétaire</h2><div class="jr48" style="--k:${coul}"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>${esc(x.but)}</span></p></div>
+      ${x.res.length ? `<ul class="ls">${x.res.map(r => `<li><span class="g">${2025 + r.yr}-${String(26 + r.yr).slice(-2)}${x.k === 'r' ? `<br><span class="mut">${r.jeunes} jeune${r.jeunes > 1 ? 's' : ''} avec un vrai rôle</span>` : ''}</span><b>${Vision.annee(r)}</b></li>`).join('')}</ul>` : ''}${Vision.discussion(S) ? '<p><button class="btn alt" data-a="vision">En discuter avec lui</button></p>' : ''}`;
+  }
+  function parlerVision() {
+    const x = Vision.discussion(S); if (!x) return toast('Sa vision est fixée pour les trois ans.');
+    fenetre('La vision du propriétaire', `<div class="ch9"><div class="jr48"><p><small>Sur trois ans</small><b>${esc(x.texte)}</b><span>« ${esc(x.dire)} »</span></p></div>
+      <div class="mots9 liste9 conf48">${x.choix.map(c => `<button data-a="visionrep:${c.k}"><b>${esc(c.nom)}</b><small class="but48">${esc(c.but)}</small>${indice9(c.effet)}</button>`).join('')}</div><p class="mut">Tu ne peux le faire qu’une fois. Il te jugera au bout des trois ans, ou dès que c’est fait.</p></div>`);
   }
   function reviserBut() {
     const x = Rentree.revision(S); if (!x) return toast('Ton objectif ne peut plus changer cette saison.');
@@ -4700,6 +4713,7 @@
     accueil: () => accueil9(), saluer: (i, oui) => { const ok = Relations.saluer(S, +i, oui === '1'); dlg.close(); if (!ok) return; save(); draw(); toast(oui === '1' ? 'La vidéo sera prête pour ce soir.' : 'Un match comme un autre.'); },
     rentree: () => { entree48 = !!S.rentree?.att?.rep.length; conference(); }, confmoi: () => { entree48 = true; conference(); dlg.scrollTop = 0; }, confnon: () => { const r = Rentree.laisser(S); if (!r) return; save(); draw(); apresConf(r); },
     confrep: n => { entree48 = true; const r = Rentree.repondre(S, n === 'tous' ? n : +n); save(); if (r) { draw(); apresConf(r); } else conference(); dlg.scrollTop = 0; },
+    vision: () => parlerVision(), visionrep: k => { if (!Vision.repondre(S, k)) return; save(); dlg.close(); draw(); toast(k === 'g' ? 'Le propriétaire compte sur toi.' : `Nouvelle vision : ${Vision.suivi(S).texte.toLowerCase()}.`); },
     objectif: () => reviserBut(), objrev: k => { if (!Rentree.reviser(S, k)) return; save(); dlg.close(); draw(); toast(k === 'g' ? 'Ton objectif reste le même.' : `Nouvel objectif : ${S.obj.texte.toLowerCase()}.`); },
     micro: () => { micPris = false; micro(); }, micmoi: () => { micPris = true; micro(); }, micrep: n => { micPris = true; const r = Micro.repondre(S, n === 'rien' ? n : +n); save(); if (r) { micPris = false; draw(); apresMicro(r); } else { micro(); dlg.scrollTop = 0; } },
     miclui: () => { const r = Micro.laisser(S, true); if (!r) return; save(); draw(); apresMicro(r); }, micreac: k => { const r = Micro.reagir(S, k); if (!r) return; save(); draw(); apresMicro(r); }, micapres: k => { const r = Micro.rattraper(S, k); if (!r) return; save(); draw(); apresMicro(r); },

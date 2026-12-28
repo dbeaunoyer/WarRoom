@@ -1,17 +1,21 @@
 {
-  "version": "3.57.1",
+  "version": "3.58.0",
   "points": [
     [
-      "Real offer sheets",
-      "Build a contract for another team’s young player. They must match it or let him go for your picks."
+      "The owner’s vision",
+      "Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it."
     ],
     [
-      "Target tight teams",
-      "A capped-out team or a small market will hesitate. If they match, they’re stuck with your contract."
+      "Taxes matter",
+      "A player asks for a bit less in Texas or Florida, a bit more in Montreal or Toronto."
     ],
     [
-      "A tense wait",
-      "While they think it over, rumors come in. Your picks and your money stay frozen until the verdict."
+      "Young players sign earlier",
+      "Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."
+    ],
+    [
+      "Rarer stars",
+      "The number of stars stays stable from season to season. Having one is worth a lot."
     ]
   ]
 }

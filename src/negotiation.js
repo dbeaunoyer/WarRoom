@@ -121,6 +121,8 @@ const Negociation = (() => {
     }
     // Un ami, un rival ou le coach : déjà compté dans la demande, l'agent le dit tout haut
     for (const [pour, texte, poids] of (typeof Relations !== 'undefined' ? Relations : require('./relations.js')).raisons(S, p)) args.push({ pour, poids, texte });
+    const imp = C.impots(S.me), ici = S.teams[S.me].city;
+    if (imp.sens) args.push({ pour: imp.sens > 0, poids: imp.pct / 100, texte: imp.sens > 0 ? `Impôts élevés à ${ici} : il demande environ ${imp.pct} % de plus.` : `Impôts bas à ${ici} : il demande environ ${imp.pct} % de moins.` });
     return { facteur: f, plancher: plancherClub, args: args.sort((a, b) => b.poids - a.poids) };
   }
   /* Parier sur lui-même : un jeune qui connaît une saison du tonnerre à sa dernière année préfère attendre */

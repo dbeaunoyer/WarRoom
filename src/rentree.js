@@ -111,7 +111,7 @@ const Rentree = (() => {
   }
   function assurer(S) {
     if (S.ligue || S.ph !== 'season' || S.r !== 0 || S.objAn !== S.yr || S.rentree?.yr === S.yr) return;
-    const v = S.rentree, dern = v && v.verdict ? { niv: v.niv, tenu: v.verdict.tenu } : null, base = niveauDe(V().viser((S.pred || []).indexOf(S.me) + 1 || 18).k);
+    const v = S.rentree, dern = v && v.verdict ? { niv: v.niv, tenu: v.verdict.tenu } : null, base = niveauDe(V().cible(S).k);
     const e = S.rentree = { yr: S.yr, base, dern, tir: 0 };
     const arrive = S.depart?.yr === S.yr;
     const sit = arrive ? 'arr' : S.hist?.[0]?.yr === S.yr - 1 && S.hist[0].ct === S.me ? 'champ' : dern && hasard(S) < .7 ? (dern.tenu ? 'tenu' : 'rate') : 'gen';

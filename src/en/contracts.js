@@ -190,9 +190,15 @@ const Contrats = (() => {
   }
   // Salaire exigé pour une durée et une clause données (sans hasard)
   const Rel = () => typeof Relations !== 'undefined' ? Relations : require('./relations.js');
+  /* L'impôt sur un gros salaire, en pourcentage, selon la ville du club (fédéral et local, arrondi). Le joueur compare ce qu'il lui reste :
+     il demande un peu moins où l'impôt est bas, un peu plus où il est haut. Une petite part seulement : le reste pèse plus lourd. */
+  const IMPOT = [54, 53, 48, 50, 44, 39, 54, 39, 43, 43, 44, 50, 50, 54, 45, 47, 44, 44, 39, 49, 39, 44, 44, 50, 53, 48, 48, 53, 53, 39, 54, 39], IMPOT_MOY = IMPOT.reduce((a, b) => a + b, 0) / IMPOT.length;
+  const impot = t => 1 + ((IMPOT[t] ?? IMPOT_MOY) - IMPOT_MOY) * .004;
+  // -1 : bas, 1 : hauts, 0 : dans la moyenne ; pct : l'écart demandé, en points
+  const impots = t => { const x = Math.round((impot(t) - 1) * 100); return { sens: x >= 2 ? 1 : x <= -2 ? -1 : 0, pct: Math.abs(x) }; };
   function demande(S, p, an, cl, t = p.t === -1 ? S.me : p.t) {
     const loin = Math.abs(an - dureeVoulue(p)), fidele = p.t === S.me ? .97 : 1.04, rabais = cl === 'NMC' ? .93 : cl === 'NTC' ? .95 : cl === 'M-NTC' ? .97 : 1;
-    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * Rel().prix(S, p, t) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
+    return arrondi(borne(marche(S, p) * (1 + loin * .04) * fidele * rabais * impot(t) * Rel().prix(S, p, t) * (S.pers && t >= 0 ? 1 - .004 * (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).eff(S, t, 'ana', 1) : 1), minimum(S.yr), maximum(S.yr, S)));
   }
   // Jusqu'au 30 juin, repêchage compris : le marché ouvre le 1er juillet
   const prolongeable = (S, p) => p.t === S.me && ['season', 'playoffs', 'done', 'repechage'].includes(S.ph) && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
@@ -361,7 +367,7 @@ const Contrats = (() => {
   const poids = (p, o) => o.sal * (1 - .02 * Math.abs(o.an - dureeVoulue(p))) * (.97 + R() * .06);
   const meilleur = l => (l || []).slice().sort((a, b) => b.sal - a.sal)[0];
   // Ce que la priorité du joueur change quand il compare des offres
-  function gout(S, p, c) { return priorites(S, p, c) * Rel().attrait(S, p, c.t); }
+  function gout(S, p, c) { return priorites(S, p, c) * Rel().attrait(S, p, c.t) / impot(c.t); }
   function priorites(S, p, c) {
     const Ng = typeof Negociation !== 'undefined' ? Negociation : require('./negotiation.js'), k = Ng.priorite(p);
     if (k === 'argent') return 1 + (c.sal / (marche(S, p) || 1) - 1) * .5;
@@ -472,6 +478,9 @@ const Contrats = (() => {
   }
 
   /* ---------- Entre-saison ---------- */
+  // La part de vedettes en trop dans la ligue, mesurée au début de l'été (0 : juste ce qu'il faut)
+  const VEDETTES = 3.5; let trop = 0;
+  const compterVedettes = S => { trop = Math.max(0, Math.min(.4, S.P.filter(p => p.t >= 0 && Eng.ovr(p) >= 85).length / (S.teams.length * VEDETTES) - 1)); };
   function progresser(p) {
     // Avant 23 ans, rien n'est écrit : certains plafonnent tôt, d'autres éclosent
     if (p.pot && p.age <= 22) {
@@ -486,6 +495,8 @@ const Contrats = (() => {
     // Près du sommet, chaque pas de plus est rare : sinon la ligue se remplit de supervedettes
     const cote = Eng.ovr(p);
     if (d > 0 && cote >= 85) d = R() < (cote >= 92 ? .05 : cote >= 89 ? .15 : .35) ? 1 : 0;
+    // La ligue garde environ trois ou quatre vedettes par club : quand il y en a trop, on y arrive moins souvent et on y reste moins longtemps
+    if (trop > 0 && cote >= 81) { if (d > 0 && R() < trop * 2.5) d = 0; else if (!d && cote >= 85 && p.age >= 27 && R() < trop * 1.6) d = -1; }
     if (d > 0 && p.mi && R() < .35) d = 0;
     delete p.mi; delete p.ds; delete p.ref; delete p.baisse;
     if (d) p.a = p.a.map(x => R() < .7 ? borne(x + d, 1, 20) : x);
@@ -548,6 +559,7 @@ const Contrats = (() => {
     const bilan = { retraites: [], partis: [] }, Fin = typeof Retraite !== 'undefined' ? Retraite : require('./retraite.js');
     // Les frais d'une saison écoulée disparaissent
     S.frais = S.frais.filter(f => --f.an > 0);
+    compterVedettes(S);
     // Le rôle au club-école se lit avant que tout le monde vieillisse
     const Fe = typeof Ferme !== 'undefined' ? Ferme : require('./farm.js'), role = new Map(S.teams.flatMap(t => [...Fe.roles(S, t.id)]));
     for (const p of [...S.P]) {
@@ -597,7 +609,9 @@ const Contrats = (() => {
         const an = Math.min(7, dureeVoulue(p)), sal = demande(S, p, an, null) * 1.03;
         // Il pense aux deux prochaines années : un vétéran cher ne passe pas avant la relève à payer
         const reste = espace(S, t.id), lourd = p.age >= 31 && an >= 2 && sal > 3500 && serre(S, t.id);
-        const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), jeune = !autonome(p) && Eng.ovr(p) >= Ca.PLANCHER_RFA;
+        const Ca = typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js'), gene = reste - sal < 4000 || serre(S, t.id), cote = Eng.ovr(p);
+        // La plupart des jeunes s'entendent avec leur club avant le 1er juillet, surtout les vedettes. Ceux d'un club serré attendent plus souvent
+        const jeune = !autonome(p) && cote >= Ca.PLANCHER_RFA && R() < (cote >= 85 ? .25 : cote >= 80 ? .4 : .5) * (gene ? 1.7 : 1);
         if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) { if (jeune) Ca.attendre(S, p, arrondi(sal), an); else p.k = contrat(S, p, sal, an, clause(p, sal)); }
         else if (!autonome(p) && qualificative(S, p) <= reste) { if (jeune) Ca.attendre(S, p, qualificative(S, p), 1); else p.k = contrat(S, p, qualificative(S, p), 1, null); }
         else { p.t = -1; bilan.partis.push(p.i); }
@@ -777,6 +791,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { prolongerAutres, veutSigner, momentSigner, motiver, motRefus, pourquoi, maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { impot, impots, prolongerAutres, veutSigner, momentSigner, motiver, motRefus, pourquoi, maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

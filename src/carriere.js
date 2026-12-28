@@ -429,7 +429,7 @@ const Carriere = (() => {
     (S.postes ||= []).push({ t: S.me, jusqua: S.yr });
     S.me = t; S.congedie = null;
     Object.assign(S, { confiance: 58, fans: 48, offres: [], promesses: [], suivis: [], retro: [], mail: [], majeurs: [], indemnites: [], regain: 0, bal: [], hostiles: [], demandeAn: null, objAn: null, chambre: null });
-    delete S.courrier; delete S.depart; delete S.rentree;
+    delete S.courrier; delete S.depart; delete S.rentree; delete S.vision; delete S.visionB;
     // Les finances repartent à neuf avec le nouveau club, dans le même mode
     if (S.fin) { const m = S.fveut || S.fin.mode; delete S.fin; if (m) S.fveut = m; }
     if (S.pers) { for (const k of ['chef', 'att', 'hum', 'interim', 'refus', 'conv', 'froid']) delete S.pers[k]; Object.assign(S.pers, { dits: [], chefs: [], cpt: {}, vu: {} }); (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).arriver(S); }

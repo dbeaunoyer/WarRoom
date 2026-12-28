@@ -90,7 +90,8 @@ const Finances = (() => {
     const e = S.fin = { mode: m, an, hist: v?.hist || [], hum: v?.hum ?? S.fans ?? 50, suite: 0, gens: [], prix: suite ? Math.round(v.prix * C.plafond(an, S) / C.plafond(an - 1, S)) : v?.prix || reference(S), inv: Object.fromEntries(Object.keys(INVEST).map(k => [k, (v?.inv?.[k] || []).filter(x => an - x < DUREE)])), b: 0, bt: 0, s: 0, ns: 0, j: 0, jr: 0, star: null, gros: v?.gros, tous: v?.tous, eff: 0, effP: 0 };
     e.loges = e.inv.loges.length; e.vus = v?.vus || []; if (b?.extra) e.extra = 1; e.droit = !b || b.ok; e.proprio = v?.proprio; e.limite = ACHETEURS[e.proprio?.k]?.limite || LIMITE;
     // La première année, le budget couvre l'équipe reçue ; ensuite, il suit les bilans
-    e.budget = suite ? borner(S, b.suivant * C.plafond(an, S) / C.plafond(an - 1, S)) : borner(S, Math.max(viser(S), masse + 1500));
+    e.budget = suite ? borner(S, b.suivant * C.plafond(an, S) / C.plafond(an - 1, S) + (S.visionB || 0)) : borner(S, Math.max(viser(S), masse + 1500));
+    delete S.visionB;
     const com = v?.com; if (com && com.an > 1) e.com = { ...com, an: com.an - 1 }; else { e.off = offres(S, e.vus); e.vus = [...e.off.map(o => o.n), ...e.vus].slice(0, 12); }
     // La télé et le partage de la ligue : posés une fois pour qu'une saison ordinaire sans séries finisse un peu dans le rouge, puis ils suivent le plafond
     if (suite) e.tele = Math.round(borne(v.tele * C.plafond(an, S) / C.plafond(an - 1, S) - borne(b.solde * .4, -5000, 6000), 6000, 130000)); // le partage de la ligue aide un club qui a perdu, et donne moins à un club riche

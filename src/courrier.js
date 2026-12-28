@@ -315,6 +315,8 @@ const Courrier = (() => {
       corps: [p.reval.d > 0 ? `${p.f} ${p.l} a pris une nouvelle dimension. ${p.reval.m ? p.reval.m + ' ' : ''}Je révise son potentiel à la hausse.` : `Je dois être honnête : ${p.f} ${p.l} ne progresse plus comme prévu. ${p.reval.m ? p.reval.m + ' ' : ''}Je révise son potentiel à la baisse.`] });
     if (S.obj) poste(S, `obj:${an}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: moi.city, suj: 'Objectif de la saison', corps: (typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).attendue(S) ? [`Pour cette saison, j’espère une chose : ${S.obj.texte.toLowerCase()}.`, 'Les journalistes t’attendent avant le premier match. C’est toi qui annonces l’objectif. Je vais te juger sur ce que tu auras dit.'] : [`Pour cette saison, la consigne tient en une phrase : ${S.obj.texte.toLowerCase()}.`, 'Je ne me mêle pas de tes décisions. Je les juge au classement et dans les gradins.'] });
 
+    { const x = (typeof Vision !== 'undefined' ? Vision : require('./vision.js')).suivi(S); if (x && S.vision.an === an) poste(S, `obj:v${an}`, { dos: 'proprio', de: 'Bureau du propriétaire', role: moi.city, suj: 'Ma vision sur trois ans', corps: [x.dire, x.but, 'Tu peux en discuter avec moi pendant les dix premiers matchs, dans Bureau, Mon club.'] }); }
+
     for (const o of S.offres || []) {
       const t = S.teams[o.de], p = o.veut != null ? S.P[o.veut] : null, cle = `offre:${an}:${o.id}`;
       if (c.vu[cle]) continue;

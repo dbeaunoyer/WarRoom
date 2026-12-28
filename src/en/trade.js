@@ -877,6 +877,7 @@ const Trade = (() => {
   function dg(S, matchs, ph, avant, presents) {
     V.apres(S, matchs, ph);
     (typeof Rentree !== 'undefined' ? Rentree : require('./rentree.js')).jour(S);
+    (typeof Vision !== 'undefined' ? Vision : require('./vision.js')).noter(S);
     (typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js')).jour(S, matchs, ph);
     agents(S);
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).signatures(S);
