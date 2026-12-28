@@ -1,21 +1,13 @@
 {
-  "version": "3.53.0",
+  "version": "3.54.0",
   "points": [
     [
-      "Prépare ton match",
-      "Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran."
+      "Confirme ton plan de match",
+      "Dans Prépare ton match, le bouton C’est prêt garde tes confrontations."
     ],
     [
-      "Choisis tes confrontations",
-      "À domicile, décide quel trio et quelle paire affrontent leur premier trio."
-    ],
-    [
-      "Plan de relève",
-      "Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un."
-    ],
-    [
-      "Des DG plus malins",
-      "Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare."
+      "Une relève plus équilibrée",
+      "Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares."
     ]
   ]
 }

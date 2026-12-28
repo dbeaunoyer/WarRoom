@@ -1,21 +1,13 @@
 {
-  "version": "3.53.0",
+  "version": "3.54.0",
   "points": [
     [
-      "Prepare your game",
-      "Office: the other team’s strength, weakness and goalie on a single screen."
+      "Confirm your game plan",
+      "In Prepare your game, the Ready button keeps your matchups."
     ],
     [
-      "Pick your matchups",
-      "At home, decide which line and which pair face their top line."
-    ],
-    [
-      "Depth plan",
-      "Team, Pipeline: who is in the lineup, who is next, and where you need someone."
-    ],
-    [
-      "Smarter GMs",
-      "Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."
+      "A better balanced draft",
+      "Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."
     ]
   ]
 }

@@ -16228,9 +16228,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.53.0'; 
+  const VERSION = '3.54.0'; 
   
   const NOUVEAUTES = [
+    ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
     ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],
     ['3.52.0', ['De vraies vedettes : Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100.', 'Des DG selon leur club : Un club en reconstruction vend dès octobre. Un club fort cherche à acheter.', 'Des refus expliqués : Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas.', 'Défenseur gauche ou droit : DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier.']],
     ['3.51.0', ['Le jeu ouvre plus vite, surtout sur une connexion lente : tout arrive en un seul fichier', 'Ta partie prend trois fois moins de place sur ton appareil. Une longue carrière tient, sans rien enlever à son historique']],
