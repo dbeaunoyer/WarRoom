@@ -64,7 +64,7 @@ const Jugement = (() => {
     const tete = demandes[0] || 0, plusGros = morceaux[0]?.v || 0;
     if (tete >= 7 && morceaux.length > 1 && plusGros < tete * .45) { ecart += (.45 - plusGros / tete) * 1.2; motifs.push({ x: 1.6, texte: 'A bundle of players doesn’t replace a star. We need at least one big piece.' }); }
     // Deux joueurs de profondeur ne font pas un joueur de premier plan, même quand l'addition arrive
-    else if (cedes.length && recus.length > 1 && top(cedes) >= 80 && top(recus) <= top(cedes) - 5 && !morceaux[0]?.a && !choixR.some(v => v >= plusGros)) { ecart += .5; motifs.push({ x: 1.6, texte: 'A bundle of players doesn’t replace a star. We need at least one big piece.' }); }
+    else if (cedes.length && recus.length > 1 && top(cedes) >= 80 && top(recus) <= top(cedes) - 5 && !morceaux[0]?.a && !choixR.some(v => v >= plusGros)) { ecart += .3; offert = Math.min(offert, plusGros + (offert - plusGros) * .4); motifs.push({ x: 1.6, texte: 'A bundle of players doesn’t replace a star. We need at least one big piece.' }); }
     if (second.length) motifs.push({ x: 1.75, texte: `We already have our starter. ${second[0].l} would be our backup: we won’t pay a number one price.` });
     // Céder son partant sans relève solide coûte cher, même à un club qui rebâtit
     const trou = garde(cedes) ? Eng.ovr(parCote(avant.filter(p => p.p === 'G'))[0]) - (filet[0] ? Eng.ovr(filet[0]) : 0) : 0;

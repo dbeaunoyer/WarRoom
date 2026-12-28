@@ -63,7 +63,7 @@ const Jugement = (() => {
     const tete = demandes[0] || 0, plusGros = morceaux[0]?.v || 0;
     if (tete >= 7 && morceaux.length > 1 && plusGros < tete * .45) { ecart += (.45 - plusGros / tete) * 1.2; motifs.push({ x: 1.6, texte: 'Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.' }); }
     // Deux joueurs de profondeur ne font pas un joueur de premier plan, même quand l'addition arrive
-    else if (cedes.length && recus.length > 1 && top(cedes) >= 80 && top(recus) <= top(cedes) - 5 && !morceaux[0]?.a && !choixR.some(v => v >= plusGros)) { ecart += .5; motifs.push({ x: 1.6, texte: 'Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.' }); }
+    else if (cedes.length && recus.length > 1 && top(cedes) >= 80 && top(recus) <= top(cedes) - 5 && !morceaux[0]?.a && !choixR.some(v => v >= plusGros)) { ecart += .3; offert = Math.min(offert, plusGros + (offert - plusGros) * .4); motifs.push({ x: 1.6, texte: 'Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.' }); }
     if (second.length) motifs.push({ x: 1.75, texte: `On a déjà notre partant. ${second[0].l} serait notre adjoint : on ne paie pas le prix d’un numéro un.` });
     // Céder son partant sans relève solide coûte cher, même à un club qui rebâtit
     const trou = garde(cedes) ? Eng.ovr(parCote(avant.filter(p => p.p === 'G'))[0]) - (filet[0] ? Eng.ovr(filet[0]) : 0) : 0;
