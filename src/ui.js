@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.55.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.56.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.56.0', ['Les vedettes prolongent en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
     ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
     ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
     ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],
@@ -2294,6 +2295,7 @@
   const surTable = (T, plus = {}) => ({ ...tableVide(T.t), miens: [...T.miens], leurs: [...T.leurs], cm: [...T.cm], cl: [...T.cl], cond: [...T.cond], ret: { ...T.ret }, ...(T.tiers ? { b: T.tiers.t, bpm: String(montantRetenu(P(T.leurs[0]), T.tiers.pct) / 1000).replace('.', ',') } : {}), cote: 'offre', vues: prop.vues, origine: prop.origine, ...plus });
   // Le calcul peut prendre une seconde sur un vieux téléphone : le bouton le dit
   function demanderPrix() {
+    if (!prop.leurs.length && !prop.cl.length) return fenetre('Demander son prix', `<p>Choisis d’abord un joueur ou un choix de ${esc(T(prop.t).city)} dans « Je reçois ».</p><p class="mut">Le DG te dira ce qu’il veut en retour. Tu n’as rien à offrir avant.</p><div class="pied9"><button class="btn" data-a="close">Compris</button></div>`);
     const b = app.querySelector('[data-a="prix"]'); if (b) { b.textContent = 'Il réfléchit…'; b.disabled = true; }
     setTimeout(repondrePrix, 40);
   }
@@ -2370,7 +2372,7 @@
     <div class="ch38"><select class="club9" data-prop="t" aria-label="Avec quelle équipe">${equipes.map(t => `<option value="${t.id}" ${t.id === prop.t ? 'selected' : ''}>${esc(t.city)} ${esc(t.nick)}</option>`).join('')}</select>${versBloc}</div>
     ${carte}<div class="table9" data-cote="${prop.cote}"><div class="sub onglets9"><button data-a="tbl:cote:moi" aria-pressed="${prop.cote === 'moi'}">Je donne${nMoi ? ` (${nMoi})` : ''}</button><button data-a="tbl:cote:eux" aria-pressed="${prop.cote === 'eux'}">Je reçois${nEux ? ` (${nEux})` : ''}</button><button data-a="tbl:cote:offre" aria-pressed="${prop.cote === 'offre'}">L’offre</button></div>
     ${liste(S.me, 'moi', 'miens', 'cm')}<div class="bac9 ${complet || prop.miens.length + prop.cm.length + prop.leurs.length + prop.cl.length ? '' : 'sans9'}"><div class="deux9">${bac('TU DONNES', 'miens', 'cm', prop.miens, prop.cm)}<span class="fl9">⇄</span>${bac('TU REÇOIS', 'leurs', 'cl', prop.leurs, prop.cl)}</div>${carte21 || `${prop.msg ? `<p role="status"><b>${esc(prop.msg)}</b></p>` : ''}${avis}${co && !co.fin && !co.non && co.genre !== 'prix' ? '<button class="btn alt revoir21" data-a="contre:revoir">Revoir sa contre-offre</button>' : ''}
-    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${nMoi + nEux ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix" ${nEux ? '' : 'disabled'}>Demander son prix</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
+    ${entre() ? '' : '<div class="bt21 envoi27">'}<button class="btn ${entre() ? 'large-plein' : complet && x?.ratio >= .7 ? '' : 'alt'}" data-a="soumettre" ${nMoi + nEux ? '' : 'disabled'}>${prop.origine !== undefined ? 'Envoyer la contre-offre' : 'Envoyer l’offre'}</button>${entre() ? '' : `<button class="btn ${complet && x?.ratio >= .7 ? 'alt' : ''}" data-a="prix">Demander son prix</button></div>`}`}</div><div class="extra9">${compare}${tiers}</div>${liste(prop.t, 'eux', 'leurs', 'cl')}${barre9}</div><button class="btn alt trois9" data-a="trois">Négocier un échange à trois équipes</button>`;
   }
   // Un toucher dans la table : ajouter, retirer, changer de côté
   // L'offre en vue : l'onglet sur téléphone, le panneau du centre sur PC

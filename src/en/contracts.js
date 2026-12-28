@@ -195,6 +195,44 @@ const Contrats = (() => {
   }
   // Jusqu'au 30 juin, repêchage compris : le marché ouvre le 1er juillet
   const prolongeable = (S, p) => p.t === S.me && ['season', 'playoffs', 'done', 'repechage'].includes(S.ph) && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
+  /* Les prolongations des autres clubs, comme dans la vraie ligue : les vedettes signent tôt, une vague arrive avant la date limite,
+     et ceux qui veulent voir le marché attendent l'été. Le plan de chacun est tiré de son nom et de l'année : rien à sauvegarder. */
+  const tirage = (S, p, n) => { let h = 2166136261; for (const c of `${p.i} ${p.l} ${S.yr} ${n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  const avancement = S => S.sched?.length ? S.r / S.sched.length : 0;
+  // Le joueur et son club veulent-ils s'entendre avant l'été ? rangs : les clubs du premier au dernier
+  function veutSigner(S, p, rangs) {
+    const cote = Eng.ovr(p), plan = (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).planDe(S, p.t);
+    let x = autonome(p) ? cote >= 85 ? .62 : cote >= 78 ? .45 : .25 : cote >= 82 || (p.pot || 0) >= 88 ? .5 : .2;
+    const r = S.r > 15 ? rangs.indexOf(p.t) : 15;
+    if (autonome(p)) x += r < 10 ? .1 : r >= 24 ? -.2 : 0;
+    if (p.age >= 34) x -= .15;
+    if (plan === 'reconstruction' && p.age >= 30) x -= .3;
+    if (p.demande) x -= .4;
+    return tirage(S, p, 1) < x;
+  }
+  // Le moment de la signature, en part de la saison : l'automne, l'hiver, les jours avant la date limite, puis la fin de saison
+  function momentSigner(S, p) { const u = tirage(S, p, 2), v = tirage(S, p, 3); return u < .35 ? v * .12 : u < .7 ? .12 + v * .5 : u < .88 ? .7 + v * .1 : .82 + v * .15; }
+  const echeantsIA = S => S.P.filter(p => p.t >= 0 && !Eng.humain(S, p.t) && p.k?.an === 1 && !p.k.prol && p.k.type !== 'AHL' && !p.rt?.ann && !p.rt?.hors);
+  /* Une journée : trois signatures au plus. Rend { signes, attend } : attend, les vedettes qui veulent voir le marché (dites une fois) */
+  function prolongerAutres(S) {
+    const signes = [], attend = [];
+    if (S.ph !== 'season' || S.proj === S.d) return { signes, attend };
+    S.proj = S.d;
+    const f = avancement(S), rangs = Eng.table(S).map(x => x.t), an1 = plafond(S.yr + 1, S);
+    for (const p of echeantsIA(S).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
+      if (!veutSigner(S, p, rangs)) {
+        if (!attend.length && autonome(p) && Eng.ovr(p) >= 86 && p.att !== S.yr && f >= .4 + tirage(S, p, 4) * .25) { p.att = S.yr; attend.push(p); }
+        continue;
+      }
+      if (signes.length >= 3 || f < momentSigner(S, p)) continue;
+      const an = Math.min(7, dureeVoulue(p)), sal = arrondi(demande(S, p, an, null) * (.97 + tirage(S, p, 5) * .1));
+      // Il faut de la place l'an prochain, une fois la formation complétée au salaire minimum
+      const reste = Eng.roster(S, p.t).filter(q => q !== p && (q.k?.an > 1 || q.k?.prol)).length;
+      if (engage(S, p.t, 1) * an1 + sal + Math.max(0, 21 - reste) * minimum(S.yr + 1) * 1.2 > an1) continue;
+      p.k.prol = contrat(S, p, sal, an, clause(p, sal)); signes.push(p);
+    }
+    return { signes, attend };
+  }
   const libre = (S, p) => p.t === -1;
   const enSuspens = (S, p) => S.ph === 'intersaison' && p.t === S.me && p.k.an === 0;
 
@@ -552,7 +590,7 @@ const Contrats = (() => {
         const an = Math.min(7, dureeVoulue(p)), sal = demande(S, p, an, null) * 1.03;
         // Il pense aux deux prochaines années : un vétéran cher ne passe pas avant la relève à payer
         const reste = espace(S, t.id), lourd = p.age >= 31 && an >= 2 && sal > 3500 && serre(S, t.id);
-        if (R() < (autonome(p) ? lourd ? .3 : .65 : .95) && sal <= reste - 1000) p.k = contrat(S, p, sal, an, clause(p, sal));
+        if (R() < (autonome(p) ? lourd ? .2 : .4 : .95) && sal <= reste - 1000) p.k = contrat(S, p, sal, an, clause(p, sal));
         else if (!autonome(p) && qualificative(S, p) <= reste) p.k = contrat(S, p, qualificative(S, p), 1, null);
         else { p.t = -1; bilan.partis.push(p.i); }
       }
@@ -728,6 +766,6 @@ const Contrats = (() => {
     return true;
   }
 
-  return { motiver, motRefus, pourquoi, maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
+  return { prolongerAutres, veutSigner, momentSigner, motiver, motRefus, pourquoi, maxEntree, saisonPro, sansRepit, coussin, marge, priorite, moyen, soulage, saisonFinie, retenueBloquee, retenir, jourSaison, series, maj26, paie, pente, verifierPar, repartir, engage, serre, connu, fixerPlafond, IR_JOURS, surListe, compter, places, enJuillet, ouvrirJuillet, avancerJuillet, retirer, meilleur, volets, SAL_2V, accepte2v, pleine, plancher, limiteEffectif, contrats, MAX_CONTRATS, mj, groupe6, qualificative, LTIR_JOURS, bonisPermis, MAX_BONIS, enfoui, ballottage, plafond, minimum, maximum, entree, progresser, marche, assurer, coup, retenu, frais, masse, allegement, espace, statut, autonome, dureeMax, dureeVoulue, demande, prolongeable, enSuspens, engager, offrir, qualifier, laisser, rachat, racheter, ouvrir, obstacles, completer, commencer, MAX_EFFECTIF, garnirBassin, magasiner, conformer };
 })();
 if (typeof module !== 'undefined') module.exports = Contrats;

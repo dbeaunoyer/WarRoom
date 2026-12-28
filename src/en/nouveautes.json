@@ -1,17 +1,9 @@
 {
-  "version": "3.55.0",
+  "version": "3.56.0",
   "points": [
     [
-      "Your stars in the spotlight",
-      "At the all-star game, your players wear your team colors and their rank shows right away."
-    ],
-    [
-      "More realistic fans",
-      "Their mood follows your results, without sticking at the maximum or at zero."
-    ],
-    [
-      "A more mysterious draft",
-      "Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."
+      "Stars sign extensions in season",
+      "Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."
     ]
   ]
 }

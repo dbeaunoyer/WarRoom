@@ -675,8 +675,10 @@ const Trade = (() => {
     const club = Eng.roster(S, t), vedettes = new Set([...club].sort((a, b) => talent(b) - talent(a)).slice(0, 4));
     const largue = S.ph === 'season' && S.r > 20 && Eng.table(S).findIndex(x => x.t === t) >= 22;
     const surplus = new Set(['F', 'D', 'G'].flatMap(c => club.filter(p => Eng.cat(p) === c).sort((a, b) => Eng.ovr(b) - Eng.ovr(a)).slice({ F: 12, D: 6, G: 2 }[c])));
-    const score = p => (C.coup(p) > C.marche(S, p) * 1.2 && C.coup(p) > 1500 ? 2 : 0) + (p.age >= 33 ? 1 : 0) + (largue && p.k.an <= 1 && p.age >= 27 ? 2 : 0) + (surplus.has(p) && Eng.ovr(p) >= 64 ? 1 : 0);
-    return club.filter(p => p.k?.an && !vedettes.has(p) && echangeable(S, p) && score(p) > 0).sort((a, b) => score(b) - score(a) || Eng.ovr(b) - Eng.ovr(a)).slice(0, 3).map(p => p.i);
+    // Une vedette qui ne prolongera pas : un club hors course l'échange avant la date limite plutôt que de la perdre pour rien
+    const perdu = p => largue && S.r > S.sched.length * .55 && p.k?.an === 1 && !p.k.prol && C.autonome(p) && !C.veutSigner(S, p, Eng.table(S).map(x => x.t));
+    const score = p => (perdu(p) ? 3 : 0) + (C.coup(p) > C.marche(S, p) * 1.2 && C.coup(p) > 1500 ? 2 : 0) + (p.age >= 33 ? 1 : 0) + (largue && p.k.an <= 1 && p.age >= 27 ? 2 : 0) + (surplus.has(p) && Eng.ovr(p) >= 64 ? 1 : 0);
+    return club.filter(p => p.k?.an && (!vedettes.has(p) || perdu(p)) && echangeable(S, p) && score(p) > 0).sort((a, b) => score(b) - score(a) || Eng.ovr(b) - Eng.ovr(a)).slice(0, 3).map(p => p.i);
   }
   /* ---------- Les choix de repêchage sur le bloc ---------- */
   const blocChoix = S => { D.assurer(S); return (S.blocChoix ||= []).filter(id => X(S, id)?.t === S.me); };
@@ -839,6 +841,18 @@ const Trade = (() => {
   }
 
   /* Avance d'une journée, puis fait vivre le marché. Retourne les matchs joués et la nouvelle offre. */
+  // Les vedettes des autres clubs qui prolongent leur contrat, ou qui préfèrent attendre l'été
+  function prolongations(S) {
+    const { signes, attend } = C.prolongerAutres(S), $ = n => `$${(n / 1000).toFixed(n % 100 ? 3 : 1)}M`;
+    for (const p of signes) if (Eng.ovr(p) >= 85) {
+      const ville = S.teams[p.t].city, k = p.k.prol;
+      Presse.publier(S, { genre: 'Signing', titre: Presse.varie(S, 'prolT', [`${p.l} signs an extension in ${ville}`, `${ville} garde ${p.l}`, `${p.l} is staying in ${ville}`, `${p.l} and ${ville} reach a deal`]), corps: [`${nom(p)}, ${p.age}, agrees to a ${k.an}-year extension at ${$(k.sal)} per season.`, Presse.varie(S, 'prolA', ['He won’t be on the market next summer.', 'One less name for clubs planning their summer.', 'Both sides wanted this settled before the end of the season.'])] });
+    }
+    for (const p of attend) {
+      const ville = S.teams[p.t].city, vend = Eng.table(S).findIndex(x => x.t === p.t) >= 20;
+      Presse.publier(S, { genre: 'Rumor', titre: Presse.varie(S, 'attT', [`${p.l} wants to test the market`, `No deal between ${p.l} and ${ville}`, `${p.l} will wait for summer`]), corps: [`${nom(p)} won’t discuss an extension before the season ends. His contract with ${ville} expires in June.`, vend ? `${ville} could trade him before the deadline rather than lose him for nothing.` : `${ville} plans to keep him for the playoffs, even at the risk of losing him.`] });
+    }
+  }
   function jouer(S, live) {
     const moi = S.me, chacun = f => Eng.humains(S).map(t => [t, Eng.chez(S, t, f)]);
     chacun(() => { V.assurer(S); V.pauses(S); F.suivre(S); (typeof Finances !== 'undefined' ? Finances : require('./finances.js')).assurer(S); });
@@ -846,7 +860,7 @@ const Trade = (() => {
     chacun(() => { V.assurer(S); G.assurer(S); });
     if (!live) (typeof Incertains !== 'undefined' ? Incertains : require('./incertains.js')).auto(S);
     const d0 = S.d, avant = new Map(chacun(() => S.nArt || 0)), presents = new Map(chacun(() => A.gradins(S))), ph = S.ph, matchs = Presse.jouer(S, live);
-    entreClubs(S);
+    prolongations(S); entreClubs(S);
     G.jour(S); chacun(() => (typeof Parcours !== 'undefined' ? Parcours : require('./parcours.js')).article(S));
     if (S.d !== d0) chacun(() => V.apresMatch(S, d0));
     Pz.jour(S);
@@ -910,6 +924,6 @@ const Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { montee, monter, absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { prolongations, montee, monter, absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
