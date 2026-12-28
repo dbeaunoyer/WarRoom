@@ -3471,7 +3471,7 @@ ${details()}`;
   function nouv() {
     const tous = S.art || [], ici = sub.nouv, a = tous.filter(x => rubrique(x) === ici);
     const neufs = k => { const n = tous.filter(x => !x.lu && rubrique(x) === k).length; return n ? POINT : ''; };
-    const onglets = subs('nouv', [['club', `My team${neufs('club')}`], ['ech', `Trades${neufs('ech')}`], ['ligue', `The league${neufs('ligue')}`], ['fil', 'Social']]);
+    const onglets = subs('nouv', [['club', `My team${neufs('club')}`], ['ech', `Trades${neufs('ech')}`], ['ligue', `League${neufs('ligue')}`], ['fil', 'Social']]);
     const posts = (S.fil || []).slice(0, 5);
     const social = posts.length ? `<h2>Social feed</h2><ul class="fil-fans">${posts.map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${esc(x.compte)} · ${x.yr === S.yr ? day(x.d, { day: 'numeric', month: 'short' }) : 'last season'}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}${x.joueur != null ? ` · ${lk(P(x.joueur))}` : ''}</p>${x.suite ? `<p class="rep">Your answer: ${esc(x.repondu.toLowerCase())}. ${esc(x.suite)}</p>` : `<details class="repondre"><summary>Answer</summary><div class="row">${Chronique.RIPOSTES.map((c, n) => `<button class="btn alt" data-a="fil:${x.id}:${n}">${c}</button>`).join('')}</div></details>`}</li>`).join('')}</ul>` : '';
     return ici === 'fil' ? onglets + (social || '<p>Nothing on social media right now.</p>') : `${onglets}${a.length ? listeNouv(a) : `<p>${tous.length ? 'Nothing in this section.' : 'The press is waiting for your first game.'}</p>`}

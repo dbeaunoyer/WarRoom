@@ -12242,10 +12242,10 @@ var Trade = (() => {
   
   
   function prolongations(S) {
-    const { signes, attend } = C.prolongerAutres(S), $ = n => `${(n / 1000).toFixed(n % 100 ? 3 : 1).replace('.', ',')} M$`;
+    const { signes, attend } = C.prolongerAutres(S), $ = n => (n / 1000).toFixed(n % 100 ? 3 : 1).replace('.', ',') + ' M$';
     for (const p of signes) if (Eng.ovr(p) >= 85) {
       const ville = S.teams[p.t].city, k = p.k.prol;
-      Presse.publier(S, { genre: 'Signature', titre: Presse.varie(S, 'prolT', [`${p.l} prolonge à ${ville}`, `${ville} garde ${p.l}`, `${p.l} reste à ${ville}`, `Entente entre ${p.l} et ${ville}`]), corps: [`${nom(p)}, ${p.age} ans, accepte une prolongation de ${k.an} an${k.an > 1 ? 's' : ''} à ${$(k.sal)} par saison.`, Presse.varie(S, 'prolA', ['Il ne sera pas sur le marché l’été prochain.', 'Un nom de moins pour les clubs qui préparaient leur été.', 'Les deux camps voulaient régler ça avant la fin de la saison.'])] });
+      Presse.publier(S, { genre: 'Signature', titre: Presse.varie(S, 'prolT', [`${p.l} prolonge à ${ville}`, `Prolongation pour ${p.l} à ${ville}`, `${p.l} reste à ${ville}`, `Entente entre ${p.l} et ${ville}`]), corps: [`${nom(p)}, ${p.age} ans, accepte une prolongation de ${k.an} an${k.an > 1 ? 's' : ''} à ${$(k.sal)} par saison.`, Presse.varie(S, 'prolA', ['Il ne sera pas sur le marché l’été prochain.', 'Un nom de moins pour les clubs qui préparaient leur été.', 'Les deux camps voulaient régler ça avant la fin de la saison.'])] });
     }
     for (const p of attend) {
       const ville = S.teams[p.t].city, vend = Eng.table(S).findIndex(x => x.t === p.t) >= 20;

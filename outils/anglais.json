@@ -2498,7 +2498,7 @@
 "Rumeur":"Rumor",
 "Date limite":"Deadline",
 "Mon club{0}":"My team{0}",
-"La ligue{0}":"The league{0}",
+"La ligue{0}":"League{0}",
 "Réseaux":"Social",
 "Fil social":"Social feed",
 "saison passée":"last season",
@@ -12331,4 +12331,5 @@
 "Non. Ça ne marque pas de buts, un favori.":"No. Being the favorite doesn’t score goals.",
 "Regardez leur alignement. Personne n’est favori ici.":"Look at their lineup. Nobody is the favorite here.",
 "Oui. On doit gagner, et on va gagner le premier match.":"Yes. We have to win, and we’re going to win game one.",
-"Prolongations en saison":"In-season extensions"}
+"Prolongations en saison":"In-season extensions",
+"Prolongation pour {0} à {1}":"Extension for {0} in {1}"}

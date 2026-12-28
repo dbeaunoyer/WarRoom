@@ -12280,10 +12280,10 @@ var Trade = (() => {
   
   
   function prolongations(S) {
-    const { signes, attend } = C.prolongerAutres(S), $ = n => `$${(n / 1000).toFixed(n % 100 ? 3 : 1)}M`;
+    const { signes, attend } = C.prolongerAutres(S), $ = n => ((v,u)=>(v=''+v)[0]==='-'||v[0]==='−'?v[0]+'$'+v.slice(1)+u:'$'+v+u)((n / 1000).toFixed(n % 100 ? 3 : 1),'M');
     for (const p of signes) if (Eng.ovr(p) >= 85) {
       const ville = S.teams[p.t].city, k = p.k.prol;
-      Presse.publier(S, { genre: 'Signing', titre: Presse.varie(S, 'prolT', [`${p.l} signs an extension in ${ville}`, `${ville} garde ${p.l}`, `${p.l} is staying in ${ville}`, `${p.l} and ${ville} reach a deal`]), corps: [`${nom(p)}, ${p.age}, agrees to a ${k.an}-year extension at ${$(k.sal)} per season.`, Presse.varie(S, 'prolA', ['He won’t be on the market next summer.', 'One less name for clubs planning their summer.', 'Both sides wanted this settled before the end of the season.'])] });
+      Presse.publier(S, { genre: 'Signing', titre: Presse.varie(S, 'prolT', [`${p.l} signs an extension in ${ville}`, `Extension for ${p.l} in ${ville}`, `${p.l} is staying in ${ville}`, `${p.l} and ${ville} reach a deal`]), corps: [`${nom(p)}, ${p.age}, agrees to a ${k.an}-year extension at ${$(k.sal)} per season.`, Presse.varie(S, 'prolA', ['He won’t be on the market next summer.', 'One less name for clubs planning their summer.', 'Both sides wanted this settled before the end of the season.'])] });
     }
     for (const p of attend) {
       const ville = S.teams[p.t].city, vend = Eng.table(S).findIndex(x => x.t === p.t) >= 20;
@@ -19760,7 +19760,7 @@ ${details()}`;
   function nouv() {
     const tous = S.art || [], ici = sub.nouv, a = tous.filter(x => rubrique(x) === ici);
     const neufs = k => { const n = tous.filter(x => !x.lu && rubrique(x) === k).length; return n ? POINT : ''; };
-    const onglets = subs('nouv', [['club', `My team${neufs('club')}`], ['ech', `Trades${neufs('ech')}`], ['ligue', `The league${neufs('ligue')}`], ['fil', 'Social']]);
+    const onglets = subs('nouv', [['club', `My team${neufs('club')}`], ['ech', `Trades${neufs('ech')}`], ['ligue', `League${neufs('ligue')}`], ['fil', 'Social']]);
     const posts = (S.fil || []).slice(0, 5);
     const social = posts.length ? `<h2>Social feed</h2><ul class="fil-fans">${posts.map(x => `<li><p class="qui"><b>${esc(x.qui)}</b> <span class="mut">@${esc(x.compte)} · ${x.yr === S.yr ? day(x.d, { day: 'numeric', month: 'short' }) : 'last season'}</span></p><p>${esc(x.texte)}</p><p class="mut">♥ ${x.jaime}${x.joueur != null ? ` · ${lk(P(x.joueur))}` : ''}</p>${x.suite ? `<p class="rep">Your answer: ${esc(x.repondu.toLowerCase())}. ${esc(x.suite)}</p>` : `<details class="repondre"><summary>Answer</summary><div class="row">${Chronique.RIPOSTES.map((c, n) => `<button class="btn alt" data-a="fil:${x.id}:${n}">${c}</button>`).join('')}</div></details>`}</li>`).join('')}</ul>` : '';
     return ici === 'fil' ? onglets + (social || '<p>Nothing on social media right now.</p>') : `${onglets}${a.length ? listeNouv(a) : `<p>${tous.length ? 'Nothing in this section.' : 'The press is waiting for your first game.'}</p>`}
