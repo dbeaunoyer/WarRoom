@@ -138,7 +138,7 @@
   const VERSION = '3.56.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
-    ['3.56.0', ['Les vedettes prolongent en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
+    ['3.56.0', ['Prolongations en saison : Les autres clubs signent leurs vedettes avant l’été. Celles qui refusent peuvent bouger à la date limite.']],
     ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
     ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
     ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],

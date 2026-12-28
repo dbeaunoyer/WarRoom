@@ -19,24 +19,24 @@ const Micro = (() => {
   const QUESTIONS = [
     ['ouv', 'hist', 'Premier match de l’année. Qu’est-ce que vous avez dit aux joueurs ce matin ?', [['sob', 'Joue ton match, pas celui du voisin. Le reste va suivre.'], ['exi', 'Que les postes gagnés au camp se perdent en deux semaines.'], ['gag', 'Qu’on allait gagner ce soir.']]],
     ['ouv', 'chif', 'Les experts ne s’entendent pas sur votre équipe. Où la placez-vous ?', [['fla', 'Plus haut qu’eux. J’ai vu ce groupe travailler.'], ['sob', 'Demandez-moi ça après vingt matchs.'], ['exi', 'Là où notre effort va nous mettre. Pour l’instant, nulle part.']]],
-    ['ouv', 'chic', 'L’an passé, c’est l’an passé ? Ou ça traîne encore dans la chambre ?', [['pro', 'La page est tournée. Ces gars-là ont travaillé tout l’été.'], ['exi', 'J’espère que ça traîne. Il faut que ça fasse un peu mal.'], ['hum', 'Quelle année passée ?']]],
+    ['ouv', 'chic', 'L’an passé, c’est l’an passé ? Ou ça traîne encore dans la chambre ?', [['pro', 'La page est tournée. Ces gars-là ont travaillé tout l’été.'], ['exi', 'J’espère que ça traîne. Il faut que ça fasse un peu mal.'], ['hum', 'Quelle année passée ?']], 'passeDur'],
     ['der', 'hist', 'Dernier match du calendrier. Qu’est-ce que vous retenez de l’année ?', [['fla', 'Un groupe qui ne s’est jamais lâché.'], ['exi', 'Trop de points laissés sur la table.'], ['sob', 'On fera le bilan quand ce sera fini.']]],
-    ['der', 'chif', 'Allez-vous reposer vos réguliers pour le dernier match ?', [['pro', 'Ceux qui ont mal vont souffler. Ils l’ont mérité.'], ['exi', 'Non. On ne ferme pas la lumière avant la fin.'], ['sob', 'On va décider demain matin.']]],
+    ['der', 'chif', 'Allez-vous reposer vos réguliers pour le dernier match ?', [['pro', 'Ceux qui ont mal vont souffler. Ils l’ont mérité.'], ['exi', 'Non. On ne ferme pas la lumière avant la fin.'], ['sob', 'On va décider demain matin.']], 'qualifie'],
     ['der', 'chic', 'Il y a des gars qui jouent leur poste demain, non ?', [['men', 'Oui. Et ils savent qui ils sont.'], ['pro', 'Un match n’efface pas une saison. Personne ne joue sa vie.'], ['hum', 'Même moi, je joue le mien.']]],
     ['ser', 'hist', 'Une série contre {v} qui commence. Vous dormez bien ?', [['hum', 'Comme un bébé. Je me réveille aux deux heures.'], ['sob', 'On est prêts. On a hâte que ça commence.'], ['gag', 'Très bien. On va gagner le premier match.']]],
-    ['ser', 'chic', '{v} dit être meilleur que vous. Vous leur répondez quoi ?', [['piq', 'Ça se gagne sur la glace, pas au micro. Ils vont l’apprendre.'], ['sal', 'C’est une excellente équipe. Il va falloir être à notre mieux.'], ['sob', 'Je n’ai rien lu. Je regardais de la vidéo.']]],
+    ['ser', 'chic', '{v} dit être meilleur que vous. Vous leur répondez quoi ?', [['piq', 'Ça se gagne sur la glace, pas au micro. Ils vont l’apprendre.'], ['sal', 'C’est une excellente équipe. Il va falloir être à notre mieux.'], ['sob', 'Je n’ai rien lu. Je regardais de la vidéo.']], 'eux'],
     ['ser', 'chif', 'Où est-ce que cette série va se jouer ?', [['exi', 'Sur la discipline. Si on se fait punir comme en saison, on est morts.'], ['fla', 'Sur la profondeur. J’ai quatre trios en qui j’ai confiance.'], ['piq', 'Devant leur filet. Leurs défenseurs n’aiment pas se faire frapper.']]],
     ['sep', 'hist', 'Un septième match. C’est pour ça qu’on fait ce métier ?', [['fla', 'J’irais à la guerre avec ce groupe-là.'], ['sob', 'C’est un match de soixante minutes, comme les autres.'], ['gag', 'Oui. Et on va le gagner.']]],
     ['sep', 'chic', 'Si vous perdez demain, est-ce que c’est un échec ?', [['exi', 'Oui. On n’est pas venus ici pour bien paraître.'], ['pro', 'Non. Personne ne va rougir de ce que ces gars-là ont donné.'], ['bla', 'Si on perd, venez me voir, moi. Pas eux.']]],
     ['sep', 'chif', 'Six matchs plus tard, il reste quoi à inventer contre {v} ?', [['sal', 'Rien. {c} a répondu à tout ce qu’on a essayé.'], ['piq', 'Eux, plus rien. Nous, il nous en reste.'], ['sob', 'On va faire mieux ce qu’on fait déjà.']]],
     ['bor', 'hist', 'Une défaite et c’est fini. Comment on parle à un groupe dans cette position ?', [['pro', 'On parle moins. Ils savent, et ils sont prêts.'], ['exi', 'On leur demande s’ils veulent vraiment aller jouer au golf.'], ['gag', 'On leur dit qu’il y aura un autre match. Il va y en avoir un.']]],
     ['bor', 'chic', 'Allez-vous changer quelque chose, ou couler avec les mêmes ?', [['men', 'Il va y avoir du changement. Des gros noms aussi.'], ['fla', 'Avec les mêmes. Ils nous ont menés ici.'], ['hum', 'Je préfère nager.']]],
-    ['bor', 'chif', 'Qu’est-ce que {v} fait mieux que vous depuis le début ?', [['sal', 'À peu près tout. Il faut leur donner le crédit.'], ['exi', 'Ils ont plus faim. C’est dur à dire, mais c’est ça.'], ['bla', 'J’ai été trop lent à m’ajuster. Ça commence par moi.']]],
+    ['bor', 'chif', 'Qu’est-ce que {v} fait mieux que vous depuis le début ?', [['sal', 'À peu près tout. Il faut leur donner le crédit.'], ['exi', 'Ils ont plus faim. C’est dur à dire, mais c’est ça.'], ['bla', 'J’ai été trop lent à m’ajuster. Ça commence par moi.']], 'domine'],
     ['cha', 'hist', 'Une victoire et vous passez. Ça commence à sentir la prochaine ronde ?', [['sob', 'La quatrième est la plus dure. On n’a rien gagné.'], ['gag', 'On finit ça au prochain match.'], ['fla', 'Le groupe est prêt. Je l’ai rarement vu aussi calme.']]],
-    ['cha', 'chic', '{v} a l’air fini. Vous êtes d’accord ?', [['piq', 'Je vois des gars qui regardent l’horloge, oui.'], ['sal', 'Pas du tout. Une équipe blessée, c’est la plus dangereuse.'], ['exi', 'Occupez-vous de nous. On a mal fini le dernier match.']]],
-    ['cha', 'chif', 'Est-ce que vous abordez ce match-là différemment des trois autres ?', [['sob', 'Non. On refait ce qui marche, en mieux.'], ['exi', 'On va mettre le pied sur l’accélérateur dès le début.'], ['hum', 'Je vais essayer de moins parler. Souhaitez-moi bonne chance.']]],
+    ['cha', 'chic', '{v} a l’air fini. Vous êtes d’accord ?', [['piq', 'Je vois des gars qui regardent l’horloge, oui.'], ['sal', 'Pas du tout. Une équipe blessée, c’est la plus dangereuse.'], ['exi', 'Occupez-vous de nous. On a mal fini le dernier match.']], 'balai'],
+    ['cha', 'chif', 'Est-ce que vous abordez ce match-là différemment des trois autres ?', [['sob', 'Non. On refait ce qui marche, en mieux.'], ['exi', 'On va mettre le pied sur l’accélérateur dès le début.'], ['hum', 'Je vais essayer de moins parler. Souhaitez-moi bonne chance.']], 'trois'],
     ['gag', 'hist', 'Vous venez de sortir {v}. À qui pensez-vous en premier ?', [['fla', 'Aux gars qui ont joué blessés sans en parler à personne.'], ['sal', 'À {c}. On s’est serré la main longtemps.'], ['sob', 'Au prochain adversaire. Ça va vite.']]],
-    ['gag', 'chic', 'Plusieurs vous voyaient perdre. Vous avez gardé la liste ?', [['hum', 'Elle est sur mon frigo.'], ['piq', 'Oui. Et {v} était en haut.'], ['sob', 'Je n’ai pas le temps de lire.']]],
+    ['gag', 'chic', 'Plusieurs vous voyaient perdre. Vous avez gardé la liste ?', [['hum', 'Elle est sur mon frigo.'], ['piq', 'Oui. Et {v} était en haut.'], ['sob', 'Je n’ai pas le temps de lire.']], 'surprise'],
     ['gag', 'chif', 'Est-ce que c’est assez bon pour battre le prochain adversaire ?', [['exi', 'Non. Il va falloir en donner plus, et ils le savent.'], ['fla', 'Ce groupe trouve toujours une manière.'], ['sob', 'On va d’abord dormir un peu.']]],
     ['cpe', 'hist', 'Vous êtes champions. Vous réalisez ?', [['fla', 'C’est eux, la Coupe. Pas moi. Allez leur parler.'], ['hum', 'Demain, peut-être. Ce soir, je cherche mes souliers.'], ['sob', 'Pas encore. Je pense à ceux qui y ont cru en premier.']]],
     ['cpe', 'chic', 'Tout le monde voudra vous battre l’an prochain. Déjà inquiet ?', [['piq', 'Qu’ils viennent. Ils savent où on habite.'], ['exi', 'Ceux qui vont trop fêter vont m’entendre en septembre.'], ['hum', 'Donnez-moi une journée. Une.']]],
@@ -58,7 +58,7 @@ const Micro = (() => {
     ['rob', 'chic', 'Est-ce que les arbitres ont perdu le contrôle ?', [['arb', 'Ils ne l’ont jamais eu.'], ['hum', 'Mon portefeuille me dit de ne pas répondre.'], ['sob', 'C’est un métier difficile. Ils ont fait de leur mieux.']]],
     ['sv', 'hist', '{n} victoires de suite. Quel est le secret ?', [['fla', 'Personne ne regarde qui a le crédit.'], ['hum', 'Je n’ai pas changé de cravate. Ne le dites pas à ma famille.'], ['exi', 'On gagne malgré certaines mauvaises habitudes.']]],
     ['sv', 'chic', 'Vous allez bien finir par en perdre une. Vous y pensez ?', [['gag', 'Pas au prochain match, en tout cas.'], ['sob', 'On pense à la première présence. C’est tout.'], ['pro', 'Le jour où ça va arriver, je vais être fier d’eux quand même.']]],
-    ['sv', 'chif', 'Est-ce que cette séquence dit que vous êtes parmi les meilleurs ?', [['fla', 'Oui. Je n’ai pas peur de le dire.'], ['sob', 'Elle dit qu’on est en santé et qu’on travaille.'], ['exi', 'Les meilleurs font ça en avril. On est loin d’avril.']]],
+    ['sv', 'chif', 'Est-ce que cette séquence dit que vous êtes parmi les meilleurs ?', [['fla', 'Oui. Je n’ai pas peur de le dire.'], ['sob', 'Elle dit qu’on est en santé et qu’on travaille.'], ['exi', 'Les meilleurs font ça en avril. On est loin d’avril.']], 'avantAvril'],
     ['sd', 'chic', '{n} défaites de suite. Est-ce que les joueurs vous écoutent encore ?', [['bla', 'Si le message ne passe pas, c’est que je le livre mal.'], ['exi', 'Certains, oui. Les autres vont regarder le match d’en haut.'], ['pro', 'Venez à un entraînement. Vous n’en douterez plus.']]],
     ['sd', 'hist', '{n} défaites. Comment fait-on pour rentrer à l’aréna avec le sourire ?', [['hum', 'On passe par la porte d’en arrière.'], ['pro', 'On se rappelle que ces gars-là ont déjà gagné ensemble.'], ['exi', 'On ne sourit pas. On travaille.']]],
     ['sd', 'chif', 'Quand est-ce que ça s’arrête ?', [['gag', 'Au prochain match. Vous pouvez l’écrire.'], ['sob', 'Quand on va marquer le premier but. On court toujours après.'], ['men', 'Quand j’aurai trouvé vingt gars qui veulent que ça arrête.']]],
@@ -66,43 +66,77 @@ const Micro = (() => {
     ['avl', 'hist', 'Des joueurs regardent leur téléphone toute la journée. Vous leur dites quoi ?', [['pro', 'Que s’il se passe quelque chose, ils vont l’apprendre de moi. Pas de vous.'], ['exi', 'Qu’il n’y a qu’une manière de rester : bien jouer.'], ['hum', 'De le mettre en mode avion.']]],
     ['avl', 'chif', 'Avez-vous la place sous le plafond pour faire un gros coup ?', [['sob', 'Assez pour être dans la conversation.'], ['men', 'Pour en faire entrer un, il faudrait en sortir un.'], ['piq', 'Plus que {v}, et ça les dérange.']]],
     ['apl', 'hist', 'La date limite est passée. Vous êtes satisfait de votre travail ?', [['fla', 'C’est le groupe que je veux. On va à la guerre avec.'], ['sob', 'On saura ça au printemps.'], ['bla', 'J’aurais voulu faire plus. Je n’ai pas trouvé le bon prix.']]],
-    ['apl', 'chic', 'Les partisans s’attendaient à autre chose. Vous les avez déçus ?', [['bla', 'S’ils sont déçus, c’est moi le responsable. Pas l’équipe.'], ['exi', 'Aux joueurs de leur répondre, maintenant.'], ['hum', 'Ma mère aussi avait des suggestions.']]],
+    ['apl', 'chic', 'Les partisans s’attendaient à autre chose. Vous les avez déçus ?', [['bla', 'S’ils sont déçus, c’est moi le responsable. Pas l’équipe.'], ['exi', 'Aux joueurs de leur répondre, maintenant.'], ['hum', 'Ma mère aussi avait des suggestions.']], 'pasTete'],
     ['apl', 'chif', 'Avec cette équipe-là, l’objectif, c’est quoi ?', [['gros', 'Aller loin. Je le dis tout haut.'], ['sob', 'Bien finir la saison. Une étape à la fois.'], ['exi', 'Plus que ce qu’on a montré jusqu’ici.']]],
     ['froid', 'chif', '{j} n’a pas un point à ses {n} derniers matchs. Vous êtes inquiet ?', [['pro', 'Non. Il fait plein de choses que vous ne comptez pas.'], ['exi', 'Il est payé pour marquer. Il le sait mieux que moi.'], ['hum', 'Ça va rentrer. Il a déjà essayé le bâton de tout le monde.']]],
     ['froid', 'chic', 'Où est passé {j} ? On ne le voit plus.', [['men', 'Il pourrait se retrouver plus loin sur le banc.'], ['bla', 'C’est moi qui l’utilise mal. Je vais lui trouver de meilleurs ailiers.'], ['sob', 'Il traverse un creux. Ça arrive aux meilleurs.']]],
     ['froid', 'hist', 'On a vu {l} rester tard après l’entraînement. Il se met trop de pression ?', [['pro', 'C’est ce que j’aime de lui. Ça va débloquer.'], ['exi', 'Il devrait en mettre autant pendant les matchs.'], ['sob', 'On lui a dit de rentrer souper.']]],
     ['chaud', 'hist', '{j} est en feu. Qu’est-ce que ça fait de le voir jouer ?', [['fla', 'C’est spécial. J’ai la meilleure place dans l’aréna.'], ['sob', 'Il joue simple. C’est là qu’il est à son meilleur.'], ['exi', 'Il peut encore faire mieux sans la rondelle.']]],
     ['chaud', 'chif', 'Est-ce que {j} peut tenir ce rythme-là ?', [['fla', 'Pourquoi pas ? Il travaille plus que n’importe qui.'], ['sob', 'Personne ne tient ça toute l’année. Il va aider autrement.'], ['hum', 'Je ne touche à rien. Même pas à lui.']]],
-    ['chaud', 'chic', 'Sans {l}, est-ce que vous gagnez ce match-là ?', [['fla', 'Non. Il faut le dire quand un gars nous porte.'], ['sob', 'On gagne à vingt. Il serait le premier à le dire.'], ['exi', 'Il faudrait que d’autres se réveillent, oui.']]],
+    ['chaud', 'chic', 'Sans {l}, est-ce que vous gagnez ce match-là ?', [['fla', 'Non. Il faut le dire quand un gars nous porte.'], ['sob', 'On gagne à vingt. Il serait le premier à le dire.'], ['exi', 'Il faudrait que d’autres se réveillent, oui.']], 'porte'],
     ['garb', 'chic', '{j} a connu un match difficile. Va-t-il garder le filet la prochaine fois ?', [['gar', 'Oui. C’est mon gardien, il part le prochain match.'], ['men', 'On va en parler demain. Rien n’est garanti.'], ['pro', 'On l’a laissé tout seul. Regardez les chances qu’on a données.']]],
     ['garb', 'chif', 'Est-ce que {j} aurait dû arrêter un ou deux de ces tirs ?', [['exi', 'Oui. Il va vous le dire lui-même.'], ['pro', 'Quelques-uns ont dévié sur nos propres joueurs.'], ['sob', 'Je n’ai pas revu les buts. On en reparlera.']]],
     ['garb', 'hist', 'Un gardien se sent seul dans un soir comme ça. Avez-vous parlé à {l} ?', [['pro', 'Je lui ai mis la main sur l’épaule. Il a compris.'], ['gar', 'Oui. Je lui ai dit qu’il jouait le prochain match.'], ['hum', 'On ne parle pas à un gardien après un match. C’est écrit dans le contrat.']]],
     ['garv', 'hist', '{j} a fermé la porte. Quel était l’arrêt du match ?', [['fla', 'Tous. Il nous a volé deux points.'], ['sob', 'Le premier. Il a calmé tout le monde.'], ['exi', 'Aucun gardien ne devrait avoir à en faire autant.']]],
-    ['garv', 'chif', 'Est-ce que {j} est maintenant votre numéro un, sans discussion ?', [['gar', 'Oui. Et il est devant le filet au prochain match.'], ['sob', 'On a deux gardiens. On aura besoin des deux.'], ['hum', 'Demandez à l’autre, je suis curieux aussi.']]],
+    ['garv', 'chif', 'Est-ce que {j} est maintenant votre numéro un, sans discussion ?', [['gar', 'Oui. Et il est devant le filet au prochain match.'], ['sob', 'On a deux gardiens. On aura besoin des deux.'], ['hum', 'Demandez à l’autre, je suis curieux aussi.']], 'deuxG'],
     ['puni', 'chic', '{j} a passé la soirée au banc des punitions. Vous l’avez encore à travers la gorge ?', [['exi', 'Oui. Il nous a coûté des minutes et des jambes.'], ['pro', 'Il défendait un coéquipier. Je prends ça tous les soirs.'], ['arb', 'On devrait demander à l’arbitre ce qu’il a vu.']]],
     ['puni', 'chif', 'Est-ce que {j} aide encore l’équipe avec autant de punitions ?', [['men', 'Pas comme ça. S’il continue, il va s’asseoir.'], ['fla', 'Oui. Les autres jouent plus grands quand il est là.'], ['sob', 'On lui demande de jouer sur la ligne, pas de la dépasser.']]],
     ['rec', 'hist', '{j} apprend le métier devant tout le monde. Comment il s’en sort ?', [['fla', 'Mieux que moi à son âge. Il n’a peur de rien.'], ['exi', 'Il a du talent. Il lui manque des habitudes de pro.'], ['pro', 'Il va faire des erreurs. On va le laisser les faire.']]],
-    ['rec', 'chic', 'Est-ce que {j} serait mieux au club-école ?', [['men', 'On y pense. Il n’y a pas de cadeau ici.'], ['fla', 'Non. Il a mérité sa place.'], ['sob', 'On regarde ça semaine après semaine.']]],
+    ['rec', 'chic', 'Est-ce que {j} serait mieux au club-école ?', [['men', 'On y pense. Il n’y a pas de cadeau ici.'], ['fla', 'Non. Il a mérité sa place.'], ['sob', 'On regarde ça semaine après semaine.']], 'jeunePeine'],
     ['bles', 'hist', 'Vous jouez sans {j}. Est-ce que l’équipe pense à lui ?', [['fla', 'Tous les jours. On ne remplace pas un gars comme ça.'], ['pro', 'Oui, et il n’y a aucune presse. Sa santé passe avant.'], ['sob', 'Son chandail est accroché. Ça dit tout.']]],
-    ['bles', 'chif', 'Est-ce que l’absence de {j} explique vos résultats ?', [['exi', 'Non. Toutes les équipes ont des blessés.'], ['fla', 'En partie. C’est un gros morceau.'], ['sob', 'Je ne me cache pas derrière ça.']]],
+    ['bles', 'chif', 'Est-ce que l’absence de {j} explique vos résultats ?', [['exi', 'Non. Toutes les équipes ont des blessés.'], ['fla', 'En partie. C’est un gros morceau.'], ['sob', 'Je ne me cache pas derrière ça.']], 'blesMal'],
     ['cap', 'hist', 'Qu’est-ce que {j} apporte comme capitaine quand ça compte ?', [['fla', 'Il parle peu. Quand il parle, on entend voler une mouche.'], ['sob', 'Il fait la même chose tous les jours. C’est rassurant.'], ['exi', 'J’attends qu’il prenne encore plus de place.']]],
     ['cap', 'chic', 'Est-ce que {j} est assez dur avec ses coéquipiers ?', [['pro', 'Vous ne voyez pas ce qui se passe quand la porte est fermée.'], ['exi', 'Il pourrait lever le ton. Je lui ai dit.'], ['hum', 'Demandez-lui. Je vais regarder de loin.']]],
     ['banc', 'chic', '{j} regarde les matchs d’en haut. Il vous a fait quelque chose ?', [['exi', 'Il connaît la raison. Ça commence à l’entraînement.'], ['pro', 'Rien du tout. C’est le meilleur coéquipier de la gang en ce moment.'], ['bla', 'C’est injuste pour lui. C’est ma décision, et elle est difficile.']]],
     ['banc', 'hist', 'Comment garde-t-on un gars comme {j} motivé quand il ne joue pas ?', [['fla', 'Il se motive tout seul. C’est un vrai pro.'], ['sob', 'On lui parle tous les jours. Son tour va venir.'], ['exi', 'S’il a besoin de moi pour ça, c’est un problème.']]],
     ['ctr', 'chif', 'Le contrat de {j} se termine. Allez-vous le garder ?', [['fla', 'Je veux qu’il finisse sa carrière ici.'], ['men', 'Au bon prix. Sinon, on lui souhaitera bonne chance.'], ['sob', 'On parle avec son agent. Pas avec vous.']]],
-    ['ctr', 'chic', 'Est-ce que {j} pourrait partir pour rien cet été ?', [['men', 'Je ne laisserai pas ça arriver. D’une manière ou d’une autre.'], ['pro', 'Il a mérité de décider. Je lui fais confiance.'], ['hum', 'Tout le monde peut partir. Même vous.']]],
+    ['ctr', 'chic', 'Est-ce que {j} pourrait partir pour rien cet été ?', [['men', 'Je ne laisserai pas ça arriver. D’une manière ou d’une autre.'], ['pro', 'Il a mérité de décider. Je lui fais confiance.'], ['hum', 'Tout le monde peut partir. Même vous.']], 'ufa'],
     ['mec', 'chic', 'On dit que {j} veut partir. C’est vrai ?', [['exi', 'Celui qui ne veut pas être ici n’a qu’à me le dire en face.'], ['pro', 'C’est un des nôtres, et je le veux ici.'], ['sob', 'Ça reste entre lui et nous.']]],
     ['mec', 'hist', '{j} semble malheureux ces temps-ci. Vous vous êtes parlé ?', [['bla', 'Oui. Et il avait raison sur une couple d’affaires.'], ['fla', 'Il reste un joueur important. Je lui ai dit.'], ['men', 'Ma porte est ouverte. La porte de sortie aussi.']]],
-    ['tout', 'chif', 'Votre avantage numérique, vous en pensez quoi ?', [['exi', 'On passe trop, on ne tire pas assez. C’est simple.'], ['pro', 'Les chances sont là. Ça va rentrer.'], ['hum', 'J’en rêve la nuit. Ce ne sont pas de beaux rêves.']]],
+    ['tout', 'chif', 'Votre avantage numérique, vous en pensez quoi ?', [['exi', 'On passe trop, on ne tire pas assez. C’est simple.'], ['pro', 'Les chances sont là. Ça va rentrer.'], ['hum', 'J’en rêve la nuit. Ce ne sont pas de beaux rêves.']], 'anFaible'],
     ['tout', 'chic', 'Une question sur l’arbitrage : ça vous convient ?', [['arb', 'Si je réponds, je paie. Mais vous avez vu la même chose que moi.'], ['sob', 'On contrôle ce qu’on contrôle.'], ['exi', 'Restons loin du banc des punitions et on n’en parlera plus.']]],
     ['tout', 'hist', 'Une école primaire vous a écrit ce matin. Vous avez lu leurs lettres ?', [['fla', 'Toutes. Elles sont collées dans la chambre.'], ['hum', 'Oui. Leurs combinaisons de trios sont meilleures que les vôtres.'], ['sob', 'Pas encore. Ce soir, promis.']]],
-    ['tout', 'chic', '{c} a dit que votre équipe joue sur les talons. Votre réaction ?', [['piq', '{c} devrait regarder son propre banc.'], ['sal', 'C’est quelqu’un que je respecte. On va écouter.'], ['hum', 'J’étais en train de chercher mes talons, justement.']]],
-    ['tout', 'chif', 'Vos deux dernières lignes jouent peu. Est-ce voulu ?', [['bla', 'Non. Je dois mieux répartir la glace.'], ['exi', 'La glace, ça se gagne.'], ['fla', 'Ils font le travail que personne ne voit. Ils en auront plus.']]],
-    ['tout', 'hist', 'Le voyage a été long. Les gars sont fatigués ?', [['pro', 'Oui. On va annuler l’entraînement de demain matin.'], ['exi', 'Tout le monde voyage. Ce n’est pas une excuse.'], ['hum', 'Moi, oui. Eux, ils ont vingt-quatre ans.']]],
-    ['tout', 'chic', 'Est-ce que tout le monde tire dans la même direction, dans cette chambre ?', [['fla', 'Oui. C’est la force de ce groupe.'], ['men', 'Presque. On travaille sur le presque.'], ['sob', 'Une chambre, c’est vingt-trois caractères. C’est normal que ça brasse.']]],
-    ['tout', 'hist', 'Vous avez eu un mot avec {c} après le match. On peut savoir ?', [['sal', 'On s’est félicités. On fait le même métier de fou.'], ['piq', 'Je lui ai demandé si ça allait. Vraiment.'], ['sob', 'Ça reste entre nous deux.']]],
-    ['tout', 'chif', 'Qu’est-ce que les statistiques avancées ne nous disent pas sur votre équipe ?', [['fla', 'Combien de tirs ils bloquent avec le sourire.'], ['exi', 'Qu’on perd trop de batailles le long des bandes.'], ['hum', 'Qui a mangé tous les biscuits dans l’avion.']]]
+    ['tout', 'chic', '{c} a dit que votre équipe joue sur les talons. Votre réaction ?', [['piq', '{c} devrait regarder son propre banc.'], ['sal', 'C’est quelqu’un que je respecte. On va écouter.'], ['hum', 'J’étais en train de chercher mes talons, justement.']], 'creux'],
+    ['tout', 'chif', 'Vos deux dernières lignes jouent peu. Est-ce voulu ?', [['bla', 'Non. Je dois mieux répartir la glace.'], ['exi', 'La glace, ça se gagne.'], ['fla', 'Ils font le travail que personne ne voit. Ils en auront plus.']], 'courtBanc'],
+    ['tout', 'hist', 'Le voyage a été long. Les gars sont fatigués ?', [['pro', 'Oui. On va annuler l’entraînement de demain matin.'], ['exi', 'Tout le monde voyage. Ce n’est pas une excuse.'], ['hum', 'Moi, oui. Eux, ils ont vingt-quatre ans.']], 'route'],
+    ['tout', 'chic', 'Est-ce que tout le monde tire dans la même direction, dans cette chambre ?', [['fla', 'Oui. C’est la force de ce groupe.'], ['men', 'Presque. On travaille sur le presque.'], ['sob', 'Une chambre, c’est vingt-trois caractères. C’est normal que ça brasse.']], 'tendu'],
+    ['tout', 'hist', 'Vous avez eu un mot avec {c} après le match. On peut savoir ?', [['sal', 'On s’est félicités. On fait le même métier de fou.'], ['piq', 'Je lui ai demandé si ça allait. Vraiment.'], ['sob', 'Ça reste entre nous deux.']], 'apres'],
+    ['tout', 'chif', 'Qu’est-ce que les statistiques avancées ne nous disent pas sur votre équipe ?', [['fla', 'Combien de tirs ils bloquent avec le sourire.'], ['exi', 'Qu’on perd trop de batailles le long des bandes.'], ['hum', 'Qui a mangé tous les biscuits dans l’avion.']]],
+    // Ajoutées à la fin : les parties sauvegardées retiennent les questions par leur numéro
+    ['bles', 'chif', 'Vous gagnez même sans {j}. Comment vous faites ?', [['fla', 'Tout le monde en fait un peu plus. Je suis fier d’eux.'], ['sob', 'On joue à vingt, avec ou sans lui.'], ['exi', 'On gagne, mais la marge est mince. Ils doivent le savoir.']], 'blesBien'],
+    ['tout', 'chif', 'Votre avantage numérique fonctionne bien. C’est quoi, la recette ?', [['fla', 'Cinq gars qui veulent la rondelle.'], ['sob', 'On tire et on va au filet.'], ['hum', 'Bien essayé. Elle reste dans mon cahier.']], 'anBon'],
+    ['apl', 'chic', 'Vous êtes parmi les meilleurs. Avez-vous hésité avant de toucher à cette équipe ?', [['fla', 'Oui. Ce groupe m’a déjà tout montré.'], ['sob', 'On regarde toujours. On ne bouge pas toujours.'], ['exi', 'Non. Être parmi les meilleurs en saison, ça ne donne rien.']], 'tete'],
+    ['ser', 'chic', 'Vous êtes favoris contre {v}. Est-ce que ça change quelque chose ?', [['sob', 'Non. Ça ne marque pas de buts, un favori.'], ['sal', 'Regardez leur alignement. Personne n’est favori ici.'], ['gag', 'Oui. On doit gagner, et on va gagner le premier match.']], 'nous']
   ];
+  /* Une question se pose seulement si les faits lui donnent raison (le cinquième élément nomme la condition).
+     x : t l'autre club, b le match joué, gagne, i le joueur visé */
+  const rangDe = (S, t) => Eng.table(S).findIndex(z => z.t === t) + 1;
+  const points = S => { const r = Eng.recents(S, S.me); return S.ph === 'season' && r.n >= 10 ? r.pts : null; };
+  const avantage = S => { const r = Eng.recents(S, S.me); return r.an >= 20 ? r.anb / r.an : null; };
+  const manques = (S, i) => { let n = 0; for (const b of miens(S).reverse()) { if (!b.nt || b.nt[b.h === S.me ? 0 : 1]?.some(z => z[0] === i)) break; n++; } return n; };
+  const serie = S => { const s = S.ph === 'playoffs' ? Eng.serieDe(S, S.me) : null; if (!s) return null; const k = s.a === S.me ? 0 : 1; return { moi: s.w[k], eux: s.w[1 - k] }; };
+  const FAITS = {
+    blesMal: (S, x) => manques(S, x.i) >= 3 && points(S) !== null && points(S) <= 9 && rangDe(S, S.me) > 8,
+    blesBien: (S, x) => manques(S, x.i) >= 5 && points(S) >= 12,
+    passeDur: S => { const h = S.hist?.[0]; return !!h && h.yr === S.yr - 1 && h.ct !== S.me && h.my > 8; },
+    qualifie: S => Eng.enSeries(S, S.me),
+    eux: (S, x) => x.t != null && rangDe(S, x.t) < rangDe(S, S.me), nous: (S, x) => x.t != null && rangDe(S, x.t) > rangDe(S, S.me) + 3,
+    surprise: (S, x) => x.t != null && rangDe(S, x.t) < rangDe(S, S.me),
+    domine: S => { const s = serie(S); return !!s && s.eux - s.moi >= 2; }, balai: S => { const s = serie(S); return !!s && s.moi - s.eux >= 2; }, trois: S => { const s = serie(S); return !!s && s.moi + s.eux === 3; },
+    avantAvril: S => S.r < S.sched.length * .75,
+    tete: S => rangDe(S, S.me) <= 8, pasTete: S => rangDe(S, S.me) > 8,
+    jeunePeine: (S, x) => { const p = S.P[x.i]; return p.p !== 'G' && Eng.ovr(p) < 80 && p.s[0] >= 8 && (p.s[1] + p.s[2]) / p.s[0] < .3; },
+    ufa: (S, x) => (typeof Contrats !== 'undefined' ? Contrats : require('./contracts.js')).autonome(S.P[x.i]),
+    anFaible: S => avantage(S) !== null && avantage(S) < .17, anBon: S => avantage(S) >= .24,
+    creux: S => points(S) !== null && points(S) <= 10,
+    // Six attaquants sous onze minutes par match : les deux derniers trios jouent peu
+    courtBanc: S => S.r >= 10 && club(S).filter(p => p.p !== 'G' && p.p !== 'D' && p.s[0] >= 8 && p.s[14] / p.s[0] < 660).length >= 6,
+    route: S => { const [a, b] = miens(S).slice(-2); return !!b && S.ph === 'season' && b.h !== S.me && Eng.voyage({ ...S, lieu: { ...S.lieu, [S.me]: a.h } }, S.me, b.h).km >= 1500; },
+    tendu: S => { const l = club(S); return l.reduce((n, p) => n + V().moral(p), 0) / l.length < 62 || l.some(p => p.demande); },
+    apres: (S, x) => !!x.b, porte: (S, x) => !!x.b && x.gagne === true && (x.b.go || []).filter(g => g[0] === (x.b.h === S.me ? 0 : 1) && g[3] === x.i).length >= 2,
+    deuxG: (S, x) => { const p = S.P[x.i]; return club(S).some(q => q !== p && q.p === 'G' && q.s[0] >= p.s[0] * .6 && q.s[0] >= 3); },
+  };
+  const juste = (S, n, x = {}) => { const c = QUESTIONS[n][4]; return !c || !!FAITS[c](S, x); };
   // Ce que vaut un ton : m vestiaire, c propriétaire, f partisans, l le joueur visé, r l'autre club
   const TONS = {
     pro: { m: 1, c: -1, l: 5 }, exi: { m: -1, c: 2, f: 1 }, fla: { m: 2, f: 1, c: -1, l: 6 }, sob: { c: 1 }, piq: { m: 2, f: 2, c: -1, r: -1 }, sal: { c: 1, f: -1, r: 1 },
@@ -159,8 +193,8 @@ const Micro = (() => {
     return out;
   }
   // Une question ne revient pas tant que les autres du même genre n'ont pas passé
-  function tirer(S, cle, sauf = []) {
-    const vus = etat(S).vus, l = QUESTIONS.map((q, n) => n).filter(n => QUESTIONS[n][0] === cle && !sauf.includes(n)); if (!l.length) return null;
+  function tirer(S, cle, sauf = [], x = {}) {
+    const vus = etat(S).vus, l = QUESTIONS.map((q, n) => n).filter(n => QUESTIONS[n][0] === cle && !sauf.includes(n) && juste(S, n, x)); if (!l.length) return null;
     const min = Math.min(...l.map(n => vus.lastIndexOf(n))), n = parmi(S, l.filter(n => vus.lastIndexOf(n) === min));
     vus.push(n); if (vus.length > QUESTIONS.length * 2) vus.shift();
     return n;
@@ -174,13 +208,14 @@ const Micro = (() => {
   };
   function ouvrir(S, sit, x = {}) {
     const m = etat(S), dg = sit === 'avl' || sit === 'apl', su = sujets(S, x.b), qs = [], base = { t: x.t, s: x.s, nb: x.nb };
-    const poser = (cle, plus = {}) => { const n = tirer(S, cle, qs.map(q => q.n)); if (n != null) qs.push({ n, jr: journaliste(S, QUESTIONS[n][1]), ...base, ...plus }); };
+    const poser = (cle, plus = {}) => { const n = tirer(S, cle, qs.map(q => q.n), { ...x, ...plus }); if (n != null) qs.push({ n, jr: journaliste(S, QUESTIONS[n][1]), ...base, ...plus }); };
     if (x.avant != null) poser('gag', { t: x.avant });
     poser(sit);
     const chauds = ['garb', 'garv', 'puni', 'chaud', 'froid', 'mec'], autres = ['bles', 'rec', 'banc', 'cap'], ici = l => l.filter(k => su[k] && !(x.gagne && ['garb', 'puni'].includes(k)) && !(x.gagne === false && k === 'garv'));
     const suj = dg ? ici(['mec', 'ctr', 'froid', 'bles']) : ici(chauds).length ? ici(chauds) : ici(autres);
     if (suj.length && !['cpe', 'deh'].includes(sit)) { const k = parmi(S, suj); poser(k, su[k]); }
-    while (qs.length < 3) { const avant = qs.length; poser(dg || sit !== 'cpe' && sit !== 'deh' && x.t != null && hasard(S) < .4 && !dg && !qs.some(q => QUESTIONS[q.n][0] === 'tout') ? dg ? sit : 'tout' : sit); if (qs.length === avant) break; }
+    const libre = !['cpe', 'deh'].includes(sit) && !dg;
+    while (qs.length < 3) { const avant = qs.length; poser(dg || sit !== 'cpe' && sit !== 'deh' && x.t != null && hasard(S) < .4 && !dg && !qs.some(q => QUESTIONS[q.n][0] === 'tout') ? dg ? sit : 'tout' : sit); if (qs.length === avant && libre) poser('tout'); if (qs.length === avant) break; }
     m.att = { sit, qui: dg ? 'dg' : 'coach', d: S.d, r: S.r, ...base, qs: qs.slice(0, 3), rep: [] }; m.dern = S.d;
     return m.att;
   }
@@ -376,6 +411,6 @@ const Micro = (() => {
     x.nb = serie;
     if (S.r >= 5 && hasard(S) < .35) parler(S, gagne, { sit, ...x }); else ouvrir(S, sit, x);
   }
-  return { QUESTIONS, TONS, JOUEUR, TITRES, STYLES, APRES, etat, ouvrir, parler, attend, repondre, laisser, reagir, rattraper, relation, motRelation, sujets, avant, jour, remplir, indice };
+  return { QUESTIONS, FAITS, juste, TONS, JOUEUR, TITRES, STYLES, APRES, etat, ouvrir, parler, attend, repondre, laisser, reagir, rattraper, relation, motRelation, sujets, avant, jour, remplir, indice };
 })();
 if (typeof module !== 'undefined') module.exports = Micro;
