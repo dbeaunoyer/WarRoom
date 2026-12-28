@@ -32,15 +32,18 @@ const Jugement = (() => {
   const paquet = l => l.filter(v => v > 0).sort((a, b) => b - a).reduce((s, v, n) => s + v * ([1, .75, .5, .35][n] ?? .25), 0);
   /* recus / cedes : [{ p, v }], choixR / choixC : [valeur], sit : acheteur, vendeur ou indecis.
      Rend ce que l'offre vaut pour lui, ce qu'il cède, un écart à son exigence et ses raisons. */
-  function peser(S, t, { recus, cedes, choixR, choixC, sit }) {
-    const vendeur = sit === 'vendeur', sortis = new Set(cedes.map(x => x.p)), avant = Eng.roster(S, t), apres = avant.filter(p => !sortis.has(p)).concat(recus.map(x => x.p));
+  function peser(S, t, { recus, cedes, choixR, choixC, sit, montes = [] }) {
+    const vendeur = sit === 'vendeur', sortis = new Set(cedes.map(x => x.p)), avant = Eng.roster(S, t), apres = avant.filter(p => !sortis.has(p)).concat(recus.map(x => x.p), montes);
     const coupe = coupes(S, t, avant, apres);
     if (!coupe) return null;
     const jouait = formation(avant), joue = formation(apres.filter(p => !coupe.includes(p))), inutiles = [];
     // Un réserviste contre un réserviste, c'est correct ; un réserviste de plus ne lui sert à rien
     let passes = cedes.filter(x => !jouait.has(x.p) && !avenir(x.p, vendeur)).length;
+    // Un seul gardien joue : un adjoint de plus ne vaut pas le prix d'un partant
+    const filet = parCote(apres.filter(p => p.p === 'G')), garde = l => l.filter(x => x.p.p === 'G').length, second = [];
     const morceaux = recus.slice().sort((a, b) => b.v - a.v).map(({ p, v }) => {
       if (avenir(p, vendeur)) return { v, a: vendeur };
+      if (p.p === 'G' && p !== filet[0] && joue.has(p) && garde(recus) > garde(cedes)) { second.push(p); return { v: v * .4, a: false }; }
       if (joue.has(p) || passes-- > 0) return { v, a: false };
       inutiles.push(p); return { v: v * (coupe.includes(p) ? .05 : .2), a: false };
     }).concat(choixR.map(v => ({ v, a: vendeur }))).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
@@ -59,6 +62,10 @@ const Jugement = (() => {
     // Sa vedette ne part pas contre un paquet : il lui faut au moins un vrai morceau
     const tete = demandes[0] || 0, plusGros = morceaux[0]?.v || 0;
     if (tete >= 7 && morceaux.length > 1 && plusGros < tete * .45) { ecart += (.45 - plusGros / tete) * 1.2; motifs.push({ x: 1.6, texte: 'Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.' }); }
+    if (second.length) motifs.push({ x: 1.75, texte: `On a déjà notre partant. ${second[0].l} serait notre adjoint : on ne paie pas le prix d’un numéro un.` });
+    // Céder son partant sans relève solide coûte cher, même à un club qui rebâtit
+    const trou = garde(cedes) ? Eng.ovr(parCote(avant.filter(p => p.p === 'G'))[0]) - (filet[0] ? Eng.ovr(filet[0]) : 0) : 0;
+    if (trou > 3) { ecart += Math.min(.6, (trou - 3) * .05) * (vendeur ? .5 : 1); motifs.push({ x: 1.75, texte: 'Sans notre partant, on n’a personne de solide devant le filet. Il nous faut plus.' }); }
     if (inutiles.length) { const n = inutiles.map(p => p.l), l = n.length > 1 ? `${n.slice(0, 2).join(' et ')}${n.length > 2 ? ` et ${n.length - 2} autre${n.length > 3 ? 's' : ''}` : ''}` : n[0]; motifs.push({ x: 1.9, texte: `${l} ne jouerai${n.length > 1 ? 'en' : ''}t pas chez nous. Enlève-${n.length > 1 ? 'les' : 'le'} et offre-nous ${vendeur ? 'un choix ou un espoir' : 'un joueur qui nous aide'} à la place.` }); }
     else if (coupe.length > 1) motifs.push({ x: 1.45, texte: `Pour te prendre tout ça, il faudrait retrancher ${coupe.length} joueurs.` });
     // Un aspirant ne s'affaiblit pas pendant la saison ; s'il s'améliore tout de suite, il est plus souple

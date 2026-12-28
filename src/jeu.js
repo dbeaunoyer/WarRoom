@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3422],["draft",3652],["entrevues",4126],["semaine",4270],["parcours",4615],["potentiel",4892],["espoirs",5011],["farm",5139],["gestion",5488],["news",5814],["repliques",6170],["room",6308],["chambre",6869],["relations",7230],["backstage",7483],["ambiance",7618],["recits",7729],["pause",7940],["reprise",8224],["anime",8468],["vie",8707],["micro",9003],["finances",9385],["rentree",9663],["coupe",9942],["retraite",10052],["incertains",10436],["camp",10538],["reaction",10716],["jugement",10993],["contreoffre",11068],["trade",11316],["conseiller",12208],["diagnostic",12374],["negotiation",12479],["draftroom",12878],["threeway",13169],["courrier",13346],["discipline",13866],["bilan",13982],["bruit",14137],["suites",14303],["travail",14391],["appels",14453],["carriere",14710],["chronique",15055],["ligue",15325],["nuage",15535],["secours",15646],["place",15679],["logos",15711],["langue",15780],["dehors",15865],["plans",15926],["pages",15987],["ui",16105]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3422],["draft",3652],["entrevues",4126],["semaine",4270],["parcours",4615],["potentiel",4892],["espoirs",5011],["farm",5139],["gestion",5488],["news",5814],["repliques",6170],["room",6308],["chambre",6869],["relations",7230],["backstage",7483],["ambiance",7618],["recits",7729],["pause",7940],["reprise",8224],["anime",8468],["vie",8707],["micro",9003],["finances",9385],["rentree",9663],["coupe",9942],["retraite",10052],["incertains",10436],["camp",10538],["reaction",10716],["jugement",10993],["contreoffre",11075],["trade",11323],["conseiller",12232],["diagnostic",12398],["negotiation",12503],["draftroom",12902],["threeway",13193],["courrier",13373],["discipline",13893],["bilan",14009],["bruit",14164],["suites",14330],["travail",14418],["appels",14480],["carriere",14737],["chronique",15082],["ligue",15352],["nuage",15562],["secours",15673],["place",15706],["logos",15738],["langue",15807],["dehors",15892],["plans",15953],["pages",16014],["ui",16132]];
 
 
 var E = (() => {
@@ -11024,15 +11024,18 @@ var Jugement = (() => {
   const paquet = l => l.filter(v => v > 0).sort((a, b) => b - a).reduce((s, v, n) => s + v * ([1, .75, .5, .35][n] ?? .25), 0);
   
 
-  function peser(S, t, { recus, cedes, choixR, choixC, sit }) {
-    const vendeur = sit === 'vendeur', sortis = new Set(cedes.map(x => x.p)), avant = Eng.roster(S, t), apres = avant.filter(p => !sortis.has(p)).concat(recus.map(x => x.p));
+  function peser(S, t, { recus, cedes, choixR, choixC, sit, montes = [] }) {
+    const vendeur = sit === 'vendeur', sortis = new Set(cedes.map(x => x.p)), avant = Eng.roster(S, t), apres = avant.filter(p => !sortis.has(p)).concat(recus.map(x => x.p), montes);
     const coupe = coupes(S, t, avant, apres);
     if (!coupe) return null;
     const jouait = formation(avant), joue = formation(apres.filter(p => !coupe.includes(p))), inutiles = [];
     
     let passes = cedes.filter(x => !jouait.has(x.p) && !avenir(x.p, vendeur)).length;
+    
+    const filet = parCote(apres.filter(p => p.p === 'G')), garde = l => l.filter(x => x.p.p === 'G').length, second = [];
     const morceaux = recus.slice().sort((a, b) => b.v - a.v).map(({ p, v }) => {
       if (avenir(p, vendeur)) return { v, a: vendeur };
+      if (p.p === 'G' && p !== filet[0] && joue.has(p) && garde(recus) > garde(cedes)) { second.push(p); return { v: v * .4, a: false }; }
       if (joue.has(p) || passes-- > 0) return { v, a: false };
       inutiles.push(p); return { v: v * (coupe.includes(p) ? .05 : .2), a: false };
     }).concat(choixR.map(v => ({ v, a: vendeur }))).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
@@ -11051,6 +11054,10 @@ var Jugement = (() => {
     
     const tete = demandes[0] || 0, plusGros = morceaux[0]?.v || 0;
     if (tete >= 7 && morceaux.length > 1 && plusGros < tete * .45) { ecart += (.45 - plusGros / tete) * 1.2; motifs.push({ x: 1.6, texte: 'Un paquet de joueurs ne remplace pas une vedette. Il nous faut au moins un gros morceau.' }); }
+    if (second.length) motifs.push({ x: 1.75, texte: `On a déjà notre partant. ${second[0].l} serait notre adjoint : on ne paie pas le prix d’un numéro un.` });
+    
+    const trou = garde(cedes) ? Eng.ovr(parCote(avant.filter(p => p.p === 'G'))[0]) - (filet[0] ? Eng.ovr(filet[0]) : 0) : 0;
+    if (trou > 3) { ecart += Math.min(.6, (trou - 3) * .05) * (vendeur ? .5 : 1); motifs.push({ x: 1.75, texte: 'Sans notre partant, on n’a personne de solide devant le filet. Il nous faut plus.' }); }
     if (inutiles.length) { const n = inutiles.map(p => p.l), l = n.length > 1 ? `${n.slice(0, 2).join(' et ')}${n.length > 2 ? ` et ${n.length - 2} autre${n.length > 3 ? 's' : ''}` : ''}` : n[0]; motifs.push({ x: 1.9, texte: `${l} ne jouerai${n.length > 1 ? 'en' : ''}t pas chez nous. Enlève-${n.length > 1 ? 'les' : 'le'} et offre-nous ${vendeur ? 'un choix ou un espoir' : 'un joueur qui nous aide'} à la place.` }); }
     else if (coupe.length > 1) motifs.push({ x: 1.45, texte: `Pour te prendre tout ça, il faudrait retrancher ${coupe.length} joueurs.` });
     
@@ -11529,10 +11536,22 @@ var Trade = (() => {
   }
 
   
+
+  function montee(S, t, r) {
+    const manque = 2 - r.filter(p => p.p === 'G').length;
+    if (manque <= 0) return [];
+    const libre = C.MAX_CONTRATS - C.contrats(S, t);
+    return S.P.filter(p => p.t === -4 && p.ferme === t && p.p === 'G' && p.k?.an > 0 && !p.ato && !p.inj && !r.includes(p) && !F.junior(S, p) && (p.k.type !== 'AHL' || libre > 0)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a) || a.i - b.i).slice(0, manque);
+  }
+  function monter(S, p, t) {
+    if (p.k.type === 'AHL') p.k = { sal: C.minimum(S.yr), an: 1, type: 'STD', cl: null, ret: [] };
+    delete p.papier; p.t = t;
+  }
+  
   function remplacer(S, sort, entre) {
     const L = S.teams[S.me].L, groupes = ['F', 'D'];
     if (!sort) return;
-    if (sort.p === 'G') { const g = entre || Eng.roster(S, S.me).filter(p => p.p === 'G' && !L.G.includes(p.i)).sort((a, b) => Eng.raw(b) - Eng.raw(a))[0]; if (g) L.G = L.G.map(i => i === sort.i ? g.i : i); return; }
+    if (sort.p === 'G') { const g = (entre?.p === 'G' && entre) || Eng.roster(S, S.me).filter(p => p.p === 'G' && !L.G.includes(p.i)).sort((a, b) => Eng.raw(b) - Eng.raw(a))[0]; if (g) L.G = L.G.map(i => i === sort.i ? g.i : i); return; }
     let slot = null;
     groupes.forEach(k => L[k].forEach(l => l.forEach((x, j) => { if (x === sort.i) slot = { k, l, j }; })));
     const dresses = c => [...L.F.flat(), ...L.D.flat()].map(i => S.P[i]).filter(p => p !== sort && Eng.cat(p) === c).sort((a, b) => Eng.raw(b) - Eng.raw(a));
@@ -11677,7 +11696,6 @@ var Trade = (() => {
     if (S.ligue && Eng.humain(S, de)) return 'Ce club est à un autre DG : envoie-lui une offre.';
     if ((!mien && !cm) || (!leur && !cl)) return 'Chaque côté doit offrir un joueur ou un choix.';
     if ((mien && mien.t !== S.me) || (leur && leur.t !== de) || (cm && cm.t !== S.me) || (cl && cl.t !== de) || de === S.me) return 'Choisis ce que tu cèdes et ce que tu veux d’une autre équipe.';
-    if (mien && leur && (mien.p === 'G') !== (leur.p === 'G')) return 'Un gardien s’échange seulement contre un gardien ou des choix.';
     if ((mien && mien.k && !mien.k.an) || (leur && leur.k && !leur.k.an)) return 'Un joueur sans contrat ne peut pas être échangé.';
     if ((mien && !echangeable(S, mien)) || (leur && !echangeable(S, leur))) return 'Un des joueurs vient d’être échangé. Il faut attendre.';
     if (!viable(S, S.me, mien, leur)) return 'Ton effectif ne le permet pas (trop ou pas assez de joueurs).';
@@ -11757,7 +11775,7 @@ var Trade = (() => {
   const meilleur = l => l.slice().sort((a, b) => talent(b) - talent(a))[0];
   
 
-  function peserPour(S, de, { miens, leurs, cm = [], cl = [], pctM = () => 0, pctL = () => 0, extra = () => 0 }) {
+  function peserPour(S, de, { miens, leurs, cm = [], cl = [], pctM = () => 0, pctL = () => 0, extra = () => 0, montes = [] }) {
     const eux_ = leurs.map(p => vuPar(S, de, p, false)), nous = miens.map(p => vuPar(S, de, p, true)), poids = l => l.reduce((t, p) => t + boulet(S, p), 0);
     const vL = leurs.map((p, n) => valeur(p, S, pctL(p)) * eux_[n].m), vCl = cl.map(c => vuChoix(S, de, c, false) * (D.valeur(S, c) + extra(c)) * (!Eng.humain(S, de) && choixDispo(S, de).includes(c.id) ? .92 : 1));
     const vM = miens.map((p, n) => valeur(p, S, pctM(p)) * nous[n].m), vCm = cm.map(c => vuChoix(S, de, c, true) * (D.valeur(S, c) + extra(c)));
@@ -11765,7 +11783,7 @@ var Trade = (() => {
     if (!Eng.humain(S, de)) miens.forEach((p, n) => { const x = absence(S, p); if (x < 1) { vM[n] *= x; nous[n].motifs.push({ x: 1.9 - x * .5, texte: x < .4 ? `${p.l} ne rejouera presque plus avant la fin de son contrat.` : `${p.l} est blessé pour longtemps : on ne paie pas le plein prix.` }); } });
     
     if (!Eng.humain(S, de)) { const brut = p => Math.exp((Eng.ovr(p) - 60) / 9), bon = p => Eng.ovr(p) >= 80 && !p.rt?.hors; miens.forEach((p, n) => { if (bon(p)) vM[n] = Math.min(vM[n], brut(p) * 1.45); }); leurs.forEach((p, n) => { if (bon(p)) vL[n] = Math.max(vL[n], brut(p) * (p.age >= 35 ? .4 : .6)); }); }
-    const ju = Eng.humain(S, de) ? null : Ju.peser(S, de, { recus: miens.map((p, n) => ({ p, v: vM[n] })), cedes: leurs.map((p, n) => ({ p, v: vL[n] })), choixR: vCm, choixC: vCl, sit: situation(S, de) });
+    const ju = Eng.humain(S, de) ? null : Ju.peser(S, de, { recus: miens.map((p, n) => ({ p, v: vM[n] })), cedes: leurs.map((p, n) => ({ p, v: vL[n] })), choixR: vCm, choixC: vCl, sit: situation(S, de), montes });
     
     const demande = Math.max(leurs.length + cl.length ? .3 : 0, ju ? ju.demande - Math.min(poids(leurs), somme(vL) + 5) : somme([...vL, ...vCl])), offert = Math.max(0, ju ? ju.offert - poids(miens) : somme([...vM, ...vCm]));
     return { eux_, nous, ju, demande, offert };
@@ -11776,20 +11794,22 @@ var Trade = (() => {
     const de = T.t, miens = T.miens.map(i => S.P[i]), leurs = T.leurs.map(i => S.P[i]), cm = T.cm.map(id => X(S, id)), cl = T.cl.map(id => X(S, id)), ret = T.ret || {}, tiers = T.tiers || null, sous = (T.cond || []).map(id => X(S, id)).filter(c => c && D.conditionnable(S, c)), extra = c => sous.includes(c) ? D.prime(S, c) : 0;
     if (cm.some(c => !c) || cl.some(c => !c) || miens.some(p => !p) || leurs.some(p => !p)) return { offert: 0, demande: 0, apres: 0, interet: 0, accepte: false, prix: null, raison: 'Un élément de l’échange n’est plus disponible.' };
     const pct = p => ret[p.i] || 0, paie = (p, x) => C.coup(p) * (100 - x) / 100;
-    const { eux_, nous, ju, demande, offert } = peserPour(S, de, { miens, leurs, cm, cl, pctM: pct, pctL: p => tiers ? 0 : pct(p), extra });
-    const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0);
-    const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0);
+    
+    const mG = miens.some(p => p.p === 'G') && S.ph !== 'intersaison' ? montee(S, S.me, Eng.roster(S, S.me).filter(p => !miens.includes(p)).concat(leurs)) : [], eG = leurs.some(p => p.p === 'G') ? montee(S, de, Eng.roster(S, de).filter(p => !leurs.includes(p)).concat(miens)) : [], monte = l => l.reduce((t, p) => t + C.coup(p) - C.enfoui(S, p), 0);
+    const { eux_, nous, ju, demande, offert } = peserPour(S, de, { miens, leurs, cm, cl, pctM: pct, pctL: p => tiers ? 0 : pct(p), extra, montes: eG });
+    const apres = C.espace(S, S.me) + miens.reduce((t, p) => t + paie(p, pct(p)), 0) - leurs.reduce((t, p) => t + paie(p, tiers ? tiers.pct : pct(p)), 0) - monte(mG);
+    const eux = C.espace(S, de) + leurs.reduce((t, p) => t + paie(p, pct(p)), 0) - miens.reduce((t, p) => t + paie(p, pct(p)), 0) - monte(eG);
     const base = { offert, demande, apres, interet: 0, accepte: false, raison: null, prix: null };
     const non = raison => ({ ...base, raison });
     if (fermeture(S)) return non(fermeture(S));
     if (!(miens.length + cm.length) || !(leurs.length + cl.length)) return non('Mets au moins un joueur ou un choix de chaque côté.');
     if (de === S.me || miens.some(p => p.t !== S.me) || leurs.some(p => p.t !== de) || cm.some(c => !c || c.t !== S.me) || cl.some(c => !c || c.t !== de)) return non('Un élément de l’échange n’est plus disponible.');
-    const tous = [...miens, ...leurs], g = l => l.some(p => p.p === 'G'), autre = l => l.some(p => p.p !== 'G');
-    if ((g(miens) && autre(leurs)) || (g(leurs) && autre(miens))) return non('Un gardien s’échange seulement contre un gardien ou des choix.');
+    const tous = [...miens, ...leurs];
     if (tous.some(p => !p.k?.an)) return non('Un joueur sans contrat ne peut pas être échangé.');
     if (tous.some(p => !echangeable(S, p))) return non('Un des joueurs vient d’être échangé. Il faut attendre.');
-    for (const [t, sort, entre] of [[S.me, miens, leurs], [de, leurs, miens]]) {
-      const r = Eng.roster(S, t).filter(p => !sort.includes(p)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
+    for (const [t, sort, entre, haut] of [[S.me, miens, leurs, mG], [de, leurs, miens, eG]]) {
+      const r = Eng.roster(S, t).filter(p => !sort.includes(p)).concat(entre, haut), n = c => r.filter(p => Eng.cat(p) === c).length;
+      if (n('G') < 2 && sort.some(p => p.p === 'G') && !(S.ph === 'intersaison' && t === S.me)) return non(t === S.me ? 'Il te resterait un seul gardien, et aucun ne peut monter de ton club-école.' : `${S.teams[de].city} n’aurait plus assez de gardiens.`);
       if (sort.length && !(S.ph === 'intersaison' && t === S.me) && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return non(t === S.me ? 'Il te resterait trop peu de joueurs.' : 'Cette équipe n’aurait pas l’effectif pour ça.');
       
       if (t === de && !Eng.humain(S, de) ? !ju : C.compter(S, t, r) > Math.max(C.places(S, t), C.limiteEffectif(S))) return non(t === S.me ? 'Tu dépasserais la limite de ton effectif.' : 'Cette équipe n’a pas la place.');
@@ -11824,7 +11844,7 @@ var Trade = (() => {
     
     const lourd = miens.find(p => boulet(S, p) > .5), motifs = [...(lourd && !Eng.humain(S, de) ? [{ x: 2, texte: `Le contrat de ${lourd.l} est un boulet : il faudrait ajouter un choix pour qu’on le prenne.` }] : []), ...(ju ? ju.motifs : []), ...nous.flatMap(x => x.motifs), ...eux_.flatMap(x => x.motifs), ...perso.motifs, ...(deja ? [{ x: 1.5, texte: deja.texte }] : [])]
       .sort((a, b) => Math.abs(b.x - 1) - Math.abs(a.x - 1)).map(x => x.texte);
-    return { ...base, inutiles: ju ? ju.inutiles.map(p => p.i) : [], coupe: ju ? ju.coupe.map(p => p.i) : [], motifs: [...new Set(motifs)].slice(0, 2), seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
+    return { ...base, mG: mG.map(p => p.i), eG: eG.map(p => p.i), inutiles: ju ? ju.inutiles.map(p => p.i) : [], coupe: ju ? ju.coupe.map(p => p.i) : [], motifs: [...new Set(motifs)].slice(0, 2), seuil, ratio, interet: Math.round(Math.max(0, Math.min(1, (ratio - .6) / .4)) * 100), accepte: ratio >= 1 };
   }
   
 
@@ -11872,10 +11892,14 @@ var Trade = (() => {
     histo(S);
     for (const c of cm) c.t = de;
     for (const c of cl) c.t = S.me;
-    miens.forEach((p, n) => remplacer(S, p, leurs[n] || null));
+    
+    for (const i of x.mG || []) monter(S, S.P[i], S.me);
+    for (const i of x.eG || []) monter(S, S.P[i], de);
+    const placer = (sort, entre) => { const l = [...entre]; for (const p of sort) { const n = l.findIndex(q => Eng.cat(q) === Eng.cat(p)); remplacer(S, p, n < 0 ? null : l.splice(n, 1)[0]); } };
+    placer(miens, leurs);
     
     if (!Eng.humain(S, de)) faireplace(S, de, x.coupe);
-    if (Eng.humain(S, de)) Eng.chez(S, de, () => leurs.forEach((p, n) => remplacer(S, p, miens[n] || null))); else eux.L = Eng.autoLines(S, de);
+    if (Eng.humain(S, de)) Eng.chez(S, de, () => placer(leurs, miens)); else eux.L = Eng.autoLines(S, de);
     if (S.ligue && Eng.humain(S, de)) {
       const liste = (l, c) => [...l.map(nom), ...c.map(x => D.enPhrase(S, x))];
       (S.ligue.echanges ||= []).push({ yr: S.yr, d: S.d, recu: { [S.me]: liste(leurs, cl), [de]: liste(miens, cm) } });
@@ -11887,7 +11911,7 @@ var Trade = (() => {
     const vedette = meilleur(leurs), parti = meilleur(miens);
     Presse.publier(S, { genre: 'Transaction', titre: vedette ? Presse.varie(S, 'trda', [`C’est officiel : ${vedette.l} débarque à ${moi.city}`, `${moi.city} met la main sur ${vedette.l}`, `${vedette.l} change d’adresse pour ${moi.city}`, `Gros coup de fil : ${vedette.l} s’en vient`, `${moi.city} a son homme : ${vedette.l}`]) : parti ? Presse.varie(S, 'trdp', [`${parti.l} quitte ${moi.city}`, `${moi.city} tourne la page sur ${parti.l}`, `Fin de l’aventure pour ${parti.l} à ${moi.city}`, `${parti.l} fait ses valises`]) : Presse.varie(S, 'trdc', [`${moi.city} brasse ses choix au repêchage`, `${moi.city} mise sur le repêchage`, `Des choix changent de mains à ${moi.city}`]), corps: [`${moi.city} envoie ${lot(miens, cm)} à ${eux.city} en retour de ${lot(leurs, cl)}.`, juge, Presse.varie(S, 'trdq', ['« On pense à l’équipe d’aujourd’hui et à celle de demain », a indiqué le directeur général.', '« C’est une transaction qui répond à un besoin précis », a expliqué le directeur général.', '« On ne fait jamais ça de gaieté de cœur, mais il fallait bouger », a dit le directeur général.', '« On connaît ce qu’on reçoit et on a hâte de le voir avec nous », a souligné le directeur général.', '« Les discussions traînaient depuis un moment, tout s’est réglé vite à la fin », a confié le directeur général.', '« Notre vestiaire avait besoin d’un électrochoc », a admis le directeur général.'])] });
     Presse.note(S, `Échange avec ${eux.city} : ${lot(leurs, cl)} contre ${lot(miens, cm)}.`);
-    return { reponse: 'oui', miens, leurs };
+    return { reponse: 'oui', miens, leurs, monte: (x.mG || []).map(i => S.P[i]) };
   }
 
   
@@ -12201,7 +12225,7 @@ var Trade = (() => {
     if (rumeur && R() < .65 * volume(S)) { const o = proposer(S, rumeur.joueur, rumeur.equipe) || proposer(S, rumeur.joueur); if (o) return o; }
     return R() < .16 * volume(S) ? proposer(S) : null;
   }
-  return { absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
+  return { montee, monter, absence, peserPour, entreClubs, proposer, choixVu, vuChoix, archiver, histo, conditionFinie, retrouver, agents, echangeable, intouchables, fermeture, SITUATIONS, situation, urgence, boulet, vuPar, besoin, marcheurs, jourLimite, enCours, ouvrirLimite, avancerLimite, blocChoix, choixDispo, annoncerChoix, blocDe, MAX_BLOC, bloc, solliciter, interet, appels, annoncer, evaluer, negocier, conclure, chercher, remplacer, changer, jouer, soumettre, cote, refuseClause, proposer, accepter, refuser, valeur, ouvert, valide, limite };
 })();
 if (typeof module !== 'undefined') module.exports = Trade;
 ;
@@ -13255,6 +13279,8 @@ var Trois = (() => {
   const nom = (S, a) => a.k === 'j' ? `${S.P[a.id].f} ${S.P[a.id].l}` : D.nomChoix(S, objet(S, a)).replace('Choix', 'choix');
 
   
+  const releveG = (S, t, sort, reste) => [...sort].some(i => S.P[i].p === 'G') && !(S.ph === 'intersaison' && t === S.me) ? T.montee(S, t, reste) : [];
+  
   function obstacle(S, d = dossier(S)) {
     if (T.fermeture(S)) return T.fermeture(S);
     for (const t of equipes(S, d)) {
@@ -13264,10 +13290,10 @@ var Trois = (() => {
       const pars = d.actifs.filter(a => a.pct && a.par === t).length;
       if (pars && S.P.filter(p => p.k && p.t >= -1 && p.k.ret.some(x => x.t === t)).length + pars > 3) return `${ville} retient déjà du salaire sur trop de contrats (trois au plus).`;
       const sort = new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), entre = d.actifs.filter(a => a.vers === t && a.k === 'j').map(a => S.P[a.id]);
-      const r = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), n = c => r.filter(p => Eng.cat(p) === c).length;
+      const reste = Eng.roster(S, t).filter(p => !sort.has(p.i)).concat(entre), haut = releveG(S, t, sort, reste), r = reste.concat(haut), n = c => r.filter(p => Eng.cat(p) === c).length;
       if (sort.size && (n('F') < 12 || n('D') < 6 || n('G') < 2)) return `${ville} n’aurait plus assez de joueurs.`;
       if (entre.length && C.compter(S, t, r) > C.limiteEffectif(S)) return `${ville} dépasserait la limite de ${C.MAX_EFFECTIF} joueurs.`;
-      if (entre.length && plafond(S, d, t).apres + C.coussin(S, t) < 0) return `${ville} dépasserait le plafond salarial.`;
+      if (entre.length && plafond(S, d, t).apres - haut.reduce((s, p) => s + C.coup(p) - C.enfoui(S, p), 0) + C.coussin(S, t) < 0) return `${ville} dépasserait le plafond salarial.`;
     }
     for (const a of d.actifs) if (a.k === 'j') {
       const p = S.P[a.id];
@@ -13331,6 +13357,7 @@ var Trois = (() => {
       if (a.vers === S.me) entres.push(x);
       T.changer(S, x, a.vers);
     }
+    for (const t of equipes(S, d)) for (const p of releveG(S, t, new Set(d.actifs.filter(a => a.de === t && a.k === 'j').map(a => a.id)), Eng.roster(S, t))) T.monter(S, p, t);
     for (const p of sortis) { const n = entres.findIndex(q => Eng.cat(q) === Eng.cat(p)); T.remplacer(S, p, n < 0 ? undefined : entres.splice(n, 1)[0]); }
     for (const t of d.t) S.teams[t].L = Eng.autoLines(S, t);
     S.offres = (S.offres || []).filter(o => T.valide(S, o));
@@ -16242,7 +16269,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const VERSION = '3.55.0'; 
   
   const NOUVEAUTES = [
-    ['3.55.0', ['Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
+    ['3.55.0', ['Les gardiens sur le marché : Échange un gardien contre n’importe quel joueur ou choix. S’il en manque un, la relève monte du club-école.', 'Tes étoiles à l’honneur : Au match des étoiles, tes joueurs portent les couleurs de ton club et leur rang se voit tout de suite.', 'Des partisans plus vrais : Leur humeur suit tes résultats, sans rester collée au maximum ou à zéro.', 'Un repêchage plus mystérieux : Tes dépisteurs apprennent vite au début, puis moins. Suis un espoir avec l’étoile pour bien le connaître.']],
     ['3.54.0', ['Confirme ton plan de match : Dans Prépare ton match, le bouton C’est prêt garde tes confrontations.', 'Une relève plus équilibrée : Les repêchages donnent un défenseur pour deux attaquants. Les bons défenseurs redeviennent rares.']],
     ['3.53.0', ['Prépare ton match : Bureau : la force, la faiblesse et le gardien de l’autre club sur un seul écran.', 'Choisis tes confrontations : À domicile, décide quel trio et quelle paire affrontent leur premier trio.', 'Plan de relève : Équipe, Relève : qui est en poste, qui prend la suite et où il te manque quelqu’un.', 'Des DG plus malins : Les clubs, tes partisans et ton bilan jugent un échange avec la même tête. Un vol reste possible, mais rare.']],
     ['3.52.0', ['De vraies vedettes : Les meilleurs font la différence : le meneur vise 120 points, et quelques joueurs en ont 100.', 'Des DG selon leur club : Un club en reconstruction vend dès octobre. Un club fort cherche à acheter.', 'Des refus expliqués : Un joueur avec clause M-NTC nomme trois clubs, et dit pourquoi il n’ira pas.', 'Défenseur gauche ou droit : DG et DD disent de quel côté joue un défenseur, comme AG et AD pour un ailier.']],
@@ -17704,7 +17731,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   const poste52 = p => p.p === 'D' ? 'D' + E.MAIN(p) : E.postes(p);
   const main45 = p => E.MAIN(p) === 'G' ? 'gaucher' : 'droitier', cote45 = l => { const a = l.map(P).filter(p => p.p !== 'D'); return E.unCote(S, l) ? E.MAIN(a[0]) === 'G' ? 'Avants tous gauchers' : 'Avants tous droitiers' : 'Danger des deux côtés'; };
-  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 9 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${p.p === 'D' && (s === '*' || s === 'D') ? poste52(p) : s === '*' ? p.p : s}${where.startsWith('PP') && p.p !== 'D' ? ` · ${main45(p)}` : ''}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Hors de combat</small>' : p.joue ? '<small class="forme">Diminué</small>' : p.grippe ? '<small class="forme">Grippe</small>' : p.c < 80 ? `<small class="forme">Forme ${Math.round(p.c)} %</small>` : ''}<div class="bar" title="Forme physique" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : where[0] === 'D' && E.malPlace(p, +where.split(':')[2]) ? '<span class="cote45">Mauvais côté</span>' : ''}</button>`; };
+  const slot = (i, s, where, note) => { const p = P(i), f = s === '*' ? 1 : E.fit(p, s); return `<button class="slot" data-a="slot:${where}" data-drag="${where}" data-p="${i}"><b class="${p.l.length > 9 ? 'long' : ''}">${esc(p.l)}</b><em>${E.ovr(p)}${fleche(p)}${Vestiaire.lettre(S, i) ? `<sup class="lettre9">${Vestiaire.lettre(S, i)}</sup>` : ''}</em><span>${poste52(p)}${where.startsWith('PP') && p.p !== 'D' ? ` · ${main45(p)}` : ''}${note ? ' · ' + note : ''}</span>${p.inj ? '<small class="forme">Hors de combat</small>' : p.joue ? '<small class="forme">Diminué</small>' : p.grippe ? '<small class="forme">Grippe</small>' : p.c < 80 ? `<small class="forme">Forme ${Math.round(p.c)} %</small>` : ''}<div class="bar" title="Forme physique" ${p.inj || p.c < 80 ? '' : 'hidden'}><i class="${p.c < 65 ? 'lo' : p.c < 80 ? 'moy' : ''}" style="width:${p.inj ? 0 : Math.round(p.c)}%"></i></div>${p.inj ? `<span class="bad">Blessé ${p.inj} j</span>` : p.sus ? `<span class="bad">Suspendu ${p.sus} m</span>` : f < .95 ? '<span class="bad">Hors position</span>' : where[0] === 'D' && E.malPlace(p, +where.split(':')[2]) ? '<span class="cote45">Mauvais côté</span>' : ''}</button>`; };
   const cote = a => Math.round(a.map(i => E.ovr(P(i))).reduce((x, y) => x + y, 0) / a.length);
   const tools = () => `<div class="row outils9" style="margin:10px 0 16px">${Gestion.absents(S).length ? `<button class="btn" data-a="releve">Remplacer les absents</button>` : ''}${Gestion.revenus(S) ? `<button class="btn" data-a="retablir">Remettre l’alignement d’avant</button>` : ''}<button class="btn" data-a="auto">Alignement automatique</button><button class="btn alt" data-a="undo">Annuler</button></div>`;
   function barre21() {
@@ -18298,7 +18325,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const paires = mixte ? [] : familles(a).map(([nom, l]) => [nom, moyenne(a, l), moyenne(b, l)]), plus = paires.filter(x => x[2] > x[1]).length, moins = paires.filter(x => x[1] > x[2]).length;
     return `<div class="cmps"><div class="cmp tete-cmp"><b>${esc(a.l)}<small>tu cèdes</small></b><b>${esc(b.l)}<small>tu reçois</small></b><em>Écart</em></div>
     ${num('Cote', E.ovr(a), E.ovr(b), E.ovr(b) - E.ovr(a), 15)}${ligne('Potentiel', pot9(a), pot9(b), rangPot(b) - rangPot(a), 3, rangPot(b) === rangPot(a) ? '=' : sg(rangPot(b) - rangPot(a)))}${ligne('Âge', a.age, b.age, a.age - b.age, 10, b.age === a.age ? '=' : sg(b.age - a.age))}${ligne('Salaire (M$)', dec(Contrats.coup(a) / 1000), dec(Contrats.coup(b) / 1000), sal, 5000, sal ? (sal > 0 ? '−' : '+') + dec(Math.abs(sal) / 1000) : '=')}${mixte ? '' : num(a.p === 'G' ? 'Victoires' : 'Points', a.p === 'G' ? a.s[1] : E.pts(a.s), b.p === 'G' ? b.s[1] : E.pts(b.s), a.p === 'G' ? b.s[1] - a.s[1] : E.pts(b.s) - E.pts(a.s), 20)}
-    ${mixte ? '<p class="neg" role="note"><b>Échange impossible tel quel.</b> Un gardien s’échange seulement contre un gardien ou des choix de repêchage. Leurs habiletés ne se comparent pas.</p>' : `<h2>Habiletés (sur 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
+    ${mixte ? '<p class="mut" role="note">Un gardien et un patineur n’ont pas les mêmes habiletés : elles ne se comparent pas.</p>' : `<h2>Habiletés (sur 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
     <p class="mut">${plus} familles à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
   }
   
@@ -18505,7 +18532,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
       return draw();
     }
     const r = Trade.negocier(S, offreTable()), ville = T(prop.t).city;
-    if (r.reponse === 'oui') { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: `${ville} accepte.${r.leurs.length ? ` ${r.leurs.map(p => `${p.f} ${p.l}`).join(', ')} : bienvenue.` : ' La transaction est conclue.'}` }; undo = []; save(); }
+    if (r.reponse === 'oui') { if (prop.origine !== undefined) S.offres = (S.offres || []).filter(o => o.id !== prop.origine); prop = { ...tableVide(prop.t), cote: 'offre', msg: `${ville} accepte.${r.leurs.length ? ` ${r.leurs.map(p => `${p.f} ${p.l}`).join(', ')} : bienvenue.` : ' La transaction est conclue.'}${r.monte?.length ? ` ${r.monte.map(p => `${p.f} ${p.l}`).join(', ')} monte du club-école pour garder le filet.` : ''}` }; undo = []; save(); }
     else if (r.contre) { prop.msg = ''; prop.cote = 'offre'; save(); draw(); return app.querySelector('.co21')?.scrollIntoView({ block: 'center' }); }
     else prop.msg = `${ville} refuse. ${r.raison}`;
     draw();

@@ -12292,4 +12292,10 @@
 "Bloqué":"Blocked",
 "Échange impossible":"Trade not possible",
 "Ton offre reste sur la table. Change-la, puis renvoie-la.":"Your offer stays on the table. Change it, then send it again.",
-"Ton offre reste sur la table. Tu peux la changer.":"Your offer stays on the table. You can change it."}
+"Ton offre reste sur la table. Tu peux la changer.":"Your offer stays on the table. You can change it.",
+"On a déjà notre partant. {0} serait notre adjoint : on ne paie pas le prix d’un numéro un.":"We already have our starter. {0} would be our backup: we won’t pay a number one price.",
+"Sans notre partant, on n’a personne de solide devant le filet. Il nous faut plus.":"Without our starter, we have no one solid in net. We need more.",
+"Il te resterait un seul gardien, et aucun ne peut monter de ton club-école.":"You would have only one goalie left, and none can be called up from your farm team.",
+"{0} n’aurait plus assez de gardiens.":"{0} would not have enough goalies left.",
+"Un gardien et un patineur n’ont pas les mêmes habiletés : elles ne se comparent pas.":"A goalie and a skater don’t have the same skills, so they can’t be compared.",
+"{0} monte du club-école pour garder le filet.":"{0} is called up from the farm team to tend goal."}
