@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3426],["draft",3657],["entrevues",4129],["semaine",4274],["parcours",4620],["potentiel",4898],["espoirs",5018],["farm",5147],["gestion",5497],["news",5824],["repliques",6181],["room",6320],["chambre",6882],["relations",7244],["backstage",7498],["ambiance",7633],["recits",7745],["pause",7957],["reprise",8242],["anime",8487],["vie",8727],["micro",9024],["finances",9407],["rentree",9686],["coupe",9966],["retraite",10077],["incertains",10462],["camp",10565],["reaction",10744],["jugement",11022],["contreoffre",11098],["trade",11347],["conseiller",12240],["diagnostic",12407],["negotiation",12513],["draftroom",12913],["threeway",13205],["courrier",13383],["discipline",13904],["bilan",14021],["bruit",14177],["suites",14344],["travail",14433],["appels",14496],["carriere",14749],["chronique",15095],["ligue",15366],["nuage",15577],["secours",15689],["place",15723],["logos",15756],["langue",15826],["dehors",15911],["plans",15973],["pages",16035],["ui",16154]];
+var PLAN = [["engine",2],["trophees",1861],["coachs",1945],["visages",2145],["personnel",2204],["contracts",2694],["depistage",3428],["draft",3659],["entrevues",4131],["semaine",4276],["parcours",4622],["potentiel",4900],["espoirs",5020],["farm",5149],["gestion",5499],["news",5826],["repliques",6183],["room",6322],["chambre",6884],["relations",7246],["backstage",7500],["ambiance",7636],["recits",7748],["pause",7960],["reprise",8245],["anime",8490],["vie",8730],["micro",9027],["finances",9410],["rentree",9689],["coupe",9969],["retraite",10080],["incertains",10465],["camp",10568],["reaction",10747],["jugement",11025],["contreoffre",11101],["trade",11350],["conseiller",12243],["diagnostic",12410],["negotiation",12516],["draftroom",12916],["threeway",13208],["courrier",13386],["discipline",13907],["bilan",14024],["bruit",14180],["suites",14347],["travail",14436],["appels",14499],["carriere",14752],["chronique",15098],["ligue",15369],["nuage",15580],["secours",15692],["place",15726],["logos",15759],["langue",15829],["dehors",15914],["plans",15976],["pages",16038],["ui",16157]];
 
 
 
@@ -3385,14 +3385,16 @@ var Contrats = (() => {
   }
   
 
-  const RABAIS = .6;
+  const RABAIS = [1, .85, .7, .6]; 
   function placer(S) {
     const ia = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
     ia.forEach(t => monter(S, t));
     for (const p of S.P.filter(p => p.t === -4 && !Eng.humain(S, p.ferme) && p.k.an > 0 && !p.inj && Eng.ovr(p) >= 75 && ballottage(p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) { const x = preneur(S, p, coup(p), p.ferme); if (x) { accueillir(S, x, p); p.recl = 2; } }
     for (const p of S.P.filter(p => p.t === -1 && p.k && !p.inj && Eng.ovr(p) >= 74).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
-      const prix = Math.max(minimum(S.yr), arrondi(marche(S, p) * RABAIS)), x = preneur(S, p, prix);
-      if (x) { accueillir(S, x, p); p.k = contrat(S, p, prix, 1, null); }
+      for (const r of RABAIS) {
+        const prix = Math.max(minimum(S.yr), arrondi(marche(S, p) * r)), x = preneur(S, p, prix);
+        if (x) { accueillir(S, x, p); p.k = contrat(S, p, prix, 1, null); break; }
+      }
     }
   }
   
@@ -7526,7 +7528,8 @@ var Coulisses = (() => {
     const b = (matchs || []).find(z => z.h === S.me || z.a === S.me), marche = V.MARCHES[S.me];
     if (b && ph === 'season') {
       const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k];
-      S.fans = borne(S.fans + (gagne ? 1.4 : -1.4) * marche.f);
+      
+      S.fans = borne(S.fans + (gagne ? 1.4 : -1.4) * marche.f * Math.pow((gagne ? 100 - S.fans : S.fans) / 50, .6));
       if (S.fans < 25) S.confiance = borne(S.confiance - .5);
     }
     

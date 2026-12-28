@@ -29,7 +29,8 @@ const Coulisses = (() => {
     const b = (matchs || []).find(z => z.h === S.me || z.a === S.me), marche = V.MARCHES[S.me];
     if (b && ph === 'season') {
       const k = b.h === S.me ? 0 : 1, gagne = b.s[k] > b.s[1 - k];
-      S.fans = borne(S.fans + (gagne ? 1.4 : -1.4) * marche.f);
+      // Plus l'humeur est haute, moins une victoire l'élève et plus une défaite la baisse : sinon elle reste collée à 100 ou à 0
+      S.fans = borne(S.fans + (gagne ? 1.4 : -1.4) * marche.f * Math.pow((gagne ? 100 - S.fans : S.fans) / 50, .6));
       if (S.fans < 25) S.confiance = borne(S.confiance - .5);
     }
     // La date limite approche : la machine à rumeurs s'emballe

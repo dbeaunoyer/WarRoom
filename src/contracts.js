@@ -691,14 +691,16 @@ const Contrats = (() => {
   }
   /* Avant le premier match : chacun aligne ses meilleurs, les bons contrats coincés au club-école trouvent preneur,
      et les joueurs autonomes encore à la maison baissent leur prix pour une saison. */
-  const RABAIS = .6;
+  const RABAIS = [1, .85, .7, .6]; // le prix baisse par étapes : une vedette ne se donne pas au rabais du premier coup
   function placer(S) {
     const ia = S.teams.map(t => t.id).filter(t => !Eng.humain(S, t));
     ia.forEach(t => monter(S, t));
     for (const p of S.P.filter(p => p.t === -4 && !Eng.humain(S, p.ferme) && p.k.an > 0 && !p.inj && Eng.ovr(p) >= 75 && ballottage(p)).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) { const x = preneur(S, p, coup(p), p.ferme); if (x) { accueillir(S, x, p); p.recl = 2; } }
     for (const p of S.P.filter(p => p.t === -1 && p.k && !p.inj && Eng.ovr(p) >= 74).sort((a, b) => Eng.ovr(b) - Eng.ovr(a))) {
-      const prix = Math.max(minimum(S.yr), arrondi(marche(S, p) * RABAIS)), x = preneur(S, p, prix);
-      if (x) { accueillir(S, x, p); p.k = contrat(S, p, prix, 1, null); }
+      for (const r of RABAIS) {
+        const prix = Math.max(minimum(S.yr), arrondi(marche(S, p) * r)), x = preneur(S, p, prix);
+        if (x) { accueillir(S, x, p); p.k = contrat(S, p, prix, 1, null); break; }
+      }
     }
   }
   /* Commence la saison suivante. Les équipes repassent sous le plafond et complètent leur effectif. */
