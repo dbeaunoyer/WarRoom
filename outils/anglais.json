@@ -12335,4 +12335,6 @@
 "Prolongation pour {0} à {1}":"Extension for {0} in {1}",
 "(choix de {0})":"({0}’s pick)",
 "{0}{1} % de chances{2}":"{0}{1}% odds{2}",
-"Choix de {0} ·":"{0}’s pick ·"}
+"Choix de {0} ·":"{0}’s pick ·",
+"Repêchage corrigé":"Draft fixed",
+"Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.":"The other clubs redid their picks using their own lists. Your picks haven’t changed."}

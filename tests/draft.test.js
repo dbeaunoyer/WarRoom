@@ -139,3 +139,17 @@ test('le tout premier choix est un vrai espoir, et ma liste ne met pas un potent
   }
   assert.ok(premiers >= 7, `${premiers} sur 8`);
 });
+
+test('un repêchage commencé avant la 3.56 est corrigé une seule fois, sans toucher à mes choix', () => {
+  const E = require('../src/engine.js'), C = require('../src/contracts.js'), F = require('../src/farm.js'), D = require('../src/draft.js');
+  const S = C.assurer(E.newLeague(0)); F.assurer(S); D.assurer(S); F.completer(S); S.ph = 'done'; S.r = S.sched.length; S.po = null; S.champ = 1; D.ouvrir(S, true);
+  S.rep.tours[2].t = S.me; delete S.rep.v;
+  // Les anciens choix : les pires de la cuvée, et le mien
+  const pire = S.rep.classe.map(i => S.P[i]).sort((a, b) => a.pot - b.pot).slice(0, 6), mien = pire[2];
+  pire.forEach((p, k) => { const t = S.rep.tours[k]; p.droits = t.t; p.rep = { an: 2026 + S.yr, rang: k + 1, t: t.t, ronde: 1 }; S.rep.faits.push({ n: ++S.rep.n, ronde: 1, t: t.t, i: p.i }); });
+  const echange = pire[4]; echange.droits = S.me;
+  assert.equal(D.corriger(S), 4); assert.equal(S.rep.n, 6); assert.deepEqual(S.rep.faits.map(f => f.n), [1, 2, 3, 4, 5, 6]);
+  assert.equal(S.rep.faits[2].i, mien.i); assert.equal(mien.droits, S.me); assert.equal(S.rep.faits[4].i, echange.i); assert.equal(echange.droits, S.me);
+  assert.equal(pire[0].droits, undefined); assert.equal(pire[0].rep, undefined); assert.ok(S.P[S.rep.faits[0].i].pot > pire[0].pot + 5);
+  assert.equal(S.rep.classe.filter(i => S.P[i].droits !== undefined).length, 6); assert.equal(D.corriger(S), 0);
+});

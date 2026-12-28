@@ -327,7 +327,7 @@ const Repechage = (() => {
     preparer(S);
     // Seule une victoire qui fait monter compte dans la limite
     S.loteries ||= []; for (const t of o.montes) S.loteries.push({ yr: S.yr, t });
-    S.rep = { dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
+    S.rep = { v: 1, dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => Br().ouvrir(S));
     if (!direct) avancer(S);
@@ -356,6 +356,21 @@ const Repechage = (() => {
     if (Eng.humain(S, t)) { const l = t === S.me ? disponibles(S) : Eng.chez(S, t, () => disponibles(S)); return selection(S, l[0]); }
     const d = tableau(S, t, restants(S));
     selection(S, Br().influence(S, d) || d[Math.min(d.length - 1, n < 5 || R() < .7 ? 0 : ri(1, 2))]);
+  }
+  /* Un repêchage commencé avant la 3.56 : les choix des autres clubs déjà annoncés sont refaits avec leur propre liste.
+     Les miens restent, comme un espoir échangé depuis. Une seule fois ; rend le nombre de choix qui ont changé. */
+  function corriger(S) {
+    const r = S.rep; if (S.ph !== 'repechage' || !r || r.v || S.ligue) return 0;
+    r.v = 1; const vieux = r.faits, refait = f => { const p = S.P[f.i]; return !Eng.humain(S, f.t) && !Eng.humain(S, r.tours[f.n - 1].t) && p.t === -3 && p.droits === f.t; };
+    const a = vieux.map(refait); let change = 0;
+    vieux.forEach((f, k) => { if (a[k]) { delete S.P[f.i].droits; delete S.P[f.i].rep; } });
+    r.faits = []; r.n = 0;
+    vieux.forEach((f, k) => {
+      if (!a[k]) { r.faits.push(f); r.n++; return; }
+      const d = tableau(S, r.tours[r.n].t, restants(S)); selection(S, d[Math.min(d.length - 1, r.n < 5 || R() < .7 ? 0 : ri(1, 2))]);
+      if (r.faits[k].i !== f.i) change++;
+    });
+    return change;
   }
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   // Une seule sélection des autres équipes
@@ -480,6 +495,6 @@ const Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { corriger, PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;

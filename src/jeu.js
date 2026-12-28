@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3460],["draft",3690],["entrevues",4176],["semaine",4320],["parcours",4665],["potentiel",4942],["espoirs",5061],["farm",5189],["gestion",5538],["news",5864],["repliques",6220],["room",6358],["chambre",6922],["relations",7283],["backstage",7536],["ambiance",7671],["recits",7782],["pause",7993],["reprise",8277],["anime",8521],["vie",8760],["micro",9056],["finances",9473],["rentree",9751],["coupe",10030],["retraite",10140],["incertains",10524],["camp",10626],["reaction",10804],["jugement",11081],["contreoffre",11165],["trade",11413],["conseiller",12342],["diagnostic",12508],["negotiation",12613],["draftroom",13012],["threeway",13303],["courrier",13483],["discipline",14003],["bilan",14119],["bruit",14274],["suites",14441],["travail",14529],["appels",14591],["carriere",14848],["chronique",15193],["ligue",15463],["nuage",15673],["secours",15784],["place",15817],["logos",15849],["langue",15918],["dehors",16003],["plans",16064],["pages",16125],["ui",16243]];
+var PLAN = [["engine",2],["trophees",1860],["coachs",1943],["visages",2142],["personnel",2200],["contracts",2689],["depistage",3460],["draft",3690],["entrevues",4191],["semaine",4335],["parcours",4680],["potentiel",4957],["espoirs",5076],["farm",5204],["gestion",5553],["news",5879],["repliques",6235],["room",6373],["chambre",6937],["relations",7298],["backstage",7551],["ambiance",7686],["recits",7797],["pause",8008],["reprise",8292],["anime",8536],["vie",8775],["micro",9071],["finances",9488],["rentree",9766],["coupe",10045],["retraite",10155],["incertains",10539],["camp",10641],["reaction",10819],["jugement",11096],["contreoffre",11180],["trade",11428],["conseiller",12357],["diagnostic",12523],["negotiation",12628],["draftroom",13027],["threeway",13318],["courrier",13498],["discipline",14018],["bilan",14134],["bruit",14289],["suites",14456],["travail",14544],["appels",14606],["carriere",14863],["chronique",15208],["ligue",15478],["nuage",15688],["secours",15799],["place",15832],["logos",15864],["langue",15933],["dehors",16018],["plans",16079],["pages",16140],["ui",16258]];
 
 
 var E = (() => {
@@ -4016,7 +4016,7 @@ var Repechage = (() => {
     preparer(S);
     
     S.loteries ||= []; for (const t of o.montes) S.loteries.push({ yr: S.yr, t });
-    S.rep = { dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
+    S.rep = { v: 1, dehors: o.dehors, lot: 0, an: S.yr, tours, n: 0, classe: S.classe, faits: [], loterie: o.premiere.slice(0, 2), monte: o.premiere[0] !== o.dehors[0] };
     S.ph = 'repechage';
     for (const t of Eng.humains(S)) Eng.chez(S, t, () => Br().ouvrir(S));
     if (!direct) avancer(S);
@@ -4045,6 +4045,21 @@ var Repechage = (() => {
     if (Eng.humain(S, t)) { const l = t === S.me ? disponibles(S) : Eng.chez(S, t, () => disponibles(S)); return selection(S, l[0]); }
     const d = tableau(S, t, restants(S));
     selection(S, Br().influence(S, d) || d[Math.min(d.length - 1, n < 5 || R() < .7 ? 0 : ri(1, 2))]);
+  }
+  
+
+  function corriger(S) {
+    const r = S.rep; if (S.ph !== 'repechage' || !r || r.v || S.ligue) return 0;
+    r.v = 1; const vieux = r.faits, refait = f => { const p = S.P[f.i]; return !Eng.humain(S, f.t) && !Eng.humain(S, r.tours[f.n - 1].t) && p.t === -3 && p.droits === f.t; };
+    const a = vieux.map(refait); let change = 0;
+    vieux.forEach((f, k) => { if (a[k]) { delete S.P[f.i].droits; delete S.P[f.i].rep; } });
+    r.faits = []; r.n = 0;
+    vieux.forEach((f, k) => {
+      if (!a[k]) { r.faits.push(f); r.n++; return; }
+      const d = tableau(S, r.tours[r.n].t, restants(S)); selection(S, d[Math.min(d.length - 1, r.n < 5 || R() < .7 ? 0 : ri(1, 2))]);
+      if (r.faits[k].i !== f.i) change++;
+    });
+    return change;
   }
   function avancer(S) { while (!termine(S) && !auTour(S)) choisirAuto(S); }
   
@@ -4169,7 +4184,7 @@ var Repechage = (() => {
     for (const [t, l] of Object.entries(perdus)) Eng.chez(S, +t, () => (typeof Courrier !== 'undefined' ? Courrier : require('./courrier.js')).avis(S, `perdus:${S.yr}`, 'Droits perdus', [`Tu n’as pas signé à temps : ${l.map(p => `${p.f} ${p.l} (potentiel ${Eng.chez(S, +t, () => Po().vu(S, p).long)})`).join(', ')}.`, ...(comps[t] ? [`En compensation pour ton choix de 1re ronde, tu reçois le ${comps[t].join(' et le ')} du repêchage ${2026 + S.yr}.`] : []), 'Ceux qui sont prêts pour la grande ligue sont maintenant joueurs autonomes, ouverts à tous.']));
     for (const t of S.teams) if (!Eng.humain(S, t.id)) for (const p of espoirs(S, t.id)) if (Eng.ovr(p) >= 72) signer(S, p.i, t.id); else if (p.age >= 20 && Eng.ovr(p) >= 58) signer(S, p.i, t.id, true);
   }
-  return { PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
+  return { corriger, PRET, tableau, avisClub, marges, opinions, erreur, classer, DROIT, droitDe, droitsDe, valeurEspoir, enPhrase, espoir, entree, conseil, suivreAvis, options, reserver, essayer, duTour, central, finDroits, finissants, conditionnable, prime, meilleurDe,  CUVEES, BULLETINS, centrale, projection, juniors, potentiels, lettre, plafondJoueur, RONDES, REGIONS, MAX_SUIVIS, preparer, depister, suivre, connu, rapport, motChef, rangs, assurer, choixDe, parId, nomChoix, valeur, cote, ordre, ouvrir, disponibles, termine, auTour, repecher, pas, avancer, choisirAuto, finir, fermer, espoirs, signer, entreSaison };
 })();
 if (typeof module !== 'undefined') module.exports = Repechage;
 ;
@@ -16950,7 +16965,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     document.body.classList.toggle('tel8', !large.matches && nouveauTel());
     if (lg?.attente) return salleAttente();
     if (tab === 'face' && !lg) tab = 'bureau';
-    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
+    if (!S) return start(); if (!lg && !S.potE) { Repechage.marges(S); save(); } if (!S.lah) { Contrats.assurer(S); Ferme.assurer(S); save(); } Parcours.assurer(S); if (Contrats.volets(S)) save(); if (!lg && S.ph === 'season' && Contrats.garnirBassin(S)) save(); if (Ferme.completer(S)) save(); if (Repechage.potentiels(S)) save(); if (!lg && S.ph === 'repechage' && !S.rep.v) corrigerRep(); Vestiaire.assurer(S); Entraineurs.assurer(S); if (!lg && !S.pers) { Personnel.assurer(S); save(); } if (Contrats.maj26(S)) save(); if (Contrats.motiver(S)) save(); Carriere.assurer(S); if (Chronique.passe(S)) save(); if (Trophees.renommer(S)) save(); Recits.brancher(t => S?.bancs && Entraineurs.coach(S, t).nom); Coulisses.assurer(S); Gestion.assurer(S); if (!S.plafonne || !S.choix || (S.ph === 'season' && !S.classe)) { Contrats.assurer(S); Repechage.assurer(S); save(); } colors(me()); if (Courrier.relever(S)) save(); const TB = E.table(S), k = TB.findIndex(x => x.t === S.me), m = TB[k];
     if (!lg && Finances.assurer(S)) save();
     $('top').hidden = $('nav').hidden = false;
     const [quoi, esp] = limite52();
@@ -19445,6 +19460,11 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const loterieEnCours = () => !!S.rep?.dehors && (lg ? lg.lotPasse !== cleLot() && !lotVue() : !S.rep.n && !S.rep.lotVue);
   
   const gagnants9 = r => r.tours.filter(x => x.ronde === 1).slice(0, 2).map((x, i) => `${i + 1}. ${esc(T(x.t).city)}${x.t !== x.orig ? ` (choix de ${esc(T(x.orig).city)})` : ''}`).join(', ');
+  
+  function corrigerRep() {
+    const n = Repechage.corriger(S); save();
+    if (n && !loterieEnCours()) setTimeout(() => fenetre('Repêchage corrigé', '<div class="pad"><p>Les autres clubs ont refait leurs choix avec leur propre liste. Tes choix n’ont pas bougé.</p></div><div class="pied9"><button class="btn" data-a="close">Compris</button></div>'), 300);
+  }
   function loterie() {
     const r = S.rep, n = r.dehors.length, lot = lg ? lg.lot || 0 : r.lot, ordre9 = r.tours.filter(x => x.ronde === 1).slice(0, n), fini = lot >= n, ch = [18.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6, 5, 3.5, 3, 2.5, 2, 1.5, .5, .5];
     return `<section class="affiche banniere" style="--a:${me().c1};--b:${me().c1}" data-b1="${2026 + r.an}"><div><small>La saison morte commence</small><b>Soirée de la loterie</b></div></section>
