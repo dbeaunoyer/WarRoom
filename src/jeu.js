@@ -16999,7 +16999,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.5'; 
+  const VERSION = '3.59.6'; 
   
   const NOUVEAUTES = [
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
@@ -19074,7 +19074,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   let histoMax = 30;
   function historique() {
-    const l = [...Trade.histo(S)].reverse(), v = sub.histo || 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x) === (v === 'miens'));
+    const l = [...Trade.histo(S)].reverse(), v = sub.histo === 'miens' ? 'miens' : 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x));
     const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}">${esc(n)}</button><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></li>`;
     const de = c => `${/^[aeiouyéèêîô]/i.test(c) ? 'd’' : 'de '}${esc(c)}`, aClub = t => `à ${esc(T(t).city)}`;
     
@@ -19088,7 +19088,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
       return x.x.map(([t, js, cs]) => bloc(t === S.me ? 'recu28' : '', t, t === S.me ? 'Tu reçois' : `${esc(T(t).city)} reçoit`, js, cs, duo ? ids.filter(z => z !== t) : [])).join('');
     };
     return `<h2>Historique des transactions</h2>
-      <div class="sub f27">${[['tous', 'Toutes'], ['miens', 'Mes transactions'], ['autres', 'Les autres']].map(([k, n]) => `<button data-a="sub:histo:${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>
+      <div class="sub f27">${[['tous', 'Toutes'], ['miens', 'Mes transactions']].map(([k, n]) => `<button data-a="sub:histo:${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>
       <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(x.d)}</span>${a(x) && v === 'tous' ? '<em>Ma transaction</em>' : ''}</header>${corps(x)}</article>`).join('')}</div>
       ${vus.length ? '' : `<p class="mut">${v === 'miens' ? 'Tu n’as conclu aucun échange pour l’instant.' : 'Aucun échange pour l’instant.'} Les prochains s’afficheront ici, avec les cotes et les salaires du moment.</p>`}
       ${vus.length > histoMax ? '<button class="btn alt large-plein" data-a="histoplus">Voir plus</button>' : ''}`;
