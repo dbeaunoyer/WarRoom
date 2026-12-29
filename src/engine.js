@@ -573,7 +573,7 @@ const E = (() => {
      GLACE : la bataille pour la rondelle, zone par zone. POINTAGE : celui qui mène se replie, celui qui tire de l'arrière pousse, un peu plus à chaque période. */
   const GLACE = .25, POINTAGE = [0, .035, .07, .112];
   const SPECIALES = .15, AVANTAGE = 1.66;
-  const VEDETTE = { tir: 2.1, art: .046, passe: 8.5, passe2: 8, an: .8, seuil: 14, ligne: .2 };
+  const VEDETTE = { tir: .6, art: .03, passe: 7, passe2: 6.5, an: .7, seuil: 14, ligne: .18 };
   // Le rythme d’une ligue neuve, avant que la première saison donne sa vraie moyenne de buts
   const CAL = .92;
   // Un peu moins de tirs, un peu plus dangereux. RYTHME vaut aussi pour une partie déjà commencée, qui garde sa propre moyenne
@@ -968,7 +968,7 @@ const E = (() => {
       let { type } = sit;
       if (!type) { const D = u[k].some(i => this.p(i).p === 'D'); const c = an ? { '131': [.2, .56, .22], umb: [.2, .32, .46], ovl: [.27, .43, .28] }[T.pp] : { ctrl: [.42, .37, .31], vol: [.2, .37, .44] }[T.style] || [.23, .37, .4]; type = wpick(['enclave', 'cercle', 'pointe'], x => ({ enclave: c[0], cercle: c[1], pointe: D ? c[2] : 0 })[x]); }
       const tir = x => Math.pow(this.ef(s, x, 0) + 1.5, VEDETTE.tir), z = { echappee: 0, surnombre: 0, revirement: 0, retour: 0, deviation: 0, enclave: 0, cercle: 1, pointe: 2 }[type];
-      const arr = u[k].filter(i => this.p(i).p === 'D'), passeur = l => l.length ? wpick(l, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, VEDETTE.passe) * (this.p(i).p === 'D' ? .6 : 1)) : null;
+      const arr = u[k].filter(i => this.p(i).p === 'D'), passeur = l => l.length ? wpick(l, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, VEDETTE.passe) * (this.p(i).p === 'D' ? .4 : 1)) : null;
       let sh = sit.sh, pass = null;
       if (sh == null) sh = type === 'pointe' && arr.length ? wpick(arr, tir) : type === 'surnombre' ? wpick(avant.filter(i => i !== sit.a).length ? avant.filter(i => i !== sit.a) : avant, tir) : type === 'cercle' || type === 'enclave' ? wpick(u[k], i => tir(i) * (this.p(i).p === 'D' ? (type === 'cercle' ? .5 : .2) : 1)) : wpick(avant, tir);
       let nez = null;
@@ -1135,7 +1135,7 @@ const E = (() => {
     menu(i, x) { const m = (this.menus ||= {})[i] ||= [0, 0, 0, 0]; m[x]++; }
     goal(k, sh, a1, helpers, u, n, en, z) {
       const s = this.sd[k], o = this.sd[1 - k]; s.sc++; s.b[sh][1]++;
-      const as = []; if (a1 !== null && R() < .97) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .88) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, VEDETTE.passe2) * (this.p(i).p === 'D' ? .7 : 1))); } as.forEach(i => s.b[i][2]++);
+      const as = []; if (a1 !== null && R() < .97) { as.push(a1); const h = helpers.filter(i => i !== a1); if (h.length && R() < .88) as.push(wpick(h, i => Math.pow(this.p(i).a[1] + 2, VEDETTE.passe2) * (this.p(i).p === 'D' ? .48 : 1))); } as.forEach(i => s.b[i][2]++);
       const pp = n[k] > n[1 - k], shd = n[k] < n[1 - k], ty = en ? 'FD' : pp ? 'AN' : shd ? 'IN' : '';
       if (pp) { s.b[sh][6]++; as.forEach(i => s.b[i][7]++); s.pp[0]++; const m = o.pen.findIndex(p => p.minor); if (m >= 0) { if (o.pen[m].left > 120 + STEP) o.pen[m].left = 120; else o.pen.splice(m, 1); } } if (shd) { s.b[sh][8]++; as.forEach(i => this.menu(i, 2)); }
       if (this.per > 3) this.menu(sh, 1);
