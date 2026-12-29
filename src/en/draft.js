@@ -268,7 +268,7 @@ const Repechage = (() => {
     // Le nom suit la région d'origine
     Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
     // De temps en temps, le petit frère d'un joueur de la ligue arrive au repêchage
-    if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && x.pays === p.pays && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
+    if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && Eng.bassin(x) === Eng.bassin(p) && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
     p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 9);
     // Quelques perles que la centrale ne voit pas venir : à toi de les trouver
     if (R() < .03) { p.pot = Math.min(95, p.pot + ri(5, 9)); p.cen = cent(p.cen - 10); } // erreurs de tes dépisteurs et de la centrale

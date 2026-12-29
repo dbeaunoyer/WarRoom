@@ -17,6 +17,7 @@ test('Une ligue neuve : les noms de famille se répètent rarement, et il y a de
   assert.ok(Math.max(...c) <= 3); assert.ok(c.filter(n => n > 1).length <= 40);
   const freres = S.P.filter(p => p.frere !== undefined); assert.ok(freres.length >= 10);
   for (const p of freres) assert.equal(S.P[p.frere].l, p.l);
+  for (const p of S.P) assert.ok(E.bassin(p), `${p.l} (${p.pays}) : nom d’un autre pays`);
   assert.equal(new Set(S.P.map(p => `${p.f} ${p.l}`)).size, S.P.length);
 });
 test('Une partie commencée : les noms trop répétés changent une seule fois, sans toucher à mes joueurs ni aux habiletés', () => {

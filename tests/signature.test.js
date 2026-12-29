@@ -67,7 +67,7 @@ test('une offre sans réponse amène un rappel, puis un retrait qui refroidit le
   for (let n = 0; n < 12 && S.offres.some(x => x.id === o.id); n++) { for (const q of S.P) q.inj = 0; T.jouer(S); }
   assert.ok(!S.offres.some(x => x.id === o.id));
   // Si le joueur visé a changé d’équipe, ou si une pièce de l’offre a changé de main (joueur ou choix), l’offre tombe sans message : ce cas ne se teste pas ici
-  if (S.P[o.donne].t !== o.de || S.P[o.veut].t !== S.me || !T.ouvert(S) || !T.valide(S, o)) return;
+  if (o.donne != null && S.P[o.donne].t !== o.de || o.veut != null && S.P[o.veut].t !== S.me || !T.ouvert(S) || !T.valide(S, o)) return;
   // Le rappel et le retrait s’ajoutent au courriel de l’offre : une conversation, pas trois courriels
   const fil = S.mail.filter(m => m.offre === o.id);
   assert.strictEqual(fil.length, 1, fil.map(m => m.suj).join(' ; '));

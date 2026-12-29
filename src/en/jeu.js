@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1930],["coachs",2014],["visages",2214],["personnel",2280],["contracts",2770],["depistage",3574],["draft",3805],["entrevues",4321],["semaine",4466],["parcours",4812],["potentiel",5090],["espoirs",5210],["farm",5339],["gestion",5689],["news",6016],["repliques",6373],["room",6512],["chambre",7081],["relations",7443],["backstage",7697],["ambiance",7833],["recits",7945],["pause",8157],["reprise",8442],["anime",8687],["vie",8927],["micro",9224],["finances",9642],["vision",9922],["rival",10004],["poste",10212],["rentree",10279],["coupe",10559],["retraite",10670],["incertains",11055],["camp",11158],["reaction",11337],["jugement",11615],["contreoffre",11700],["trade",11949],["conseiller",12883],["diagnostic",13050],["negotiation",13156],["draftroom",13558],["threeway",13850],["courrier",14031],["discipline",14554],["bilan",14671],["bruit",14827],["suites",14995],["travail",15084],["appels",15147],["carriere",15405],["chronique",15864],["ligue",16135],["nuage",16346],["secours",16461],["place",16495],["logos",16528],["langue",16598],["dehors",16683],["plans",16745],["pages",16807],["ui",16926]];
+var PLAN = [["engine",2],["trophees",1932],["coachs",2016],["visages",2216],["personnel",2282],["contracts",2772],["depistage",3576],["draft",3807],["entrevues",4323],["semaine",4468],["parcours",4814],["potentiel",5092],["espoirs",5212],["farm",5341],["gestion",5691],["news",6018],["repliques",6375],["room",6514],["chambre",7083],["relations",7445],["backstage",7699],["ambiance",7835],["recits",7947],["pause",8159],["reprise",8444],["anime",8689],["vie",8929],["micro",9226],["finances",9644],["vision",9924],["rival",10006],["poste",10214],["rentree",10281],["coupe",10561],["retraite",10672],["incertains",11057],["camp",11160],["reaction",11339],["jugement",11617],["contreoffre",11702],["trade",11951],["conseiller",12885],["diagnostic",13052],["negotiation",13158],["draftroom",13560],["threeway",13852],["courrier",14033],["discipline",14556],["bilan",14673],["bruit",14829],["suites",14997],["travail",15086],["appels",15149],["carriere",15407],["chronique",15866],["ligue",16137],["nuage",16348],["secours",16463],["place",16497],["logos",16530],["langue",16600],["dehors",16685],["plans",16747],["pages",16809],["ui",16928]];
 
 
 
@@ -89,11 +89,13 @@ var E = (() => {
     return s;
   };
   
+  const bassin = p => Object.keys(NATIONS).find(k => NATIONS[k][0] === p.pays && `,${NATIONS[k][3]},`.includes(`,${p.l},`));
+  
   function semerFreres(S) {
     const l = S.P.filter(p => p.t >= 0), noms = new Set(l.map(p => `${p.f} ${p.l}`));
     for (let n = 0, g = 0; n < 12 && g < 600; g++) {
       const a = pick(l), b = pick(l);
-      if (a === b || (a.t === b.t) !== n % 2 < 1 || a.pays !== b.pays || Math.abs(a.age - b.age) > 7 || a.l === b.l || a.f[0] === b.f[0] || a.frere !== undefined || b.frere !== undefined || VRAIS.has(`${b.f} ${a.l}`) || noms.has(`${b.f} ${a.l}`)) continue;
+      if (a === b || (a.t === b.t) !== n % 2 < 1 || bassin(a) !== bassin(b) || Math.abs(a.age - b.age) > 7 || a.l === b.l || a.f[0] === b.f[0] || a.frere !== undefined || b.frere !== undefined || VRAIS.has(`${b.f} ${a.l}`) || noms.has(`${b.f} ${a.l}`)) continue;
       b.l = a.l; jumeler(a, b); n++;
     }
   }
@@ -1923,7 +1925,7 @@ var E = (() => {
     if (S?.P && !S.noms) varier(S);
     return S;
   }
-  return { NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { bassin, NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;
 ;
@@ -4072,7 +4074,7 @@ var Repechage = (() => {
     
     Eng.nommer(p, used, Dp.LIEUX[p.lieu].noms);
     
-    if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && x.pays === p.pays && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
+    if (R() < .012) { const aines = S.P.filter(x => x.t >= 0 && Eng.bassin(x) === Eng.bassin(p) && x.age >= 20 && x.age <= 26 && x.frere === undefined); const a = aines[Math.floor(R() * aines.length)]; if (a) { p.l = a.l; if (p.f === a.f) p.f = 'Alex' === a.f ? 'Sam' : 'Alex'; const pris = Eng.pris(S.P); if (pris.has(`=${p.f} ${p.l}`)) p.f = Eng.initiale(p.f, p.l, pris); Eng.jumeler(a, p); } }
     p.err = cent((R() - R()) * 20); p.cen = cent((R() - R()) * 9);
     
     if (R() < .03) { p.pot = Math.min(95, p.pot + ri(5, 9)); p.cen = cent(p.cen - 10); } 

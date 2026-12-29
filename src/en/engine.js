@@ -87,12 +87,14 @@ const E = (() => {
     for (const p of P) { s.add(p.l + p.f[0]).add('@' + p.l).add(`@${p.l}|${p.pays}`).add(`=${p.f} ${p.l}`); if (p.t !== -2) s.n.set(p.l, (s.n.get(p.l) || 0) + 1); }
     return s;
   };
+  // La réserve d'où vient un nom : un Québécois et un Albertain ont le même pays, pas les mêmes noms
+  const bassin = p => Object.keys(NATIONS).find(k => NATIONS[k][0] === p.pays && `,${NATIONS[k][3]},`.includes(`,${p.l},`));
   // Une ligue neuve a ses familles : une douzaine de paires de frères, la moitié dans le même club
   function semerFreres(S) {
     const l = S.P.filter(p => p.t >= 0), noms = new Set(l.map(p => `${p.f} ${p.l}`));
     for (let n = 0, g = 0; n < 12 && g < 600; g++) {
       const a = pick(l), b = pick(l);
-      if (a === b || (a.t === b.t) !== n % 2 < 1 || a.pays !== b.pays || Math.abs(a.age - b.age) > 7 || a.l === b.l || a.f[0] === b.f[0] || a.frere !== undefined || b.frere !== undefined || VRAIS.has(`${b.f} ${a.l}`) || noms.has(`${b.f} ${a.l}`)) continue;
+      if (a === b || (a.t === b.t) !== n % 2 < 1 || bassin(a) !== bassin(b) || Math.abs(a.age - b.age) > 7 || a.l === b.l || a.f[0] === b.f[0] || a.frere !== undefined || b.frere !== undefined || VRAIS.has(`${b.f} ${a.l}`) || noms.has(`${b.f} ${a.l}`)) continue;
       b.l = a.l; jumeler(a, b); n++;
     }
   }
@@ -1922,6 +1924,6 @@ const E = (() => {
     if (S?.P && !S.noms) varier(S);
     return S;
   }
-  return { NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { bassin, NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

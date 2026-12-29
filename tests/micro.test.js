@@ -71,7 +71,7 @@ test('une question suit les faits : pas de « l’absence explique vos résultat
   for (const q of M.QUESTIONS) if (q[4]) assert.ok(M.FAITS[q[4]], q[4]);
   const S = partie(0); for (let i = 0; i < 20; i++) T.jouer(S);
   const p = E.roster(S, S.me).filter(p => p.p !== 'G').sort((a, b) => E.ovr(b) - E.ovr(a))[0], mal = M.QUESTIONS.findIndex(q => q[4] === 'blesMal'), bien = M.QUESTIONS.findIndex(q => q[4] === 'blesBien');
-  p.inj = 40; const issue = gagne => { for (let r = S.r - 10; r < S.r; r++) { const b = S.res[r]?.find(b => b.h === S.me || b.a === S.me); if (!b) continue; const k = b.h === S.me ? 0 : 1; b.s = gagne === !k ? [4, 1] : [1, 4]; b.x = 0; if (b.nt) b.nt[k] = b.nt[k].filter(z => z[0] !== p.i); } const m = S.teams[S.me]; for (const t of S.teams) { t.w = 10; t.l = 10; t.o = 0; } m.w = gagne ? 20 : 0; m.l = gagne ? 0 : 20; };
+  p.inj = 40; const issue = gagne => { for (let r = 0; r < S.r; r++) { const b = S.res[r]?.find(b => b.h === S.me || b.a === S.me); if (!b) continue; const k = b.h === S.me ? 0 : 1; b.s = gagne === !k ? [4, 1] : [1, 4]; b.x = 0; if (b.nt) b.nt[k] = b.nt[k].filter(z => z[0] !== p.i); } S.res = S.res.slice(); const m = S.teams[S.me]; for (const t of S.teams) { t.w = 10; t.l = 10; t.o = 0; } m.w = gagne ? 20 : 0; m.l = gagne ? 0 : 20; };
   issue(true); assert.ok(!M.juste(S, mal, { i: p.i })); assert.ok(M.juste(S, bien, { i: p.i }));
   issue(false); assert.ok(M.juste(S, mal, { i: p.i })); assert.ok(!M.juste(S, bien, { i: p.i }));
 });
