@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1871],["coachs",1955],["visages",2155],["personnel",2221],["contracts",2711],["depistage",3515],["draft",3746],["entrevues",4262],["semaine",4407],["parcours",4753],["potentiel",5031],["espoirs",5151],["farm",5280],["gestion",5630],["news",5957],["repliques",6314],["room",6453],["chambre",7022],["relations",7384],["backstage",7638],["ambiance",7774],["recits",7886],["pause",8098],["reprise",8383],["anime",8628],["vie",8868],["micro",9165],["finances",9583],["vision",9863],["rival",9945],["poste",10153],["rentree",10220],["coupe",10500],["retraite",10611],["incertains",10996],["camp",11099],["reaction",11278],["jugement",11556],["contreoffre",11641],["trade",11890],["conseiller",12824],["diagnostic",12991],["negotiation",13097],["draftroom",13499],["threeway",13791],["courrier",13972],["discipline",14495],["bilan",14612],["bruit",14768],["suites",14936],["travail",15025],["appels",15088],["carriere",15346],["chronique",15805],["ligue",16076],["nuage",16287],["secours",16399],["place",16433],["logos",16466],["langue",16536],["dehors",16621],["plans",16683],["pages",16745],["ui",16864]];
+var PLAN = [["engine",2],["trophees",1874],["coachs",1958],["visages",2158],["personnel",2224],["contracts",2714],["depistage",3518],["draft",3749],["entrevues",4265],["semaine",4410],["parcours",4756],["potentiel",5034],["espoirs",5154],["farm",5283],["gestion",5633],["news",5960],["repliques",6317],["room",6456],["chambre",7025],["relations",7387],["backstage",7641],["ambiance",7777],["recits",7889],["pause",8101],["reprise",8386],["anime",8631],["vie",8871],["micro",9168],["finances",9586],["vision",9866],["rival",9948],["poste",10156],["rentree",10223],["coupe",10503],["retraite",10614],["incertains",10999],["camp",11102],["reaction",11281],["jugement",11559],["contreoffre",11644],["trade",11893],["conseiller",12827],["diagnostic",12994],["negotiation",13100],["draftroom",13502],["threeway",13794],["courrier",13975],["discipline",14498],["bilan",14615],["bruit",14771],["suites",14939],["travail",15028],["appels",15091],["carriere",15349],["chronique",15808],["ligue",16079],["nuage",16290],["secours",16402],["place",16436],["logos",16469],["langue",16539],["dehors",16624],["plans",16686],["pages",16748],["ui",16867]];
 
 
 
@@ -489,12 +489,12 @@ var E = (() => {
   function effets(S, t) {
     const T = S.teams[t].T, fit = k => tacFit(S, t, k, T[k]), fo = fit('fore'), st = fit('style');
     let tirs = 1, chances = 1, contreTirs = 1, contreChances = 1;
-    if (T.fore === 'agr') { tirs *= 1.06 + .06 * fo; contreChances *= 1.06 - .05 * fo; }
-    if (T.fore === 'trap') { tirs *= .92; contreTirs *= .94 - .05 * fo; }
-    if (T.style === 'ctrl') { tirs *= .95; chances *= 1.055 + .09 * st; }
-    if (T.style === 'dump') { tirs *= .93 + .06 * st; contreTirs *= .96; contreChances *= .94; }
-    if (T.style === 'vol') { tirs *= 1.13; chances *= .885 + .085 * st; }
-    tirs *= 1 + (T.ment - 3) * .045; contreChances *= 1 + (T.ment - 3) * .04; contreTirs *= 1 - (T.phys - 3) * .012;
+    if (T.fore === 'agr') { tirs *= 1.08 + .03 * fo; contreChances *= 1.1 - .05 * fo; }
+    if (T.fore === 'trap') { tirs *= .97; contreTirs *= .945 - .05 * fo; }
+    if (T.style === 'ctrl') { tirs *= .985; chances *= 1.03 + .05 * st; }
+    if (T.style === 'dump') { tirs *= .94 + .03 * st; contreTirs *= .98; }
+    if (T.style === 'vol') { tirs *= 1.05; chances *= .96 + .04 * st; }
+    tirs *= 1 + (T.ment - 3) * .038; contreChances *= 1 + (T.ment - 3) * .055; contreTirs *= 1 - (T.phys - 3) * .012;
     const punitions = (1 + (T.phys - 3) * .13) * (T.fore === 'agr' ? 1.1 : 1);
     return { tirs, chances, contreTirs, contreChances, punitions };
   }
@@ -571,11 +571,14 @@ var E = (() => {
   
 
   
+  
+
+  const GLACE = .35, POINTAGE = [0, .035, .07, .112];
   const SPECIALES = .25, AVANTAGE = 1.6;
   const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
   
   const CAL = .92;
-  const ECART_FORCE = .045, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
+  const ECART_FORCE = .018, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -868,7 +871,7 @@ var E = (() => {
       const ds = o.sc - s.sc;
       
       if (this.per === 3 && !ds && !this.po) r *= .72;
-      if (this.per === 3 && ds > 0) r *= 1.05; if (this.per === 3 && ds < -1) r *= .95; 
+      { const e = clamp(ds, -4, 3) * POINTAGE[Math.min(3, this.per)]; r *= 1 + e; if (e < 0) q *= 1 + e * .5; }
       
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       r *= PERIODE[this.per] || 1;
@@ -894,7 +897,7 @@ var E = (() => {
         const av = u[k].filter(force), porteurs = av.length ? av : u[k];
         if (z === 'D') {
           temps -= 6;
-          const i = wpick(u[k], x => (this.p(x).p === 'D' ? 2 : .8) * (this.ef(s, x, 1) + 4)), pr = .88 + .011 * ((this.ef(s, i, 1) + this.ef(s, i, 3) + this.ef(s, i, 4)) / 3 - 12) - .009 * (this.moyenne(o, u, [4, 7]) - 11)
+          const i = wpick(u[k], x => (this.p(x).p === 'D' ? 2 : .8) * (this.ef(s, x, 1) + 4)), pr = .88 + GLACE * .011 * ((this.ef(s, i, 1) + this.ef(s, i, 3) + this.ef(s, i, 4)) / 3 - 12) - GLACE * .009 * (this.moyenne(o, u, [4, 7]) - 11)
             - (s.ln >= 0 && this.revers(s, i) ? .07 : 0) - (V.fore === 'agr' ? .06 + .05 * d.fx.fore : V.fore === 'trap' ? -.045 : 0) + (plus > 0 ? .06 : 0) + (this.coince === k ? -.12 : 0);
           if (R() < clamp(pr, .55, .95)) { this.noterJeu(k, 'sortie', i); this.ron = { k, z: 'N', vite: V.fore === 'agr' && R() < .11 ? 1 : 0 }; }
           else if (plus < 0 && R() < .75) { this.ron = { k: o, z: 'D' }; temps -= 5; } 
@@ -909,19 +912,19 @@ var E = (() => {
           }
           const fond = plus > 0 ? .25 : T.style === 'dump' ? .72 : T.style === 'ctrl' ? .2 : .42;
           if (R() < fond) { 
-            const pr = .4 + .013 * (this.moyenne(k, u, [4, 6, 7]) - this.moyenne(o, u, [4, 6, 1])) + (T.style === 'dump' ? -.025 + .06 * s.fx.style : 0) + (T.fore === 'agr' ? .09 + .05 * s.fx.fore : T.fore === 'trap' ? -.14 : 0) - (V.fore === 'trap' ? .06 + .03 * d.fx.fore : 0) + plus * .05;
+            const pr = .4 + GLACE * .013 * (this.moyenne(k, u, [4, 6, 7]) - this.moyenne(o, u, [4, 6, 1])) + (T.style === 'dump' ? -.025 + .03 * s.fx.style : 0) + (T.fore === 'agr' ? .09 + .025 * s.fx.fore : T.fore === 'trap' ? -.1 : 0) - (V.fore === 'trap' ? .06 + .03 * d.fx.fore : 0) + plus * .05;
             this.ron = R() < clamp(pr, .15, .75) ? { k, z: 'O' } : { k: o, z: 'D' };
           } else {
-            const pr = .66 + .014 * ((this.ef(s, i, 2) + this.ef(s, i, 4)) / 2 - (def.length ? avg(def.map(x => (this.ef(d, x, 8) + this.ef(d, x, 4)) / 2)) : 11)) + (T.style === 'ctrl' ? .06 + .06 * s.fx.style : 0) - (V.fore === 'trap' ? .11 + .06 * d.fx.fore : 0) + plus * .05;
+            const pr = .66 + GLACE * .014 * ((this.ef(s, i, 2) + this.ef(s, i, 4)) / 2 - (def.length ? avg(def.map(x => (this.ef(d, x, 8) + this.ef(d, x, 4)) / 2)) : 11)) + (T.style === 'ctrl' ? .06 + .03 * s.fx.style : 0) - (V.fore === 'trap' ? .11 + .06 * d.fx.fore : 0) + plus * .05;
             if (R() < clamp(pr, .35, .92)) { this.noterJeu(k, 'entree', i); this.ron = { k, z: 'O', controle: 1 }; }
             else { this.noterJeu(k, 'perte', i); this.ron = { k: o, z: 'N', vite: 1, de: i }; }
           }
         } else {
           temps -= 8;
-          const c = this.ron.cadeau, rr = F[k].r * (T.style === 'vol' ? 1.24 : T.style === 'ctrl' ? .85 : 1);
+          const c = this.ron.cadeau, rr = F[k].r * (T.style === 'vol' ? 1.085 : T.style === 'ctrl' ? .85 : 1);
           if (c && R() < .4 * serre * (plus < 0 ? .4 : 1)) { this.ron = { k, z: 'O' }; const r = this.tirer(k, u, n, F[k].q, { type: 'revirement', sh: c.a, de: c.de }); if (r !== 'suite') return r; continue; }
           if (R() < clamp(CADENCE * Math.pow(rr, .75), .05, .85)) { this.ron = { k, z: 'O', temps: (this.ron.temps || 0) + 1 }; const r = this.tirer(k, u, n, F[k].q, { type: null }); if (r !== 'suite') return r; continue; }
-          const garde = .56 + .012 * (this.moyenne(k, u, [2, 6, 1]) - this.moyenne(o, u, [8, 6])) + plus * .06 + (T.ment - 3) * .012 - (T.fore === 'trap' ? .04 : 0);
+          const garde = .56 + GLACE * .012 * (this.moyenne(k, u, [2, 6, 1]) - this.moyenne(o, u, [8, 6])) + plus * .06 + (T.ment - 3) * .012 - (T.fore === 'trap' ? .04 : 0);
           if (R() < clamp(garde, .25, .9)) this.ron = { k, z: 'O', temps: (this.ron.temps || 0) + 1 };
           else if (plus >= 0 && R() < .1 + (T.fore === 'agr' ? .05 : 0) + (T.ment - 3) * .008) { const i = wpick(u[k], x => 30 - this.ef(s, x, 1) - this.ef(s, x, 3) * .5); this.noterJeu(k, 'perte', i); this.ron = { k: o, z: 'N', vite: 1, de: i }; }
           else this.ron = { k: o, z: 'D' };
@@ -963,7 +966,7 @@ var E = (() => {
     tirer(k, u, n, q, sit, reprise = 0) {
       const s = this.sd[k], o = this.sd[1 - k], T = s.T, V = o.T, av = u[k].filter(i => this.p(i).p !== 'D'), avant = av.length ? av : u[k], an = n[k] > n[1 - k];
       let { type } = sit;
-      if (!type) { const D = u[k].some(i => this.p(i).p === 'D'); const c = an ? { '131': [.2, .56, .22], umb: [.2, .32, .46], ovl: [.27, .43, .28] }[T.pp] : { ctrl: [.42, .37, .31], vol: [.14, .37, .52] }[T.style] || [.23, .37, .4]; type = wpick(['enclave', 'cercle', 'pointe'], x => ({ enclave: c[0], cercle: c[1], pointe: D ? c[2] : 0 })[x]); }
+      if (!type) { const D = u[k].some(i => this.p(i).p === 'D'); const c = an ? { '131': [.2, .56, .22], umb: [.2, .32, .46], ovl: [.27, .43, .28] }[T.pp] : { ctrl: [.42, .37, .31], vol: [.2, .37, .44] }[T.style] || [.23, .37, .4]; type = wpick(['enclave', 'cercle', 'pointe'], x => ({ enclave: c[0], cercle: c[1], pointe: D ? c[2] : 0 })[x]); }
       const tir = x => Math.pow(this.ef(s, x, 0) + 1.5, VEDETTE.tir), z = { echappee: 0, surnombre: 0, revirement: 0, retour: 0, deviation: 0, enclave: 0, cercle: 1, pointe: 2 }[type];
       const arr = u[k].filter(i => this.p(i).p === 'D'), passeur = l => l.length ? wpick(l, i => Math.pow(this.ef(s, i, 1) + this.ef(s, i, 3) * .6, VEDETTE.passe) * (this.p(i).p === 'D' ? .6 : 1)) : null;
       let sh = sit.sh, pass = null;

@@ -37,8 +37,11 @@ test('une partie commencée avant ces compteurs garde ses chiffres sans rien inv
 
 test('l’avantage numérique reste dans des chiffres réels, même pour un club dominant', () => {
   const S = E.newLeague(0); S.sim = true;
-  let b = 0, n = 0;
-  while (S.r < 24) for (const m of E.finishDay(S)) for (const x of m.pp) { b += x[0]; n += x[1]; }
+  let b = 0, n = 0; const tirs = S.teams.map(() => []);
+  while (S.r < 24) for (const m of E.finishDay(S)) { for (const x of m.pp) { b += x[0]; n += x[1]; } [m.h, m.a].forEach((t, k) => tirs[t].push(somme(m.sog[k], x => x || 0))); }
+  // Les clubs se tiennent aussi dans les tirs : le meilleur ne tire pas deux fois plus que le pire
+  const parMatch = tirs.map(l => somme(l, x => x) / l.length), moy = somme(parMatch, x => x) / 32, ecart = Math.sqrt(somme(parMatch, x => (x - moy) ** 2) / 32);
+  assert.ok(moy > 27 && moy < 31, `tirs ${moy}`); assert.ok(ecart < 3.3, `écart de tirs ${ecart}`);
   assert.ok(b / n > .17 && b / n < .25, `moyenne de la ligue : ${(100 * b / n).toFixed(1)} %`);
   // Même écart de force : il pèse moins à 5 contre 4 qu'à 5 contre 5
   const m = new E.Match(S, 0, 1, false), u = [0, 1].map(t => E.roster(S, t).filter(p => p.p !== 'G').slice(0, 5).map(p => p.i)), rt = o => [{ o, d: 0, x: 0 }, { o: 0, d: 0, x: 0 }];
