@@ -22,7 +22,7 @@ test('le joueur visé coûte plus cher, et le rival tient parole l’été', () 
   const avant = C.demande(S, p, 3, null), x = coup(S, 'vise'); assert.equal(x.i, p.i); assert.ok(C.demande(S, p, 3, null) > avant); Ri.repondre(S, 'rien');
   S.yr++; S.ph = 'intersaison'; Ri.ete(S); assert.ok(Ri.viseEte(S)); p.age = 29; p.k.an = 0; E.roster(S, 7).forEach(q => { q.k.sal = 900; });
   Ca.viser(S); const h = S.hostiles.find(h => h.i === p.i); assert.equal(h.t, 7); assert.ok(h.libre, 'autonome : aucune compensation'); assert.ok(!C.enSuspens(S, p), 'on égale ou on le laisse partir'); const n4 = S.choix.filter(c => c.t === 4).length;
-  Ca.repondre(S, p.i, false); assert.equal(p.t, 7); assert.equal(S.rival.vol, 1); assert.equal(S.choix.filter(c => c.t === 4).length, n4); p.t = -1; S.jf = { yr: S.yr, h: 12, offres: {}, rivaux: {}, resultats: {} };
+  C.laisser(S, p.i); assert.ok(!S.hostiles.length); assert.equal(p.t, 7); assert.equal(S.rival.vol, 1); assert.equal(S.choix.filter(c => c.t === 4).length, n4); p.t = -1; S.jf = { yr: S.yr, h: 12, offres: {}, rivaux: {}, resultats: {} };
   S.jf.offres[p.i] = { 4: { sal: 5000, an: 4 } }; let n = 0; while (!S.jf.doubl && n++ < 80) { const o = Ri.doubler(S); if (o) { assert.equal(o.t, 7); assert.ok(o.sal > 5000); } } assert.equal(S.jf.doubl, p.i); assert.equal(Ri.doubler(S), null, 'une fois par été');
 });
 test('un pari se règle au prochain match entre les deux clubs', () => {

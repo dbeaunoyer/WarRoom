@@ -356,7 +356,8 @@ const Contrats = (() => {
     p.k = contrat(S, p, sal, 1, null);
     return { ok: true };
   }
-  function laisser(S, i) { const p = S.P[i]; if (enSuspens(S, p)) { p.t = -1; p.k.ret = []; } }
+  // Avec une offre hostile en main, le laisser partir, c'est ne pas l'égaler
+  function laisser(S, i) { const p = S.P[i], h = p.t === S.me && (S.hostiles || []).some(x => x.i === i); if (h) (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).repondre(S, i, false); else if (enSuspens(S, p)) { p.t = -1; p.k.ret = []; } }
 
   /* ---------- Le 1er juillet, heure par heure ---------- */
   const enJuillet = S => !!S.jf && S.jf.yr === S.yr && !S.jf.fini && S.ph === 'intersaison';

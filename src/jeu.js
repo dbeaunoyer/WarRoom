@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1866],["coachs",1949],["visages",2148],["personnel",2213],["contracts",2702],["depistage",3504],["draft",3734],["entrevues",4249],["semaine",4393],["parcours",4738],["potentiel",5015],["espoirs",5134],["farm",5262],["gestion",5611],["news",5937],["repliques",6293],["room",6431],["chambre",6999],["relations",7360],["backstage",7613],["ambiance",7748],["recits",7859],["pause",8070],["reprise",8354],["anime",8598],["vie",8837],["micro",9133],["finances",9550],["vision",9829],["rival",9910],["poste",10117],["rentree",10183],["coupe",10462],["retraite",10572],["incertains",10956],["camp",11058],["reaction",11236],["jugement",11513],["contreoffre",11597],["trade",11845],["conseiller",12778],["diagnostic",12944],["negotiation",13049],["draftroom",13450],["threeway",13741],["courrier",13921],["discipline",14443],["bilan",14559],["bruit",14714],["suites",14881],["travail",14969],["appels",15031],["carriere",15288],["chronique",15746],["ligue",16016],["nuage",16226],["secours",16337],["place",16370],["logos",16402],["langue",16471],["dehors",16556],["plans",16617],["pages",16678],["ui",16796]];
+var PLAN = [["engine",2],["trophees",1866],["coachs",1949],["visages",2148],["personnel",2213],["contracts",2702],["depistage",3505],["draft",3735],["entrevues",4250],["semaine",4394],["parcours",4739],["potentiel",5016],["espoirs",5135],["farm",5263],["gestion",5612],["news",5938],["repliques",6294],["room",6432],["chambre",7000],["relations",7361],["backstage",7614],["ambiance",7749],["recits",7860],["pause",8071],["reprise",8355],["anime",8599],["vie",8838],["micro",9134],["finances",9551],["vision",9830],["rival",9911],["poste",10118],["rentree",10184],["coupe",10463],["retraite",10573],["incertains",10957],["camp",11059],["reaction",11237],["jugement",11514],["contreoffre",11598],["trade",11846],["conseiller",12779],["diagnostic",12945],["negotiation",13050],["draftroom",13451],["threeway",13742],["courrier",13922],["discipline",14444],["bilan",14560],["bruit",14715],["suites",14882],["travail",14970],["appels",15032],["carriere",15289],["chronique",15747],["ligue",16017],["nuage",16227],["secours",16338],["place",16371],["logos",16403],["langue",16472],["dehors",16557],["plans",16618],["pages",16679],["ui",16797]];
 
 
 var E = (() => {
@@ -3056,7 +3056,8 @@ var Contrats = (() => {
     p.k = contrat(S, p, sal, 1, null);
     return { ok: true };
   }
-  function laisser(S, i) { const p = S.P[i]; if (enSuspens(S, p)) { p.t = -1; p.k.ret = []; } }
+  
+  function laisser(S, i) { const p = S.P[i], h = p.t === S.me && (S.hostiles || []).some(x => x.i === i); if (h) (typeof Carriere !== 'undefined' ? Carriere : require('./carriere.js')).repondre(S, i, false); else if (enSuspens(S, p)) { p.t = -1; p.k.ret = []; } }
 
   
   const enJuillet = S => !!S.jf && S.jf.yr === S.yr && !S.jf.fini && S.ph === 'intersaison';
