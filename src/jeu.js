@@ -578,7 +578,7 @@ var E = (() => {
   
   const CAL = .92;
   
-  const RYTHME = .94, DANGER = .15;
+  const RYTHME = .985, DANGER = .11;
   const ECART_FORCE = .02, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
