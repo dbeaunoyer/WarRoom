@@ -14,7 +14,7 @@ const Semaine = (() => {
   const CALENDRIER = [[14, 14, 'Combine', 'combine'], [17, 17, 'Entrevues', 'entrevues'], [21, 21, 'Débats des dépisteurs', 'reunion'], [25, 25, 'Repêchage, 1re ronde', 'rep'], [26, 26, 'Repêchage, suite', 'rep']];
   const INVITES = 100, POSTES = { C: 'centres', AG: 'ailiers', AD: 'ailiers', D: 'défenseurs', G: 'gardiens' };
   // Hasard stable : le même joueur donne toujours la même chose
-  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.og || p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const nom = p => `${p.f} ${p.l}`, nieme = n => n === 1 ? '1er' : `${n}e`;
 
   /* ---------- Le combine ---------- */

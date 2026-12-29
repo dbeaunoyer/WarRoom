@@ -205,7 +205,7 @@ const Contrats = (() => {
   const prolongeable = (S, p) => p.t === S.me && ['season', 'playoffs', 'done', 'repechage'].includes(S.ph) && p.k.an === 1 && !p.k.prol && !p.rt?.ann && !p.rt?.hors;
   /* Les prolongations des autres clubs, comme dans la vraie ligue : les vedettes signent tôt, une vague arrive avant la date limite,
      et ceux qui veulent voir le marché attendent l'été. Le plan de chacun est tiré de son nom et de l'année : rien à sauvegarder. */
-  const tirage = (S, p, n) => { let h = 2166136261; for (const c of `${p.i} ${p.l} ${S.yr} ${n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+  const tirage = (S, p, n) => { let h = 2166136261; for (const c of `${p.i} ${p.og || p.l} ${S.yr} ${n}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
   const avancement = S => S.sched?.length ? S.r / S.sched.length : 0;
   // Le joueur et son club veulent-ils s'entendre avant l'été ? rangs : les clubs du premier au dernier
   function veutSigner(S, p, rangs) {

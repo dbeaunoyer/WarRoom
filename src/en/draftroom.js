@@ -5,7 +5,7 @@ const Salle = (() => {
   const D = typeof Repechage !== 'undefined' ? Repechage : require('./draft.js');
 
   // Hasard stable : le même joueur garde la même taille et les mêmes statistiques
-  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.og || p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const entre = (p, sel, a, b) => Math.floor(a + alea(p, sel) * (b - a + 1));
   const CLUBS = [['Rouyn', 'Sherbrooke', 'Chicoutimi', 'Blainville', 'Victoriaville', 'Baie-Comeau'], ['London', 'Kitchener', 'Saskatoon', 'Kelowna', 'Oshawa'], ['Boston (college)', 'Michigan (college)', 'Fargo', 'Dubuque'], ['Tampere', 'Luleå', 'Plzeň', 'Zug', 'Mannheim']];
   const Q = () => typeof Entrevues !== 'undefined' ? Entrevues : require('./entrevues.js');

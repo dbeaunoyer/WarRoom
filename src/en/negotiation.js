@@ -25,7 +25,7 @@ const Negociation = (() => {
   const PATIENCE = 6, PAUSE = 14, MAX_BOITE = 40;
 
   // Hasard stable : mêmes traits pour le même joueur d'une visite à l'autre
-  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+  const alea = (p, sel) => { let h = 2166136261; for (const c of `${p.i}|${p.f}|${p.og || p.l}|${sel}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const agent = p => AGENTS[Math.floor(alea(p, 'agent') * AGENTS.length)];
 
   // La relation entre toi et un agent, de -10 à 10 : elle suit tous ses clients
