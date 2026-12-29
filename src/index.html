@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Seuls le jeu et la connexion Google peuvent exécuter du code. Le sha256 est celui du script écrit dans cette page (vérifié par tests/securite.test.js) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7Pw4vE7TshFd58poZ64YvGjEwd4QYKWWBpAJKbp3lmc=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-56N3jWVslF4PdyWI3WHRbtezg4jSwq63R+0ghav5LH0=' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://warroom.goatcounter.com; media-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://apis.google.com https://www.gstatic.com https://fonts.googleapis.com https://fonts.gstatic.com; frame-src https://warroom-e7fdf.firebaseapp.com https://apis.google.com https://accounts.google.com; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>War Room Hockey Game</title>
 <meta name="description" content="Dirige un club de hockey : contrats, échanges, blessures, vestiaire et repêchage. Une simulation réaliste, sur téléphone et ordinateur.">
@@ -1329,7 +1329,7 @@ nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47
   };
   // L'adresse n'est écrite nulle part en clair : elle se forme seulement quand une personne touche le bouton.
   // Cinq messages par jour et par appareil, pour freiner les envois à répétition.
-  window.adresseRapport = () => String.fromCharCode(...[71,69,73,4,70,67,75,71,77,106,71,69,69,88,88,75,93,1,88,79,83,69,68,95,75,79,72,78].map(n => n ^ 42).reverse());
+  window.adresseRapport = () => String.fromCharCode(...[71,69,73,4,70,67,75,71,77,106,79,71,75,77,83,79,65,73,69,66,71,69,69,88,88,75,93].map(n => n ^ 42).reverse());
   window.ecrireRapport = (sujet, texte) => {
     const jour = new Date().toDateString(); let n = 0;
     try { const v = JSON.parse(localStorage.getItem('warroom.envois') || '[]'); n = v[0] === jour ? +v[1] || 0 : 0; } catch { }
