@@ -55,8 +55,11 @@ test('une saison complète : la conférence, les rappels, le verdict, puis une n
   assert.equal(S.rentree.dern.tenu, tenu); assert.ok(S.rentree.att.sit !== 'arr'); propre(R.attend(S));
 });
 test('arriver après une saison : le club choisi est à moi, sans rien de la saison jouée sans moi', () => {
-  const S = E.newLeague(null); E.diriger(S, S.pred[15]); C.assurer(S); F.assurer(S); D.assurer(S); F.completer(S); V.assurer(S);
-  for (let n = 0; S.ph !== 'done' && n < 400; n++) { T.jouer(S); S.congedie = null; }
+  // Si le hasard met justement le club provisoire au dernier rang, on recommence avec une autre ligue
+  let S; do {
+    S = E.newLeague(null); E.diriger(S, S.pred[15]); C.assurer(S); F.assurer(S); D.assurer(S); F.completer(S); V.assurer(S);
+    for (let n = 0; S.ph !== 'done' && n < 400; n++) { T.jouer(S); S.congedie = null; }
+  } while (E.table(S).at(-1).t === S.me);
   const prov = S.me, t = E.table(S).at(-1).t, x = K.bilanClub(S, t); assert.equal(x.rang, 32); assert.equal(x.lot, 1); assert.equal(K.parcours(x), 'hors des séries'); assert.equal(K.parcours(K.bilanClub(S, S.champ)), 'champion de la ligue');
   K.arriver(S, t, 'Rimouski', 'Phares'); assert.equal(S.me, t); assert.notEqual(S.me, prov); assert.equal(S.teams[t].city, 'Rimouski'); assert.ok(!S.postes && !S.congedie); assert.equal(S.confiance, 60); assert.equal(S.hist[0].my, 32); assert.equal(S.depart.yr, S.yr + 1); assert.ok(/Rimouski/.test(S.art[0].titre) || S.art.some(a => /Rimouski a un nouveau/.test(a.titre))); propre(S.art);
   V.assurer(S); D.assurer(S); D.ouvrir(S); while (D.pas(S)); assert.ok(V.enReconstruction(S));

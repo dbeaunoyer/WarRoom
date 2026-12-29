@@ -133,7 +133,7 @@ test('gardien blessé et formation pleine : rappel d’urgence, puis retour sans
     const u = E.roster(S, S.me).find(p => p.urg); assert.ok(u && u.p === 'G'); assert.equal(E.roster(S, S.me).length, 24); assert.ok(!S.teams[S.me].L.G.includes(b)); assert.equal(F.ballottage(u), false);
     G.adjoint(S); assert.equal(u.t, S.me, 'il reste tant que le gardien est blessé');
     S.P[b].inj = 0; G.adjoint(S); if (G.revenus(S)) G.retablir(S);
-    assert.equal(u.t, -4); assert.ok(!u.urg); assert.equal(E.roster(S, S.me).length, 23); assert.ok(S.teams[S.me].L.G.includes(b));
+    assert.ok(u.t === -4 || (u.t === -3 && u.droits === S.me), 'de retour au club-école, ou au junior s’il en venait'); assert.ok(!u.urg); assert.equal(E.roster(S, S.me).length, 23); assert.ok(S.teams[S.me].L.G.includes(b));
   }
 });
 
