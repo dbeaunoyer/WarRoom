@@ -569,6 +569,8 @@ const E = (() => {
   // Les séquences de jeu : le poids de l'écart entre les clubs, la cadence des tirs et la valeur d'une chance selon la situation
   /* Le poids du talent : qui prend le tir, qui fait la passe, et ce qu'une vedette ajoute au danger de sa ligne.
      Réglé pour que le meneur finisse autour de 120 points et qu'une poignée de joueurs en ait 100. */
+  // Les unités spéciales : la part de l'écart de force qui reste, et la valeur d'un tir à un homme de plus
+  const SPECIALES = .25, AVANTAGE = 1.6;
   const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
   // Le rythme d’une ligue neuve, avant que la première saison donne sa vraie moyenne de buts
   const CAL = .92;
@@ -857,6 +859,8 @@ const E = (() => {
       // Le personnel : de petits riens qui s'additionnent
       const pa = s.pers, pb9 = o.pers;
       if (pa && pb9) { q *= n[k] > n[1 - k] ? 1 + .008 * (pa.an - pb9.dn) : n[k] === n[1 - k] ? 1 + .0025 * pa.cre + .0015 * pa.chi : 1; q *= 1 + .0012 * pa.aig + (this.per > 1 ? .002 * pa.pre : 0); }
+      // En avantage numérique, l'écart entre les clubs compte, mais moins qu'à forces égales : personne ne finit une saison à 35 % ou à 92 %
+      if (n[k] > n[1 - k]) { const deux = n[k] - n[1 - k] > 1, r0 = deux ? 2.2 : 1.62, q0 = deux ? 1.7 : 1.22; r = r0 * Math.pow(r / r0, SPECIALES); q = q0 * Math.pow(q / q0, SPECIALES); }
       if (s.pulled) { r *= 1.42; q *= 1.05; } if (o.pulled) r *= .62;
       const sys = this.S.teams[o.t].prep?.sys || 0; r *= 1 - .07 * sys; q *= 1 - .05 * sys; // système défensif pratiqué
       r *= (s.aj?.pr || 1) * (o.aj?.cr || 1); q *= (s.aj?.pq || 1) * (o.aj?.cq || 1);
@@ -971,7 +975,7 @@ const E = (() => {
       if (pass === sh) pass = null;
       this.noterJeu(k, type, sh);
       const dir = k ? -1 : 1, x = dir * [ri(70, 84), ri(52, 76), ri(28, 50)][z], y = [ri(-8, 8), pick([-1, 1]) * ri(10, 27), ri(-32, 32)][z];
-      const base = VALEUR[type] * (this.S.cag || 1) * q * (an ? 1.52 : 1), blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = rapide ? .02 : (z === 2 ? .37 : .235) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && an ? 1.15 : 1);
+      const base = VALEUR[type] * (this.S.cag || 1) * q * (an ? AVANTAGE : 1), blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = rapide ? .02 : (z === 2 ? .37 : .235) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && an ? 1.15 : 1);
       const xg = this.suivre(k, sh, u, n, base);
       if (R() < pb) { xg(false); o.b[blk][11]++; this.ron = R() < .5 ? { k, z: 'O' } : { k: 1 - k, z: 'D', vite: 0 }; return 'suite'; }
       xg(true);

@@ -34,3 +34,14 @@ test('une partie commencée avant ces compteurs garde ses chiffres sans rien inv
   E.finishDay(S);
   assert.ok(Pause.clubs(S).every(c => c.n === 1)); assert.strictEqual(S.menuAn, undefined);
 });
+
+test('l’avantage numérique reste dans des chiffres réels, même pour un club dominant', () => {
+  const S = E.newLeague(0); S.sim = true;
+  let b = 0, n = 0;
+  while (S.r < 24) for (const m of E.finishDay(S)) for (const x of m.pp) { b += x[0]; n += x[1]; }
+  assert.ok(b / n > .17 && b / n < .25, `moyenne de la ligue : ${(100 * b / n).toFixed(1)} %`);
+  // Même écart de force : il pèse moins à 5 contre 4 qu'à 5 contre 5
+  const m = new E.Match(S, 0, 1, false), u = [0, 1].map(t => E.roster(S, t).filter(p => p.p !== 'G').slice(0, 5).map(p => p.i)), rt = o => [{ o, d: 0, x: 0 }, { o: 0, d: 0, x: 0 }];
+  const gain = k => m.facteurs(0, u, k, rt(4)).r / m.facteurs(0, u, k, rt(0)).r;
+  assert.ok(gain([5, 5]) > 1.05); assert.ok(gain([5, 4]) > 1 && gain([5, 4]) < 1 + (gain([5, 5]) - 1) * .4);
+});

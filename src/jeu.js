@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1866],["coachs",1949],["visages",2148],["personnel",2213],["contracts",2702],["depistage",3505],["draft",3735],["entrevues",4250],["semaine",4394],["parcours",4739],["potentiel",5016],["espoirs",5135],["farm",5263],["gestion",5612],["news",5938],["repliques",6294],["room",6432],["chambre",7000],["relations",7361],["backstage",7614],["ambiance",7749],["recits",7860],["pause",8071],["reprise",8355],["anime",8599],["vie",8838],["micro",9134],["finances",9551],["vision",9830],["rival",9911],["poste",10118],["rentree",10184],["coupe",10463],["retraite",10573],["incertains",10957],["camp",11059],["reaction",11237],["jugement",11514],["contreoffre",11598],["trade",11846],["conseiller",12779],["diagnostic",12945],["negotiation",13050],["draftroom",13451],["threeway",13742],["courrier",13922],["discipline",14444],["bilan",14560],["bruit",14715],["suites",14882],["travail",14970],["appels",15032],["carriere",15289],["chronique",15747],["ligue",16017],["nuage",16227],["secours",16338],["place",16371],["logos",16403],["langue",16472],["dehors",16557],["plans",16618],["pages",16679],["ui",16797]];
+var PLAN = [["engine",2],["trophees",1870],["coachs",1953],["visages",2152],["personnel",2217],["contracts",2706],["depistage",3509],["draft",3739],["entrevues",4254],["semaine",4398],["parcours",4743],["potentiel",5020],["espoirs",5139],["farm",5267],["gestion",5616],["news",5942],["repliques",6298],["room",6436],["chambre",7004],["relations",7365],["backstage",7618],["ambiance",7753],["recits",7864],["pause",8075],["reprise",8359],["anime",8603],["vie",8842],["micro",9138],["finances",9555],["vision",9834],["rival",9915],["poste",10122],["rentree",10188],["coupe",10467],["retraite",10577],["incertains",10961],["camp",11063],["reaction",11241],["jugement",11518],["contreoffre",11602],["trade",11850],["conseiller",12783],["diagnostic",12949],["negotiation",13054],["draftroom",13455],["threeway",13746],["courrier",13926],["discipline",14448],["bilan",14564],["bruit",14719],["suites",14886],["travail",14974],["appels",15036],["carriere",15293],["chronique",15751],["ligue",16021],["nuage",16231],["secours",16342],["place",16375],["logos",16407],["langue",16476],["dehors",16561],["plans",16622],["pages",16683],["ui",16801]];
 
 
 var E = (() => {
@@ -569,6 +569,8 @@ var E = (() => {
   
   
 
+  
+  const SPECIALES = .25, AVANTAGE = 1.6;
   const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
   
   const CAL = .92;
@@ -857,6 +859,8 @@ var E = (() => {
       
       const pa = s.pers, pb9 = o.pers;
       if (pa && pb9) { q *= n[k] > n[1 - k] ? 1 + .008 * (pa.an - pb9.dn) : n[k] === n[1 - k] ? 1 + .0025 * pa.cre + .0015 * pa.chi : 1; q *= 1 + .0012 * pa.aig + (this.per > 1 ? .002 * pa.pre : 0); }
+      
+      if (n[k] > n[1 - k]) { const deux = n[k] - n[1 - k] > 1, r0 = deux ? 2.2 : 1.62, q0 = deux ? 1.7 : 1.22; r = r0 * Math.pow(r / r0, SPECIALES); q = q0 * Math.pow(q / q0, SPECIALES); }
       if (s.pulled) { r *= 1.42; q *= 1.05; } if (o.pulled) r *= .62;
       const sys = this.S.teams[o.t].prep?.sys || 0; r *= 1 - .07 * sys; q *= 1 - .05 * sys; 
       r *= (s.aj?.pr || 1) * (o.aj?.cr || 1); q *= (s.aj?.pq || 1) * (o.aj?.cq || 1);
@@ -971,7 +975,7 @@ var E = (() => {
       if (pass === sh) pass = null;
       this.noterJeu(k, type, sh);
       const dir = k ? -1 : 1, x = dir * [ri(70, 84), ri(52, 76), ri(28, 50)][z], y = [ri(-8, 8), pick([-1, 1]) * ri(10, 27), ri(-32, 32)][z];
-      const base = VALEUR[type] * (this.S.cag || 1) * q * (an ? 1.52 : 1), blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = rapide ? .02 : (z === 2 ? .37 : .235) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && an ? 1.15 : 1);
+      const base = VALEUR[type] * (this.S.cag || 1) * q * (an ? AVANTAGE : 1), blk = wpick(u[1 - k], i => this.p(i).a[9] * (this.p(i).p === 'D' ? 1.7 : 1)), pb = rapide ? .02 : (z === 2 ? .37 : .235) * (.7 + this.p(blk).a[9] * .025) * (V.pk === 'box' && an ? 1.15 : 1);
       const xg = this.suivre(k, sh, u, n, base);
       if (R() < pb) { xg(false); o.b[blk][11]++; this.ron = R() < .5 ? { k, z: 'O' } : { k: 1 - k, z: 'D', vite: 0 }; return 'suite'; }
       xg(true);
@@ -16931,7 +16935,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.0'; 
+  const VERSION = '3.59.1'; 
   
   const NOUVEAUTES = [
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],

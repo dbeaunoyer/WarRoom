@@ -1,21 +1,4 @@
 {
-  "version": "3.59.0",
-  "points": [
-    [
-      "A rival GM",
-      "A GM has it in for you: they target your players, trash-talk you and offer bets. You decide how to answer."
-    ],
-    [
-      "A story that follows you",
-      "Their moves and your playoff series stay on file from season to season. You can also make peace."
-    ],
-    [
-      "A tenser summer",
-      "Your rival can top your offer to a free agent. You get one hour to raise yours."
-    ],
-    [
-      "Another team wants you",
-      "After a good season, a team may offer you its GM job. Leave, use it with your owner, or say no."
-    ]
-  ]
+  "version": "3.59.1",
+  "points": []
 }
