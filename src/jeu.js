@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1876],["coachs",1959],["visages",2158],["personnel",2223],["contracts",2712],["depistage",3515],["draft",3745],["entrevues",4260],["semaine",4404],["parcours",4749],["potentiel",5026],["espoirs",5145],["farm",5273],["gestion",5622],["news",5948],["repliques",6304],["room",6442],["chambre",7010],["relations",7371],["backstage",7624],["ambiance",7759],["recits",7870],["pause",8081],["reprise",8365],["anime",8609],["vie",8848],["micro",9144],["finances",9561],["vision",9840],["rival",9921],["poste",10128],["rentree",10194],["coupe",10473],["retraite",10583],["incertains",10967],["camp",11069],["reaction",11247],["jugement",11524],["contreoffre",11608],["trade",11856],["conseiller",12789],["diagnostic",12955],["negotiation",13060],["draftroom",13461],["threeway",13752],["courrier",13932],["discipline",14454],["bilan",14570],["bruit",14725],["suites",14892],["travail",14980],["appels",15042],["carriere",15299],["chronique",15757],["ligue",16027],["nuage",16237],["secours",16348],["place",16381],["logos",16413],["langue",16482],["dehors",16567],["plans",16628],["pages",16689],["ui",16807]];
+var PLAN = [["engine",2],["trophees",1876],["coachs",1959],["visages",2158],["personnel",2223],["contracts",2712],["depistage",3515],["draft",3745],["entrevues",4260],["semaine",4404],["parcours",4749],["potentiel",5026],["espoirs",5145],["farm",5273],["gestion",5622],["news",5948],["repliques",6304],["room",6442],["chambre",7010],["relations",7371],["backstage",7624],["ambiance",7759],["recits",7870],["pause",8081],["reprise",8365],["anime",8609],["vie",8848],["micro",9144],["finances",9561],["vision",9840],["rival",9921],["poste",10128],["rentree",10194],["coupe",10473],["retraite",10583],["incertains",10967],["camp",11069],["reaction",11247],["jugement",11524],["contreoffre",11608],["trade",11856],["conseiller",12789],["diagnostic",12955],["negotiation",13060],["draftroom",13461],["threeway",13752],["courrier",13932],["discipline",14454],["bilan",14570],["bruit",14725],["suites",14892],["travail",14980],["appels",15042],["carriere",15299],["chronique",15757],["ligue",16027],["nuage",16237],["secours",16351],["place",16384],["logos",16416],["langue",16485],["dehors",16570],["plans",16631],["pages",16692],["ui",16810]];
 
 
 var E = (() => {
@@ -16314,11 +16314,14 @@ var Nuage = (() => {
     });
   }
   
+  const connexionRecente = (u, maintenant = Date.now()) => maintenant - Date.parse(u?.metadata?.lastSignInTime || 0) < 4 * 60 * 1000;
+  
   async function effacer() {
+    if (!connexionRecente(auth.currentUser)) { await outils.signOut(auth); return false; }
     const u = auth.currentUser, ref = c => fichiers.F.doc(fichiers.fs, `parties/${u.uid}/${c}`);
     const tous = await fichiers.F.getDocs(fichiers.F.collection(fichiers.fs, `parties/${u.uid}/saves`));
     for (const d of tous.docs) await fichiers.F.deleteDoc(ref(`saves/${d.id}`));
-    try { await outils.deleteUser(u); } catch { await outils.signOut(auth); }
+    try { await outils.deleteUser(u); return true; } catch { await outils.signOut(auth); return false; }
   }
   
   const parCourriel = u => (u.providerData || []).some(p => p.providerId === 'password');
@@ -16341,7 +16344,7 @@ var Nuage = (() => {
     return enLigne > ici ? 'charger' : 'envoyer';
   }
 
-  return { actif, base, demarrer, connecter, entrer, creer, oublier, confirmer, motif, deconnecter, effacer, decider, salon, ligues: () => ligues, MORCEAU };
+  return { actif, base, demarrer, connecter, entrer, creer, oublier, confirmer, motif, deconnecter, effacer, connexionRecente, decider, salon, ligues: () => ligues, MORCEAU };
 })();
 if (typeof module !== 'undefined') module.exports = Nuage;
 ;
@@ -16941,7 +16944,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.3'; 
+  const VERSION = '3.59.4'; 
   
   const NOUVEAUTES = [
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
@@ -21483,7 +21486,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     secours: () => ouvrirSecours(), copieprend: i => reprendreCopie(+i), avisferme: () => { $('avis-sauv').hidden = true; },
     sauvessai: () => { $('avis-sauv').hidden = true; alerteVue = ''; echecs = 2; toast('Nouvel essai…'); return cloudOK ? cloud() : relier(compte, db); },
     signaler: () => signaler(), sigenvoi: () => envoyerRapport(), sigcopie: () => copierRapport(),
-    effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(() => toast('Ta sauvegarde en ligne est effacée.')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
+    effacer: () => { if (confirm('Effacer ta sauvegarde en ligne et ton compte du jeu ? La partie sur cet appareil reste.')) Nuage.effacer().then(fait => fait ? toast('Ta sauvegarde en ligne et ton compte sont effacés.') : fenetre('Reconnecte-toi d’abord', '<div class="pad"><p>Par sécurité, un compte s’efface seulement juste après une connexion. Le tien n’est pas encore effacé.</p><p>Reconnecte-toi, puis touche Effacer dans les quatre minutes.</p></div>')).catch(() => toast('L’effacement a échoué. Réessaie avec une connexion.')); },
     tournee: id => { const r = Depistage.tournee(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); },
     voirdep: () => { sub.equipe = 'dep'; sub.dep = 'dep'; draw(true); }, depvue: v => { if (dlg.open) dlg.close(); tab = 'equipe'; sub.equipe = 'ent'; groupeP = 'dep'; vuePers = v; draw(true); }, depprol: id => { if (armeP !== `d${id}`) { armeP = `d${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y; return; } armeP = null; const r = Depistage.prolonger(S, +id); if (!r.ok) return toast(r.raison); save(); draw(); fenetreScout(+id); toast(`${r.nom} prolonge de 2 ans.`); },
     virer: id => { if (S.pers && armeP !== `v${id}`) { armeP = `v${id}`; const y = dlg.scrollTop; fenetreScout(+id); dlg.scrollTop = y + 60; return; } armeP = null; const r = Depistage.congedier(S, +id); if (!r.ok) return toast(r.raison); dlg.close(); save(); draw(); toast('Dépisteur congédié.'); },

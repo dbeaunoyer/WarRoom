@@ -77,12 +77,15 @@ const Nuage = (() => {
       quand({ nom: u.displayName || 'DG', courriel: u.email, mdp: parCourriel(u), verifie: u.emailVerified }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
     });
   }
-  // Efface la partie solo gardée en ligne, puis le compte du jeu ; si Google exige une connexion récente, on se déconnecte
+  // Firebase refuse d'effacer un compte si la connexion date de plus de cinq minutes : on le sait avant de toucher à quoi que ce soit
+  const connexionRecente = (u, maintenant = Date.now()) => maintenant - Date.parse(u?.metadata?.lastSignInTime || 0) < 4 * 60 * 1000;
+  // Efface la partie solo gardée en ligne, puis le compte du jeu. Rend false, sans rien effacer, s'il faut se reconnecter d'abord
   async function effacer() {
+    if (!connexionRecente(auth.currentUser)) { await outils.signOut(auth); return false; }
     const u = auth.currentUser, ref = c => fichiers.F.doc(fichiers.fs, `parties/${u.uid}/${c}`);
     const tous = await fichiers.F.getDocs(fichiers.F.collection(fichiers.fs, `parties/${u.uid}/saves`));
     for (const d of tous.docs) await fichiers.F.deleteDoc(ref(`saves/${d.id}`));
-    try { await outils.deleteUser(u); } catch { await outils.signOut(auth); }
+    try { await outils.deleteUser(u); return true; } catch { await outils.signOut(auth); return false; }
   }
   // Le mot de passe va directement à Firebase : le jeu ne le garde nulle part
   const parCourriel = u => (u.providerData || []).some(p => p.providerId === 'password');
@@ -105,6 +108,6 @@ const Nuage = (() => {
     return enLigne > ici ? 'charger' : 'envoyer';
   }
 
-  return { actif, base, demarrer, connecter, entrer, creer, oublier, confirmer, motif, deconnecter, effacer, decider, salon, ligues: () => ligues, MORCEAU };
+  return { actif, base, demarrer, connecter, entrer, creer, oublier, confirmer, motif, deconnecter, effacer, connexionRecente, decider, salon, ligues: () => ligues, MORCEAU };
 })();
 if (typeof module !== 'undefined') module.exports = Nuage;

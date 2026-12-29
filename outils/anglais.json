@@ -12665,4 +12665,8 @@
 "{0} n’a plus l’espace pour {1} : ton rival abandonne.":"{0} no longer has the cap space for {1}: your rival gives up.",
 "(ton rival)":"(your rival)",
 "aucune, il est autonome":"none, he’s unrestricted",
-"{0}{1} offre {2} × {3} · compensation : {4}":"{0}{1} offers {2} × {3} · compensation: {4}"}
+"{0}{1} offre {2} × {3} · compensation : {4}":"{0}{1} offers {2} × {3} · compensation: {4}",
+"Ta sauvegarde en ligne et ton compte sont effacés.":"Your online save and your account have been deleted.",
+"Reconnecte-toi d’abord":"Sign in again first",
+"Par sécurité, un compte s’efface seulement juste après une connexion. Le tien n’est pas encore effacé.":"For your security, an account can only be deleted right after signing in. Yours hasn’t been deleted yet.",
+"Reconnecte-toi, puis touche Effacer dans les quatre minutes.":"Sign in again, then tap Erase within four minutes."}

@@ -31,3 +31,11 @@ test('le compte par courriel : chaque refus de Firebase donne un motif clair', (
   assert.strictEqual(m('network-request-failed'), 'reseau');
   assert.strictEqual(N.motif(new Error('x')), 'autre');
 });
+
+test('effacer son compte : il faut une connexion récente, sinon rien n’est touché', () => {
+  const m = min => ({ metadata: { lastSignInTime: new Date(1e12 - min * 60000).toUTCString() } });
+  assert.ok(N.connexionRecente(m(1), 1e12));
+  assert.ok(!N.connexionRecente(m(5), 1e12));
+  assert.ok(!N.connexionRecente(null, 1e12));
+  assert.ok(!N.connexionRecente({}, 1e12));
+});

@@ -1,23 +1,6 @@
 {
- "version": "3.59.3",
- "points": [
-  [
-   "More realistic stats",
-   "Goals, assists, points and goalie averages now look like a real season."
-  ],
-  [
-   "Believable leaders",
-   "The top scorer finishes around 55 goals, the top defenseman around 90 points."
-  ],
-  [
-   "Better balanced special teams",
-   "The gap between the best and worst teams is smaller, on the power play and on the penalty kill."
-  ],
-  [
-   "Starting with your next game",
-   "Your game carries on. Stats already on the books don’t change."
-  ]
- ],
+ "version": "3.59.4",
+ "points": [],
  "historique": [
   [
    "3.59.3",
