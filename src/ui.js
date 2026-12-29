@@ -135,7 +135,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.59.1'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.59.2'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],

@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1874],["coachs",1958],["visages",2158],["personnel",2224],["contracts",2714],["depistage",3518],["draft",3749],["entrevues",4265],["semaine",4410],["parcours",4756],["potentiel",5034],["espoirs",5154],["farm",5283],["gestion",5633],["news",5960],["repliques",6317],["room",6456],["chambre",7025],["relations",7387],["backstage",7641],["ambiance",7777],["recits",7889],["pause",8101],["reprise",8386],["anime",8631],["vie",8871],["micro",9168],["finances",9586],["vision",9866],["rival",9948],["poste",10156],["rentree",10223],["coupe",10503],["retraite",10614],["incertains",10999],["camp",11102],["reaction",11281],["jugement",11559],["contreoffre",11644],["trade",11893],["conseiller",12827],["diagnostic",12994],["negotiation",13100],["draftroom",13502],["threeway",13794],["courrier",13975],["discipline",14498],["bilan",14615],["bruit",14771],["suites",14939],["travail",15028],["appels",15091],["carriere",15349],["chronique",15808],["ligue",16079],["nuage",16290],["secours",16402],["place",16436],["logos",16469],["langue",16539],["dehors",16624],["plans",16686],["pages",16748],["ui",16867]];
+var PLAN = [["engine",2],["trophees",1877],["coachs",1961],["visages",2161],["personnel",2227],["contracts",2717],["depistage",3521],["draft",3752],["entrevues",4268],["semaine",4413],["parcours",4759],["potentiel",5037],["espoirs",5157],["farm",5286],["gestion",5636],["news",5963],["repliques",6320],["room",6459],["chambre",7028],["relations",7390],["backstage",7644],["ambiance",7780],["recits",7892],["pause",8104],["reprise",8389],["anime",8634],["vie",8874],["micro",9171],["finances",9589],["vision",9869],["rival",9951],["poste",10159],["rentree",10226],["coupe",10506],["retraite",10617],["incertains",11002],["camp",11105],["reaction",11284],["jugement",11562],["contreoffre",11647],["trade",11896],["conseiller",12830],["diagnostic",12997],["negotiation",13103],["draftroom",13505],["threeway",13797],["courrier",13978],["discipline",14501],["bilan",14618],["bruit",14774],["suites",14942],["travail",15031],["appels",15094],["carriere",15352],["chronique",15811],["ligue",16082],["nuage",16293],["secours",16405],["place",16439],["logos",16472],["langue",16542],["dehors",16627],["plans",16689],["pages",16751],["ui",16870]];
 
 
 
@@ -495,7 +495,7 @@ var E = (() => {
     if (T.style === 'dump') { tirs *= .94 + .03 * st; contreTirs *= .98; }
     if (T.style === 'vol') { tirs *= 1.05; chances *= .96 + .04 * st; }
     tirs *= 1 + (T.ment - 3) * .038; contreChances *= 1 + (T.ment - 3) * .055; contreTirs *= 1 - (T.phys - 3) * .012;
-    const punitions = (1 + (T.phys - 3) * .13) * (T.fore === 'agr' ? 1.1 : 1);
+    const punitions = (1 + (T.phys - 3) * .25) * (T.fore === 'agr' ? 1.1 : 1);
     return { tirs, chances, contreTirs, contreChances, punitions };
   }
   function autoTactics(S, t) {
@@ -573,12 +573,14 @@ var E = (() => {
   
   
 
-  const GLACE = .35, POINTAGE = [0, .035, .07, .112];
-  const SPECIALES = .25, AVANTAGE = 1.6;
-  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
+  const GLACE = .25, POINTAGE = [0, .035, .07, .112];
+  const SPECIALES = .15, AVANTAGE = 1.66;
+  const VEDETTE = { tir: 2.1, art: .046, passe: 8.5, passe2: 8, an: .8, seuil: 14, ligne: .2 };
   
   const CAL = .92;
-  const ECART_FORCE = .018, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
+  
+  const RYTHME = .94, DANGER = .15;
+  const ECART_FORCE = .02, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -875,7 +877,7 @@ var E = (() => {
       
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       r *= PERIODE[this.per] || 1;
-      r *= this.S.cal || CAL;
+      r *= (this.S.cal || CAL) * RYTHME;
       return { r, q };
     }
     
@@ -990,10 +992,11 @@ var E = (() => {
       if (o.pulled) goal = R() < .62;
       else {
         const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) - (G.joue ? .8 : 0) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
+        
         const mains = (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4;
         
         const art = type === 'echappee' ? (this.ef(s, sh, 0) + this.ef(s, sh, 2) * 2) / 3 + dh(p, 'fei') : type === 'retour' || type === 'deviation' ? (this.ef(s, sh, 0) + this.ef(s, sh, 6) + this.ef(s, sh, 2)) / 3 + dh(p, 'coo') : this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? mains : 0);
-        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + .093) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
+        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + DANGER) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.06 * ((gk < 11.5 ? 11.5 - (11.5 - gk) * .4 : gk) + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .65); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp(base, .005, .65); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal) this.raterChance(k, type, sh, sit, this.filmer(k, type, x, y, sh, pass, sit, u));
@@ -1235,7 +1238,7 @@ var E = (() => {
         const o = this.sd[1 - k], ph = (s.aj?.hit || 1) * (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} lays a solid hit on ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'The hit doesn’t go over well. '); } }
         if (this.per > 3 && R() > .45) return;
-        if (s.pen.length < 2 && R() < .0172 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+        if (s.pen.length < 2 && R() < .0195 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .25) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, tirage = !banc && R() < .06;
           const w = banc ? wpick(BANCS, x => x[1])[0] : tirage ? pick(['high-sticking', 'high-sticking', 'high-sticking', 'roughing', 'head-butting', 'butt-ending', 'spearing']) : R() < chaleur * .2 ? pick(['roughing', 'cross-checking', 'unsportsmanlike conduct', 'slashing']) : wpick(MINEURES, x => x[1])[0];
           
@@ -1785,8 +1788,8 @@ var E = (() => {
     if (matchsAn > 400) {
       
       const g = S.P.filter(p => p.p === 'G' && p.s[0]), tirs = g.reduce((t, p) => t + p.s[4], 0), buts = g.reduce((t, p) => t + p.s[5], 0), avant = S.cag || 1;
-      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.1 / (buts / tirs), .9), .7, 1.15).toFixed(3);
-      S.cal = +clamp((S.cal || CAL) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
+      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.105 / (buts / tirs), .9), .7, 1.25).toFixed(3);
+      S.cal = +clamp((S.cal || CAL) * Math.pow(6.1 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
     }
     S.rangP = table(S).map(x => x.t); 
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
@@ -17002,7 +17005,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.1'; 
+  const VERSION = '3.59.2'; 
   
   const NOUVEAUTES = [["3.59.0",["A rival GM: A GM has it in for you: they target your players, trash-talk you and offer bets. You decide how to answer.","A story that follows you: Their moves and your playoff series stay on file from season to season. You can also make peace.","A tenser summer: Your rival can top your offer to a free agent. You get one hour to raise yours.","Another team wants you: After a good season, a team may offer you its GM job. Leave, use it with your owner, or say no."]],["3.58.0",["Three difficulty levels: Easy, normal or hard, for games and for trades. Change them anytime in Settings.","The owner’s vision: Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it.","Taxes matter: A player asks for a bit less in Texas or Florida, a bit more in Montreal or Toronto.","Young players sign earlier: Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."]],["3.57.0",["Real offer sheets: Build a contract for another team’s young player. They must match it or let him go for your picks.","Target tight teams: A capped-out team or a small market will hesitate. If they match, they’re stuck with your contract.","A tense wait: While they think it over, rumors come in. Your picks and your money stay frozen until the verdict."]],["3.56.0",["In-season extensions: Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."]],["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   

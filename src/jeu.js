@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1873],["coachs",1956],["visages",2155],["personnel",2220],["contracts",2709],["depistage",3512],["draft",3742],["entrevues",4257],["semaine",4401],["parcours",4746],["potentiel",5023],["espoirs",5142],["farm",5270],["gestion",5619],["news",5945],["repliques",6301],["room",6439],["chambre",7007],["relations",7368],["backstage",7621],["ambiance",7756],["recits",7867],["pause",8078],["reprise",8362],["anime",8606],["vie",8845],["micro",9141],["finances",9558],["vision",9837],["rival",9918],["poste",10125],["rentree",10191],["coupe",10470],["retraite",10580],["incertains",10964],["camp",11066],["reaction",11244],["jugement",11521],["contreoffre",11605],["trade",11853],["conseiller",12786],["diagnostic",12952],["negotiation",13057],["draftroom",13458],["threeway",13749],["courrier",13929],["discipline",14451],["bilan",14567],["bruit",14722],["suites",14889],["travail",14977],["appels",15039],["carriere",15296],["chronique",15754],["ligue",16024],["nuage",16234],["secours",16345],["place",16378],["logos",16410],["langue",16479],["dehors",16564],["plans",16625],["pages",16686],["ui",16804]];
+var PLAN = [["engine",2],["trophees",1876],["coachs",1959],["visages",2158],["personnel",2223],["contracts",2712],["depistage",3515],["draft",3745],["entrevues",4260],["semaine",4404],["parcours",4749],["potentiel",5026],["espoirs",5145],["farm",5273],["gestion",5622],["news",5948],["repliques",6304],["room",6442],["chambre",7010],["relations",7371],["backstage",7624],["ambiance",7759],["recits",7870],["pause",8081],["reprise",8365],["anime",8609],["vie",8848],["micro",9144],["finances",9561],["vision",9840],["rival",9921],["poste",10128],["rentree",10194],["coupe",10473],["retraite",10583],["incertains",10967],["camp",11069],["reaction",11247],["jugement",11524],["contreoffre",11608],["trade",11856],["conseiller",12789],["diagnostic",12955],["negotiation",13060],["draftroom",13461],["threeway",13752],["courrier",13932],["discipline",14454],["bilan",14570],["bruit",14725],["suites",14892],["travail",14980],["appels",15042],["carriere",15299],["chronique",15757],["ligue",16027],["nuage",16237],["secours",16348],["place",16381],["logos",16413],["langue",16482],["dehors",16567],["plans",16628],["pages",16689],["ui",16807]];
 
 
 var E = (() => {
@@ -494,7 +494,7 @@ var E = (() => {
     if (T.style === 'dump') { tirs *= .94 + .03 * st; contreTirs *= .98; }
     if (T.style === 'vol') { tirs *= 1.05; chances *= .96 + .04 * st; }
     tirs *= 1 + (T.ment - 3) * .038; contreChances *= 1 + (T.ment - 3) * .055; contreTirs *= 1 - (T.phys - 3) * .012;
-    const punitions = (1 + (T.phys - 3) * .13) * (T.fore === 'agr' ? 1.1 : 1);
+    const punitions = (1 + (T.phys - 3) * .25) * (T.fore === 'agr' ? 1.1 : 1);
     return { tirs, chances, contreTirs, contreChances, punitions };
   }
   function autoTactics(S, t) {
@@ -572,12 +572,14 @@ var E = (() => {
   
   
 
-  const GLACE = .35, POINTAGE = [0, .035, .07, .112];
-  const SPECIALES = .25, AVANTAGE = 1.6;
-  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
+  const GLACE = .25, POINTAGE = [0, .035, .07, .112];
+  const SPECIALES = .15, AVANTAGE = 1.66;
+  const VEDETTE = { tir: 2.1, art: .046, passe: 8.5, passe2: 8, an: .8, seuil: 14, ligne: .2 };
   
   const CAL = .92;
-  const ECART_FORCE = .018, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
+  
+  const RYTHME = .94, DANGER = .15;
+  const ECART_FORCE = .02, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -874,7 +876,7 @@ var E = (() => {
       
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       r *= PERIODE[this.per] || 1;
-      r *= this.S.cal || CAL;
+      r *= (this.S.cal || CAL) * RYTHME;
       return { r, q };
     }
     
@@ -989,10 +991,11 @@ var E = (() => {
       if (o.pulled) goal = R() < .62;
       else {
         const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) - (G.joue ? .8 : 0) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
+        
         const mains = (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4;
         
         const art = type === 'echappee' ? (this.ef(s, sh, 0) + this.ef(s, sh, 2) * 2) / 3 + dh(p, 'fei') : type === 'retour' || type === 'deviation' ? (this.ef(s, sh, 0) + this.ef(s, sh, 6) + this.ef(s, sh, 2)) / 3 + dh(p, 'coo') : this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? mains : 0);
-        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + .093) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
+        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + DANGER) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.06 * ((gk < 11.5 ? 11.5 - (11.5 - gk) * .4 : gk) + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .65); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp(base, .005, .65); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal) this.raterChance(k, type, sh, sit, this.filmer(k, type, x, y, sh, pass, sit, u));
@@ -1234,7 +1237,7 @@ var E = (() => {
         const o = this.sd[1 - k], ph = (s.aj?.hit || 1) * (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
         if (this.per > 3 && R() > .45) return;
-        if (s.pen.length < 2 && R() < .0172 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+        if (s.pen.length < 2 && R() < .0195 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .25) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, tirage = !banc && R() < .06;
           const w = banc ? wpick(BANCS, x => x[1])[0] : tirage ? pick(['bâton élevé', 'bâton élevé', 'bâton élevé', 'rudesse', 'coup de tête', 'coup avec le bout du bâton', 'dardage']) : R() < chaleur * .2 ? pick(['rudesse', 'double échec', 'conduite antisportive', 'cinglage']) : wpick(MINEURES, x => x[1])[0];
           
@@ -1784,8 +1787,8 @@ var E = (() => {
     if (matchsAn > 400) {
       
       const g = S.P.filter(p => p.p === 'G' && p.s[0]), tirs = g.reduce((t, p) => t + p.s[4], 0), buts = g.reduce((t, p) => t + p.s[5], 0), avant = S.cag || 1;
-      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.1 / (buts / tirs), .9), .7, 1.15).toFixed(3);
-      S.cal = +clamp((S.cal || CAL) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
+      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.105 / (buts / tirs), .9), .7, 1.25).toFixed(3);
+      S.cal = +clamp((S.cal || CAL) * Math.pow(6.1 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
     }
     S.rangP = table(S).map(x => x.t); 
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
@@ -16938,7 +16941,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.1'; 
+  const VERSION = '3.59.2'; 
   
   const NOUVEAUTES = [
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],

@@ -494,7 +494,7 @@ const E = (() => {
     if (T.style === 'dump') { tirs *= .94 + .03 * st; contreTirs *= .98; }
     if (T.style === 'vol') { tirs *= 1.05; chances *= .96 + .04 * st; }
     tirs *= 1 + (T.ment - 3) * .038; contreChances *= 1 + (T.ment - 3) * .055; contreTirs *= 1 - (T.phys - 3) * .012;
-    const punitions = (1 + (T.phys - 3) * .13) * (T.fore === 'agr' ? 1.1 : 1);
+    const punitions = (1 + (T.phys - 3) * .25) * (T.fore === 'agr' ? 1.1 : 1);
     return { tirs, chances, contreTirs, contreChances, punitions };
   }
   function autoTactics(S, t) {
@@ -572,12 +572,14 @@ const E = (() => {
   // Les unités spéciales : la part de l'écart de force qui reste, et la valeur d'un tir à un homme de plus
   /* L'écart de tirs entre les clubs. L'habileté joue déjà sur la qualité des chances : ici, elle pèse peu.
      GLACE : la bataille pour la rondelle, zone par zone. POINTAGE : celui qui mène se replie, celui qui tire de l'arrière pousse, un peu plus à chaque période. */
-  const GLACE = .35, POINTAGE = [0, .035, .07, .112];
-  const SPECIALES = .25, AVANTAGE = 1.6;
-  const VEDETTE = { tir: 2, art: .04, passe: 3.9, passe2: 3.3, an: .7, seuil: 13, ligne: .105 };
+  const GLACE = .25, POINTAGE = [0, .035, .07, .112];
+  const SPECIALES = .15, AVANTAGE = 1.66;
+  const VEDETTE = { tir: 2.1, art: .046, passe: 8.5, passe2: 8, an: .8, seuil: 14, ligne: .2 };
   // Le rythme d’une ligue neuve, avant que la première saison donne sa vraie moyenne de buts
   const CAL = .92;
-  const ECART_FORCE = .018, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
+  // Un peu moins de tirs, un peu plus dangereux. RYTHME vaut aussi pour une partie déjà commencée, qui garde sa propre moyenne
+  const RYTHME = .94, DANGER = .15;
+  const ECART_FORCE = .02, CADENCE = .322, VALEUR = { echappee: .252, surnombre: .16, revirement: .134, retour: .168, deviation: .126, enclave: .097, cercle: .059, pointe: .022 };
   const Discipline_ = () => typeof Discipline !== 'undefined' ? Discipline : require('./discipline.js');
   const Pers_ = () => typeof Personnel !== 'undefined' ? Personnel : require('./personnel.js');
   const Entraineurs_ = () => typeof Entraineurs !== 'undefined' ? Entraineurs : require('./coachs.js');
@@ -874,7 +876,7 @@ const E = (() => {
       // Devant des joueurs épuisés ou désarmés, les chances se multiplient
       if (this.coince === 1 - k) r *= 1.35; if (this.brise === 1 - k) r *= 1.6; if (this.coince === k) r *= .6;
       r *= PERIODE[this.per] || 1;
-      r *= this.S.cal || CAL;
+      r *= (this.S.cal || CAL) * RYTHME;
       return { r, q };
     }
     /* ---------- Les séquences de jeu ----------
@@ -989,10 +991,11 @@ const E = (() => {
       if (o.pulled) goal = R() < .62;
       else {
         const G = this.p(o.g), gk = ['0', '1', '2', '3', '4'].reduce((v, i) => v + G.a[i] * [.32, .3, .15, .1, .13][i], 0) * (.9 + .1 * G.c / 100) - (G.joue ? .8 : 0) + o.gd - Math.min(1.5, o.use * .5) + G.fo * .25 + (G.gar?.v || 0) + ((G.moral ?? 70) - 70) * .012;
+        // Même le dernier gardien de la ligue reste un professionnel : sous 11,5, l'écart compte moins
         const mains = (dh(p, 'vit') + dh(p, 'acc') + dh(p, 'agi') + dh(p, 'fei') + dh(p, 'con') + dh(p, 'coo')) / 4;
         // En échappée, ce sont les mains ; devant le filet, la force et la coordination ; ailleurs, le tir
         const art = type === 'echappee' ? (this.ef(s, sh, 0) + this.ef(s, sh, 2) * 2) / 3 + dh(p, 'fei') : type === 'retour' || type === 'deviation' ? (this.ef(s, sh, 0) + this.ef(s, sh, 6) + this.ef(s, sh, 2)) / 3 + dh(p, 'coo') : this.ef(s, sh, 0) + dh(p, z === 2 ? 'fpr' : 'ppr') + (z === 0 ? mains : 0);
-        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + .093) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.052 * (gk + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
+        const pr = base * Math.exp(VEDETTE.art * (art + this.clutch(p) - 15) + DANGER) * Math.exp(.018 * ((pass !== null ? this.p(pass).a[1] : 10) - 12)) * Math.exp(-.06 * ((gk < 11.5 ? 11.5 - (11.5 - gk) * .4 : gk) + (z === 0 ? dh(G, 'ref') + dh(G, 'lat') : dh(G, 'ang') + dh(G, 'pla')) * .35 - 12.6)) * Math.exp(-.025 * avg(u[1 - k].map(i => dh(this.p(i), 'pos') + dh(this.p(i), 'bat'))));
         goal = R() < clamp(pr, .005, .65); o.b[o.g][4]++; { const w = o.av[o.g] ||= [0, 0]; w[0] += clamp(base, .005, .65); w[1]++; }
         if (!goal && z === 0) this.elan(1 - k, .22);
         if (!goal) this.raterChance(k, type, sh, sit, this.filmer(k, type, x, y, sh, pass, sit, u));
@@ -1234,7 +1237,7 @@ const E = (() => {
         const o = this.sd[1 - k], ph = (s.aj?.hit || 1) * (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
         if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} lays a solid hit on ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'The hit doesn’t go over well. '); } }
         if (this.per > 3 && R() > .45) return;
-        if (s.pen.length < 2 && R() < .0172 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .13) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
+        if (s.pen.length < 2 && R() < .0195 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .25) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, tirage = !banc && R() < .06;
           const w = banc ? wpick(BANCS, x => x[1])[0] : tirage ? pick(['high-sticking', 'high-sticking', 'high-sticking', 'roughing', 'head-butting', 'butt-ending', 'spearing']) : R() < chaleur * .2 ? pick(['roughing', 'cross-checking', 'unsportsmanlike conduct', 'slashing']) : wpick(MINEURES, x => x[1])[0];
           // Un cinglage qui blesse vaut une majeure et l'expulsion ; un bâton élevé qui blesse, quatre minutes
@@ -1782,10 +1785,10 @@ const E = (() => {
     // La ligue se recalibre d'un été à l'autre : autour de six buts par match, comme la LNH
     const butsAn = S.P.reduce((t, x) => t + (x.p !== 'G' ? x.s[1] : 0), 0), matchsAn = table(S).reduce((t, l) => t + l.w + l.l + l.o, 0) / 2;
     if (matchsAn > 400) {
-      // Le pourcentage d'arrêts aussi, autour de ,900 : la relève des gardiens ne suit pas toujours celle des marqueurs. Moins de buts par tir, donc plus de tirs
+      // Le pourcentage d'arrêts aussi, autour de ,895 : la relève des gardiens ne suit pas toujours celle des marqueurs. Moins de buts par tir, donc plus de tirs
       const g = S.P.filter(p => p.p === 'G' && p.s[0]), tirs = g.reduce((t, p) => t + p.s[4], 0), buts = g.reduce((t, p) => t + p.s[5], 0), avant = S.cag || 1;
-      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.1 / (buts / tirs), .9), .7, 1.15).toFixed(3);
-      S.cal = +clamp((S.cal || CAL) * Math.pow(5.9 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
+      if (tirs > 1000) S.cag = +clamp(avant * Math.pow(.105 / (buts / tirs), .9), .7, 1.25).toFixed(3);
+      S.cal = +clamp((S.cal || CAL) * Math.pow(6.1 / (butsAn / matchsAn), .8) * avant / (S.cag || 1), .8, 1.45).toFixed(3);
     }
     S.rangP = table(S).map(x => x.t); // la priorité au ballottage jusqu'au 1er novembre
     S.yr++; S.r = 0; S.d = 0; S.gap = 0; S.ph = 'season'; S.sched = schedule(); S.res = []; S.po = null; S.news = []; S.aw = null; S.awc = null; delete S.gala; S.champ = null; S.lastG = {}; S.lieu = {};
