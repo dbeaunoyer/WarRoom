@@ -640,7 +640,7 @@ ${details()}`;
   function conversation() {
     const c = S.conv;
     if (!c) return;
-    fenetre(c.mode === 'sms' ? 'Texts' : 'Online', `<div class="tete9">${rondClub(c.ab)}<div><b>${esc(c.nom)}</b><span>${esc(c.sous)}</span></div></div>
+    fenetre(c.mode === 'sms' ? 'Texts' : 'On the line', `<div class="tete9">${rondClub(c.ab)}<div><b>${esc(c.nom)}</b><span>${esc(c.sous)}</span></div></div>
       ${histoAppels(c)}
       ${c.lignes.map(([q, t]) => `<p class="bul9 ${q}">${lier({ corps: [t] })[0]}</p>`).join('')}
       ${comparaisonOffre(c)}
@@ -3236,7 +3236,7 @@ ${details()}`;
     if (a.etat === 'sonne') fenetre('Incoming call', `<div class="sonne9">${rondClub(t.ab)}<h2>${esc(Carriere.nomDG(a.t, S))}</h2><p class="mut">GM · ${esc(t.city)} ${esc(t.nick)}<br>Relationship: ${relation}</p>${chronoAppel()}<div class="duo9"><button class="non9" data-a="apl:ignore">Decline</button><button class="oui9" data-a="apl:decroche">Answer</button></div></div>`);
     else {
       const offert = a.joueur != null ? [`${lk(P(a.joueur))} (${P(a.joueur).p}, ${E.ovr(P(a.joueur))}, ${((n,m)=>n+" "+(+n===1?m:m+"s"))(P(a.joueur).age,'yr')}, ${M$(Contrats.coup(P(a.joueur)))})`, ...Salle.contenu(S, a).slice(1).map(esc)] : Salle.contenu(S, a).map(esc);
-      fenetre('Online', `<div class="tete9">${rondClub(t.ab)}<div><b>${esc(Carriere.nomDG(a.t, S))}</b><span>GM, ${esc(t.city)}</span></div></div>${chronoAppel()}
+      fenetre('On the line', `<div class="tete9">${rondClub(t.ab)}<div><b>${esc(Carriere.nomDG(a.t, S))}</b><span>GM, ${esc(t.city)}</span></div></div>${chronoAppel()}
         <p class="bul9 lui">I want your ${esc(nieme(S.rep.n + 1))} pick. I’ll give you ${offert.join(' and ')}.</p>${a.dits.map(([q, x]) => `<p class="bul9 ${q}">${esc(x)}</p>`).join('')}
         <div>${[['oui', 'Deal.', 'the trade goes through'], ...(a.demande ? [] : [['qui', 'Who are you moving up for?', 'he may be lying']]), ...(a.pousse ? [] : [['plus', 'I need more.', 'he may hang up']]), ['non', 'No thanks.', 'raccroche']].map(([k, x, n]) => `<button class="rep9" data-a="apl:${k}">${x} <small>· ${n}</small></button>`).join('')}</div>`);
     }
