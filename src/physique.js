@@ -8,6 +8,7 @@ const Physique = (() => {
     const frais = cl(1 - (100 - c) / 60 - (per - 1) * .09 * (1 - .6 * n(h.end)), .25, 1), gabarit = ((Number(id) || 0) * 37 % 17 - 8) * 1.2;
     return {
       masse: Math.round(cl((g ? 200 : d ? 207 : 194) + 16 * n(h.for) + gabarit, 168, 236)), vmax: g ? 14 + 3 * n(h.lat) : 32 + 3.5 * n(h.vit), acc: g ? 46 + 9 * n(h.lat) : 27 + 6 * n(h.acc), tenue: g ? 46 + 9 * n(h.lat) : 40 + 9 * n(h.agi), frein: 32 + 6 * n(h.agi),
+      get taille() { return cl(1 + (this.masse - 200) / 68 * .17, .92, 1.09); },
       recul: .74 + .07 * n(h.agi), equ: n(h.equ), force: n(h.for), frappe: n(h.ech), mains: n(h.con), end: n(h.end), g, frais,
     };
   }
@@ -38,7 +39,7 @@ const Physique = (() => {
   function contact(a, b, nx, ny, mise = false, prevu = false) {
     const fa = de(a), fb = de(b); let w = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (w >= 0) return 0;
     // Celui qui frappe pousse avec les jambes et l'épaule au moment du contact
-    if (mise) w -= 10 + 5 * de(mise).frappe;
+    if (mise) w -= 4 + 3 * de(mise).frappe;
     const appui = (p, f, s) => { const face = s * (Math.cos(p.a) * nx + Math.sin(p.a) * ny); return f.masse * (1 + .22 * f.force) * (.72 + .28 * (p.eq ?? 1)) * (1 + .12 * face) * (p.chute ? .6 : 1) * (f.g ? 1.5 : 1); };
     const ma = appui(a, fa, -1), mb = appui(b, fb, 1), J = -1.12 * w / (1 / ma + 1 / mb); a.vx += nx * J / ma; a.vy += ny * J / ma; b.vx -= nx * J / mb; b.vy -= ny * J / mb;
     for (const [p, f, m, s, o] of [[a, fa, ma, 1, fb], [b, fb, mb, -1, fa]]) {

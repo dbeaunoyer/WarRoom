@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1960],["coachs",2044],["visages",2244],["personnel",2310],["contracts",2800],["depistage",3605],["draft",3836],["entrevues",4352],["semaine",4497],["parcours",4843],["potentiel",5121],["espoirs",5241],["farm",5370],["gestion",5720],["news",6047],["repliques",6404],["room",6543],["chambre",7118],["relations",7480],["backstage",7734],["ambiance",7870],["recits",7982],["pause",8194],["reprise",8479],["physique",8724],["bonshommes",8799],["anime",8932],["vie",9239],["micro",9536],["finances",9954],["vision",10234],["rival",10316],["poste",10524],["rentree",10591],["coupe",10871],["retraite",10982],["incertains",11367],["camp",11470],["reaction",11649],["jugement",11927],["contreoffre",12012],["trade",12261],["conseiller",13196],["diagnostic",13363],["negotiation",13469],["draftroom",13871],["threeway",14163],["courrier",14344],["discipline",14868],["bilan",14985],["bruit",15141],["suites",15309],["travail",15398],["appels",15461],["carriere",15719],["chronique",16179],["ligue",16452],["nuage",16663],["secours",16790],["place",16824],["logos",16857],["langue",16927],["dehors",17012],["plans",17074],["niveaux",17136],["pages",17307],["ui",17428]];
+var PLAN = [["engine",2],["trophees",1960],["coachs",2044],["visages",2244],["personnel",2310],["contracts",2800],["depistage",3605],["draft",3836],["entrevues",4352],["semaine",4497],["parcours",4843],["potentiel",5121],["espoirs",5241],["farm",5370],["gestion",5720],["news",6047],["repliques",6404],["room",6543],["chambre",7118],["relations",7480],["backstage",7734],["ambiance",7870],["recits",7982],["pause",8194],["reprise",8479],["physique",8724],["bonshommes",8800],["anime",8970],["vie",9362],["micro",9659],["finances",10077],["vision",10357],["rival",10439],["poste",10647],["rentree",10714],["coupe",10994],["retraite",11105],["incertains",11490],["camp",11593],["reaction",11772],["jugement",12050],["contreoffre",12135],["trade",12384],["conseiller",13319],["diagnostic",13486],["negotiation",13592],["draftroom",13994],["threeway",14286],["courrier",14467],["discipline",14991],["bilan",15108],["bruit",15264],["suites",15432],["travail",15521],["appels",15584],["carriere",15842],["chronique",16302],["ligue",16575],["nuage",16786],["secours",16913],["place",16947],["logos",16980],["langue",17050],["dehors",17135],["plans",17197],["niveaux",17259],["pages",17430],["ui",17551]];
 
 
 
@@ -8732,6 +8732,7 @@ var Physique = (() => {
     const frais = cl(1 - (100 - c) / 60 - (per - 1) * .09 * (1 - .6 * n(h.end)), .25, 1), gabarit = ((Number(id) || 0) * 37 % 17 - 8) * 1.2;
     return {
       masse: Math.round(cl((g ? 200 : d ? 207 : 194) + 16 * n(h.for) + gabarit, 168, 236)), vmax: g ? 14 + 3 * n(h.lat) : 32 + 3.5 * n(h.vit), acc: g ? 46 + 9 * n(h.lat) : 27 + 6 * n(h.acc), tenue: g ? 46 + 9 * n(h.lat) : 40 + 9 * n(h.agi), frein: 32 + 6 * n(h.agi),
+      get taille() { return cl(1 + (this.masse - 200) / 68 * .17, .92, 1.09); },
       recul: .74 + .07 * n(h.agi), equ: n(h.equ), force: n(h.for), frappe: n(h.ech), mains: n(h.con), end: n(h.end), g, frais,
     };
   }
@@ -8762,7 +8763,7 @@ var Physique = (() => {
   function contact(a, b, nx, ny, mise = false, prevu = false) {
     const fa = de(a), fb = de(b); let w = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (w >= 0) return 0;
     
-    if (mise) w -= 10 + 5 * de(mise).frappe;
+    if (mise) w -= 4 + 3 * de(mise).frappe;
     const appui = (p, f, s) => { const face = s * (Math.cos(p.a) * nx + Math.sin(p.a) * ny); return f.masse * (1 + .22 * f.force) * (.72 + .28 * (p.eq ?? 1)) * (1 + .12 * face) * (p.chute ? .6 : 1) * (f.g ? 1.5 : 1); };
     const ma = appui(a, fa, -1), mb = appui(b, fb, 1), J = -1.12 * w / (1 / ma + 1 / mb); a.vx += nx * J / ma; a.vy += ny * J / ma; b.vx -= nx * J / mb; b.vy -= ny * J / mb;
     for (const [p, f, m, s, o] of [[a, fa, ma, 1, fb], [b, fb, mb, -1, fa]]) {
@@ -8824,17 +8825,32 @@ var Bonshommes = (() => {
     const a = fonce, autre = [t.c1, t.c2].sort((p, q) => ecart(q, a) - ecart(p, a))[0], vif = ecart(autre, a) < 70 ? '#ffffff' : autre, pale = ecart(vif, '#ffffff') < 75;
     const b = couleur ? a : '#ffffff', x = couleur ? vif : a, y = couleur ? pale ? teinte(a, .45) : '#ffffff' : pale ? teinte(a, .5) : vif;
     const c = { a, b, x, y, n: '#16191e' }, m = MOTIFS[(t.id ?? 0) % MOTIFS.length], p = k => c[k];
-    return { col: m[0], manches: MANCHES[m[1]].map(([d, f, k]) => [d, f, p(k)]), torse: m[2], b, x, y, culotte: m[3] === 'x' && !couleur ? a : p(m[3]), gants: m[4] === 'x' && !couleur ? a : p(m[4]), casque: couleur ? teinte(a, -.3) : a, bord: couleur ? teinte(a, -.5) : a, num: couleur ? '#ffffff' : lum(a) > .45 ? teinte(a, -.3) : a };
+    return { col: m[0], manches: MANCHES[m[1]].map(([d, f, k]) => [d, f, p(k)]), torse: m[2], b, x, y, culotte: m[3] === 'x' && !couleur ? a : p(m[3]), gants: m[4] === 'x' && !couleur ? a : p(m[4]), casque: couleur ? teinte(a, -.3) : a, bord: couleur ? teinte(a, -.5) : a, num: couleur ? '#ffffff' : lum(a) > .45 ? teinte(a, -.3) : a, bande: a };
   }
 
   
   const ressort = (o, k, but, w, dt) => { const v = `${k}V`; o[v] = (o[v] || 0) + (w * w * (but - o[k]) - 2 * w * (o[v] || 0)) * dt; o[k] += o[v] * dt; };
-  const monde = (o, x, y) => ({ x: o.x + Math.cos(o.a) * x * ECH - Math.sin(o.a) * y * ECH, y: o.y + Math.sin(o.a) * x * ECH + Math.cos(o.a) * y * ECH });
+  
+
+  const GESTES = {
+    frappe: [[-.72, 5, 2.2, 4.8, 2.4, 0, 0, 0], [-.4, -3.4, 5.6, 4.8, 2.6, .55, -.7, 0], [-.24, -4.2, 5.7, 4.8, 2.6, .6, -.7, 0], [-.07, 1.6, 4.4, 4.8, 2.6, .1, .4, .5], [0, 5.2, 2.6, 5, 2.6, -.2, .8, 1], [.14, 7.2, -2.2, 5, 2, -.5, .9, .1], [.32, 3.6, -5.4, 5, 2, -.6, .6, 0], [.62, 6, 1.3, 5, 1.5, 0, 0, 0]],
+    reception: [[-.5, 5, 2.2, 5, 2.4, 0, 0, 0], [-.27, -2.6, 5.5, 5, 2.6, .5, -.5, 0], [-.18, -2.9, 5.5, 5, 2.6, .5, -.5, 0], [-.06, 1.8, 4.2, 5, 2.6, .1, .3, .5], [0, 5.3, 2.6, 5.1, 2.6, -.2, .7, 1], [.13, 7.2, -1.8, 5, 2, -.45, .8, .1], [.3, 4.2, -4.8, 5, 2, -.5, .5, 0], [.58, 6, 1.3, 5, 1.5, 0, 0, 0]],
+    poignet: [[-.52, 5, 1.6, 5, 1.6, 0, 0, 0], [-.3, .9, 5, 1.2, 5.1, .4, -.6, .1], [-.2, 1.1, 5, 1.5, 5.1, .4, -.4, .5], [0, 6.4, 2.2, 6.4, 2.3, -.2, .8, 1], [.12, 7.8, -.8, 6, 2, -.4, 1, .1], [.36, 7.4, -1.8, 6, 2, -.4, .8, 0], [.62, 6, 1.3, 5, 1.5, 0, 0, 0]],
+    feinte: [[-1, 5.2, 0, 5.2, 0, 0, 0, 0], [-.76, 5.2, 3.7, 5.2, 3.7, .2, 0, 0], [-.48, 5.4, -3.6, 5.4, -3.6, -.3, 0, 0], [-.2, 3.2, 3.9, 3.4, 4, .35, -.3, .2], [0, 6.3, 2.4, 6.3, 2.5, -.15, .6, .8], [.12, 7.7, -.4, 6, 2, -.3, .8, .1], [.34, 7.3, -1.4, 6, 2, -.3, .6, 0], [.58, 6, 1.3, 5, 1.5, 0, 0, 0]],
+    tape: [[-.3, 5.6, 2, 5.6, 2.1, 0, 0, 0], [-.11, 3.1, 3.5, 5.6, 2.2, .2, -.2, .1], [0, 5.7, 2.2, 5.7, 2.2, -.1, .5, .5], [.12, 7.4, .2, 5, 2, -.25, .6, 0], [.4, 6, 1.3, 5, 1.5, 0, 0, 0]],
+  };
+  const cote = p => p.id % 3 ? 1 : -1;
+  function geste(sc, p, T) {
+    const q = sc.tirs?.find(q => q.i === p.id && T > q.t + GESTES[q.genre][0][0] && T < q.t + GESTES[q.genre].at(-1)[0]); if (!q) return null;
+    const l = GESTES[q.genre], u = T - q.t, n = l.findIndex(k => k[0] >= u), a = l[n - 1], b = l[n], v = (u - a[0]) / (b[0] - a[0]), h = cote(p), w = b[0] === 0 ? v * v * (1.6 - .6 * v) : v * v * (3 - 2 * v), m = k => mi(a[k], b[k], w);
+    return { u, genre: q.genre, bx: m(1), by: m(2) * h, rx: m(3), ry: m(4) * h, tor: m(5) * h, av: m(6), flex: m(7) };
+  }
+  const monde = (o, x, y) => ({ x: o.x + (Math.cos(o.a) * x - Math.sin(o.a) * y) * ECH * o.gab, y: o.y + (Math.sin(o.a) * x + Math.cos(o.a) * y) * ECH * o.gab });
   const loin = (p, a, b) => { const x = b.x - a.x, y = b.y - a.y, u = cl(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1); return Math.hypot(p.x - a.x - x * u, p.y - a.y - y * u); };
   const croise = (a, b, c, d) => { const k = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return k(a, b, c) * k(a, b, d) < 0 && k(c, d, a) * k(c, d, b) < 0; };
   function suivre(z, p, dt, tous = []) {
     const { sc, puck, T } = z, vit = Math.hypot(p.vx, p.vy);
-    const o = p.o ||= { x: p.x, y: p.y, a: p.a, ta: p.a, f: p.id === undefined ? 0 : (String(p.id).charCodeAt(0) * 7 + String(p.id).length * 3) % 6, am: 0, pen: 0, bx: 6, by: p.id % 3 ? 1.3 : -1.3, fete: 0, pap: 0, v: vit, sol: 0, vac: 0 };
+    const o = p.o ||= { x: p.x, y: p.y, a: p.a, ta: p.a, f: p.id === undefined ? 0 : (String(p.id).charCodeAt(0) * 7 + String(p.id).length * 3) % 6, am: 0, pen: 0, bx: 6, by: p.id % 3 ? 1.3 : -1.3, fete: 0, pap: 0, v: vit, sol: 0, vac: 0, bras: 0, tor: 0, av: 0, flex: 0, att: 0, gab: p.ph?.taille || 1, tr: [] };
     
     const w = 15; o.x += p.vx * dt + (p.x - o.x) * Math.min(1, dt * w); o.y += p.vy * dt + (p.y - o.y) * Math.min(1, dt * w);
     o.ta += Math.atan2(Math.sin(p.a - o.ta), Math.cos(p.a - o.ta)); ressort(o, 'a', o.ta, 13, dt);
@@ -8842,24 +8858,27 @@ var Bonshommes = (() => {
     const acc = (vit - o.v) / dt; o.v = vit; const pousse = vit < 2.5 ? 0 : cl(.42 + acc / 45 + (vit > 24 ? .2 : 0), .22, 1) * Math.min(1, vit / 9);
     ressort(o, 'am', pousse, 7, dt); o.f += dt * (3.2 + 4.6 * Math.min(1, vit / 26)) * Math.min(1, vit / 5);
     ressort(o, 'pen', cl((o.aV || 0) * vit / 90, -1, 1), 9, dt); o.recul = p.vx * Math.cos(p.a) + p.vy * Math.sin(p.a) < -3; o.rec = mi(o.rec ?? 0, o.recul ? 1 : 0, Math.min(1, dt * 8));
-    ressort(o, 'fete', z.but && !p.q && p.r !== 'g' && T - z.but.t > .12 ? 1 : 0, 10, dt);
+    ressort(o, 'fete', z.but && !p.q && p.r !== 'g' && T - z.but.t > .3 ? 1 : 0, 10, dt);
     
     let pres = 0; for (const q of tous || []) { if (q === p) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 15 && -(dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > .55) pres = Math.max(pres, cl((15 - d) / 4, 0, 1)); } ressort(o, 'pres', pres, 9, dt);
     
     ressort(o, 'vac', p.chute ? 0 : cl((.8 - (p.eq ?? 1)) * 1.7, 0, 1), 9, dt); ressort(o, 'sol', p.chute && p.chute.t < p.chute.sol ? 1 : 0, p.chute && p.chute.t < p.chute.sol ? 12 : 6, dt);
-    if (p.r === 'g') { ressort(o, 'pap', !sc.combat && (z.but || T > sc.ts - .12) ? 1 : 0, 16, dt); return; }
+    if (p.r === 'g') { ressort(o, 'pap', !sc.combat && (z.but || T > sc.ts - .12) ? 1 : 0, 16, dt); const dy = (puck.y - p.y) * Math.cos(p.a) - (puck.x - p.x) * Math.sin(p.a); ressort(o, 'att', !sc.combat && T > sc.ts && T < sc.ts + 1.1 ? cl(dy / 2.5, -1, 1) : 0, 18, dt); return; }
+    if (p.r === 'juge') { ressort(o, 'bras', z.stop != null && p.id === 'j2' ? 1 : 0, 11, dt); return; }
     
-    const h = p.id % 3 ? 1 : -1, ca = Math.cos(o.a), sa = Math.sin(o.a), dx = puck.x - o.x, dy = puck.y - o.y, px = dx * ca + dy * sa, py = dy * ca - dx * sa; let bx = 6, by = 1.3 * h, k = 15;
+    const h = cote(p), G = z.but && T - z.but.t > .34 ? null : geste(sc, p, T + .03), ca = Math.cos(o.a), sa = Math.sin(o.a), dx = puck.x - o.x, dy = puck.y - o.y, px = dx * ca + dy * sa, py = dy * ca - dx * sa; let bx = 6, by = 1.3 * h, k = 15;
     if (p.chute) { bx = 4.5; by = 3.6 * h; } else if (!sc.combat && !z.but && !z.arret && Math.hypot(dx, dy) < 9 && px > .5) { bx = cl(px, 3.6, 7.4); by = cl(py, -4.2, 4.2); k = z.porteur === p.id ? 40 : 20; }
-    if (!sc.combat && p.id === sc.S) { const u = T - sc.ts; if (u > -.34 && u < -.08) { bx = -2.2; by = 5.6 * h; k = 20; } else if (u >= -.08 && u < .06) { bx = 6.8; by = .6 * h; k = 55; } else if (u >= .06 && u < .34) { bx = 6; by = -3.8 * h; k = 22; } }
     
-    if (!sc.combat && !z.but && !(z.porteur === p.id && !z.arret && Math.hypot(dx, dy) < 7.5) && !(p.id === sc.S && T > sc.ts - .1 && T < sc.ts + .1)) {
+    const E = ECH * o.gab; if (G) { bx = G.bx / E; by = G.by / E; k = 62; if (G.u > -.1 && G.u < .04 && px > 0 && Math.hypot(px, py) < 9) { const w = 1 - Math.abs(G.u + .01) / .1; bx = mi(bx, px / E, cl(w, 0, 1)); by = mi(by, py / E, cl(w, 0, 1)); } }
+    ressort(o, 'tor', G?.tor || 0, 26, dt); ressort(o, 'av', G?.av || 0, 20, dt); ressort(o, 'flex', G?.flex || 0, 40, dt);
+    
+    if (!sc.combat && !z.but && !(z.porteur === p.id && !z.arret && Math.hypot(dx, dy) < 7.5) && !(G && G.u > -.12 && G.u < .12)) {
       const A = Math.atan2(by, bx), L = Math.hypot(bx, by), pres = tous.filter(q => q !== p && Math.hypot(q.x - p.x, q.y - p.y) < 17), lib = (an, l) => { const a = monde(o, 1.4, 0), b = monde(o, Math.cos(an) * (l + 1), Math.sin(an) * (l + 1)); return pres.every(q => loin(q.o || q, a, b) > 4.9 && !(q.o?.bout && croise(a, b, q.o.main, q.o.bout))) && (z.porteur === p.id || loin(puck, a, b) > 1.7) && !(z.voie && croise(a, b, z.voie.a, z.voie.b)); };
-      let ok = null; for (const l of [L, 4.4]) { for (const e of [0, .3, -.3, .6, -.6, .95, -.95, 1.3, -1.3]) if (lib(A + (o.ec ?? 0) + e, l) && Math.abs(A + (o.ec ?? 0) + e) < 1.75) { ok = [(o.ec ?? 0) + e, l]; break; } if (ok) break; }
-      if (!ok) { bx = 2.9; by = .9 * h; } else { o.ec = ok[0] * (1 - dt * 2); bx = Math.cos(A + ok[0]) * ok[1]; by = Math.sin(A + ok[0]) * ok[1]; } k = 26;
+      let ok = null; for (const l of [L, 4.4]) { for (const e of [0, .3, -.3, .6, -.6, .95, -.95, 1.3, -1.3]) if (lib(A + (o.ec ?? 0) + e, l) && Math.abs(A + (o.ec ?? 0) + e) < (G ? 2.9 : 1.75)) { ok = [(o.ec ?? 0) + e, l]; break; } if (ok) break; }
+      if (!ok) { bx = 2.9; by = .9 * h; } else { o.ec = ok[0] * (1 - dt * 2); bx = Math.cos(A + ok[0]) * ok[1]; by = Math.sin(A + ok[0]) * ok[1]; } k = G ? 50 : 26;
     }
     o.main = monde(o, 1.5, 0); o.bout = monde(o, o.bx, o.by);
-    ressort(o, 'bx', bx, k, dt); ressort(o, 'by', by, k, dt);
+    ressort(o, 'bx', bx, k, dt); ressort(o, 'by', by, k, dt); o.tr.push({ ...o.bout, v: Math.hypot(o.bxV, o.byV) * E }); if (o.tr.length > 11) o.tr.shift();
   }
 
   
@@ -8887,45 +8906,64 @@ var Bonshommes = (() => {
 
   
   function dessiner(g, z, p, i) {
-    const o = p.o, { D, s } = i, sc = z.sc, T = z.T, x = o.gx * D, y = o.gy * D, a = o.ga + (D < 0 ? Math.PI : 0), ph = Math.sin(o.f), am = o.am, f = cl(o.fete, 0, 1.1), saut = f * .07 * Math.abs(Math.sin(T * 7.5 + (o.f % 2))), E = ECH * (1 + saut), juge = p.r === 'juge', duel = p.r === 'duel', gd = p.r === 'g';
-    g.save(); g.lineJoin = 'round'; g.translate(x + .5, y + 1 + saut * 12); g.rotate(a); g.beginPath(); g.ellipse(-1.2, 0, 2.9 * ECH, 3.2 * ECH, 0, 0, 7); g.fillStyle = '#00203028'; g.fill(); g.restore();
+    const o = p.o, { D, s } = i, sc = z.sc, T = z.T, x = o.gx * D, y = o.gy * D, a = o.ga + (D < 0 ? Math.PI : 0), ph = Math.sin(o.f), am = o.am, f = cl(o.fete, 0, 1.1), saut = f * .07 * Math.abs(Math.sin(T * 7.5 + (o.f % 2))), E = ECH * o.gab * (1 + saut), juge = p.r === 'juge', duel = p.r === 'duel', gd = p.r === 'g';
+    g.save(); g.lineJoin = 'round'; g.translate(x + .5, y + 1 + saut * 12); g.rotate(a); g.beginPath(); g.ellipse(-1.2, 0, 2.9 * ECH * o.gab, 3.2 * ECH * o.gab, 0, 0, 7); g.fillStyle = '#00203028'; g.fill(); g.restore();
+    
+    if (!gd && !sc.combat) for (let n = 1; n < o.tr.length; n++) { const q = o.tr[n], b = o.tr[n - 1]; if (q.v < 34) continue; g.strokeStyle = `rgba(20,23,28,${.3 * n / o.tr.length})`; g.lineWidth = 1.5 * n / o.tr.length; g.lineCap = 'butt'; g.beginPath(); g.moveTo(b.x * D, b.y * D); g.lineTo(q.x * D, q.y * D); g.stroke(); }
     g.save(); g.lineJoin = 'round'; g.translate(x, y); g.rotate(a); g.scale(E, E);
     if (gd) {
       const k = o.pap;
-      for (const q of [-1, 1]) { g.save(); g.translate(2.2, q * (1.4 + 1.9 * k)); g.rotate(q * (.12 + 1.2 * k)); g.beginPath(); g.roundRect(-1.9, -1.2, 4.5, 2.4, .8); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .4; g.stroke(); trait(g, [[-1.1, 0], [1.6, 0]], .55, s.x === '#ffffff' ? s.bord : s.x); g.restore(); }
-      trait(g, [[1.8, -3.5], [5.2, -1.3]], .6, '#3a2a1c'); trait(g, [[5.2, -1.3], [5.5, 1.4]], .9, '#14171c');
-      const bras = [[[-.4, -2.9], [1.7, -3.5]], [[-.4, 2.9], [1.5, 3.7 + .6 * k]]]; for (const [e, m] of bras) manche(g, e, m, s);
-      torse(g, s, 1.14); g.beginPath(); g.roundRect(1, -4.7, 1.5, 2.3, .4); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .35; g.stroke(); rond(g, 1.7, 3.8 + .6 * k, 1.25, s.gants, '#ffffff', .3); tete(g, 1.7, s.casque);
+      
+      const t = o.att, jamb = q => { g.save(); g.translate(mi(2.6, 2.2, k), q * mi(1.75, 3.5, k)); g.rotate(q * mi(.16, 1.32, k)); g.beginPath(); g.roundRect(-2.3, -1.15, 5, 2.3, .75); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .36; g.stroke(); g.fillStyle = s.bande; g.fillRect(-.9, -1, .75, 2); g.fillRect(.9, -1, .75, 2); g.restore(); };
+      jamb(-1); jamb(1);
+      const mb = [1.9 + .5 * Math.max(0, -t), -3.5 - 1.3 * Math.max(0, -t)], mt = [1.8 + .7 * Math.max(0, t), 3.7 + .4 * k + 1.5 * Math.max(0, t)], pl = [mi(6, 5, k), -1.5];
+      for (const [w, c] of [[.95, s.bord], [.5, '#f0e2c4']]) trait(g, [mb, pl], w, c); trait(g, [pl, [pl[0] + .3, 1.7]], 1.25, s.bord); trait(g, [pl, [pl[0] + .3, 1.7]], .75, '#f0e2c4');
+      manche(g, [-.2, -2.5], mb, s); manche(g, [-.2, 2.5], mt, s); torse(g, s, 1.1);
+      g.save(); g.translate(mb[0], mb[1]); g.beginPath(); g.roundRect(-.85, -.95, 1.7, 1.9, .35); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.restore();
+      g.beginPath(); g.ellipse(mt[0], mt[1], 1.5, 1.25, .5, 0, 7); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.beginPath(); g.arc(mt[0] + .25, mt[1] + .1, .62, 0, 7); g.fillStyle = '#00000045'; g.fill();
+      tete(g, 1.7, s.casque);
     } else {
       const sl = cl(o.sol, 0, 1);
       
       for (const k of [-1, 1]) {
-        const e = (.5 + .5 * Math.sin(o.f + (k > 0 ? 0 : Math.PI))) ** 1.6 * am * (1 - .7 * f) * (1 - sl), fx = mi(mi(-4.1 - 2.6 * e * mi(1, .25, o.pres || 0), -3 + 2.6 * e, o.rec), -7.2 + k * .5, sl), fy = k * mi(1.5 + 2.5 * e, 1.7, sl), hx = -2.7, hy = k * 1.1;
+        const e = (.5 + .5 * Math.sin(o.f + (k > 0 ? 0 : Math.PI))) ** 1.6 * am * (1 - .7 * f) * (1 - sl) * (1 - Math.min(1, Math.abs(o.av))) + Math.max(0, o.av) * (k === cote(p) ? .95 : 0) * (1 - f), fx = mi(mi(-4.1 - 2.6 * e * mi(1, .25, o.pres || 0), -3 + 2.6 * e, o.rec), -7.2 + k * .5, sl), fy = k * mi(1.5 + 2.5 * e, 1.7, sl), hx = -2.7, hy = k * 1.1;
         trait(g, [[hx, hy], [mi(hx, fx, .6), mi(hy, fy, .6)]], 1.85, juge ? '#15181d' : s.culotte); trait(g, [[mi(hx, fx, .58), mi(hy, fy, .58)], [fx, fy]], 1.35, juge ? '#15181d' : s.b); if (!juge) trait(g, [[mi(hx, fx, .72), mi(hy, fy, .72)], [mi(hx, fx, .86), mi(hy, fy, .86)]], 1.35, s.x, 'butt');
         g.save(); g.translate(fx, fy); g.rotate(k * e * .7 * (1 - 2 * o.rec)); trait(g, [[-1.25, 0], [1.45, 0]], .3, '#8fa2ae'); trait(g, [[-.6, 0], [.7, 0]], .86, '#11151b'); g.restore();
       }
-      const h = p.id % 3 ? 1 : -1, sol = cl(o.sol, 0, 1), vac = cl(o.vac, 0, 1) * (1 - sol); let m1, m2, b = [o.bx, o.by];
+      const h = cote(p), sol = cl(o.sol, 0, 1), vac = cl(o.vac, 0, 1) * (1 - sol); let m1, m2, b = [o.bx, o.by];
       if (duel) { const q = T > 1 && T < 3.6 ? n => 2.3 * Math.max(0, Math.sin(T * 13 + n * 1.7 + p.q * 1.3)) ** 2 : () => 0; m1 = [2.1 + q(0), -1.7]; m2 = [2.1 + q(1.8), 1.7]; }
-      else if (juge || sc.combat) { const q = juge && T > 3.4 || p.r === 'mele' ? 1 : 0; m1 = [1.2 + 1.7 * q, -2.5]; m2 = [1.2 + 1.7 * q, 2.5]; }
+      else if (juge || sc.combat) { const q = juge && sc.combat && T > 3.4 || p.r === 'mele' ? 1 : 0; const br = juge ? 1.9 : 1.2; m1 = [br + 1.1 * q, -2.6]; m2 = [br + 1.1 * q, 2.6]; if (juge && o.bras > .01) m1 = [mi(m1[0], 5.2, o.bras), mi(m1[1], -2, o.bras)]; }
       else {
         m1 = [mi(1.9, 2.5, f), mi(-2.35 * h, -3.3 * h, f)]; m2 = [mi(mi(1.9, b[0], .5), 2.5, f), mi(mi(-2.35 * h, b[1], .5), 3.3 * h, f)]; b = [mi(b[0], m2[0] + 1.9, f), mi(b[1], m2[1] + .9 * h, f)];
+        const ar = cl((Math.abs(Math.atan2(b[1], b[0])) - 1.15) / .7, 0, 1) * (b[1] * h > 0 ? 1 : 0) * (1 - f); m1 = [mi(m1[0], 1.7, ar), mi(m1[1], 1.5 * h, ar)]; m2 = [mi(m2[0], mi(1.7, b[0], .42), ar), mi(m2[1], mi(1.5 * h, b[1], .42), ar)];
         m1[1] -= h * 1.5 * vac; m2[1] += h * 1.3 * vac; m1 = [mi(m1[0], 3.3, sol), mi(m1[1], -3.6 * h, sol)]; m2 = [mi(m2[0], 3.6, sol), mi(m2[1], 3.3 * h, sol)];
-        const d = [mi(m1[0], m2[0], f), mi(m1[1], m2[1], f)], n = Math.hypot(b[0] - d[0], b[1] - d[1]) || 1, ux = (b[0] - d[0]) / n, uy = (b[1] - d[1]) / n; trait(g, [[d[0] - ux * .8, d[1] - uy * .8], b], .48, '#3a2a1c'); trait(g, [b, [b[0] - uy * 1.5 * h + ux * .3, b[1] + ux * 1.5 * h + uy * .3]], .78, '#14171c');
+        const d = [mi(m1[0], m2[0], f), mi(m1[1], m2[1], f)], n = Math.hypot(b[0] - d[0], b[1] - d[1]) || 1, ux = (b[0] - d[0]) / n, uy = (b[1] - d[1]) / n; const fl = o.flex * 1.1 * h; g.strokeStyle = '#3a2a1c'; g.lineWidth = .48; g.lineCap = 'round'; g.beginPath(); g.moveTo(d[0] - ux * .8, d[1] - uy * .8); g.quadraticCurveTo((d[0] + b[0]) / 2 + uy * fl, (d[1] + b[1]) / 2 - ux * fl, b[0], b[1]); g.stroke(); trait(g, [b, [b[0] - uy * 1.5 * h + ux * .3, b[1] + ux * 1.5 * h + uy * .3]], .78, '#14171c');
       }
-      const S = juge ? { ...RAYE } : s; g.save(); g.rotate(ph * am * .09 * (1 - sol) + Math.sin(T * 10 + o.f) * .16 * vac); g.translate(.5 * sol, o.pen * .5); manche(g, [-.1, -2.2], h > 0 ? m1 : m2, S); manche(g, [-.1, 2.2], h > 0 ? m2 : m1, S);
+      const S = juge ? RAYE : s; g.save(); g.rotate(ph * am * .09 * (1 - sol) + Math.sin(T * 10 + o.f) * .16 * vac); g.translate(.5 * sol + .7 * o.av, o.pen * .5); const ct = Math.cos(o.tor), st = Math.sin(o.tor), tr = m => [(m[0] - .7 * o.av) * ct + m[1] * st, m[1] * ct - (m[0] - .7 * o.av) * st]; g.rotate(o.tor); m1 = tr(m1); m2 = tr(m2); manche(g, [-.1, -2.2], h > 0 ? m1 : m2, S); manche(g, [-.1, 2.2], h > 0 ? m2 : m1, S);
       if (duel) for (const m of [m1, m2]) rond(g, m[0], m[1], 1.05, '#e8c39e', '#8a5f3c', .2);
-      torse(g, S); if (juge) { g.save(); dos(g, .95); g.clip(); g.fillStyle = '#15181d'; for (let n = -3; n < 4; n += 1.5) g.fillRect(-4.2, n - .37, 7, .74); g.restore(); }
+      torse(g, S); if (juge) { g.save(); dos(g, .95); g.clip(); g.fillStyle = '#15181d'; for (let n = -3; n < 4; n += 1.5) g.fillRect(-4.2, n - .37, 7, .74); g.restore(); if (p.id === 'j2') for (const k of [-1, 1]) { trait(g, [[.35, k * 1.95], [.75, k * 3.3]], 1.75, '#15181d', 'butt'); trait(g, [[.38, k * 2.05], [.72, k * 3.2]], 1.3, '#ff6a13', 'butt'); } } 
       g.translate(0, o.pen * .35); tete(g, 1.75 + 1.1 * sol, juge ? '#15181d' : s.casque); g.restore();
     }
     g.restore();
   }
   const RAYE = { b: '#ffffff', x: '#15181d', y: '#15181d', manches: [[.2, .35, '#15181d'], [.5, .65, '#15181d'], [.8, .95, '#15181d']], torse: '-', col: '-', bord: '#15181d', gants: '#e8c39e', casque: '#15181d' };
   
-  function numero(g, p, i) {
-    if (p.r === 'juge') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), x = p.o.gx * D - Math.cos(a) * 1.8, y = p.o.gy * D - Math.sin(a) * 1.8 + .2, deux = String(i.num).length > 1;
-    g.font = `700 ${deux ? 4.3 : 5}px "IBM Plex Sans Condensed","Arial Narrow",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = s.b; g.lineWidth = .7; g.strokeText(i.num, x, y); g.fillStyle = s.num; g.fillText(i.num, x, y);
+  
+  const CHIFFRES = new Map(), RES = 16, LB = 128, HB = 128;
+  function bombe(num, s) {
+    const cle = `${num}|${s.num}|${s.b}`; let c = CHIFFRES.get(cle); if (c) return c; if (CHIFFRES.size > 300) CHIFFRES.clear();
+    const toile = () => { const t = document.createElement('canvas'); t.width = LB; t.height = HB; return t; }, plat = toile(), a = toile(), fin = toile(), q = plat.getContext('2d'), deux = num.length > 1, M = 1;
+    q.font = `700 ${(deux ? 4.3 : 5) * RES}px "IBM Plex Sans Condensed","Arial Narrow",sans-serif`; q.textAlign = 'center'; q.textBaseline = 'middle'; q.lineJoin = 'round'; q.strokeStyle = s.b; q.lineWidth = .7 * RES; q.strokeText(num, LB / 2, HB / 2 + 3); q.fillStyle = s.num; q.fillText(num, LB / 2, HB / 2 + 3);
+    const l = (deux ? 2.45 : 1.7) * RES, h = 2.2 * RES, ga = a.getContext('2d'), gf = fin.getContext('2d'), src = x => Math.asin(cl(x / l, -1, 1) * Math.sin(M)) / M * l;
+    for (let x = -l; x < l; x++) { const u = x / l, k = 1.13 - (deux ? .33 : .2) * u * u, d = src(x); ga.drawImage(plat, LB / 2 + d, 0, Math.max(.2, src(x + 1) - d), HB, LB / 2 + x, HB / 2 * (1 - k), 1.35, HB * k); }
+    for (let y = -HB / 2; y < HB / 2; y++) { const v = cl(y / h, -1.2, 1.2), k = 1.04 - .13 * v * v; gf.drawImage(a, 0, HB / 2 + y, LB, 1, LB / 2 * (1 - k), HB / 2 + y, LB * k, 1.35); }
+    if (document.fonts?.check?.(q.font) !== false) CHIFFRES.set(cle, fin); return fin; 
   }
-  return { style, suivre, dessiner, numero, loin, croise, MOTIFS };
+  function numero(g, p, i) {
+    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G + .1;
+    g.save(); g.translate(x, y); g.rotate(-Math.sin(2 * a) * .2); g.scale(.95 * G / RES, .95 * G / RES); g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
+  }
+  return { style, geste, suivre, dessiner, numero, loin, croise, MOTIFS };
 })();
 if (typeof module !== 'undefined') module.exports = Bonshommes;
 ;
@@ -8945,25 +8983,34 @@ var Anime = (() => {
   function scenario(f, qui) {
     const R = hasard(f.per * 7919 + f.t * 131 + f.sh * 17 + 7), un = l => l[Math.floor(R() * l.length)], j = n => (R() - .5) * 2 * n;
     if (f.type === 'bagarre') return bagarre(f, qui, R, un);
-    const dir = f.k ? -1 : 1, X = f.x * dir, Y = f.y * dir, c = Math.abs(Y) < 3 ? (R() < .5 ? 1 : -1) : Math.sign(Y);
+    const dir = f.k ? -1 : 1, pt = [f.x * dir, f.y * dir], dv = f.type === 'deviation' && pt[0] < 68,
+      
+      x0 = dv ? 76 : pt[0], y0_ = dv ? cl(pt[1] * .3, -7, 7) : pt[1], loinF = Math.hypot(89 - x0, y0_), recule = Math.max(1, (f.type === 'deviation' || f.type === 'retour' ? 15 : 19) / (loinF || 1)),
+      
+      X = 89 - (89 - x0) * recule, Y = y0_ * recule, c = Math.abs(Y) < 3 ? (R() < .5 ? 1 : -1) : Math.sign(Y);
     const A = f.u[f.k], B = f.u[1 - f.k], S = f.sh, P = f.pass != null && f.pass !== S && A.includes(f.pass) ? f.pass : null, L = i => qui(i).l;
     const w = {}, e = [], d = [], reste = A.filter(i => i !== S && i !== P), moins = B.length < A.length && f.g[1 - f.k] != null;
     const dit = (t, l) => d.push([t, un(l)]);
-    let entree = false, ts, garde = {};
+    let entree = false, ts, garde = {}, sortie = 0;
     
-    const libres = { D: [[39, 13 * c], [40, -14 * c], [37, 0], [44, 24 * c]], F: [[83, -4 * c], [61, -26 * c], [62, 26 * c], [64, 2 * c], [80, 28 * c], [48, 0]] };
-    const place = (i, loin) => { const l = libres[qui(i).d ? 'D' : 'F'], n = loin ? l.findIndex(p => { const z = Math.hypot(p[0] - X, p[1] - Y); return z > 19 && z < 62 && p[0] < 82; }) : l.findIndex(p => Math.hypot(p[0] - X, p[1] - Y) > 10); return l.splice(Math.max(0, n), 1)[0]; };
-    const bouge = (i, p, t0 = 0) => { w[i] = [[t0, p[0], p[1]]]; for (let t = t0 + 1.3 + R() * .5; t < 9; t += 1.4 + R() * .7) w[i].push([t, cl(p[0] + j(4), 30, 87), cl(p[1] + j(4), -36, 36)]); };
+    const postes = (l, sens) => { const o = {}, arr = l.filter((i, n) => qui(i).d || n > 2), av = l.filter(i => !arr.includes(i)); arr.forEach((i, n) => { o[i] = { r: 'D', k: n ? sens : -sens }; }); const pris = []; for (const i of av) { let k = { LW: -sens, RW: sens }[qui(i).p] || 0; if (pris.includes(k)) k = [0, -sens, sens].find(x => !pris.includes(x)) ?? 0; pris.push(k); o[i] = { r: k ? 'A' : 'C', k }; } return o; };
+    const role = postes(A, 1), roleB = postes(B, -1);
+    
+    
+    const un31 = moins && A.length > 4, deja = [], libres = { D: [[38, 24 * c], [37, -14 * c], [36, 0]], F: [[66, 30 * c], [67, -27 * c], [80, -11 * c], [47, -2 * c], [83, -31], [83, 31]] };
+    if (un31) { const l = [[37, 0], [61, -27], [61, 27], [62, 0], [81, -8 * c]]; l.splice(l.map((p, n) => [Math.hypot(p[0] - X, p[1] - Y), n]).reduce((a, b) => b[0] < a[0] ? b : a)[1], 1); libres.D = libres.F = l; for (const i of A) if (role[i].r === 'A') role[i].k *= -1; }
+    const place = (i, loin) => { const { r, k } = role[i], l = libres[r === 'D' ? 'D' : 'F'], prix = p => { const z = Math.hypot(p[0] - X, p[1] - Y), cote = Math.abs(p[1]) > 15 ? Math.sign(p[1]) : 0; return (un31 && (r === 'D') !== (p[0] < 45) ? 30 : 0) + (r === 'C' ? cote ? 20 : p[0] > 60 ? 0 : 4 : cote === k ? p[0] > 75 ? 12 : 0 : cote ? 34 : 18) + (z < (un31 ? 11 : 18) ? 95 : 0) + (deja.some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 16) || Object.values(w).some(l => l.some(q => q[0] < 5 && Math.hypot(p[0] - q[1], p[1] - q[2]) < 13)) ? 45 : 0) + (loin && (z < 20 || z > 64 || p[0] > 79) ? 50 : 0); }; let n = 0; l.forEach((p, m) => { if (prix(p) < prix(l[n])) n = m; }); return l.splice(n, 1)[0] || [46, 0]; };
+    const bouge = (i, p, t0 = 0) => { w[i] = [[t0, p[0], p[1]]]; for (let t = t0 + 1.3 + R() * .5; t < 9; t += 1.4 + R() * .7) w[i].push([t, cl(p[0] + j(3), 30, 87), cl(p[1] + j(3), -36, 36)]); };
     const passe = (t, a, b, h) => { e.push([t, 'passe', a, b, h]); return t + h; };
     const tir = (t, i, h) => { ts = t; e.push([t, 'tir', i, f.but ? 'but' : 'arret', h]); };
-    const montee = (i, p, t) => { w[i] = [[0, cl(p[0] * .3 - 34, -60, -6) + j(5), p[1] * .85 + j(4)], [t * .55, 4 + j(4), p[1] * .9], [t, p[0], p[1]], [9, cl(p[0] + 3, 30, 86), p[1] * .9]]; };
+    const montee = (i, p, t) => { w[i] = [[0, cl(p[0] * .3 - 34, -60, -6) - (p[0] < 46 ? 18 : 0) + j(4), p[1] * .85 + j(3)], [t * .55, (p[0] < 46 ? -10 : 4) + j(4), p[1] * .9], [t, p[0], p[1]], [9, cl(p[0] + 3, 30, 86), p[1] * .9]]; };
 
     if (f.type === 'echappee') {
       const y0 = un([-1, 1]) * (4 + R() * 14); ts = 3.7 + R() * .3;
       const t1 = P !== null ? .85 : .55;
       w[S] = [[0, -18, y0 + 6 * c], [t1 + .4, 9, y0], [ts - .8, X - 21, y0 * .45], [ts - .3, X - 6, Y + 4 * c], [ts, X, Y], [ts + 1.2, 86, Y - 14 * c]];
       if (P !== null) w[P] = [[0, -52, -y0], [1, -40, -y0 * .8], [ts, 26, -y0], [9, 50, -y0]];
-      reste.forEach((i, n) => { w[i] = [[0, -55 - 5 * n, (n - 1) * 17], [ts, 14 - 8 * n, (n - 1) * 15], [9, 45, (n - 1) * 14]]; });
+      reste.forEach((i, n) => { w[i] = [[0, -70 - 5 * n, (n - 1) * 23], [ts, 8 - 8 * n, (n - 1) * 23], [9, 42, (n - 1) * 23]]; });
       const vole = f.de != null && B.includes(f.de), a = P ?? S;
       if (vole) { w[f.de] = [[0, -14, y0 * .5], [1.1, -20, y0 * .4], [ts, 34, y0 * .5], [9, 60, 0]]; e.push([0, 'porte', f.de]); passe(P !== null ? .25 : .3, f.de, a, .3); dit(0, [`${L(f.de)} loses the puck in the neutral zone!`, `Bad pass by ${L(f.de)}…`, `${L(f.de)} gets robbed of the puck.`]); }
       else e.push([0, 'porte', a]);
@@ -8972,25 +9019,25 @@ var Anime = (() => {
       tir(ts, S, .2); for (const i of B) if (i !== f.de || !vole) garde[i] = 'chasse'; entree = true;
     } else if (f.type === 'surnombre') {
       const a = P ?? reste[0] ?? S; ts = 3.5 + R() * .3;
-      w[S] = [[0, -34, 16 * c], [1.5, 6, 20 * c], [ts - .5, X - 8, Y + 7 * c], [ts, X, Y], [ts + 1.5, 86, Y]];
+      w[S] = [[0, -34, 16 * c], [1.5, 6, 20 * c], [ts - .5, X - 8, Y + 7 * c], [ts, X, Y], [ts + 1.5, cl(X + 5, 0, 80), Y + 9 * c]];
       if (a !== S) w[a] = [[0, -32, -14 * c], [1.4, 12, -19 * c], [2.3, 42, -19 * c], [ts, 64, -16 * c], [ts + 1.5, 76, -10 * c]];
-      A.filter(i => !w[i]).forEach((i, n) => { w[i] = [[0, -58 - 4 * n, (n - 1) * 15], [ts, 12 + 4 * n, (n - 1) * 15], [9, 46, (n - 1) * 15]]; });
+      A.filter(i => !w[i]).forEach((i, n) => { w[i] = [[0, -72 - 4 * n, (n - 1) * 23], [ts, 10 + 4 * n, (n - 1) * 23], [9, 44, (n - 1) * 23]]; });
       const vole = f.de != null && B.includes(f.de); if (vole) { w[f.de] = [[0, -22, -10 * c], [1.2, -24, -6 * c], [ts, 30, -4 * c], [9, 60, 0]]; e.push([0, 'porte', f.de]); passe(.25, f.de, a, .3); dit(0, [`Turnover by ${L(f.de)}!`, `${L(f.de)} loses the handle.`]); } else e.push([0, 'porte', a]);
       dit(.9, ['Two on one!', `Odd-man rush, ${L(a)} carries.`, `They come in two on one.`]);
       if (a !== S) { passe(ts - .55, a, S, .35); dit(ts - .55, [`${L(a)} passes to ${L(S)}…`, `Across to ${L(S)}…`]); }
       tir(ts, S, .22); const ds = B.filter(i => i !== f.de).sort((x, y) => qui(y).d - qui(x).d); ds.forEach((i, n) => { garde[i] = n ? 'chasse' : 'entre'; }); garde.duo = [a, S]; entree = true;
     } else if (f.type === 'revirement') {
       const de = f.de != null && B.includes(f.de) ? f.de : null, r = P ?? S; ts = 2.6 + R() * .4;
-      if (de !== null) { w[de] = [[0, 86, 24 * c], [.7, 80, 29 * c], [ts, 82, 12 * c], [9, 84, 6 * c]]; e.push([0, 'porte', de]); dit(0, [`${L(de)} looks for a way out…`, `${L(de)} has the puck behind his net.`]); }
-      if (P !== null) { w[P] = [[0, 56, 14 * c], [.9, 62, 22 * c], [ts, 68, 21 * c], [9, 74, 16 * c]]; w[S] = [[0, 50, -12 * c], [ts - .4, X - 9, Y - 3 * c], [ts, X, Y], [9, 84, Y]]; }
-      else w[S] = [[0, 54, 8 * c], [.95, 63, 20 * c], [ts - .4, X - 5, Y + 7 * c], [ts, X, Y], [9, 85, Y]];
+      if (de !== null) { w[de] = [[0, 86, 24 * c], [.7, 80, 29 * c], [ts, 83, 27 * c], [9, 78, 25 * c]]; sortie = .8; e.push([0, 'porte', de]); dit(0, [`${L(de)} looks for a way out…`, `${L(de)} has the puck behind his net.`]); }
+      if (P !== null) { w[P] = [[0, 56, 14 * c], [.9, 62, 22 * c], [ts, 68, 21 * c], [9, 74, 16 * c]]; w[S] = [[0, 50, -12 * c], [ts - .4, X - 9, Y - 3 * c], [ts, X, Y], [9, cl(X + 2, 0, 75), Y + 14 * c]]; }
+      else w[S] = [[0, 54, 8 * c], [.95, 63, 20 * c], [ts - .4, X - 5, Y + 7 * c], [ts, X, Y], [9, cl(X + 2, 0, 75), Y + 14 * c]];
       reste.forEach(i => bouge(i, place(i)));
       if (de !== null) { passe(.7, de, r, .35); dit(.75, [`Right onto ${L(r)}’s stick!`, `${((n,m)=>n+" "+(+n===1?m:m+"s"))(L(r),'pick')} it off!`]); } else e.push([0, 'porte', r]);
       if (P !== null) passe(ts - .55, P, S, .35);
       dit(ts - .4, [`${L(S)} shoots right away!`, `${L(S)}, right away!`]); tir(ts, S, .2);
     } else if (f.type === 'retour') {
       const T = f.tireur != null && A.includes(f.tireur) ? f.tireur : S; ts = 2.75 + R() * .3; const t1 = ts - .85, p = qui(T).d ? [44, 12 * c] : [58, 20 * c];
-      if (T !== S) { bouge(T, p); w[S] = [[0, 72, -9 * c], [t1, 79, -4 * c], [ts, X, Y], [9, 85, Y]]; } else w[S] = [[0, 48, 16 * c], [t1, 62, 13 * c], [ts, X, Y], [9, 86, Y]];
+      if (T !== S) { bouge(T, p); w[S] = [[0, 72, -9 * c], [t1, 79, -4 * c], [ts, X, Y], [9, cl(X + 2, 0, 75), Y + 14 * c]]; } else w[S] = [[0, 48, 16 * c], [t1, 62, 13 * c], [ts, X, Y], [9, cl(X + 2, 0, 75), Y + 14 * c]];
       A.filter(i => !w[i]).forEach(i => bouge(i, place(i)));
       const o = A.find(i => i !== T && i !== S); if (o != null) { e.push([0, 'porte', o]); passe(.75, o, T, .45); dit(0, [`${L(o)} keeps the puck in the offensive zone.`, `${L(o)} looks for ${L(T)}.`]); } else e.push([0, 'porte', T]);
       e.push([t1, 'retour', T, S, .3, .42]); dit(t1, [`Shot by ${L(T)}, the goalie gives up a rebound!`, `${L(T)} shoots… there’s a rebound!`]);
@@ -8998,14 +9045,14 @@ var Anime = (() => {
     } else {
       
       const mont = !moins && f.type !== 'deviation' && f.type !== 'pointe' && R() < .5, dev = f.type === 'deviation';
-      const pS = f.type === 'pointe' ? [X - 2, Y * .95] : dev ? [84, -Y - 4 * c] : f.type === 'cercle' ? [X - 5, Y + 4 * c] : [X - 13, Y - 10 * c];
-      const pP = P !== null ? dev && qui(P).d ? [40, 10 * c] : place(P, true) : null;
-      const po = reste.map(i => [i, place(i)]), c0 = po.filter(x => x[1][0] < 80).map(x => [x[0], (qui(x[0]).d ? 1 : 0) + j(.6)]).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const pS = f.type === 'pointe' ? [X - 2, Y * .95] : dev ? [X + 1, Y - 7 * c] : f.type === 'cercle' ? [X - 5, Y + 4 * c] : [X - 13, Y - 10 * c];
+      const pP = P !== null ? dev ? dv ? pt : [40, 10 * c] : place(P, true) : null;
+      if (pP) { deja.push(pP); for (const l of new Set([libres.D, libres.F])) for (let n = l.length; n--;) if (Math.hypot(l[n][0] - pP[0], l[n][1] - pP[1]) <= 14) l.splice(n, 1); } const po = reste.map(i => [i, place(i)]), c0 = po.filter(x => x[1][0] < 80).map(x => [x[0], (qui(x[0]).d ? 1 : 0) + j(.6)]).sort((a, b) => b[1] - a[1])[0]?.[0];
       if (mont) {
-        const a = P ?? S; entree = true; ts = 4.5 + R() * .5;
+        const a = P ?? S, kS = role[S].k * 24 || Y * .3; entree = true; ts = 4.5 + R() * .5;
         po.forEach(([i, p]) => montee(i, p, 3.4));
-        if (P !== null) { const y = pP[1] || 20 * c; w[P] = [[0, -34, y * .4], [1.7, 20, y * .85], [2.7, 46, y], [ts - .7, Math.max(pP[0], 52), y], [9, 74, y * .8]]; w[S] = [[0, -40, Y * .5 - 8 * c], [1.9, 14, Y * .6 - 6 * c], [ts - .6, X - 12, Y * .9 - 4 * c], [ts, X, Y], [ts + 1.5, cl(X + 6, 0, 86), Y * .8]]; }
-        else w[S] = [[0, -34, -6 * c], [1.7, 20, 10 * c], [3, 50, Y + 8 * c], [ts, X, Y], [ts + 1.5, cl(X + 7, 0, 86), Y * .8]];
+        if (P !== null) { const y = pP[1] || 20 * c; w[P] = [[0, -34, y * .8], [1.7, 20, y], [2.7, 46, y], [ts - .7, Math.max(pP[0], 52), y], [9, 74, y * .8]]; w[S] = [[0, -40, kS], [1.9, 12, kS], [ts - .6, X - 12, Y * .9 - 4 * c], [ts, X, Y], [ts + 1.5, cl(X + 6, 0, 86), Y * .8]]; }
+        else w[S] = [[0, -34, kS * .8], [1.7, 20, kS], [3, 50, lerp(kS, Y, .6)], [ts, X, Y], [ts + 1.5, cl(X + 7, 0, 86), Y * .8]];
         e.push([0, 'porte', a]); dit(0, [`${L(a)} comes out with speed.`, `${L(a)} carries the puck.`, `${L(a)} attacks the middle.`]);
         dit(1.8, [`${L(a)} enters the zone.`, `Zone entry by ${L(a)}.`, `${L(a)} crosses the blue line.`]);
         if (P !== null) { if (c0 != null && R() < .45) { passe(2.5, P, c0, .4); passe(ts - 1.25, c0, P, .4); } passe(ts - .6, P, S, .45); dit(ts - .7, [`${L(P)} finds ${L(S)}…`, `${L(P)} to ${L(S)}…`, `${L(S)} gets open…`]); }
@@ -9023,21 +9070,28 @@ var Anime = (() => {
 
     
     const def = B.filter(i => !w[i] && !garde[i]);
-    if (moins && def.length <= 4) { const net = A.find(i => !qui(i).d && w[i].some(p => p[1] > 80) && i !== S); [...def].sort((a, b) => qui(a).d - qui(b).d).forEach((i, n) => { garde[i] = n === 3 && net != null ? `m${net}` : `b${n}`; }); }
-    else { const aM = [...A].sort((a, b) => fin(w[b]) - fin(w[a])), dd = [...def].sort((a, b) => qui(b).d - qui(a).d); dd.forEach((i, n) => { garde[i] = n < aM.length ? `m${aM[n]}` : 'b1'; }); }
+    if (moins && def.length <= 4) [...def].sort((a, b) => qui(a).d - qui(b).d).forEach((i, n) => { garde[i] = `b${n}`; });
+    else for (const i of def) garde[i] = `z${roleB[i].r}${roleB[i].k}`;
     d.sort((a, b) => a[0] - b[0]);
     
-    let echec = null; if (P !== null && f.type !== 'deviation') { const v = e.filter(x => x[1] === 'passe' && x[2] === P).at(-1), sur = B.filter(i => garde[i] === `m${P}`).sort((a, b) => (qui(b).h?.ech ?? 65) - (qui(a).h?.ech ?? 65))[0]; if (v && sur != null && ((f.t * 7 + f.sh * 13 + P) % 100) < 30 + ((qui(sur).h?.ech ?? 65) - 65)) echec = { de: sur, sur: P, t: v[0] + .05 }; }
+    let echec = null; if (P !== null && f.type !== 'deviation') { const v = e.filter(x => x[1] === 'passe' && x[2] === P).at(-1), ou = v && chemin(w[P], v[0]), sur = v && B.filter(i => garde[i]?.[0] === 'z').map(i => [i, dst(zone(garde[i], ou), ou)]).sort((a, b) => a[1] - b[1]).filter(x => x[1] < 24)[0]?.[0]; if (v && sur != null && ((f.t * 7 + f.sh * 13 + P) % 100) < 30 + ((qui(sur).h?.ech ?? 65) - 65)) echec = { de: sur, sur: P, t: v[0] + .05 }; }
     const libre = !f.but && f.g[1 - f.k] != null && f.libre != null ? f.libre === f.k ? 0 : 1 : null;
-    return { qui, per: f.per, echec, libre, dir, w, e: e.sort((a, b) => a[0] - b[0]), d, ts, entree, garde, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], S, but: f.but, duree: ts + (f.but ? 2.3 : libre !== null ? 2.2 : 1.5) };
+    
+    const tirs = []; for (const x of e) {
+      if (x[1] === 'tir') { const q = e.filter(y => y[1] === 'passe' && y[3] === S).at(-1), vite = q && q[0] + q[4] > ts - .4; tirs.push({ i: S, t: ts, genre: f.type === 'deviation' || f.type === 'retour' ? 'tape' : f.type === 'echappee' ? 'feinte' : f.type === 'pointe' ? 'frappe' : vite ? 'reception' : 'poignet' }); }
+      else if (x[1] === 'retour') tirs.push({ i: x[2], t: x[0], genre: qui(x[2]).d ? 'frappe' : 'poignet' });
+      else if (x[1] === 'passe' && f.type === 'deviation' && x[3] === S) tirs.push({ i: x[2], t: x[0], genre: 'frappe' });
+    }
+    return { qui, per: f.per, place: { x: X, y: Y }, haut: -c, sortie, roleB, tirs, echec, libre, dir, w, e: e.sort((a, b) => a[0] - b[0]), d, ts, entree, garde, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], S, but: f.but, duree: ts + (f.but ? 2.8 : libre !== null ? 2.2 : 2.9) };
   }
   const fin = l => l.reduce((m, p) => p[0] <= 5 ? p[1] : m, l[0][1]);
 
   
   function bagarre(f, qui, R, un) {
     const dir = 1, w = {}, garde = {}, A = f.u[0], B = f.u[1], x = f.zone ? 72 * (f.zone === 1 ? -1 : 1) : -20 + R() * 40, y = -12 + R() * 24, d = [], duels = f.duels.map((q, n) => ({ a: q[0], b: q[1], x: x + (n ? 24 * (x > 0 ? -1 : 1) : 0), y: n ? -y - 10 : y }));
-    const mele = (f.mele || []).filter(i => !duels.some(q => q.a === i || q.b === i)), tous = [...A, ...B];
-    tous.forEach((i, n) => { const z = duels.find(q => q.a === i || q.b === i), a = n / tous.length * 6.28 + .3; if (z) garde[i] = 'duel'; else if (mele.includes(i)) garde[i] = 'mele'; else w[i] = [[0, cl(x + Math.cos(a) * 42, -90, 90), Math.sin(a) * 32], [2, cl(x + Math.cos(a) * 25, -90, 90), cl(y + Math.sin(a) * 21, -37, 37)], [9, cl(x + Math.cos(a) * 24, -90, 90), cl(y + Math.sin(a) * 20, -37, 37)]]; });
+    const mele = (f.mele || []).filter(i => !duels.some(q => q.a === i || q.b === i)), tous = [...A, ...B], voit = tous.filter(i => !mele.includes(i) && !duels.some(q => q.a === i || q.b === i));
+    tous.forEach((i, n) => { const z = duels.find(q => q.a === i || q.b === i), u = (voit.indexOf(i) + .5) / (voit.length || 1) * 2, a = u < 1 ? .6 + u * 1.94 : 3.74 + (u - 1) * 1.94; 
+      if (z) garde[i] = 'duel'; else if (mele.includes(i)) garde[i] = 'mele'; else w[i] = [[0, cl(x + Math.cos(a) * 42, -90, 90), Math.sin(a) * 32], [2, cl(x + Math.cos(a) * 25, -90, 90), cl(y + Math.sin(a) * 21, -37, 37)], [9, cl(x + Math.cos(a) * 24, -90, 90), cl(y + Math.sin(a) * 20, -37, 37)]]; });
     const L = i => qui(i).l;
     if (mele.length) d.push([0, un(['Pushing and shoving in front of the net!', 'A scrum around the goalie!', 'Nobody wants to let go in front of the net.'])]); else if (duels[0]) d.push([0, un(['The gloves are off!', `${L(duels[0].a)} and ${L(duels[0].b)} had been looking for each other for a while.`, 'They drop the gloves!'])]);
     if (duels[0]) d.push([1.6, `${L(duels[0].a)} over ${L(duels[0].b)}.`]);
@@ -9054,41 +9108,80 @@ var Anime = (() => {
     const f = k => { const m1 = p ? (b[k] - p[k]) / (b[0] - p[0]) * h : b[k] - a[k], m2 = n ? (n[k] - a[k]) / (n[0] - a[0]) * h : b[k] - a[k]; return (2 * u3 - 3 * u2 + 1) * a[k] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * b[k] + (u3 - u2) * m2; };
     return { x: f(1), y: f(2) };
   }
-  const CORPS = 9.5;
+  
+  function zone(r, puck) {
+    const u = cl((puck.x - 26) / 30, 0, 1), v = u * u * (3 - 2 * u), k = +r.slice(2), f = cl(.5 + puck.y * k / 26, 0, 1), bas = cl((puck.x - 56) / 14, 0, 1);
+    let a, b;
+    if (r[1] === 'D') { a = { x: Math.min(78, puck.x + 32), y: k * 13 }; b = { x: lerp(77, 72, f), y: k * lerp(12, 18, f) }; const g = f * bas * .6, q = { x: lerp(puck.x, 89, .45), y: puck.y * .6 }; b.x = lerp(b.x, q.x, g); b.y = lerp(b.y, q.y, g); }
+    else if (r[1] === 'A') { a = { x: puck.x + 7, y: k * 27 }; b = { x: lerp(60, 51, f), y: k * lerp(14, 25, f) }; }
+    else { a = { x: puck.x + 17, y: puck.y * .3 }; const coin = bas * cl((Math.abs(puck.y) - 12) / 12, 0, 1); b = { x: lerp(65 - 8 * bas * cl(1.6 - Math.abs(puck.y) / 14, 0, 1), 68, coin), y: puck.y * lerp(.25, .32, coin) }; }
+    return { x: lerp(a.x, b.x, v), y: lerp(a.y, b.y, v) };
+  }
+  
+
+
+  function officiel(z, p) {
+    const { sc, puck, T, but } = z, n = +p.id[1], h = sc.haut; if (z.stop == null && (but || z.arret && sc.libre === null)) z.stop = T;
+    if (z.stop != null && T > z.stop + .3) {
+      if (n === 2) return { x: p.x, y: p.y, v: 5 };
+      if (but) return n ? { x: 14, y: h * 14, v: 24 } : { x: 79, y: (but.y < 0 ? 1 : -1) * 11, v: 28 };
+      return { x: n ? 66 : 76, y: (n ? h : -h) * 17, v: 31 };
+    }
+    if (n === 2) {
+      const u = cl((puck.x - 24) / 22, 0, 1), f = cl(.5 - puck.y * h / 22, 0, 1), a = { x: puck.x - 14, y: h * 32 }, b = { x: lerp(cl(puck.x - 13, 58, 82), 85, f), y: h * lerp(37, 20, f) };
+      return { x: lerp(a.x, b.x, u), y: lerp(a.y, b.y, u), v: 31 };
+    }
+    return n ? { x: puck.x > 26 ? -21 : cl(puck.x - 18, -60, 2), y: h * 38.5, v: 25 } : { x: 26, y: -h * (z.entre ? 39 : 34), v: 20 };
+  }
+  const CORPS = 9.5, BUT = 6.3; 
   function scene(sc) {
     const P = {}, z = { T: 0, P, sc, but: null, fin: false, trace: [], entre: !sc.entree, dit: '' };
     const poser = (i, q, r) => { const o = P[i] = { id: i, q, r, x: 0, y: 0, vx: 0, vy: 0, a: q ? Math.PI : 0, eq: 1, ph: q === 2 ? Ph.profil() : Ph.profil({ ...sc.qui(i), g: r === 'g', per: sc.per, id: i }) }; if (Array.isArray(r)) { const a = chemin(r, 0), b = chemin(r, .1); Object.assign(o, a, { vx: (b.x - a.x) * 10, vy: (b.y - a.y) * 10 }); } return o; };
     for (const [q, l] of [[0, sc.A], [1, sc.B]]) for (const i of l) poser(i, q, sc.w[i] || sc.garde[i]);
     if (sc.gA != null) Object.assign(poser(sc.gA, 0, 'g'), { x: -85 }); if (sc.gB != null) Object.assign(poser(sc.gB, 1, 'g'), { x: 85 });
-    if (sc.combat) { sc.duels.forEach(q => { Object.assign(P[q.a], { x: q.x - 22, y: q.y + 6 }); Object.assign(P[q.b], { x: q.x + 22, y: q.y - 6 }); }); sc.mele.forEach((i, n) => Object.assign(P[i], { x: sc.centre.x - Math.sign(sc.centre.x) * (6 + 5 * n), y: sc.centre.y + (n % 2 ? 9 : -7) })); for (const n of [0, 1]) Object.assign(poser(`j${n}`, 2, 'juge'), { x: cl(sc.centre.x + (n ? 40 : -40), -84, 84), y: n ? 28 : -28 }); }
+    if (sc.combat) { sc.duels.forEach(q => { Object.assign(P[q.a], { x: q.x - 22, y: q.y + 6 }); Object.assign(P[q.b], { x: q.x + 22, y: q.y - 6 }); }); sc.mele.forEach((i, n) => Object.assign(P[i], { x: sc.centre.x - Math.sign(sc.centre.x) * (6 + 5 * n), y: sc.centre.y + (n % 2 ? 9 : -7) })); for (const n of [0, 1]) Object.assign(poser(`j${n}`, 2, 'juge'), { x: cl(sc.centre.x + (n ? 40 : -40), -84, 84), y: n ? 28 : -28 }); Object.assign(poser('j2', 2, 'juge'), { x: sc.centre.x - (sc.centre.x > 0 ? 38 : -38), y: sc.centre.y > 0 ? -12 : 12 }); }
+    else for (const n of [0, 1, 2]) poser(`j${n}`, 2, 'juge');
     const c0 = sc.e[0] ? P[sc.e[0][2]] : { x: sc.centre.x, y: sc.centre.y - 8, a: 0 }; z.puck = { x: c0.x + 4, y: c0.y, vx: c0.vx || 0, vy: c0.vy || 0 };
     
-    for (const o of Object.values(P)) if (typeof o.r === 'string' && !'g juge duel mele'.includes(o.r)) { const c = cible(z, o); o.x = c.x; o.y = c.y; if (o.r[0] === 'm') { const m = P[o.r.slice(1)]; o.vx = m.vx * .8; o.vy = m.vy * .8; } if (o.r === 'chasse') { const n = sc.B.indexOf(o.id); o.x = P[sc.S].x + (n % 2 ? -12 : 6) - 4 * n; o.y = -26 + 13 * n; } }
+    for (const o of Object.values(P)) if (typeof o.r === 'string' && !'g juge duel mele'.includes(o.r)) { const c = cible(z, o); o.x = c.x; o.y = c.y; if (o.r[0] === 'm') { const m = P[o.r.slice(1)]; o.vx = m.vx * .8; o.vy = m.vy * .8; } }
+    if (!sc.combat) for (const n of [0, 1, 2]) { const c = officiel(z, P[`j${n}`]); P[`j${n}`].x = c.x; P[`j${n}`].y = c.y; }
     
-    if (!sc.combat) { const l = Object.values(P); for (let n = 0; n < 60; n++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], d = dst(a, b) || .1, m = CORPS + .2; if (d >= m) continue; const poids = p => p.r === 'g' ? 0 : p.id === sc.e[0]?.[2] ? .15 : p.id === sc.S ? .3 : 1, pa = poids(a), pb = poids(b), t = pa + pb || 1, x = (a.x - b.x) / d || 0, y = (a.y - b.y) / d || (i % 2 ? 1 : -1), k = (m - d) * .6; a.x += x * k * pa / t; a.y = cl(a.y + y * k * pa / t, -38, 38); b.x -= x * k * pb / t; b.y = cl(b.y - y * k * pb / t, -38, 38); } }
+    if (!sc.combat) { const l = Object.values(P); for (let n = 0; n < 60; n++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j], d = dst(a, b) || .1, m = CORPS + .2; if (d >= m) continue; const poids = p => p.r === 'g' ? 0 : p.r === 'juge' ? 3 : p.id === sc.e[0]?.[2] ? .15 : p.id === sc.S ? .3 : 1, pa = poids(a), pb = poids(b), t = pa + pb || 1, x = (a.x - b.x) / d || 0, y = (a.y - b.y) / d || (i % 2 ? 1 : -1), k = (m - d) * .6; a.x += x * k * pa / t; a.y = cl(a.y + y * k * pa / t, -38, 38); b.x -= x * k * pb / t; b.y = cl(b.y - y * k * pb / t, -38, 38); } }
     return z;
   }
+  const l4 = sc => Object.values(sc.garde).includes('b3');
   function cible(z, p) {
     const { sc, P, puck, T, but } = z, f = { x: p.q ? 89 : -89, y: 0 }, s = Math.sign(f.x);
     if (sc.combat) {
-      if (p.r === 'juge') { const n = +p.id[1], q = sc.duels[n % (sc.duels.length || 1)] || sc.centre; return T < 1.6 ? { x: p.x, y: p.y, v: 5 } : T < 3.4 ? { x: q.x + (n ? 11 : -11), y: q.y + 9, v: 24 } : { x: q.x + (n && sc.duels.length < 2 ? 3 : 0), y: q.y + (n ? 2 : -2), v: 14 }; }
+      if (p.id === 'j2') return { x: p.x, y: p.y, v: 5 };
+      if (p.r === 'juge') { const n = +p.id[1], q = sc.duels[n % (sc.duels.length || 1)] || sc.centre; return T < .7 ? { x: p.x, y: p.y, v: 5 } : T < 3.4 ? { x: q.x + (n ? 11 : -11), y: q.y + 9, v: 24 } : { x: q.x + (n && sc.duels.length < 2 ? 3 : 0), y: q.y + (n ? 2 : -2), v: 14 }; }
       if (p.r === 'duel') { const q = sc.duels.find(q => q.a === p.id || q.b === p.id), g = q.a === p.id ? -1 : 1; if (T > 3.7) return { x: q.x + g * 13, y: q.y + g * 4, v: 9 }; const a = T * 1.5, r = T < 1 ? 5.5 : 4 + Math.sin(T * 13 + g) * .9; return { x: q.x + g * Math.cos(a) * r, y: q.y + g * Math.sin(a) * r, v: 32 }; }
       if (p.r === 'mele') { const n = sc.mele.indexOf(p.id), a = n * 2.4 + T * .5; return { x: sc.centre.x - s * 0 + Math.cos(a) * (T > 3.7 ? 13 : 6) + Math.sin(T * 9 + n) * 1.2, y: sc.centre.y + Math.sin(a) * (T > 3.7 ? 12 : 6) + Math.cos(T * 8 + n) * 1.2, v: 16 }; }
     }
+    if (p.r === 'juge') return officiel(z, p);
+    if (z.stop != null && !but && p.r !== 'g') return { x: p.x + p.vx * .3, y: p.y + p.vy * .3, v: 7 }; 
     if (but) {
       if (!p.q && p.r !== 'g') { const m = P[sc.S], d = T - but.t; if (p === m) return { x: cl(but.x + 6, -88, 84), y: but.y < 0 ? -27 : 27, v: 18 }; const n = sc.A.indexOf(p.id); return d < .25 ? { x: p.x, y: p.y, v: 8 } : { x: m.x + Math.cos(n * 1.35 + .4) * 10.4, y: cl(m.y + Math.sin(n * 1.35 + .4) * 10.4, -37, 37), v: 23 }; }
       return p.r === 'g' ? { x: p.x, y: p.y, v: 0 } : { x: p.x + p.vx * .4, y: p.y + p.vy * .4, v: 7 };
     }
-    if (z.arret && p.id === sc.S) { const G = P[sc.gB]; if (G) { const d = dst(p, G) || 1; return { x: G.x + (p.x - G.x) / d * 13, y: G.y + (p.y - G.y) / d * 13, v: 14 }; } }
+    if (z.arret && p.id === sc.S) { const G = P[sc.gB]; if (G) { const d = dst(p, G) || 1; return { x: G.x + (p.x - G.x) / d * 20, y: G.y + (p.y - G.y) / d * 20, v: 14 }; } }
     if (sc.echec && p.id === sc.echec.de && T > sc.echec.t - .5 && T < sc.echec.t + .8 && !z.frappe) { const m = P[sc.echec.sur], t = Math.min(.35, dst(p, m) / 40); return { x: m.x + m.vx * t, y: m.y + m.vy * t, v: 34, fonce: 1 }; }
     if (z.libre && !z.but) { const l = Object.values(P).filter(q => q.q === p.q && q.r !== 'g' && !q.chute).sort((a, b) => dst(a, puck) - dst(b, puck)); if (l[0] === p) { const u = p.q === sc.libre ? 1 : .8; return { x: puck.x + puck.vx * .3, y: puck.y + puck.vy * .3, v: 29 * u }; } }
     if (Array.isArray(p.r)) { const c = chemin(p.r, T + .22), c2 = chemin(p.r, T + .42); c.sx = (c2.x - c.x) * 5 * (z.ry ?? 1); c.sy = (c2.y - c.y) * 5 * (z.ry ?? 1);
       
       if (p.id === sc.S && T < sc.ts && sc.ts - T < 1.5) { const t = Math.max(.12, sc.ts - T), b = chemin(p.r, sc.ts); return { x: p.x, y: p.y, sx: (b.x - p.x) / t, sy: (b.y - p.y) / t, v: 35 }; } if (!p.q && !z.entre && p.id !== z.porteur) c.x = Math.min(c.x, 20); return { ...c, v: 35 }; }
-    if (p.r === 'g') { const a = Math.atan2(puck.y, Math.max(4, Math.abs(f.x - puck.x))); return { x: f.x - s * Math.cos(a) * 5, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
-    if (p.r[0] === 'b') { const n = +p.r[1], h = n < 2, c = n % 2 ? 1 : -1, px = Math.abs(puck.x), pr = puck.y * c > 6; return { x: s * ((h ? 50 : 73) + (px - 55) * .14 - (h && pr && px < 62 ? 3 : 0)), y: c * (h ? 11 : 8) + puck.y * (h ? .36 : .24), v: 23 }; }
+    if (p.r === 'g') { const a = Math.atan2(puck.y, Math.max(4, Math.abs(f.x - puck.x))); 
+      if (sc.but && p.q && T > sc.ts - .5) { const c = -Math.sign(vise(z, puck).y || 1); return { x: f.x - s * 4.6, y: c * 3, v: 15 }; }
+      return { x: f.x - s * Math.cos(a) * 5, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
+    if (p.r[0] === 'z' && T < sc.sortie) { 
+      const k = +p.r.slice(2), b = -sc.haut, q = p.r[1] === 'D' ? [79, -9 * b] : p.r[1] === 'C' ? [68, 4 * b] : k === b ? [67, 32 * b] : [42, -6 * b]; return { x: q[0], y: q[1], v: 27 }; }
+    if (p.r[0] === 'z') return { ...zone(p.r, puck), v: 29 };
+    if (p.r[0] === 'b') { 
+      const n = +p.r[1], c = n % 2 ? 1 : -1, trois = !l4(sc), f = cl(.5 + puck.y * c / 24, 0, 1), px = Math.abs(puck.x), los = trois ? 0 : cl((60 - px) / 10, 0, 1) * cl((20 - Math.abs(puck.y)) / 8, 0, 1);
+      const bo = n < 2 ? [lerp(61, 54, f), c * lerp(11, 18, f)] : trois ? [75, puck.y * .25] : [lerp(78, 73, f), c * lerp(10, 16, f)], lo = [[51, puck.y * .6], [63, 18], [65, -18], [78, 0]][n] || bo;
+      return { x: s * lerp(bo[0], lo[0], los), y: lerp(bo[1], lo[1], los), v: 24 }; }
     if (p.r === 'entre') { const [a, b] = sc.garde.duo.map(i => P[i]); return { x: Math.min(84, Math.max(a.x, b.x) + (T > sc.ts - 1 ? 5 : 11)), y: lerp(a.y, b.y, .4), v: 26 }; }
-    if (p.r === 'chasse') { const m = P[sc.S], n = sc.B.indexOf(p.id); return { x: m.x - 11 - n * 7, y: m.y + (n % 2 ? 1 : -1) * (4 + n * 4), v: 28 }; }
+    if (p.r === 'chasse') { const m = P[sc.S]; const o = sc.roleB[p.id], [b, y] = o.r === 'D' ? [13, o.k * 11] : o.r === 'A' ? [19, o.k * 29] : [31, 0]; return { x: m.x - b, y: cl(y + m.y * (o.r === 'D' ? .6 : .25), -37, 37), v: 28 }; }
     const m = P[p.r.slice(1)], a = dst(m, f), u = cl(14 / a, 0, .62) * (m.id === sc.S ? .8 : 1); return { x: lerp(m.x + m.vx * .1, f.x, u), y: lerp(m.y + m.vy * .1, f.y, u), v: m.id === sc.S && T > sc.ts - .9 ? 19 : 29 };
   }
   
@@ -9103,23 +9196,23 @@ var Anime = (() => {
     return { a, b: e[3] === 'but' ? vise(z, a) : G ? { x: G.x - 2.5, y: G.y } : { x: 86, y: 5 }, sauf: e[3] === 'but' ? [e[2]] : [e[2], sc.gB], dans: e[0] - T, but: e[3] === 'but' };
   }
   
-  const vise = (z, a) => z.vise ||= { x: 90.6, y: z.P[z.sc.gB] ? 2.5 * (Math.abs(a.y) < 2.5 ? z.P[z.sc.gB].y > 0 ? -1 : 1 : Math.sign(a.y)) : 0 };
+  const vise = (z, a) => z.vise ||= { x: 92, y: z.P[z.sc.gB] ? 4.5 * (Math.abs(a.y) < 2.5 ? z.P[z.sc.gB].y > 0 ? -1 : 1 : Math.sign(a.y)) : 0 };
   const surSegment = (p, a, b) => { const x = b.x - a.x, y = b.y - a.y, u = cl(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1); return { u, x: a.x + x * u, y: a.y + y * u }; };
   
   function rythme(z, dt) {
     const { sc, P, T } = z; if (sc.combat || z.but || T >= sc.ts) return 1; const vol = sc.e.some(e => e[1] !== 'porte' && T >= e[0] && T < e[0] + (e[4] || 0) + (e[5] || 0)); let lag = 0;
     if (!vol) for (const i of new Set([sc.S, z.porteur, sc.e.find(e => e[0] > T)?.[3]])) { const p = P[i]; if (!p || !Array.isArray(p.r)) continue; const c = chemin(p.r, T), q = chemin(p.r, T + .1), x = q.x - c.x, y = q.y - c.y, L = Math.hypot(x, y) || 1; lag = Math.max(lag, ((c.x - p.x) * x + (c.y - p.y) * y) / L, i === sc.S && sc.ts - T < .5 ? dst(c, p) - 2 : 0); }
-    return z.ry = (z.ry ?? 1) + ((vol ? 1 : z.reel > 8.5 ? 1 : cl(1 - (lag - 2.5) / 9, .25, 1)) - (z.ry ?? 1)) * Math.min(1, dt * 12);
+    return z.ry = (z.ry ?? 1) + ((vol ? 1 : z.reel > 8.5 ? 1 : cl(1 - (lag - 2.5) / 9, sc.tirs?.some(q => q.t > T && q.t - T < .36) ? .8 : .25, 1)) - (z.ry ?? 1)) * Math.min(1, dt * 12);
   }
   function pas(z, dt) {
     const { sc, P, puck } = z, l = Object.values(P); z.reel = (z.reel || 0) + dt; const ry = rythme(z, dt); z.T += dt * ry; const T = z.T, V = z.voie = voie(z);
     for (const p of l) {
-      const c = cible(z, p), gd = p.r === 'g'; p.tient = !sc.combat && !z.but && (p.id === sc.S || sc.e.some(e => e[3] === p.id && e[0] + (e[4] || 0) + (e[5] || 0) + .1 > T || e[2] === p.id && (e[1] === 'porte' ? (sc.e.find(q => q[0] > e[0]) || [99])[0] : e[0]) > T - .02)); let x = c.sx != null ? c.sx + (c.x === p.x ? 0 : c.x - p.x - c.sx * .22) * 4 : (c.x - p.x) * 5, y = c.sy != null ? c.sy + (c.y === p.y ? 0 : c.y - p.y - c.sy * .22) * 4 : (c.y - p.y) * 5, mx = c.v, v = Math.hypot(x, y); if (v > mx) { x *= mx / v; y *= mx / v; }
+      const c = cible(z, p), gd = p.r === 'g'; p.tient = sc.combat ? p.r === 'juge' : !z.but && (p.id === sc.S || sc.e.some(e => e[3] === p.id && e[0] + (e[4] || 0) + (e[5] || 0) + .1 > T || e[2] === p.id && (e[1] === 'porte' ? (sc.e.find(q => q[0] > e[0]) || [99])[0] : e[0]) > T - .02)); let x = c.sx != null ? c.sx + (c.x === p.x ? 0 : c.x - p.x - c.sx * .22) * 4 : (c.x - p.x) * 5, y = c.sy != null ? c.sy + (c.y === p.y ? 0 : c.y - p.y - c.sy * .22) * 4 : (c.y - p.y) * 5, mx = c.v, v = Math.hypot(x, y); if (v > mx) { x *= mx / v; y *= mx / v; }
       
-      if (V && !V.sauf.includes(p.id)) { const q = surSegment(p, V.a, V.b), d = dst(p, q), m = gd ? 5.2 : 6.4; if (d < m && (gd || q.u < 1)) { let nx = (p.x - q.x) / (d || 1), ny = (p.y - q.y) / (d || 1); if (d < .4) { const L = dst(V.a, V.b) || 1; nx = -(V.b.y - V.a.y) / L; ny = (V.b.x - V.a.x) / L; } if (gd) { nx = 0; ny = V.b.y > 0 ? -1 : 1; } const k = (m - d) * 9; x += nx * k; y += ny * k; mx = Math.max(mx, gd ? 15 : 24); } }
+      if (V && !V.sauf.includes(p.id)) { const q = surSegment(p, V.a, V.b), d = dst(p, q), m = gd ? 5.2 : V.but !== undefined ? 8.5 : 6.4; if (d < m && (gd || q.u < 1)) { let nx = (p.x - q.x) / (d || 1), ny = (p.y - q.y) / (d || 1); if (d < .4) { const L = dst(V.a, V.b) || 1; nx = -(V.b.y - V.a.y) / L; ny = (V.b.x - V.a.x) / L; } if (gd) { nx = 0; ny = V.b.y > 0 ? -1 : 1; } const k = (m - d) * 9; x += nx * k; y += ny * k; mx = Math.max(mx, gd ? 15 : 24); } }
       
       if (!gd && p.r !== 'duel') for (const q of l) {
-        if (q === p || c.fonce && q.id === sc.echec.sur) continue; const rx = q.x - p.x, ry = q.y - p.y, D = Math.hypot(rx, ry); if (D > 24) continue; const wx = p.vx - q.vx, wy = p.vy - q.vy, w2 = wx * wx + wy * wy, t = w2 > 1 ? cl((rx * wx + ry * wy) / w2, 0, .5) : 0, ex = rx - wx * t, ey = ry - wy * t, E = Math.hypot(ex, ey), m = CORPS + .9; if (E >= m) continue;
+        if (q === p || c.fonce && q.id === sc.echec.sur) continue; const rx = q.x - p.x, ry = q.y - p.y, D = Math.hypot(rx, ry); if (D > 24) continue; const wx = p.vx - q.vx, wy = p.vy - q.vy, w2 = wx * wx + wy * wy, t = w2 > 1 ? cl((rx * wx + ry * wy) / w2, 0, .5) : 0, ex = rx - wx * t, ey = ry - wy * t, E = Math.hypot(ex, ey), m = CORPS + .9 + (!p.tient && !c.fonce && q.r !== 'g' && !z.libre ? q.q === p.q ? 6 : 3 : 0); if (E >= m) continue;
         let nx = -ex / (E || 1), ny = -ey / (E || 1); if (E < 1.5) { nx = -ry / (D || 1); ny = rx / (D || 1); } 
         const k = (m - E) * 3.4 * (q.r === 'g' ? 1.6 : 1) * (p.tient ? q.tient ? .5 : .15 : q.tient ? 1.5 : 1) * (p.id === sc.S && T > sc.ts - 1.1 ? .5 : 1), wl = Math.hypot(x, y) || 1, ux = x / wl, uy = y / wl, av = (nx * ux + ny * uy) * k, co = (-nx * uy + ny * ux) * k, a2 = av < 0 ? av * .3 : av; x += ux * a2 - uy * co; y += uy * a2 + ux * co;
       }
@@ -9134,24 +9227,24 @@ var Anime = (() => {
       const mise = m === 7.8 ? a.id === sc.echec.de ? a : b : false; Ph.contact(a, b, x, y, mise, Math.cos(a.a) * x + Math.sin(a.a) * y < .3 && Math.cos(b.a) * x + Math.sin(b.a) * y > -.3); if (mise) { z.frappe = true; z.frappeT = T; }
     }
     
-    for (const p of l) { if (sc.combat || p.r === 'g') continue; for (const [q, m] of [[z.porteur === p.id || z.but || V && V.dans <= 0 ? null : puck, 6], [{ x: 91, y: 0 }, 7.4], [{ x: -91, y: 0 }, 7.4]]) { if (!q) continue; const d = dst(p, q) || .1; if (d >= m) continue; const k = Math.min(m - d, 28 * dt) * (p.id === sc.S && q !== puck ? .3 : 1); p.x += (p.x - q.x) / d * k; p.y += (p.y - q.y) / d * k; } }
+    for (const p of l) { if (sc.combat || p.r === 'g') continue; for (const [q, m] of [[z.porteur === p.id || z.but || V && V.dans <= 0 ? null : puck, 6], [{ x: 92, y: 0 }, 10], [{ x: -92, y: 0 }, 10]]) { if (!q) continue; const d = dst(p, q) || .1; if (d >= m) continue; const k = Math.min(m - d, 28 * dt) * (p.id === sc.S && q !== puck ? .3 : 1); p.x += (p.x - q.x) / d * k; p.y += (p.y - q.y) / d * k; } }
     if (!z.entre && !sc.combat) for (const p of l) if (!p.q && p.id !== z.porteur && p.x > 22) { p.vx = Math.min(p.vx, (25 - p.x) * 4); p.x = Math.min(p.x, 25.5); }
     for (const p of l) {
       const vm = Math.hypot(p.vx, p.vy); if (vm > 35) { p.vx *= 35 / vm; p.vy *= 35 / vm; }
       p.x = cl(p.x + p.vx * dt, -96, 96); p.y = cl(p.y + p.vy * dt, -38.5, 38.5);
       p.pas = (p.pas || p.id * 1.7) + Math.hypot(p.vx, p.vy) * dt * .32;
-      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, h = p.chute ? p.chute.a : Math.hypot(p.vx, p.vy) > 6 && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = h - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d * Math.min(1, dt * 7);
+      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, gt = !p.chute && !sc.combat && !z.but && Corps.geste(sc, p, T), h = p.chute ? p.chute.a : gt && gt.u > -.6 && gt.u < .4 ? Math.atan2(-p.y, 90 - p.x) : Math.hypot(p.vx, p.vy) > (p.r === 'juge' ? 17 : 6) && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = h - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d * Math.min(1, dt * (gt ? 10 : 7));
     }
     for (const p of l) Corps.suivre(z, p, dt, l);
     for (const x of sc.d) if (x[0] <= T) z.dit = x[1];
     if (T >= sc.duree) z.fin = true;
     if (sc.combat) return;
     let n = 0; sc.e.forEach((x, i) => { if (x[0] <= T) n = i; }); const e = sc.e[n];
-    const baton = p => ({ x: p.x + Math.cos(p.a) * 5 + Math.cos(p.a + 1.57) * Math.sin(T * 7) * 1.1, y: p.y + Math.sin(p.a) * 5 + Math.sin(p.a + 1.57) * Math.sin(T * 7) * 1.1 });
+    const baton = p => { const q = Corps.geste(sc, p, T + .05); if (q && q.u < .1) { const c = Math.cos(p.a), v = Math.sin(p.a); return { x: p.x + c * q.rx - v * q.ry, y: p.y + v * q.rx + c * q.ry }; } return manie(p); }, manie = p => ({ x: p.x + Math.cos(p.a) * 5 + Math.cos(p.a + 1.57) * Math.sin(T * 7) * 1.1, y: p.y + Math.sin(p.a) * 5 + Math.sin(p.a + 1.57) * Math.sin(T * 7) * 1.1 });
     const avant = { x: puck.x, y: puck.y }, porter = (q, p) => { const g = z.prise = Math.min(27, (z.prise ?? 27) + dt * 26); puck.vx += (g * g * (q.x - puck.x) - 1.7 * g * (puck.vx - p.vx)) * dt; puck.vy += (g * g * (q.y - puck.y) - 1.7 * g * (puck.vy - p.vy)) * dt; puck.x += puck.vx * dt; puck.y += puck.vy * dt; };
     
     const recevoir = p => { if (z.recu === n) return; z.recu = n; const v = Math.hypot(puck.vx - p.vx, puck.vy - p.vy), c = Ph.reception(v, p.ph.mains); z.prise = c.prise; puck.vx = p.vx + (puck.vx - p.vx) * c.garde; puck.vy = p.vy + (puck.vy - p.vy) * c.garde; };
-    if (z.n !== n) { z.n = n; z.dev = null; z.de = { x: puck.x, y: puck.y }; }
+    if (z.n !== n) { const q = e[1] !== 'porte' && sc.tirs?.find(q => q.i === e[2] && q.t === e[0]); if (q && q.genre !== 'tape') z.eclat = { x: puck.x, y: puck.y, a: Math.atan2(-puck.y, 90 - puck.x), t: z.reel, n: q.genre === 'poignet' || q.genre === 'feinte' ? 5 : 9 }; z.n = n; z.dev = null; z.de = { x: puck.x, y: puck.y }; }
     if (z.but) {  }
     else if (e[1] === 'porte') { z.porteur = e[2]; porter(baton(P[e[2]]), P[e[2]]); }
     else if (z.libre) { if (z.porteur == null) { Ph.glisser(puck, dt, l.filter(p => !p.chute && Math.hypot(p.x - puck.x, p.y - puck.y) > 2)); const m = l.filter(p => p.r !== 'g' && p.q === sc.libre && !p.chute && T > sc.ts + .75).sort((a, b) => dst(a, puck) - dst(b, puck))[0]; if (m && dst(m, puck) < 7) { z.porteur = m.id; z.prise = 14; } } else porter(baton(P[z.porteur]), P[z.porteur]); }
@@ -9191,44 +9284,74 @@ var Anime = (() => {
   
 
   function jouer(f, qui, o) {
-    const sc = scenario(f, qui), z = scene(sc), cv = o.toile, g = cv.getContext('2d'); const h = horloge(z); let cam = null, camV = 0, der = 0, arr = false, pause = false, req = 0, dernierDit = '';
+    const sc = scenario(f, qui), z = scene(sc), cv = o.toile, g = cv.getContext('2d'); const h = horloge(z); let cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
     z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128;
-    const visee = () => { const L = large() / 2; if (L >= 103) return 0; const x = sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .6) : z.puck.x; return cl(x * D, -103 + L, 103 - L); };
-    function dessine() {
-      const w = cv.clientWidth, r = Math.min(2.5, devicePixelRatio || 1), L = large(), e = w / L, h = Math.round(91 * e); if (!w) return;
-      if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.height = `${h}px`; }
-      g.setTransform(r * e, 0, 0, r * e, (L / 2 - (L >= 206 ? 0 : cam)) * r * e, 45.5 * r * e); g.fillStyle = '#10151b'; g.fillRect(-140, -50, 280, 100);
-      const bord = () => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
-      const air = o.dehors;
+    
+    const zoom = () => { const pc = large() > 150; return sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.75 : 1.35 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
+    const visee = () => { const L = large() / 2 / zo, x = sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return L >= 103 ? 0 : cl(x * D, -103 + L, 103 - L); };
+    const viseeY = () => { const m = 45.5 * (1 - 1 / zo), y = sc.combat ? sc.centre.y : z.but ? z.P[sc.S].y * .8 : z.puck.y * .6; return cl(y * D, -m, m); };
+    const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = Math.max(0, 103 - large() / 2 / zo), m = 45.5 * (1 - 1 / zo); cam = cl(cam, -b, b); camy = cl(camy, -m, m); };
+    const bord = g => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (g, x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (g, x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
+    const air = o.dehors;
+    function decor(g) {
+      g.fillStyle = '#10151b'; g.fillRect(-140, -50, 280, 100);
+      
+      if (!air) for (let n = 0; n < 900; n++) { const x = (n * 61.7) % 224 - 112, y = (n * 37.3) % 92 - 46; if (Math.abs(x) < 78) continue; g.fillStyle = ['#2b3644', '#3a4757', '#222b37', '#4a3b3b', '#31455c'][n % 5]; g.beginPath(); g.arc(x, y, .75 + n % 3 * .12, 0, 7); g.fill(); }
       if (air) { g.fillStyle = air.temp <= 1 ? '#dfe8ef' : '#2f6b3c'; g.fillRect(-140, -50, 280, 100); g.fillStyle = air.temp <= 1 ? '#cfdbe4' : '#37794a'; for (let x = -130; x < 140; x += 40) g.fillRect(x, -50, 20, 100); }
-      bord(); g.fillStyle = air ? '#cbe4f2' : '#f4f8fa'; g.fill(); g.save(); g.clip();
+      bord(g); g.fillStyle = air ? '#cbe4f2' : '#f4f8fa'; g.fill(); g.save(); g.clip();
+      if (!air) { 
+        const l = g.createLinearGradient(0, -44, 0, 44); l.addColorStop(0, '#d9e6ee'); l.addColorStop(.3, '#f8fbfd'); l.addColorStop(.7, '#f5f9fc'); l.addColorStop(1, '#d3e1ea'); g.fillStyle = l; g.fillRect(-103, -45, 206, 90);
+        for (const x of [-84, -50, -17, 17, 50, 84]) for (const y of [-21, 21]) { const q = g.createRadialGradient(x, y, 0, x, y, 19); q.addColorStop(0, '#ffffffd0'); q.addColorStop(1, '#ffffff00'); g.fillStyle = q; g.fillRect(x - 19, y - 19, 38, 38); }
+      }
       if (air) { g.strokeStyle = '#ffffffb0'; g.lineWidth = .7; for (let n = 0; n < 9; n++) { const x = -92 + n * 21, y = (n * 47) % 70 - 35; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 16, y + (n % 2 ? 14 : -14), x + 38, y + 4); g.stroke(); } }
-      li(-89, '#d65a63', .6); li(89, '#d65a63', .6); li(-25, '#4a78c4', 1.6); li(25, '#4a78c4', 1.6); li(0, '#d65a63', 1.6); ce(0, 0, 15, '#4a78c4');
+      li(g, -89, '#d65a63', .6); li(g, 89, '#d65a63', .6); li(g, -25, '#4a78c4', 1.6); li(g, 25, '#4a78c4', 1.6); li(g, 0, '#d65a63', 1.6); ce(g, 0, 0, 15, '#4a78c4');
       if (o.logo?.complete && o.logo.naturalWidth) { g.globalAlpha = .55; g.drawImage(o.logo, -13, -13, 26, 26); g.globalAlpha = 1; }
-      for (const x of [-69, 69]) for (const y of [-22, 22]) { ce(x, y, 15, '#dd8d93'); ce(x, y, 1, '#d65a63', 1); } for (const x of [-20, 20]) for (const y of [-22, 22]) ce(x, y, 1, '#d65a63', 1);
-      for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 6, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); g.beginPath(); g.roundRect(s > 0 ? 89 : -92.6, -3.2, 3.6, 6.4, 1.2); g.fillStyle = z.but && s === D && Math.floor(z.T * 6) % 2 ? '#ffd27a' : '#e3e8ec'; g.fill(); g.strokeStyle = '#b3202c'; g.lineWidth = .9; g.stroke(); }
-      g.restore(); bord(); g.strokeStyle = air ? '#8a5a34' : '#c9d6dc'; g.lineWidth = air ? 2.2 : 1.6; g.stroke(); g.lineCap = 'round';
+      for (const x of [-69, 69]) for (const y of [-22, 22]) { ce(g, x, y, 15, '#dd8d93'); ce(g, x, y, 1, '#d65a63', 1); } for (const x of [-20, 20]) for (const y of [-22, 22]) ce(g, x, y, 1, '#d65a63', 1);
+      if (!air) { g.lineCap = 'round'; for (let n = 0; n < 420; n++) { const x = (n * 73.13) % 200 - 100, y = (n * 41.77) % 84 - 42, a = n * 2.399, l = 2 + n % 7; g.strokeStyle = n % 3 ? '#7d98aa1e' : '#ffffff70'; g.lineWidth = .16 + n % 4 * .05; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .6 + 1, y + Math.sin(a) * l * .6, x + Math.cos(a + .5) * l, y + Math.sin(a + .5) * l); g.stroke(); }
+        
+        bord(g); g.strokeStyle = '#16324a22'; g.lineWidth = 7; g.stroke(); bord(g); g.strokeStyle = '#16324a22'; g.lineWidth = 4; g.stroke(); }
+      g.restore(); bord(g); g.strokeStyle = air ? '#8a5a34' : '#e9f0f4'; g.lineWidth = air ? 2.2 : 2; g.stroke(); if (!air) { g.beginPath(); g.roundRect(-100.2, -42.7, 200.4, 85.4, 26.3); g.strokeStyle = '#e8b93c'; g.lineWidth = .55; g.stroke(); g.beginPath(); g.roundRect(-102, -44.5, 204, 89, 28); g.strokeStyle = '#9fc4d8'; g.lineWidth = .35; g.stroke(); }
+    }
+    function dessine() {
+      const w = cv.clientWidth, r = Math.min(2.5, devicePixelRatio || 1), L = large() / zo, e = w / L, h = Math.round(91 * w / large()); if (!w) return;
+      if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.height = `${h}px`; }
+      
+      const ec0 = r * w / large() * (large() > 150 ? 1.5 : 1.16), c2 = `${Math.round(ec0 * 100)}${!!(o.logo?.complete && o.logo.naturalWidth)}`; if (c2 !== cle) { cle = c2; fond ||= document.createElement('canvas'); fond.width = Math.round(224 * ec0); fond.height = Math.round(92 * ec0); const q = fond.getContext('2d'); q.setTransform(ec0, 0, 0, ec0, 112 * ec0, 46 * ec0); decor(q); }
+      g.setTransform(r * e, 0, 0, r * e, (L / 2 - cam) * r * e, (45.5 / zo - camy) * r * e); g.drawImage(fond, -112, -46, 224, 92);
+      g.save(); bord(g); g.clip();
+      for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 9.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); const vu = z.but && s === D, gn = vu ? 2.2 * Math.exp(-3.2 * (z.T - z.but.t)) * Math.cos(16 * (z.T - z.but.t)) + .3 : 0, gy = vu ? z.puck.y * D : 0;
+        
+        const fil = () => { g.beginPath(); g.moveTo(s * 89, -BUT); g.lineTo(s * 93.6, -BUT + .9); g.quadraticCurveTo(s * (95.4 + gn * 2.4), gy, s * 93.6, BUT - .9); g.lineTo(s * 89, BUT); }; fil(); g.fillStyle = vu && Math.floor(z.T * 6) % 2 ? '#ffd27a' : '#eef2f5'; g.fill(); g.save(); g.clip(); g.strokeStyle = '#a3b1bb'; g.lineWidth = .17; for (let n = -5; n <= 5; n++) { g.beginPath(); g.moveTo(s * 89, n * 1.15); g.lineTo(s * (94.6 + gn), n * 1.02); g.stroke(); } for (const u of [90, 91, 92, 93, 94]) { g.beginPath(); g.moveTo(s * u, -BUT); g.quadraticCurveTo(s * (u + .7 + gn), gy, s * u, BUT); g.stroke(); } g.restore(); fil(); g.strokeStyle = '#b3202c'; g.lineWidth = .8; g.stroke(); g.lineWidth = 1.3; g.beginPath(); g.moveTo(s * 89, -BUT); g.lineTo(s * 89, BUT); g.stroke(); for (const y of [-BUT, BUT]) ce(g, s * 89, y, .95, '#b3202c', 1); }
+      g.restore(); g.lineCap = 'round';
       for (let i = 1; i < z.trace.length; i++) { const a = z.trace[i - 1], b = z.trace[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .75) continue; g.strokeStyle = `rgba(20,24,30,${i / z.trace.length * .45})`; g.lineWidth = 1.1; g.beginPath(); g.moveTo(a[0] * D, a[1] * D); g.lineTo(b[0] * D, b[1] * D); g.stroke(); }
       
       if (!sc.combat) for (const p of Object.values(z.P)) { const v = Math.hypot(p.vx, p.vy); if (v < 14 || p.r === 'g') continue; const ux = p.vx / v, uy = p.vy / v, n = Math.min(7, v * .24); g.strokeStyle = '#7f97a670'; g.lineWidth = .45; for (const s of [-1.5, 1.5]) { g.beginPath(); g.moveTo((p.o.gx - ux * 3.4 - uy * s) * D, (p.o.gy - uy * 3.4 + ux * s) * D); g.lineTo((p.o.gx - ux * (3.4 + n) - uy * s * 1.25) * D, (p.o.gy - uy * (3.4 + n) + ux * s * 1.25) * D); g.stroke(); } }
-      const tous = Object.values(z.P).sort((a, b) => a.y * D - b.y * D).map(p => [p, { D, s: styles[club(p.q)], num: o.num(p.id) }]);
+      const tous = Object.values(z.P).sort((a, b) => a.y * D - b.y * D).map(p => [p, { D, s: styles[club(p.q)], num: p.r === 'juge' ? '' : o.num(p.id) }]);
       if (sc.combat) for (const q of sc.duels) for (const n of [-1, 1]) { g.strokeStyle = '#3a2a1c'; g.lineWidth = .6; g.beginPath(); g.moveTo(q.x + n * 13, q.y + 9 * n); g.lineTo(q.x + n * 17, q.y + 5 * n); g.lineTo(q.x + n * 18.6, q.y + 5.6 * n); g.stroke(); }
+      const ec = z.eclat, ed = ec ? z.reel - ec.t : 1; if (ed < .34) { g.strokeStyle = `rgba(120,150,172,${.9 * (1 - ed / .34)})`; g.lineWidth = .5; for (let n = 0; n < ec.n; n++) { const a = ec.a + (n - (ec.n - 1) / 2) * .26, d = 1.6 + (9 + n % 3 * 4) * ed, L = 1 + n % 2 * .8, x = Math.cos(a), y = Math.sin(a); g.beginPath(); g.moveTo((ec.x + x * d) * D, (ec.y + y * d) * D); g.lineTo((ec.x + x * (d + L)) * D, (ec.y + y * (d + L)) * D); g.stroke(); } }
+      
+      if (z.but) { const b = Math.max(0, 1 - (z.T - z.but.t) / 2.4) * (.55 + .45 * Math.sin((z.T - z.but.t) * 15)), x = 93 * D, q = g.createRadialGradient(x, 0, 0, x, 0, 24); q.addColorStop(0, `rgba(255,40,40,${.75 * b})`); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 24, -24, 48, 48); }
+      
+      if (!air) for (const [p, i] of tous) { g.fillStyle = p.r === 'juge' ? '#20262e' : i.s.b === '#ffffff' ? i.s.x : i.s.b; g.globalAlpha = .13; g.beginPath(); g.ellipse(p.o.gx * D + .6, p.o.gy * D + 3.2, 3.9, 3.1, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       for (const [p, i] of tous) Corps.dessiner(g, z, p, i);
       const mq = z.but && z.P[sc.S]; if (mq) { g.beginPath(); g.arc(mq.o.gx * D, mq.o.gy * D, 6.6, 0, 7); g.strokeStyle = '#d8a34a'; g.lineWidth = .9; g.stroke(); }
       for (const [p, i] of tous) Corps.numero(g, p, i);
-      if (!sc.combat) { ce(z.vp.x * D, z.vp.y * D, 1.35, '#0c0e11', 1); g.strokeStyle = '#fff'; g.lineWidth = .35; g.stroke(); }
+      
+      if (!sc.combat) { const t = sc.tirs.find(q => z.T > q.t && z.T < q.t + .26 && q.genre !== 'tape'), ht = t && !z.but && !z.arret ? Math.sin((z.T - t.t) / .26 * Math.PI) : 0; if (ht) ce(g, z.vp.x * D + ht * .9, z.vp.y * D + ht * 1.9, 1.2, '#00203035', 1); ce(g, z.vp.x * D, z.vp.y * D, 1.35 + .25 * ht, '#0c0e11', 1); g.strokeStyle = '#fff'; g.lineWidth = .4; g.stroke(); }
       
       if (air?.neige) for (let n = 0; n < 46; n++) { const x = -103 + (n * 53 + z.T * (3 + n % 3)) % 206, y = -46 + (n * 31 + z.T * (9 + n % 5 * 2)) % 92; g.beginPath(); g.arc(x, y, .45 + n % 4 * .13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#7fa6bf90'; g.lineWidth = .2; g.stroke(); }
+      
+      if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
     function boucle(t) {
       if (arr) return; let r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
-      if (!pause) { cam ??= visee(); h.avancer(r, d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; }); }
+      if (!pause) { cam ??= visee(); h.avancer(r, camera); }
       cam ??= visee(); dessine(); if (z.dit !== dernierDit) o.dit(dernierDit = z.dit);
       if (z.fin) { arr = true; return o.fin(); } req = requestAnimationFrame(boucle);
     }
     
-    pas(z, Ph.PAS); h.voir(); cam = visee(); dessine(); o.dit(dernierDit = z.dit);
+    pas(z, Ph.PAS); h.voir(); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
     req = requestAnimationFrame(boucle);
     return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, z };
   }
@@ -17565,7 +17688,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   const VERSION = '3.61.0'; 
   
-  const NOUVEAUTES = [["3.61.0",["Real players on the ice: The discs are gone: every player skates, passes, shoots and celebrates goals.","A jersey for every club: Each club has its own pattern in its own colours: dark at home, white on the road.","Weight and momentum: Speed, agility, strength and balance show: wide turns, body checks, falls and rebounds."]],["3.60.0",["Three management levels: Simple, Normal or Full, in Settings. In Simple, your assistants handle the daily work.","Your game style: In Prepare the game: shut it down, crash the net or play physical, for that game only.","Real rivalries: Games against your rival are announced ahead of time. The crowd is louder and the play is rougher.","Lights and goal horn: When your team scores, the arena lights up. A button on the rink mutes the sound.","A clearer game: The button names the period to play. A tactics change counts right away, even mid-game.","More realistic stars: The top scorer finishes around 120 points. 150-point seasons become very rare.","Trade history: See every trade in the league, or only yours.","More names, fewer repeats: Many more last names for players, even in a game you already started.","Sturdier saves: A big save goes online in one shot, and a damaged copy repairs itself.","Your account: You can delete your account and your online save. With no connection, the game tells you clearly."]],["3.59.3",["More realistic stats: Goals, assists, points and goalie averages now look like a real season.","Believable leaders: The top scorer finishes around 55 goals, the top defenseman around 90 points.","Better balanced special teams: The gap between the best and worst teams is smaller, on the power play and on the penalty kill.","Starting with your next game: Your game carries on. Stats already on the books don’t change."]],["3.59.0",["A rival GM: A GM has it in for you: they target your players, trash-talk you and offer bets. You decide how to answer.","A story that follows you: Their moves and your playoff series stay on file from season to season. You can also make peace.","A tenser summer: Your rival can top your offer to a free agent. You get one hour to raise yours.","Another team wants you: After a good season, a team may offer you its GM job. Leave, use it with your owner, or say no."]],["3.58.0",["Three difficulty levels: Easy, normal or hard, for games and for trades. Change them anytime in Settings.","The owner’s vision: Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it.","Taxes matter: A player asks for a bit less in Texas or Florida, a bit more in Montreal or Toronto.","Young players sign earlier: Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."]],["3.57.0",["Real offer sheets: Build a contract for another team’s young player. They must match it or let him go for your picks.","Target tight teams: A capped-out team or a small market will hesitate. If they match, they’re stuck with your contract.","A tense wait: While they think it over, rumors come in. Your picks and your money stay frozen until the verdict."]],["3.56.0",["In-season extensions: Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."]],["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
+  const NOUVEAUTES = [["3.61.0",["Real players on the ice: The discs are gone: every player skates, passes, shoots and celebrates goals.","A jersey for every club: Each club has its own pattern in its own colours: dark at home, white on the road.","Weight and momentum: Speed, agility, strength and balance show: wide turns, body checks, falls and rebounds.","Everyone in position: Box, diamond, 1-3-1: every player holds his spot in the system, just like real hockey.","A variety of shots: Point slap shot, wrist shot, one-timer, deke: every shot has its own wind-up and motion.","Three officials: The referee, with the orange armband, follows the play. The linesmen break up the fights.","Just like on TV: The camera follows the play and moves in on the shot, under the arena lights."]],["3.60.0",["Three management levels: Simple, Normal or Full, in Settings. In Simple, your assistants handle the daily work.","Your game style: In Prepare the game: shut it down, crash the net or play physical, for that game only.","Real rivalries: Games against your rival are announced ahead of time. The crowd is louder and the play is rougher.","Lights and goal horn: When your team scores, the arena lights up. A button on the rink mutes the sound.","A clearer game: The button names the period to play. A tactics change counts right away, even mid-game.","More realistic stars: The top scorer finishes around 120 points. 150-point seasons become very rare.","Trade history: See every trade in the league, or only yours.","More names, fewer repeats: Many more last names for players, even in a game you already started.","Sturdier saves: A big save goes online in one shot, and a damaged copy repairs itself.","Your account: You can delete your account and your online save. With no connection, the game tells you clearly."]],["3.59.3",["More realistic stats: Goals, assists, points and goalie averages now look like a real season.","Believable leaders: The top scorer finishes around 55 goals, the top defenseman around 90 points.","Better balanced special teams: The gap between the best and worst teams is smaller, on the power play and on the penalty kill.","Starting with your next game: Your game carries on. Stats already on the books don’t change."]],["3.59.0",["A rival GM: A GM has it in for you: they target your players, trash-talk you and offer bets. You decide how to answer.","A story that follows you: Their moves and your playoff series stay on file from season to season. You can also make peace.","A tenser summer: Your rival can top your offer to a free agent. You get one hour to raise yours.","Another team wants you: After a good season, a team may offer you its GM job. Leave, use it with your owner, or say no."]],["3.58.0",["Three difficulty levels: Easy, normal or hard, for games and for trades. Change them anytime in Settings.","The owner’s vision: Rebuild, make the playoffs or aim for the Cup: he sets a three-year plan and judges you on it.","Taxes matter: A player asks for a bit less in Texas or Florida, a bit more in Montreal or Toronto.","Young players sign earlier: Teams keep their best young players. Offer sheets become rare and mostly target capped-out teams."]],["3.57.0",["Real offer sheets: Build a contract for another team’s young player. They must match it or let him go for your picks.","Target tight teams: A capped-out team or a small market will hesitate. If they match, they’re stuck with your contract.","A tense wait: While they think it over, rumors come in. Your picks and your money stay frozen until the verdict."]],["3.56.0",["In-season extensions: Other clubs sign their stars before summer. Those who refuse may be moved at the deadline."]],["3.55.0",["Your stars in the spotlight: At the all-star game, your players wear your team colors and their rank shows right away.","More realistic fans: Their mood follows your results, without sticking at the maximum or at zero.","A more mysterious draft: Your scouts learn fast at first, then slower. Follow a prospect with the star to really know them."]],["3.54.0",["Confirm your game plan: In Prepare your game, the Ready button keeps your matchups.","A better balanced draft: Drafts now bring one defenseman for every two forwards. Good defensemen are rare again."]],["3.53.0",["Prepare your game: Office: the other team’s strength, weakness and goalie on a single screen.","Pick your matchups: At home, decide which line and which pair face their top line.","Depth plan: Team, Pipeline: who is in the lineup, who is next, and where you need someone.","Smarter GMs: Teams, your fans and your track record all judge a trade the same way. A steal is still possible, but rare."]],["3.52.0",["Real superstars: The best players make the difference: the leader aims for 120 points, and a few reach 100.","GMs who read their club: A rebuilding club sells from October. A strong club looks to buy.","Refusals explained: A player with an M-NTC clause names three clubs and says why he won’t go.","Left or right defenseman: LD and RD show which side a defenseman plays, like LW and RW for a winger."]],["3.51.0",["The game opens faster, especially on a slow connection: everything comes in a single file","Your game takes three times less space on your device. A long career fits, with nothing removed from its history"]],["3.50.0",["An account without Google: an email and a password are enough","The home and loading screens now have their own rink","Days simulate faster","On iPhone, installing now fits on one screen"]],["3.49.0",["Team finances, in three modes. Off: the salary cap only. Simple: a budget set by the owner. Full: you also handle tickets, the sponsor and investments","Attendance changes at every home game, based on the fans’ mood, ticket prices, the opponent and the day. You see it after the game","At the end of the season, the result sets your next budget and affects the owner’s confidence","Two years of big losses in a row and the team is put up for sale. The new owner can give you more money, cut your budget or invest more","For a game already in progress: Settings, Team finances. Simple and Full begin the following season"]],["3.48.0",["Your press conference: before the first game, you announce the goal for the season yourself, in front of the media. The room, the fans and the owner react, and the standings give the verdict in the spring","At midseason, you can raise or lower your goal, only once","Join after a season: the league plays a year without you, then you pick your club knowing its standing, its draft picks and its cap space"]],["3.47.0",["Outdoor games: two or three per season, in a stadium, between randomly drawn teams. One article announces them early in the season, another comes out before each game","The ice looks different for an outdoor game: bluish and scratched up, with wooden boards, and snow on some nights"]],["3.45.0",["League, Teams: a stats table for all 32 teams. Shots, special teams, faceoffs, penalties, close games, form. Your team and every team page show the league rank","Players: points and shots per game, hat tricks, overtime goals, shorthanded assists, goalie starts. Leaders: power-play goals, game winners, shots, ice time, penalties and rookies","Lefty or righty: a defenseman on the wrong side plays on his backhand, a one-sided unit scores less, and right-handed defensemen are worth more","More realistic simulation: better-rested goalies, better-balanced ice time, a more wide-open second period, more decisive overtimes"]],["3.44.0",["Every coach has a face: 86 different looks, at the podium and in the coach’s file. Change your coach and you get a new face","22 new coaches, 7 of them women. The list now mirrors the league’s general managers"]],["3.43.0",["Media availability after the big moments: first game, playoffs, a big win or loss, a rough game. Choose your coach’s answers, or let your coach talk","The GM is called in at the deadline, a player may point fingers, and the other coach answers: rivalries and friendships are born","Box score: goals and penalties in order","League, Teams: the cap space each team has left, and two menus to choose which ones to see and in what order","Team page: record, rank, cap space, injuries and draft picks","Player profile: his playoffs, year by year","Standings on phones: goals, then home and road form"]],["3.42.0",["Second position: more than one forward in four is just as good elsewhere. “LW/C” plays center at full strength, the others are out of position","The room: after a trade, choose how to talk about it. Explain, thank, get behind the new player or turn the page","Transactions: the history shows the condition of a conditional pick, then how it turned out","Farm team: the player’s file shows his current season and keeps the next ones, year by year"]],["3.41.0",["War Room in English: the whole game is translated. Switch languages anytime in Settings, and your save comes with you"]],["3.40.0",["Live games: in the final minute, the scoreboard shows tenths of a second and the clock runs smoothly, a little slower"]]];
   
   const CLE_SANS = 'warroom.sanscompte', lireSans = () => { try { return localStorage.getItem(CLE_SANS) === '1'; } catch { return false; } };
   const retenirSans = x => { sansCompte = x; try { x ? localStorage.setItem(CLE_SANS, '1') : localStorage.removeItem(CLE_SANS); } catch { } };
@@ -21626,7 +21749,7 @@ ${details()}`;
   
   const encre34 = t => clarte(vif(t)) < .3 ? vif(t) : clarte(t.c1) < .3 ? t.c1 : clarte(t.c2) < .3 ? t.c2 : '#2b3440';
   
-  const physique61 = i => { const p = P(i), h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', h, c: p.c }; };
+  const physique61 = i => { const p = P(i), h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', p: p.p, h, c: p.c }; };
   function animer(l, fin) {
     const f = l.shift(); if (!f) { film = null; arretR = null; const z = live.querySelector('.glace9'); z.classList.remove('film34'); z.querySelector('.vue34')?.remove(); return fin(); }
     const z = live.querySelector('.glace9'), att = T(M.sd[f.k ?? 0].t); clearTimeout(finBut); $('but').hidden = true;
