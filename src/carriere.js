@@ -18,14 +18,15 @@ const Carriere = (() => {
     batisseur: ['Reconstructeur', 'Il paie cher les jeunes et les choix de repêchage.'],
     prudent: ['Comptable', 'Il fuit les gros contrats.'],
   };
-  const DGS = ['Marc Levasseur', 'Doug Harmon', 'Sylvie Arsenault', 'Pete Kowalski', 'Lars Nyberg', 'Gilles Thériault', 'Ron Whitaker', 'Dana Sutherland', 'Éric Vaillancourt', 'Mike Brannigan', 'Jarmo Lehtinen', 'Claude Boisvert', 'Steve Ostrowski', 'Kevin Garland', 'Patrice Lavigne', 'Tom Gallagher', 'Mikael Sandgren', 'Julie Corriveau', 'Brad Ellison', 'Réjean Fortier', 'Scott Penwarden', 'Viktor Sedlak', 'Alain Desrosiers', 'Craig Dunham', 'Nancy Bélair', 'Jim Rourke', 'Mathias Keller', 'Yvon Marcotte', 'Greg Lindahl', 'Sam Petrakis', 'Luc Charbonneau', 'Wade Forsyth'];
+  const DGS = ['Marc Levasseur', 'Doug Harmon', 'Sylvain Arsenault', 'Pete Kowalski', 'Lars Nyberg', 'Gilles Thériault', 'Ron Whitaker', 'Dana Sutherland', 'Éric Vaillancourt', 'Mike Brannigan', 'Jarmo Lehtinen', 'Claude Boisvert', 'Steve Ostrowski', 'Kevin Garland', 'Patrice Lavigne', 'Tom Gallagher', 'Mikael Sandgren', 'Jules Corriveau', 'Brad Ellison', 'Réjean Fortier', 'Scott Penwarden', 'Viktor Sedlak', 'Alain Desrosiers', 'Craig Dunham', 'Normand Bélair', 'Jim Rourke', 'Mathias Keller', 'Yvon Marcotte', 'Greg Lindahl', 'Sam Petrakis', 'Luc Charbonneau', 'Wade Forsyth'];
   // Ceux qui attendent leur chance : un club qui change de DG pige ici, ou ramène un ancien congédié ailleurs
-  const RELEVE = ['Benoît Lacasse', 'Harvey Stroud', 'Ingrid Halden', 'Denis Gauvreau', 'Trevor Hallman', 'Pavel Hruska', 'Chantal Morissette', 'Glenn Abernathy', 'Rolf Ekdahl', 'Martin Quesnel', 'Curtis Yarrow', 'Hélène Dansereau', 'Warren Tuckett', 'Juha Rantala', 'Serge Bellefleur', 'Neil Cranston', 'Tomas Zelenka', 'Francine Lussier', 'Barry Whitlock', 'Mikko Saarela', 'Roland Pinsonneault', 'Dean Castellan', 'Karen Oakes', 'Stéphane Guertin', 'Phil Rademaker', 'Emil Strand', 'Jocelyn Barrette', 'Ted Molnar', 'Laurent Chicoine', 'Audrey Kimball'];
-  // Trois noms servaient aussi à un entraîneur, un chroniqueur et une DG de club : les parties commencées suivent
-  const RENOMMES = { 'Anders Holm': 'Mikael Sandgren', 'Kevin Marsh': 'Kevin Garland', 'Ingrid Solberg': 'Ingrid Halden' };
+  const RELEVE = ['Benoît Lacasse', 'Harvey Stroud', 'Ivar Halden', 'Denis Gauvreau', 'Trevor Hallman', 'Pavel Hruska', 'Charles Morissette', 'Glenn Abernathy', 'Rolf Ekdahl', 'Martin Quesnel', 'Curtis Yarrow', 'Henri Dansereau', 'Warren Tuckett', 'Juha Rantala', 'Serge Bellefleur', 'Neil Cranston', 'Tomas Zelenka', 'François Lussier', 'Barry Whitlock', 'Mikko Saarela', 'Roland Pinsonneault', 'Dean Castellan', 'Kent Oakes', 'Stéphane Guertin', 'Phil Rademaker', 'Emil Strand', 'Jocelyn Barrette', 'Ted Molnar', 'Laurent Chicoine', 'Aubrey Kimball'];
+  // Des noms remplacés depuis : les parties commencées suivent
+  const RENOMMES = { 'Anders Holm': 'Mikael Sandgren', 'Kevin Marsh': 'Kevin Garland', 'Ingrid Solberg': 'Ivar Halden', 'Sylvie Arsenault': 'Sylvain Arsenault', 'Julie Corriveau': 'Jules Corriveau', 'Nancy Bélair': 'Normand Bélair', 'Ingrid Halden': 'Ivar Halden', 'Chantal Morissette': 'Charles Morissette', 'Hélène Dansereau': 'Henri Dansereau', 'Francine Lussier': 'François Lussier', 'Karen Oakes': 'Kent Oakes', 'Audrey Kimball': 'Aubrey Kimball' };
   const nomDG = (t, S) => { const n = S?.dgs?.[t]?.nom || DGS[t % DGS.length]; return RENOMMES[n] || n; };
   function assurer(S) {
     if (!S.dgs) { const styles = Object.keys(STYLES), l = S.teams.map((t, i) => styles[i % styles.length]).sort(() => R() - .5); S.dgs = l.map(style => ({ style, rancune: 0 })); }
+    for (const g of S.dgLibres || []) g.nom = RENOMMES[g.nom] || g.nom;
     S.journal ||= []; S.hostiles ||= [];
     return S;
   }

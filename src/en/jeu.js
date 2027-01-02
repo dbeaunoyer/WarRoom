@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1932],["coachs",2016],["visages",2216],["personnel",2282],["contracts",2772],["depistage",3576],["draft",3807],["entrevues",4323],["semaine",4468],["parcours",4814],["potentiel",5092],["espoirs",5212],["farm",5341],["gestion",5691],["news",6018],["repliques",6375],["room",6514],["chambre",7083],["relations",7445],["backstage",7699],["ambiance",7835],["recits",7947],["pause",8159],["reprise",8444],["anime",8689],["vie",8929],["micro",9226],["finances",9644],["vision",9924],["rival",10006],["poste",10214],["rentree",10281],["coupe",10561],["retraite",10672],["incertains",11057],["camp",11160],["reaction",11339],["jugement",11617],["contreoffre",11702],["trade",11951],["conseiller",12885],["diagnostic",13052],["negotiation",13158],["draftroom",13560],["threeway",13852],["courrier",14033],["discipline",14556],["bilan",14673],["bruit",14829],["suites",14997],["travail",15086],["appels",15149],["carriere",15407],["chronique",15866],["ligue",16137],["nuage",16348],["secours",16463],["place",16497],["logos",16530],["langue",16600],["dehors",16685],["plans",16747],["pages",16809],["ui",16928]];
+var PLAN = [["engine",2],["trophees",1932],["coachs",2016],["visages",2216],["personnel",2282],["contracts",2772],["depistage",3576],["draft",3807],["entrevues",4323],["semaine",4468],["parcours",4814],["potentiel",5092],["espoirs",5212],["farm",5341],["gestion",5691],["news",6018],["repliques",6375],["room",6514],["chambre",7083],["relations",7445],["backstage",7699],["ambiance",7835],["recits",7947],["pause",8159],["reprise",8444],["anime",8689],["vie",8929],["micro",9226],["finances",9644],["vision",9924],["rival",10006],["poste",10214],["rentree",10281],["coupe",10561],["retraite",10672],["incertains",11057],["camp",11160],["reaction",11339],["jugement",11617],["contreoffre",11702],["trade",11951],["conseiller",12885],["diagnostic",13052],["negotiation",13158],["draftroom",13560],["threeway",13852],["courrier",14033],["discipline",14556],["bilan",14673],["bruit",14829],["suites",14997],["travail",15086],["appels",15149],["carriere",15407],["chronique",15867],["ligue",16138],["nuage",16349],["secours",16464],["place",16498],["logos",16531],["langue",16601],["dehors",16686],["plans",16748],["pages",16810],["ui",16929]];
 
 
 
@@ -2065,26 +2065,26 @@ var Entraineurs = (() => {
     c('Troy Manning', 'trap', 'dump', 4, 5, 4, 2630, 'He gives his stars some rope.'),
     
     c('Bill Harkness', 'eq', 'dump', 3, 3, 2, 2400, 'Defense comes first.'),
-    c('Laura Pemberton', 'agr', 'vol', 4, 3, 4, 2600, 'She bets on speed.'),
+    c('Lewis Pemberton', 'agr', 'vol', 4, 3, 4, 2600, 'He bets on speed.'),
     c('Marcus Boateng', 'eq', 'ctrl', 3, 3, 4, 2350, 'He likes long possessions.'),
     c('Keith Donnelly', 'agr', 'dump', 3, 5, 2, 2150, 'He wants hits.'),
     c('Ted Yamada', 'trap', 'ctrl', 3, 2, 4, 1950, 'A clear system and few speeches.'),
-    c('Colleen Barrett', 'agr', 'dump', 3, 5, 1, 3800, 'She wants hits.'),
+    c('Colin Barrett', 'agr', 'dump', 3, 5, 1, 3800, 'He wants hits.'),
     c('Nick Stavros', 'trap', 'dump', 2, 4, 2, 2700, 'Demanding, but he explains.'),
     c('Grant Ferguson', 'eq', 'ctrl', 4, 3, 3, 3720, 'He gives his stars some rope.'),
     c('Raj Dhaliwal', 'agr', 'vol', 4, 2, 4, 2050, 'He bets on speed.'),
-    c('Steph Kozlowski', 'eq', 'ctrl', 3, 2, 3, 3050, 'She likes long possessions.'),
+    c('Stefan Kozlowski', 'eq', 'ctrl', 3, 2, 3, 3050, 'He likes long possessions.'),
     c('Darnell Hughes', 'agr', 'ctrl', 4, 4, 3, 2620, 'He bets on speed.'),
     c('Wayne Tillman', 'trap', 'dump', 2, 5, 1, 2900, 'Defense comes first.'),
-    c('Megan Ashworth', 'agr', 'vol', 5, 2, 5, 1750, 'She gives her stars some rope.'),
+    c('Miles Ashworth', 'agr', 'vol', 5, 2, 5, 1750, 'He gives his stars some rope.'),
     c('Rick Sandoval', 'eq', 'vol', 3, 3, 3, 2300, 'Demanding, but he explains.'),
     c('Cam Redfern', 'trap', 'ctrl', 2, 3, 4, 1850, 'A clear system and few speeches.'),
-    c('Joan Mulvaney', 'eq', 'dump', 4, 3, 1, 2550, 'She shortens her bench as soon as it heats up.'),
+    c('John Mulvaney', 'eq', 'dump', 4, 3, 1, 2550, 'He shortens his bench as soon as it heats up.'),
     c('Henrik Sandell', 'eq', 'ctrl', 3, 2, 4, 2450, 'He likes long possessions.'),
     c('Timo Karvonen', 'trap', 'ctrl', 2, 3, 3, 2100, 'Patient, he wins 2-1.'),
-    c('Astrid Fossum', 'eq', 'ctrl', 3, 2, 5, 1600, 'She lets young players learn from their mistakes.'),
+    c('Asbjorn Fossum', 'eq', 'ctrl', 3, 2, 5, 1600, 'He lets young players learn from their mistakes.'),
     c('Jiri Vanek', 'trap', 'vol', 3, 4, 2, 2800, 'Demanding, but he explains.'),
-    c('Lena Brunner', 'eq', 'ctrl', 3, 3, 3, 2980, 'She prepares every game down to the last detail.'),
+    c('Leon Brunner', 'eq', 'ctrl', 3, 3, 3, 2980, 'He prepares every game down to the last detail.'),
     c('Marek Dolezal', 'agr', 'ctrl', 4, 3, 4, 1700, 'He gives his stars some rope.'),
   ];
   
@@ -2248,7 +2248,7 @@ var Visages = (() => {
   
   const TETES = ('105500100 100210000 107200211 003620115 113101020 101602123 116502210 104100011 012001121 008310030 114040212 103710140 102001200 119250003 107630160 019300204 103522211 201150033 106110022 '
     + '115420240 009700134 202141021 401010206 114230126 006310041 107401213 115101052 004300222 103721151 201350000 002000224 105640110 112131035 009140203 114300142 10a200050 107510221 004630116 206110031 113641160 205010215 401050044 '
-    + '117602210 00b303120 421012034 010440200 026002010 10c601110 213620201 014600224 300050110 00b702105 511040000 402031213 12d100030 234520121 027301102 00a400120 034310065 022650244 00c703100 116620234 03b201010 019110026 '
+    + '117602210 001303120 421012034 010440200 026002010 106611110 213620201 014600224 300050110 000712105 511040000 402031213 121120030 234520121 027301102 007410120 034310065 022650244 006713100 116620234 031231010 019110026 '
     
     + '101241001 206130212 119400020 205250134 501010143 114521226 000340201 112141012 303600120 007430235 116251004 402040216 210110132 108121225 '
     + '10b100002 00a300040 20c100055 10d401000 50e000020 10b602110 32a000035 00c303001').split(' ');
@@ -10926,7 +10926,7 @@ var Retraite = (() => {
     Presse().note(S, `${n} is coaching a final season behind the bench.`);
     return true;
   }
-  const PRENOMS = ['Rémi', 'Owen', 'Émilie', 'Tomas', 'Jonah', 'Félix', 'Grant', 'Karl', 'Dominic', 'Wes', 'Audrey', 'Petr', 'Nolan', 'Sébastien', 'Ingrid', 'Colby', 'Mathis', 'Leif'], FAMILLES = ['Castonguay', 'Radley', 'Garneau', 'Lindahl', 'Pruitt', 'Arsenault', 'Ellery', 'Mäntylä', 'Rancourt', 'Tolliver', 'Lessard', 'Vondra', 'Whitcombe', 'Beaulac', 'Nyquist-Roy', 'Farrow', 'Quesnel', 'Sandvik'];
+  const PRENOMS = ['Rémi', 'Owen', 'Émile', 'Tomas', 'Jonah', 'Félix', 'Grant', 'Karl', 'Dominic', 'Wes', 'André', 'Petr', 'Nolan', 'Sébastien', 'Ingmar', 'Colby', 'Mathis', 'Leif'], FAMILLES = ['Castonguay', 'Radley', 'Garneau', 'Lindahl', 'Pruitt', 'Arsenault', 'Ellery', 'Mäntylä', 'Rancourt', 'Tolliver', 'Lessard', 'Vondra', 'Whitcombe', 'Beaulac', 'Nyquist-Roy', 'Farrow', 'Quesnel', 'Sandvik'];
   const MOTS = ['Winning teams everywhere, in junior and in the minors.', 'Few words, a lot of preparation.', 'Video first, emotion second.', 'Real trust in young players.', 'Defense above all.', 'Lines that change often, and it works.', 'Demanding in practice, calm on game night.', 'Hard-hitting hockey.', 'A tight system: two goals are enough.', 'The puck, all the time.'];
   
   function chefs(S) {
@@ -15425,14 +15425,15 @@ var Carriere = (() => {
     batisseur: ['Rebuilder', 'Pays a lot for young players and draft picks.'],
     prudent: ['Accountant', 'Avoids big contracts.'],
   };
-  const DGS = ['Marc Levasseur', 'Doug Harmon', 'Sylvie Arsenault', 'Pete Kowalski', 'Lars Nyberg', 'Gilles Thériault', 'Ron Whitaker', 'Dana Sutherland', 'Éric Vaillancourt', 'Mike Brannigan', 'Jarmo Lehtinen', 'Claude Boisvert', 'Steve Ostrowski', 'Kevin Garland', 'Patrice Lavigne', 'Tom Gallagher', 'Mikael Sandgren', 'Julie Corriveau', 'Brad Ellison', 'Réjean Fortier', 'Scott Penwarden', 'Viktor Sedlak', 'Alain Desrosiers', 'Craig Dunham', 'Nancy Bélair', 'Jim Rourke', 'Mathias Keller', 'Yvon Marcotte', 'Greg Lindahl', 'Sam Petrakis', 'Luc Charbonneau', 'Wade Forsyth'];
+  const DGS = ['Marc Levasseur', 'Doug Harmon', 'Sylvain Arsenault', 'Pete Kowalski', 'Lars Nyberg', 'Gilles Thériault', 'Ron Whitaker', 'Dana Sutherland', 'Éric Vaillancourt', 'Mike Brannigan', 'Jarmo Lehtinen', 'Claude Boisvert', 'Steve Ostrowski', 'Kevin Garland', 'Patrice Lavigne', 'Tom Gallagher', 'Mikael Sandgren', 'Jules Corriveau', 'Brad Ellison', 'Réjean Fortier', 'Scott Penwarden', 'Viktor Sedlak', 'Alain Desrosiers', 'Craig Dunham', 'Normand Bélair', 'Jim Rourke', 'Mathias Keller', 'Yvon Marcotte', 'Greg Lindahl', 'Sam Petrakis', 'Luc Charbonneau', 'Wade Forsyth'];
   
-  const RELEVE = ['Benoît Lacasse', 'Harvey Stroud', 'Ingrid Halden', 'Denis Gauvreau', 'Trevor Hallman', 'Pavel Hruska', 'Chantal Morissette', 'Glenn Abernathy', 'Rolf Ekdahl', 'Martin Quesnel', 'Curtis Yarrow', 'Hélène Dansereau', 'Warren Tuckett', 'Juha Rantala', 'Serge Bellefleur', 'Neil Cranston', 'Tomas Zelenka', 'Francine Lussier', 'Barry Whitlock', 'Mikko Saarela', 'Roland Pinsonneault', 'Dean Castellan', 'Karen Oakes', 'Stéphane Guertin', 'Phil Rademaker', 'Emil Strand', 'Jocelyn Barrette', 'Ted Molnar', 'Laurent Chicoine', 'Audrey Kimball'];
+  const RELEVE = ['Benoît Lacasse', 'Harvey Stroud', 'Ivar Halden', 'Denis Gauvreau', 'Trevor Hallman', 'Pavel Hruska', 'Charles Morissette', 'Glenn Abernathy', 'Rolf Ekdahl', 'Martin Quesnel', 'Curtis Yarrow', 'Henri Dansereau', 'Warren Tuckett', 'Juha Rantala', 'Serge Bellefleur', 'Neil Cranston', 'Tomas Zelenka', 'François Lussier', 'Barry Whitlock', 'Mikko Saarela', 'Roland Pinsonneault', 'Dean Castellan', 'Kent Oakes', 'Stéphane Guertin', 'Phil Rademaker', 'Emil Strand', 'Jocelyn Barrette', 'Ted Molnar', 'Laurent Chicoine', 'Aubrey Kimball'];
   
-  const RENOMMES = { 'Anders Holm': 'Mikael Sandgren', 'Kevin Marsh': 'Kevin Garland', 'Ingrid Solberg': 'Ingrid Halden' };
+  const RENOMMES = { 'Anders Holm': 'Mikael Sandgren', 'Kevin Marsh': 'Kevin Garland', 'Ingrid Solberg': 'Ivar Halden', 'Sylvie Arsenault': 'Sylvain Arsenault', 'Julie Corriveau': 'Jules Corriveau', 'Nancy Bélair': 'Normand Bélair', 'Ingrid Halden': 'Ivar Halden', 'Chantal Morissette': 'Charles Morissette', 'Hélène Dansereau': 'Henri Dansereau', 'Francine Lussier': 'François Lussier', 'Karen Oakes': 'Kent Oakes', 'Audrey Kimball': 'Aubrey Kimball' };
   const nomDG = (t, S) => { const n = S?.dgs?.[t]?.nom || DGS[t % DGS.length]; return RENOMMES[n] || n; };
   function assurer(S) {
     if (!S.dgs) { const styles = Object.keys(STYLES), l = S.teams.map((t, i) => styles[i % styles.length]).sort(() => R() - .5); S.dgs = l.map(style => ({ style, rancune: 0 })); }
+    for (const g of S.dgLibres || []) g.nom = RENOMMES[g.nom] || g.nom;
     S.journal ||= []; S.hostiles ||= [];
     return S;
   }

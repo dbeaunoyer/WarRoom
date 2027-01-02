@@ -8,7 +8,7 @@ test('Un DG ne porte pas le nom d’un entraîneur, d’un chroniqueur ou d’un
 });
 test('Une partie commencée suit le nouveau nom', () => {
   assert.equal(C.nomDG(0, { dgs: [{ nom: 'Anders Holm' }] }), 'Mikael Sandgren');
-  assert.equal(C.nomDG(0, { dgs: [{ nom: 'Ingrid Solberg' }] }), 'Ingrid Halden');
+  assert.equal(C.nomDG(0, { dgs: [{ nom: 'Ingrid Solberg' }] }), 'Ivar Halden');
 });
 const E = require('../src/engine.js');
 const compte = l => { const m = {}; for (const p of l) m[p.l] = (m[p.l] || 0) + 1; return m; };

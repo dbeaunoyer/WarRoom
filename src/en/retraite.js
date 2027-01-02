@@ -255,7 +255,7 @@ const Retraite = (() => {
     Presse().note(S, `${n} is coaching a final season behind the bench.`);
     return true;
   }
-  const PRENOMS = ['Rémi', 'Owen', 'Émilie', 'Tomas', 'Jonah', 'Félix', 'Grant', 'Karl', 'Dominic', 'Wes', 'Audrey', 'Petr', 'Nolan', 'Sébastien', 'Ingrid', 'Colby', 'Mathis', 'Leif'], FAMILLES = ['Castonguay', 'Radley', 'Garneau', 'Lindahl', 'Pruitt', 'Arsenault', 'Ellery', 'Mäntylä', 'Rancourt', 'Tolliver', 'Lessard', 'Vondra', 'Whitcombe', 'Beaulac', 'Nyquist-Roy', 'Farrow', 'Quesnel', 'Sandvik'];
+  const PRENOMS = ['Rémi', 'Owen', 'Émile', 'Tomas', 'Jonah', 'Félix', 'Grant', 'Karl', 'Dominic', 'Wes', 'André', 'Petr', 'Nolan', 'Sébastien', 'Ingmar', 'Colby', 'Mathis', 'Leif'], FAMILLES = ['Castonguay', 'Radley', 'Garneau', 'Lindahl', 'Pruitt', 'Arsenault', 'Ellery', 'Mäntylä', 'Rancourt', 'Tolliver', 'Lessard', 'Vondra', 'Whitcombe', 'Beaulac', 'Nyquist-Roy', 'Farrow', 'Quesnel', 'Sandvik'];
   const MOTS = ['Winning teams everywhere, in junior and in the minors.', 'Few words, a lot of preparation.', 'Video first, emotion second.', 'Real trust in young players.', 'Defense above all.', 'Lines that change often, and it works.', 'Demanding in practice, calm on game night.', 'Hard-hitting hockey.', 'A tight system: two goals are enough.', 'The puck, all the time.'];
   // L'été : les entraîneurs qui s'arrêtent, avant que les bancs bougent
   function chefs(S) {
