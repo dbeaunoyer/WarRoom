@@ -36,16 +36,22 @@ const Glace = (() => {
     }
     /* Pendant l'action : chaque patin laisse sa coupe, et un arrêt brusque soulève de la neige qui reste là.
        dt = le temps passé depuis la dernière image, D = le sens du dessin. */
-    const avant = new Map();
+    // On note les marques, puis on les trace d'un coup, deux fois par seconde : toucher à l'image de la glace force à la recopier au complet
+    const avant = new Map(); let file = [], depuis = 0;
     function suivre(g, z, D, dt) {
-      if (!(dt > 0) || z.sc.combat) return; g.save(); g.lineCap = 'round';
+      if (!(dt > 0) || z.sc.combat) return; noter(z, D, dt); if ((depuis += dt) < .5 || !file.length) return; depuis = 0;
+      g.save(); g.lineCap = 'round'; g.lineWidth = .2; g.strokeStyle = z.sc.direct ? 'rgba(96,128,148,.07)' : 'rgba(96,128,148,.26)';
+      g.beginPath(); for (const m of file) if (m.length === 4) { g.moveTo(m[0], m[1]); g.lineTo(m[2], m[3]); } g.stroke();
+      for (const m of file) if (m.length === 3) { const [X, Y, h] = m; g.fillStyle = 'rgba(112,142,160,.28)'; g.beginPath(); g.arc(X + .2, Y + .2, .17 + .24 * h, 0, 6.3); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, .12 + .24 * h, 0, 6.3); g.fill(); }
+      g.restore(); file = [];
+    }
+    function noter(z, D, dt) {
       for (const p of Object.values(z.P)) {
-        if (!p.o) continue; const x = p.o.gx * D, y = p.o.gy * D, v = Math.hypot(p.vx, p.vy), a = avant.get(p.id), q = { x, y, v, n: a?.n || 0 }; avant.set(p.id, q); if (!a || v < 7) continue;
+        if (!p.o) continue; const x = p.o.gx * D, y = p.o.gy * D, v = Math.hypot(p.vx, p.vy), a = avant.get(p.id), q = { x, y, v, n: a?.n || 0, m: a?.m || [x, y] }; avant.set(p.id, q); if (!a || v < 7) continue;
         const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < .02 || d > 4) continue; const ux = dx / d, uy = dy / d;
-        for (const s of [-1.3, 1.3]) { g.strokeStyle = z.sc.direct ? 'rgba(96,128,148,.15)' : 'rgba(96,128,148,.26)'; g.lineWidth = .2; g.beginPath(); g.moveTo(a.x - uy * s, a.y + ux * s); g.lineTo(x - uy * s, y + ux * s); g.stroke(); }
-        const frein = (a.v - v) / dt; if (frein > 60 && v > 14 && z.T - q.n > 2.5) { q.n = z.T; const T = Math.floor(z.T * 60); for (let n = 0; n < 7; n++) { const e = Math.sin(T + n * 12.9) * 43758.5, h = e - Math.floor(e), X = x + ux * (2.5 + h * 3) - uy * (n - 4) * .7, Y = y + uy * (2.5 + h * 3) + ux * (n - 3) * .5; if (!dedans(X, Y, 1.5)) continue; g.fillStyle = 'rgba(112,142,160,.28)'; g.beginPath(); g.arc(X + .2, Y + .2, .17 + .24 * h, 0, 6.3); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, .12 + .24 * h, 0, 6.3); g.fill(); } }
+        const ml = Math.hypot(x - a.m[0], y - a.m[1]); if (ml > 1.4) { if (ml < 6) { const X = (x - a.m[0]) / ml * 1.3, Y = (y - a.m[1]) / ml * 1.3; for (const s of [-1, 1]) file.push([a.m[0] - Y * s, a.m[1] + X * s, x - Y * s, y + X * s]); } q.m = [x, y]; }
+        const frein = (a.v - v) / dt; if (frein > 60 && v > 14 && z.T - q.n > 2.5) { q.n = z.T; const T = Math.floor(z.T * 60); for (let n = 0; n < 7; n++) { const e = Math.sin(T + n * 12.9) * 43758.5, h = e - Math.floor(e), X = x + ux * (2.5 + h * 3) - uy * (n - 4) * .7, Y = y + uy * (2.5 + h * 3) + ux * (n - 3) * .5; if (dedans(X, Y, 1.5)) file.push([X, Y, h]); } }
       }
-      g.restore();
     }
     return { usure: u, coupes, neige, decor, suivre };
   }

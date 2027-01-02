@@ -344,16 +344,16 @@ const Anime = (() => {
   /* ---------- Le dessin ----------
      o = { toile, clubs: [local, visiteur], couleurs: [,], num(i), dit(texte), but(): la rondelle entre, fin(), logo, bandeau: le bas de l'image est couvert après un but, bancs: [joueurs assis du local, du visiteur], part: la part des sièges occupés, reprise(1 le volet passe, 2 elle joue) : sans elle, pas de reprise } */
   function jouer(f, qui, o) {
-    const sc = o.direct ? o.direct.sc : scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = o.direct || scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
+    const sc = o.direct ? o.direct.sc : scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = o.direct || scene(sc), h = horloge(z), z2 = null, rep = 0, bande = [], iB = 0, vu = null, sens = 1, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat || o.direct ? q : q ? 1 - f.k : f.k, D = sc.dir;
     z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100, glace = Gl.creer({ t: f.t, per: f.per, dehors: o.dehors }); const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
     // La caméra suit la rondelle comme à la télévision : elle se rapproche en zone, sur un but et sur une bagarre
-    const zoom = () => { if (o.direct) return z.but && z.T > z.but.t + .35 ? 1.12 : z.chaud() ? 1.22 : 1; const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
-    const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); // De près, on voit les gradins derrière le filet
+    const zoom = () => { const pc = large() > 150; if (o.direct && !rep) return (pc ? 1.18 : 1) * (z.but && z.T > z.but.t + .35 ? 1.12 : z.siffle?.pens ? 1.05 : z.impact?.gros && z.T - z.impact.t < 1 ? 1.42 : z.chaud() ? 1.22 : 1); if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
+    const visee = () => { const L = large() / 2 / zo, x = rep ? (97 - L) * sens : z.siffle?.pens ? lerp(z.puck.x, (z.siffle.pens[0].k ? -1 : 1) * 15, .75) : z.impact?.gros && z.T - z.impact.t < 1 ? lerp(z.puck.x, z.impact.x, .7) : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); // De près, on voit les gradins derrière le filet
     const vers = y => cl(y, Gr.HAUT + HT / 2 / zo, Gr.BAS - HT / 2 / zo);
     // De loin, l'image se tient un peu plus haut que la glace : les bancs restent visibles. Après un but, elle monte encore : le banc saute, et le bandeau couvre le bas
-    const viseeY = () => { const haut = -4 * cl((1.3 - zo) / .2, 0, 1); return vers(rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 * D : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) * D + haut * 2.4 : sc.combat ? sc.centre.y * D : z.but ? z.P[sc.S].y * .5 * D - (o.bandeau ? 9 : 4) : z.puck.y * cl(.3 + (zo - 1) * 1.5, .3, .6) * D + haut); };
-    const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = borne(large() / 2 / zo); cam = cl(cam, -b, b); camy = vers(camy); };
+    const viseeY = () => { const haut = -4 * cl((1.3 - zo) / .2, 0, 1); return vers(z.siffle?.pens ? 20 : !rep && z.impact?.gros && z.T - z.impact.t < 1 ? z.impact.y * .7 : rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 * D : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) * D + haut * 2.4 : sc.combat ? sc.centre.y * D : z.but ? z.P[sc.S].y * .5 * D - (o.bandeau ? 9 : 4) : z.puck.y * cl(.3 + (zo - 1) * 1.5, .3, .6) * D + haut); };
+    const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = z.impact?.gros && z.T - z.impact.t < .6 ? 7 : 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = borne(large() / 2 / zo); cam = cl(cam, -b, b); camy = vers(camy); };
     const bord = g => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (g, x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (g, x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
     const air = o.dehors;
     function decor(g) {
@@ -378,7 +378,8 @@ const Anime = (() => {
       if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.height = `${h}px`; }
       // Le décor ne bouge pas : on le dessine une fois, puis on le recopie
       const ec0 = r * w / large() * (large() > 150 ? 1.5 : 1.16), c2 = `${Math.round(ec0 * 100)}${!!(o.logo?.complete && o.logo.naturalWidth)}`; if (c2 !== cle) { cle = c2; fond ||= document.createElement('canvas'); fond.width = Math.round(226 * ec0); fond.height = Math.round(124 * ec0); const q = fond.getContext('2d'); q.setTransform(ec0, 0, 0, ec0, 113 * ec0, 64 * ec0); decor(q); }
-      g.setTransform(r * e, 0, 0, r * e, (L / 2 - cam) * r * e, (HT / 2 / zo - camy) * r * e); g.drawImage(fond, -113, -64, 226, 124);
+      const im = z.impact, ti = im ? z.T - im.t : 9, sec = ti < .45 ? (im.gros ? 1.3 : .5) * Math.exp(-7 * ti) * r * e : 0; // la secousse d'une mise en échec
+      g.setTransform(r * e, 0, 0, r * e, (L / 2 - cam) * r * e + Math.sin(ti * 75) * sec, (HT / 2 / zo - camy) * r * e + Math.cos(ti * 61) * sec); g.drawImage(fond, -113, -64, 226, 124);
       const vue = { x0: cam - L / 2, x1: cam + L / 2, y0: camy - HT / 2 / zo, y1: camy + HT / 2 / zo }; tour.salle(g, vue, r * e, ec0); tour.banc(g, z, f, vue, ec0);
       g.save(); bord(g); g.clip();
       for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 9.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); const vu = z.but && s === (z.butK == null ? D : z.butK ? -1 : 1), gn = vu ? 2.2 * Math.exp(-3.2 * (z.T - z.but.t)) * Math.cos(16 * (z.T - z.but.t)) + .3 : 0, gy = vu ? z.puck.y * D : 0;
@@ -391,6 +392,8 @@ const Anime = (() => {
       const tous = Object.values(z.P).sort((a, b) => a.y * D - b.y * D).map(p => [p, { D, s: styles[club(p.q)], num: p.r === 'juge' ? '' : o.num(p.id) }]);
       if (sc.combat) for (const q of sc.duels) for (const n of [-1, 1]) { g.strokeStyle = '#3a2a1c'; g.lineWidth = .6; g.beginPath(); g.moveTo(q.x + n * 13, q.y + 9 * n); g.lineTo(q.x + n * 17, q.y + 5 * n); g.lineTo(q.x + n * 18.6, q.y + 5.6 * n); g.stroke(); }
       const ec = z.eclat, ed = ec ? z.reel - ec.t : 1; if (ed < .34) { g.strokeStyle = `rgba(120,150,172,${.9 * (1 - ed / .34)})`; g.lineWidth = .5; for (let n = 0; n < ec.n; n++) { const a = ec.a + (n - (ec.n - 1) / 2) * .26, d = 1.6 + (9 + n % 3 * 4) * ed, L = 1 + n % 2 * .8, x = Math.cos(a), y = Math.sin(a); g.beginPath(); g.moveTo((ec.x + x * d) * D, (ec.y + y * d) * D); g.lineTo((ec.x + x * (d + L)) * D, (ec.y + y * (d + L)) * D); g.stroke(); } }
+      // Le choc d'une mise en échec : un anneau et de la glace qui vole
+      if (ti < .5) { const u = ti / .5, G = im.gros ? 1 : .6; g.strokeStyle = `rgba(74,112,140,${.7 * (1 - u)})`; g.lineWidth = 1.1 * (1 - u) + .2; g.beginPath(); g.arc(im.x * D, im.y * D, 3 + 9 * G * Math.sqrt(u), 0, 7); g.stroke(); for (let n = 0; n < 14 * G; n++) { const a = im.a + (n * 2.4 % 2.2 - 1.1), d = 3 + (6 + n * 37 % 11) * G * (1 - (1 - u) ** 2), x = (im.x + Math.cos(a) * d) * D, y = (im.y + Math.sin(a) * d) * D; g.beginPath(); g.arc(x, y, (.35 + n % 3 * .2) * (1 - u * .6), 0, 7); g.fillStyle = `rgba(255,255,255,${1 - u})`; g.fill(); g.strokeStyle = `rgba(90,125,150,${.8 * (1 - u)})`; g.lineWidth = .18; g.stroke(); } }
       // La lumière rouge du but
       if (z.but) { const b = Math.max(0, 1 - (z.T - z.but.t) / 2.4) * (.55 + .45 * Math.sin((z.T - z.but.t) * 15)), x = 93 * (z.butK == null ? D : z.butK ? -1 : 1), q = g.createRadialGradient(x, 0, 0, x, 0, 24); q.addColorStop(0, `rgba(255,40,40,${.75 * b})`); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 24, -24, 48, 48); }
       // Chaque joueur se reflète un peu sur la glace
@@ -406,23 +409,32 @@ const Anime = (() => {
       // Les coins de l'image un peu plus sombres, comme dans un objectif
       if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
+    /* En continu, on garde en mémoire la dernière seconde et demie avant le but : la reprise la repasse, image par image */
+    const noter = () => { if (!o.direct || !o.reprise || rep) return; if (z.but ? z.T < z.but.t + .46 && vu !== z.but : sc.ts < 50 && z.T > sc.ts - 1.6) { const Q = {}; for (const i in z.P) { const p = z.P[i]; Q[i] = { ...p, chute: p.chute && { ...p.chute }, o: { ...p.o, tr: p.o.tr?.slice(-6) || [] } }; } bande.push({ T: z.T, reel: z.reel, sc: z.sc, P: Q, puck: { ...z.puck }, vp: { ...z.puck }, but: z.but, butK: z.butK, arret: z.arret, porteur: z.porteur, trace: z.trace.slice(), eclat: z.eclat, impact: z.impact, dit: z.dit }); if (!z.but && bande.length > 260) bande.shift(); } else if (!z.but) bande.length = 0; };
+    const repasser = r => { const v = bande[Math.min(bande.length - 1, iB | 0)]; iB += r * LENT / Ph.PAS; for (const i in v.P) { const q = v.P[i].o; q.gx = q.x; q.gy = q.y; q.ga = q.a; } z = v; return iB >= bande.length; };
     /* La reprise : la même scène rejouée au ralenti, de près. Tout est à pas fixe et sans hasard, donc c'est exactement le même but.
        On la prépare en douce pendant la fête, quelques pas par image. */
     const LENT = .42, DEBUT = Math.max(0, sc.ts - .75), preparer = n => { z2 ||= scene(sc); while (n-- > 0 && z2.T < DEBUT) pas(z2, Ph.PAS); };
     function boucle(t) {
       if (arr) return; const r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
-      if (!pause) {
+      if (!pause && o.direct) {
+        const Z = o.direct, im = Z.impact; cam ??= visee(); const r2 = im?.gros && Z.T - im.t < .5 ? r * .5 : r; // Le temps se suspend un peu sur une grosse mise en échec
+        if (volet) { if ((volet -= r) <= 0) { volet = 0; if (rep) { rep = 0; z = Z; z.T = Math.max(z.T, z.but.t + 3.56); bande.length = 0; o.reprise(3); } else { rep = 1; iB = 0; sens = Z.butK ? -1 : 1; repasser(0); o.reprise(2); } zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; } }
+        else if (rep) { if (repasser(r)) { volet = .24; o.reprise(1); } else for (let n = 0; n < 4; n++) camera(r / 4); }
+        else { h.avancer(r2, d => { noter(); camera(d); }); if (fond) glace.suivre(fond.getContext('2d'), z, D, r2); if (o.reprise && z.but && z.but !== vu && z.T > z.but.t + 2.9) { vu = z.but; if (bande.length > 60) { volet = .24; o.reprise(1); } } }
+        tour.avancer(z, f, rep ? r * LENT : r2, rep); o.image?.(Z);
+      } else if (!pause) {
         cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
         if (volet) { if ((volet -= r) <= 0) { volet = 0; preparer(1e4); z = z2; h = horloge(z); rep = 1; h.avancer(Ph.PAS); zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; o.reprise(2); } }
         else { h.avancer(rep ? r * LENT : r, camera); if (!rep && fond) glace.suivre(fond.getContext('2d'), z, D, r); } tour.avancer(z, f, rep ? r * LENT : r, rep);
       }
       cam ??= visee(); dessine(); if (!rep && z.dit !== dernierDit) o.dit(dernierDit = z.dit);
-      if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
+      if (o.direct ? z.fin : rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!o.direct && !rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
     }
     // Le premier dessin tout de suite : la hauteur ne saute pas
     if (o.direct) o.direct.tour?.(tour); else tour.changement(z); (z.pas || pas)(z, Ph.PAS); h.voir(); tour.avancer(z, f, 0); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
     req = requestAnimationFrame(boucle);
-    return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, get z() { return z; } };
+    return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, passer() { if (rep && !volet) { volet = .24; o.reprise(1); } }, get z() { return z; } };
   }
   return { scenario, scene, pas, horloge, jouer };
 })();

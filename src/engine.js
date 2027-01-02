@@ -881,7 +881,8 @@ const E = (() => {
       this.pushLog('info', k, `Temps d’arrêt des ${this.S.teams[s.t].nick}.`); return true;
     }
     step() {
-      if (this.over) return; this.mom *= .95; const [A, B] = this.sd, left = this.len() - this.t, S = this.S;
+      if (this.over) return; if (this.dg != null) { this.coups = []; this.tirsVus = []; this.gelVu = null; } // ce que le match en continu montrera
+      this.mom *= .95; const [A, B] = this.sd, left = this.len() - this.t, S = this.S;
       // Le banc adverse (ou les deux, en simulation) prend son temps d'arrêt quand la glace penche trop
       for (const s of this.sd) if (s.k !== this.dg && !s.to && this.per === 3 && (s.k ? this.mom : -this.mom) > .45 && s.sc <= this.sd[1 - s.k].sc) this.tempsArret(s.k);
       for (const s of this.sd) { // retrait du gardien
@@ -1111,7 +1112,8 @@ const E = (() => {
     // De quoi montrer le jeu, seulement quand quelqu'un regarde : rien ici ne change le match
     filmer(k, type, x, y, sh, pass, sit, u) {
       if (this.dg == null) return null; this.films ||= [];
-      return { k, type, x, y, sh, pass, de: sit.de ?? null, tireur: sit.tireur ?? null, u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), but: false, per: this.per, t: this.t };
+      const f = { k, type, x, y, sh, pass, de: sit.de ?? null, tireur: sit.tireur ?? null, u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), but: false, per: this.per, t: this.t };
+      this.tirsVus?.push(f); return f;
     }
     compter(b) {
       if (b.film) this.films.push({ ...b.film, but: true });
@@ -1311,14 +1313,14 @@ const E = (() => {
       this.pushLog('pen', x.k, `Mêlée après le geste contre ${x.qui}. ${this.nm(m[0])} et ${this.nm(m[1])} écopent de 2 minutes chacun.`);
     }
     extras(u, n) {
-      if (this.gele != null) { const k = this.gele; this.gele = null; if (this.per < 4) { const r = R(), seuil = x => .0065 * (1 + this.chaud * .9) * x * (1 + (this.sd[0].T.phys + this.sd[1].T.phys - 6) * .12); if (r < seuil(1.6) && r < seuil(this.riv(u) ? 1.6 : 1)) this.melee(u, k); } }
+      if (this.gele != null) { const k = this.gele; this.gele = null; this.gelVu = k; if (this.per < 4) { const r = R(), seuil = x => .0065 * (1 + this.chaud * .9) * x * (1 + (this.sd[0].T.phys + this.sd[1].T.phys - 6) * .12); if (r < seuil(1.6) && r < seuil(this.riv(u) ? 1.6 : 1)) this.melee(u, k); } }
       if (this.riposte) this.repondre(u);
       if (this.cible) this.reglerCompte(u);
       const chaleur = this.chaud;
       this.chaud = chaleur < .05 ? 0 : chaleur * .985; // la tension retombe avec le temps
       this.sd.forEach((s, k) => {
         const o = this.sd[1 - k], ph = (s.aj?.hit || 1) * (1 + (s.T.phys - 3) * .22) * (1 + chaleur * .2);
-        if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; if (R() < .05) { this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(pick(u[1 - k]))}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
+        if (R() < .125 * ph) { const i = wpick(u[k], i => Math.pow(this.p(i).a[7], 1.8)); s.b[i][10]++; const coup = { k, i }; this.coups?.push(coup); if (R() < .05) { coup.v = pick(u[1 - k]); this.pushLog('hit', k, `${this.nm(i)} sert une solide mise en échec à ${this.nm(coup.v)}.`); if (R() < .03 + chaleur * .08 && this.per < 4) this.jeter(u, 'La mise en échec ne passe pas. '); } }
         if (this.per > 3 && R() > .45) return;
         if (s.pen.length < 2 && R() < .0195 * (1 + chaleur * .18) * this.arb[1] * (this.po ? .82 : 1) * (s.aj?.pen || 1) * (1 + (s.T.phys - 3) * .25) * (s.T.fore === 'agr' ? 1.1 : 1) * (n[k] < n[1 - k] ? .7 : 1)) {
           const i = wpick(u[k], i => Math.pow(22 - this.p(i).a[11], 1.6)), banc = R() < .03, tirage = !banc && R() < .06;

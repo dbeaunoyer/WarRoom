@@ -3586,7 +3586,7 @@ ${details()}`;
     ${groupe('Display', [
       choix('Langue · Language', 'The game reloads, your game stays the same.', `<div class="sg9">${LANGUES.map(([k, n]) => `<button lang="${k}" data-a="langue:${k}" aria-pressed="${(k === 'en') === ANGLAIS}">${n}</button>`).join('')}</div>`),
       rang('Articles after a game', S.nopop ? 'They wait for you in News' : 'They open on their own', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Open articles after a game" data-a="popups"></button>`),
-      choix('Animated plays during a game', ['The game runs without animation.', 'Every goal plays out on the ice.', 'Goals, big chances and fights.'][animations()], seg('animations', ANIMS, animations())),
+      choix('Animated plays during a game', ['The game runs without animation.', 'Every goal plays out on the ice.', 'En vitesse Normal, tout le match se joue sur la glace.'][animations()], seg('animations', ANIMS, animations())),
       choix('Goal horn', 'It sounds when the home team scores.', seg('klaxon60', ['Off', 'On'], klaxonOn() ? 1 : 0)),
       choix('Office on phone', nouveauTel() ? 'The essentials on one screen.' : 'The old layout.', `<div class="sg9">${[['nouveau', 'New'], ['classique', 'Classic']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
       lg ? '' : rang('First steps', S.pas ? 'The guide is open in your Office' : 'Six steps to discover the game', 'pas:revoir', S.pas ? 'Restart' : 'Review')])}
@@ -4127,7 +4127,8 @@ ${details()}`;
     }
     choisi = null; paint(); banc(i);
   }
-  const ctl = () => { $('ct').innerHTML = film ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Resume' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finish</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Skip the play</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Back to the office</button>` : `<button class="btn" data-a="pause"${!clock && M.per > 1 && !M.t ? ' style="grid-column:1/-1"' : ''}>${clock ? 'Pause' : M.per > 1 && !M.t ? M.per === 2 ? 'Play the 2nd period' : M.per === 3 ? 'Play the 3rd period' : 'Play overtime' : M.t ? 'Resume' : 'Play'}</button>${[[420, 'Normal'], [110, 'Fast']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finish</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Timeout used' : 'Timeout'}</button>`; };
+  const roule = () => film?.direct ? !film.pause : !!clock;
+  const ctl = () => { $('ct').innerHTML = film && !film.direct ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Resume' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finish</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Skip the play</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Back to the office</button>` : `<button class="btn" data-a="pause"${!roule() && !film && M.per > 1 && !M.t ? ' style="grid-column:1/-1"' : ''}>${roule() ? 'Pause' : film ? 'Load' : M.per > 1 && !M.t ? M.per === 2 ? 'Play the 2nd period' : M.per === 3 ? 'Play the 3rd period' : 'Play overtime' : M.t ? 'Resume' : 'Play'}</button>${[[420, 'Normal'], [110, 'Fast']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finish</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Timeout used' : 'Timeout'}</button>`; };
   /* Sous la minute, le tableau montre les dixièmes et l'horloge coule jusqu'au prochain jeu, un peu plus lentement.
      En pause, elle s'arrête où elle est et repart de là. */
   let reste40 = 0;
@@ -4139,7 +4140,7 @@ ${details()}`;
     const couler = () => { if (clock !== moi || !$('ck')) return; reste40 = Math.max(but, de - (de - but) * (performance.now() - debut) / duree); $('ck').textContent = reste40 <= 0 ? '0.0' : tableau40(reste40); requestAnimationFrame(couler); };
     requestAnimationFrame(couler);
   }
-  const run = () => { if (M.attente || arretR) return; finConseil(); clearTimeout(clock); avancer40(speed); ctl(); };
+  const run = () => { if (M.attente || arretR) return; finConseil(); clearTimeout(clock); if (enContinu()) return continu(); avancer40(speed); ctl(); };
   /* ---------- Reprise vidéo pendant le match ---------- */
   let vuesR = 0, arretR = null;
   const couleurs = k => ({ attaque: T(M.sd[k].t).c1, defense: T(M.sd[1 - k].t).c1 });
@@ -4224,6 +4225,40 @@ ${details()}`;
     film = { arreter: j.arreter, pause: false, passer: suite, basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
     arretR = () => { j.arreter(); film = null; const g = live.querySelector('.glace9'); g?.classList.remove('film34'); g?.querySelector('.vue34')?.remove(); }; ctl();
   }
+  /* ---------- Le match en continu ----------
+     En vitesse Normal, avec les animations à « Tout » : chaque période se joue au complet sur la glace.
+     Le moteur avance de vingt secondes à la fois ; le tableau et le fil ne dévoilent une tranche qu'une fois vue. */
+  const enContinu = () => animations() === 2 && speed >= 200 && !M.over;
+  function continu() {
+    clearTimeout(clock); clock = null; clearTimeout(finBut); $('but').hidden = true;
+    const e = live.querySelector('.glace9'), long = M.len(), per = M.per, t0 = M.t, hote = T(M.sd[0].t), f = { k: 0, t: t0, per }; let tour = null, premiere = null, j = null;
+    const moi = film = { direct: true, pause: false, secret: false, arreter: () => j?.arreter(), basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
+    const montrer = () => { moi.secret = false; if (film === moi) paint(); }, L = Direct.lire(M, () => { if (premiere) montrer(); });
+    const suivant = () => { const q = L.suivant(); premiere ||= q; moi.secret = !!q && (q.pens.length > 0 || q.bref || q.tirs.some(x => x.but)); return q; };
+    const z = Direct.creer({ qui: physique61, suivant, per, graine: per * 7919 + M.sd[0].t * 131 + t0 + (S.day || 0), film: f, finPeriode: () => !L.stop && !M.attente, permuter: (k, a, b) => tour?.permuter(k, a, b), cachot: l => tour?.cachot(l), siffle: pens => { if (!pens) return false; montrer(); const q = pens[0]; return pens.length === 1 && (q.min > 2 || (q.i + per * 3 + M.pens.length) % 5 < 2); },
+      plan: q => { // La caméra du cachot : pas à chaque punition
+        ecran.querySelector('.plan64')?.remove(); if (!q) return; const club = T(M.sd[q.k].t), p = P(q.i);
+        ecran.insertAdjacentHTML('beforeend', `<div class="plan64">${Cachot.plan({ id: q.i, s: Bonshommes.style(club, encre34(club), q.k === 0), logo: Logos.de(club) ? Logos.lien(club) : null, ab: esc(club.ab), fond: encre34(hote), decor: Logos.de(hote) ? Logos.lien(hote) : null, mot: esc(hote.nick.toUpperCase()) })}<div class="band62" style="--a:${club.c1};--b:${vif(club)}">${crest(club, 38)}<div><strong><i>${p.n ?? ''}</i>${esc(p.l)}</strong><span>${esc(q.motif[0].toUpperCase() + q.motif.slice(1))}</span></div><p><b>${q.min}</b>min</p></div></div>`);
+      } });
+    z.tour = t => { tour = t; };
+    e.classList.add('film34', 'direct64'); e.querySelector('.vue34')?.remove();
+    e.insertAdjacentHTML('beforeend', '<div class="vue34"><div class="ecran62"><canvas role="img" aria-label="Le match vu de haut"></canvas></div><p class="dit34" aria-live="polite"></p></div>');
+    const ecran = e.querySelector('.ecran62'), dit = e.querySelector('.dit34'), oter = q => ecran.querySelectorAll(q).forEach(x => x.remove()); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
+    const fermer = () => { j?.arreter(); if (film === moi) film = null; arretR = null; e.classList.remove('film34', 'direct64'); e.querySelector('.vue34')?.remove(); };
+    moi.fermer = () => { fermer(); paint(); if (M.attente) { demanderDefi(); return true; } vuesR = (M.revues || []).length; filmsVus = (M.films || []).length; return false; };
+    j = Anime.jouer(f, physique61, { direct: z, toile: ecran.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', bancs: banc63(premiere), punis: premiere.box, part: salle63(), logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, bandeau: true, dit: t => { dit.textContent = t; },
+      image: () => { reste40 = Math.max(0, long - z.jeu); const t = tableau40(reste40); if ($('ck').textContent !== t) $('ck').textContent = t; },
+      but: x => { f.k = x.k; if (!x.doute) { bandeau62(x, ecran); montrer(); } if (x.k === 0) { ecran.insertAdjacentHTML('beforeend', '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>'); klaxonSonne = M.goals.length; klaxon(); } },
+      reprise: n => { const club = T(M.sd[z.butK ?? 0].t); oter('.volet62'); if (n === 1) ecran.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${club.c1}">${crest(club, 46)}</div>`); else if (n === 2) { ecran.classList.add('rep62'); ecran.insertAdjacentHTML('beforeend', '<button class="etiq62" data-a="passerfilm">Reprise · Passer</button>'); } else { ecran.classList.remove('rep62'); oter('.etiq62,.band62,.lum60'); } },
+      fin: () => {
+        moi.secret = false; if (M.attente) { fermer(); return demanderDefi(); }
+        filmsVus = (M.films || []).length; const q = L.stop; fermer();
+        if (q?.revue) { vuesR = M.revues.length; return diffuser(M.revues.at(-1)); }
+        if (q?.bagarre && M.per === per && !M.over) return animer([q.bagarre], () => { paint(); run(); });
+        paint(); if (M.over || M.per !== per) { conseil(); return ctl(); } run();
+      } });
+    moi.passer = () => j.passer(); arretR = fermer; ctl();
+  }
   function tick() {
     const per = M.per; M.step();
     if (M.attente) { clock = null; paint(); return demanderDefi(); }
@@ -4252,10 +4287,10 @@ ${details()}`;
   }
   let annonce31 = false;
   function paint() {
-    if (film) return; // rien n'est dévoilé pendant l'action
+    if (film && (!film.direct || film.secret)) return; // rien n'est dévoilé pendant l'action
     const s = M.sd, tot = k => s[k].sog.reduce((a, b) => a + b, 0), left = Math.max(0, M.len() - M.t); [0, 1].forEach(k => { $('s' + k).textContent = s[k].sc; $('h' + k).textContent = tot(k) + (tot(k) === 1 ? ' shot' : ' shots'); });
-    reste40 = left; $('ck').textContent = M.over ? 'Final' : tableau40(left); const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Overtime' : M.x === 'TB' ? 'Shootout' : '') : (M.per > 3 ? 'Overtime' : ['1st', '2nd', '3rd'][M.per - 1] + ' period'); const av = M.avantage(); if (!M.over && n[0] !== n[1]) $('str').insertAdjacentHTML('beforeend', `<span class="mn31">${n[1]}-on-${n[0]}${av ? ` · ${mmss(av.reste)}` : ''}</span>`);
-    elan(s); annonce31 = annoncer31(annoncerBut()); sommaireDirect(); triosDirect();
+    if (!film) { reste40 = left; $('ck').textContent = M.over ? 'Final' : tableau40(left); } const n = s.map(x => M.strength(x) + (x.pulled ? 1 : 0)); $('str').textContent = M.over ? (M.x === 'P' ? 'Overtime' : M.x === 'TB' ? 'Shootout' : '') : (M.per > 3 ? 'Overtime' : ['1st', '2nd', '3rd'][M.per - 1] + ' period'); const av = M.avantage(); if (!M.over && n[0] !== n[1]) $('str').insertAdjacentHTML('beforeend', `<span class="mn31">${n[1]}-on-${n[0]}${av ? ` · ${mmss(av.reste)}` : ''}</span>`);
+    elan(s); if (film) { butsVus = M.goals.length; combatsVus = (M.combats || []).length; const a = M.avantage(); avantageVu = a ? `${a.k}${a.n}` : ''; annonce31 = false; } else annonce31 = annoncer31(annoncerBut()); sommaireDirect(); triosDirect();
     const now = M.shots.filter(d => d.per === M.per);
     $('dots').innerHTML = now.map((d, i) => { const t = T(s[d.k].t), l = i === now.length - 1; return d.r === 'g' ? `<circle cx="${d.x}" cy="${d.y}" r="4.500" fill="${t.c1}" stroke="#15181d" stroke-width="1"/><circle cx="${d.x}" cy="${d.y}" r="1.800" fill="${t.c2}"/>` : `<circle cx="${d.x}" cy="${d.y}" r="${l ? 2.8 : 1.9}" fill="${d.r === 'm' ? '#fff' : t.c1}" stroke="${t.c1}" stroke-width=".8" opacity="${l ? 1 : .6}"/>`; }).join('');
     $('ice').textContent = M.over ? 'Solid dot: shot. Circle: goal. Latest period shown.' : M.on ? 'On the ice: ' + M.on[my].map(i => P(i).l).join(', ') + '. In net: ' + (s[my].pulled ? 'personne' : P(s[my].g).l) + '.' : 'Dot: shot on goal. Large circle: goal.';
@@ -4560,8 +4595,8 @@ ${details()}`;
     autres53: c => fenetre(Plans.POSTES.find(x => x[0] === c)[1], `<ul class="mv9 ca36">${Plans.poste(S, c).autres.map(espoir53).join('')}</ul>`),
     decider53: () => { decider53 = !decider53; draw(true); }, poste53: c => { poste53 = c; draw(); },
     passerfilm: () => film?.passer(), animations: v => { try { localStorage.setItem(CLE_ANIM, v); } catch { return toast('Can’t keep this choice on this device.'); } draw(); },
-    pause: () => { if (film) return film.basculer(); if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); filmsVus = (M.films || []).length; paint(); ctl(); },
-    tarret: () => { if (M && !M.over && M.tempsArret(my)) { if (clock) { clearTimeout(clock); clock = null; } paint(); ctl(); } },
+    pause: () => { if (film) return film.basculer(); if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (film?.direct && speed < 200) { const va = !film.pause; if (film.fermer()) return; if (va && !M.over) return run(); } if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); filmsVus = (M.films || []).length; paint(); ctl(); },
+    tarret: () => { if (M && !M.over && M.tempsArret(my)) { if (film?.direct) film.basculer(true); if (clock) { clearTimeout(clock); clock = null; } paint(); ctl(); } },
     banc: () => { choisi = null; banc(); }, bsel: i => bsel(+i), clouer: i => clouer(+i), suivreconseil: (a, b) => { permuter(+a, +b); finConseil(); paint(); toast('Change made, for this game.'); }, passerconseil: () => finConseil(), gswap: () => { if (!M.over) M.swapGoalie(my); paint(); }, gpull: () => { const s = M.sd[my]; s.man = !s.pulled; s.pulled = s.man; paint(); },
     liveend: () => { const avant = S.nArt || 0, o = Trade.jouer(S, M).offre; M = null; live.close(); save(); tab = 'bureau'; draw(true); annoncer(avant, o); },
     oui: id => { const r = Trade.accepter(S, +id); if (r) issueOffre(id, 'oui'); if (dlg.open) dlg.close(); if (!r) return toast('This offer is no longer valid.'); undo = []; save(); draw(); toast(r.arrive ? `Trade completed: ${r.arrive.l} joins your team.` : 'Trade completed.'); },

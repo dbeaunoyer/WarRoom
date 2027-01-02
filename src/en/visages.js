@@ -60,6 +60,11 @@ const Visages = (() => {
     for (const c of nom) h = (h * 31 + c.charCodeAt(0)) % 99991;
     return l[h % l.length];
   }
-  return { TETES, tete, rang, dg };
+  // Le visage seul d'un joueur, pour aller sous un casque : toujours le même pour le même joueur
+  function visage(id) {
+    const q = k => { const v = Math.sin(id * 57.31 + k * 19.7) * 43758.5; return v - Math.floor(v); }, x = q(1), [p1, p2, p3] = PEAU[x < .42 ? 0 : x < .74 ? 1 : x < .86 ? 2 : x < .92 ? 3 : x < .97 ? 4 : 5], k = POIL[x > .86 ? 0 : Math.floor(q(2) * 5)], fo = Math.floor(q(3) * 4), ba = [0, 1, 1, 2, 3, 4, 4, 5][Math.floor(q(4) * 8)], b = Math.floor(q(5) * 3);
+    return `<path d="M47 48h26v22q-13 9-26 0z" fill="${p2}"/><path d="${FORME[fo]}" fill="${p1}"/><path d="M50 41q-2 3-1 6M70 41q2 3 1 6" stroke="${p3}" stroke-width="1.200" fill="none" stroke-linecap="round"/><path d="M46 28.500l10 1.800M64 30.300l10-1.800" stroke="${k}" stroke-width="2.800" fill="none" stroke-linecap="round"/><g class="yeux64"><ellipse cx="51.500" cy="34" rx="3.400" ry="2" fill="#f4f6f8"/><ellipse cx="68.500" cy="34" rx="3.400" ry="2" fill="#f4f6f8"/><circle cx="51.500" cy="34" r="1.700" fill="#2b221c"/><circle cx="68.500" cy="34" r="1.700" fill="#2b221c"/></g><path d="M60 34l-2 8h4" fill="none" stroke="${p3}" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/>${barbe(ba, k)}<path d="${['M54 49.500q6-2 12 0', 'M54 48.500h12', 'M55 49.500q5-3 11-1'][b]}" stroke="#8d5a48" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  }
+  return { TETES, tete, rang, dg, visage };
 })();
 if (typeof module !== 'undefined') module.exports = Visages;

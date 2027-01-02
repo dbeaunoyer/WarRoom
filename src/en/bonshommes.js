@@ -59,7 +59,7 @@ const Bonshommes = (() => {
     const acc = (vit - o.v) / dt; o.v = vit; const pousse = vit < 2.5 ? 0 : cl(.42 + acc / 45 + (vit > 24 ? .2 : 0), .22, 1) * Math.min(1, vit / 9);
     ressort(o, 'am', pousse, 7, dt); o.f += dt * (3.2 + 4.6 * Math.min(1, vit / 26)) * Math.min(1, vit / 5);
     ressort(o, 'pen', cl((o.aV || 0) * vit / 90, -1, 1), 9, dt); o.recul = p.vx * Math.cos(p.a) + p.vy * Math.sin(p.a) < -3; o.rec = mi(o.rec ?? 0, o.recul ? 1 : 0, Math.min(1, dt * 8));
-    ressort(o, 'fete', z.but && !p.q && p.r !== 'g' && T - z.but.t > .3 ? 1 : 0, 10, dt);
+    ressort(o, 'fete', z.but && p.q === (z.butK ?? 0) && p.r !== 'g' && T - z.but.t > .3 ? 1 : 0, 10, dt);
     // Quelqu'un le suit de près : sa jambe pousse plus court, pour ne pas lui toucher
     let pres = 0; for (const q of tous || []) { if (q === p) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 15 && -(dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > .55) pres = Math.max(pres, cl((15 - d) / 4, 0, 1)); } ressort(o, 'pres', pres, 9, dt);
     // L'équilibre se voit : il ouvre les bras quand il vacille, il s'étend sur la glace quand il tombe
@@ -71,7 +71,7 @@ const Bonshommes = (() => {
       const X = p.q ? 89 : -89, coin = !sc.combat && !sc.mise && !z.but && !on && !z.arret && Math.abs(puck.x - X) < 9 - (Math.abs(puck.y) < 12 ? 5 : 0) && Math.abs(puck.y) > 4 ? 1 : 0; ressort(o, 'rvh', coin * Math.sign(puck.y * (p.q ? -1 : 1)), 12, dt);
       ressort(o, 'pap', sel('papillon') || sel('couvre') || pret ? 1 : sel('jambiere') ? .9 : sel('mitaine') || sel('bloqueur') ? .4 : sel('harpon') ? .5 : glisse, glisse ? 15 : 24, dt); ressort(o, 'mit', sel('mitaine') * tend * serre, 26, dt); ressort(o, 'blo', sel('bloqueur') * tend * (serre < 1 ? .7 : 1), 26, dt); ressort(o, 'couv', sel('couvre') && u > .02 ? 1 : 0, 16, dt);
       ressort(o, 'jam', sel('jambiere') * (a?.cote || 1), 24, dt); ressort(o, 'emp', sel('empile') * (a?.cote || 1), 20, dt); ressort(o, 'har', sel('harpon') && u < .3 ? 1 : 0, 28, dt); ressort(o, 'lat', cl((p.vy * Math.cos(o.a) - p.vx * Math.sin(o.a)) / 14, -1, 1), 10, dt); return; }
-    if (p.r === 'juge') { ressort(o, 'bras', z.stop != null && p.id === 'j2' ? 1 : 0, 11, dt); return; }
+    if (p.r === 'juge') { ressort(o, 'bras', (z.stop != null || z.siffle?.pens) && p.id === 'j2' ? 1 : 0, 11, dt); return; }
     // Le bâton : sur la rondelle quand elle est proche, derrière avant le tir, devant après
     const h = cote(p), G = z.but && T - z.but.t > .34 ? null : geste(sc, p, T + .03), ca = Math.cos(o.a), sa = Math.sin(o.a), dx = puck.x - o.x, dy = puck.y - o.y, px = dx * ca + dy * sa, py = dy * ca - dx * sa; let bx = 6, by = 1.3 * h, k = 15;
     if (p.chute) { bx = 4.5; by = 3.6 * h; } else if (!sc.combat && !z.but && !z.arret && Math.hypot(dx, dy) < 9 && px > .5) { bx = cl(px, 3.6, 7.4); by = cl(py, -4.2, 4.2); k = z.porteur === p.id ? 40 : 20; }
