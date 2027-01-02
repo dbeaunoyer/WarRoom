@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1959],["coachs",2042],["visages",2241],["personnel",2306],["contracts",2795],["depistage",3599],["draft",3829],["entrevues",4344],["semaine",4488],["parcours",4833],["potentiel",5110],["espoirs",5229],["farm",5357],["gestion",5706],["news",6032],["repliques",6388],["room",6526],["chambre",7100],["relations",7461],["backstage",7714],["ambiance",7849],["recits",7960],["pause",8171],["reprise",8455],["physique",8699],["bonshommes",8773],["anime",8902],["vie",9208],["micro",9504],["finances",9921],["vision",10200],["rival",10281],["poste",10488],["rentree",10554],["coupe",10833],["retraite",10943],["incertains",11327],["camp",11429],["reaction",11607],["jugement",11884],["contreoffre",11968],["trade",12216],["conseiller",13150],["diagnostic",13316],["negotiation",13421],["draftroom",13822],["threeway",14113],["courrier",14293],["discipline",14816],["bilan",14932],["bruit",15087],["suites",15254],["travail",15342],["appels",15404],["carriere",15661],["chronique",16120],["ligue",16392],["nuage",16602],["secours",16728],["place",16761],["logos",16793],["langue",16862],["dehors",16947],["plans",17008],["niveaux",17069],["pages",17239],["ui",17359]];
+var PLAN = [["engine",2],["trophees",1959],["coachs",2042],["visages",2241],["personnel",2306],["contracts",2795],["depistage",3599],["draft",3829],["entrevues",4344],["semaine",4488],["parcours",4833],["potentiel",5110],["espoirs",5229],["farm",5357],["gestion",5706],["news",6032],["repliques",6388],["room",6526],["chambre",7100],["relations",7461],["backstage",7714],["ambiance",7849],["recits",7960],["pause",8171],["reprise",8455],["physique",8699],["bonshommes",8773],["anime",8905],["vie",9211],["micro",9507],["finances",9924],["vision",10203],["rival",10284],["poste",10491],["rentree",10557],["coupe",10836],["retraite",10946],["incertains",11330],["camp",11432],["reaction",11610],["jugement",11887],["contreoffre",11971],["trade",12219],["conseiller",13153],["diagnostic",13319],["negotiation",13424],["draftroom",13825],["threeway",14116],["courrier",14296],["discipline",14819],["bilan",14935],["bruit",15090],["suites",15257],["travail",15345],["appels",15407],["carriere",15664],["chronique",16123],["ligue",16395],["nuage",16605],["secours",16731],["place",16764],["logos",16796],["langue",16865],["dehors",16950],["plans",17011],["niveaux",17072],["pages",17242],["ui",17362]];
 
 
 var E = (() => {
@@ -8817,6 +8817,8 @@ var Bonshommes = (() => {
     ressort(o, 'pen', cl((o.aV || 0) * vit / 90, -1, 1), 9, dt); o.recul = p.vx * Math.cos(p.a) + p.vy * Math.sin(p.a) < -3; o.rec = mi(o.rec ?? 0, o.recul ? 1 : 0, Math.min(1, dt * 8));
     ressort(o, 'fete', z.but && !p.q && p.r !== 'g' && T - z.but.t > .12 ? 1 : 0, 10, dt);
     
+    let pres = 0; for (const q of tous || []) { if (q === p) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 15 && -(dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > .55) pres = Math.max(pres, cl((15 - d) / 4, 0, 1)); } ressort(o, 'pres', pres, 9, dt);
+    
     ressort(o, 'vac', p.chute ? 0 : cl((.8 - (p.eq ?? 1)) * 1.7, 0, 1), 9, dt); ressort(o, 'sol', p.chute && p.chute.t < p.chute.sol ? 1 : 0, p.chute && p.chute.t < p.chute.sol ? 12 : 6, dt);
     if (p.r === 'g') { ressort(o, 'pap', !sc.combat && (z.but || T > sc.ts - .12) ? 1 : 0, 16, dt); return; }
     
@@ -8838,62 +8840,63 @@ var Bonshommes = (() => {
   function rond(g, x, y, r, c, bord, w = .3) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); if (bord) { g.strokeStyle = bord; g.lineWidth = w; g.stroke(); } }
   
   function manche(g, e, m, s) {
-    const c = [mi(e[0], m[0], .45) + .25, mi(e[1], m[1], .45) + Math.sign(e[1]) * .95], l1 = Math.hypot(c[0] - e[0], c[1] - e[1]), l = l1 + Math.hypot(m[0] - c[0], m[1] - c[1]) || 1, pt = u => { const d = u * l; return d < l1 ? [mi(e[0], c[0], d / l1), mi(e[1], c[1], d / l1)] : [mi(c[0], m[0], (d - l1) / (l - l1 || 1)), mi(c[1], m[1], (d - l1) / (l - l1 || 1))]; };
-    trait(g, [e, c, m], 2.35, s.bord); trait(g, [e, c, m], 1.75, s.b); for (const [a, b, k] of s.manches) { const q = l1 / l, L = [pt(a)]; if (a < q && b > q) L.push(c); L.push(pt(b)); trait(g, L, 1.75, k, 'butt'); }
-    rond(g, m[0], m[1], 1.05, s.gants, s.b === '#ffffff' ? '#ffffff' : s.bord, .22);
+    const c = [mi(e[0], m[0], .45) + .25, mi(e[1], m[1], .45) + Math.sign(e[1]) * .7], l1 = Math.hypot(c[0] - e[0], c[1] - e[1]), l = l1 + Math.hypot(m[0] - c[0], m[1] - c[1]) || 1, pt = u => { const d = u * l; return d < l1 ? [mi(e[0], c[0], d / l1), mi(e[1], c[1], d / l1)] : [mi(c[0], m[0], (d - l1) / (l - l1 || 1)), mi(c[1], m[1], (d - l1) / (l - l1 || 1))]; };
+    trait(g, [e, c, m], 1.95, s.bord); trait(g, [e, c, m], 1.42, s.b); for (const [a, b, k] of s.manches) { const q = l1 / l, L = [pt(a)]; if (a < q && b > q) L.push(c); L.push(pt(b)); trait(g, L, 1.42, k, 'butt'); }
+    rond(g, m[0], m[1], .8, s.gants, s.b === '#ffffff' ? '#ffffff' : s.bord, .22);
   }
-  const DOS = -1.05;
-  function torse(g, s, X, Y) {
-    const forme = () => { g.beginPath(); g.ellipse(DOS, 0, X, Y, 0, 0, 7); };
-    forme(); g.fillStyle = s.b; g.fill(); g.save(); g.clip(); const bande = (x, w, c) => { g.fillStyle = c; g.fillRect(x, -Y, w, 2 * Y); }, d = DOS - X;
+  
+  function dos(g, k = 1) { g.beginPath(); g.moveTo(1.45, 0); g.bezierCurveTo(1.45, 1.5 * k, 1.25, 2.95 * k, -.1, 2.95 * k); g.bezierCurveTo(-1.5, 2.95 * k, -2.5, 2.3 * k, -3.45, 1.95 * k); g.bezierCurveTo(-4.15, 1.6 * k, -4.15, -1.6 * k, -3.45, -1.95 * k); g.bezierCurveTo(-2.5, -2.3 * k, -1.5, -2.95 * k, -.1, -2.95 * k); g.bezierCurveTo(1.25, -2.95 * k, 1.45, -1.5 * k, 1.45, 0); g.closePath(); }
+  function torse(g, s, l = 1) {
+    const Y = 3 * l, forme = () => dos(g, l);
+    forme(); g.fillStyle = s.b; g.fill(); g.save(); g.clip(); const bande = (x, w, c) => { g.fillStyle = c; g.fillRect(x, -Y, w, 2 * Y); }, d = -4;
     if (s.torse === 'ourlet') bande(d, .85, s.x); else if (s.torse === 'double') { bande(d, .6, s.x); bande(d + .6, .4, s.y); } else if (s.torse === 'ceinture') { bande(d + .35, .7, s.x); } else if (s.torse === 'cerceaux') for (const k of [0, 1.35, 2.7]) bande(d + .3 + k, .65, s.x);
-    if (s.col === 'r') { g.beginPath(); g.ellipse(1.5, 0, 1.75, 3.2, 0, 0, 7); g.fillStyle = s.x; g.fill(); g.strokeStyle = s.y; g.lineWidth = .3; g.stroke(); }
-    else if (s.col === 'p') { g.beginPath(); g.moveTo(1.8, -3.9); g.lineTo(-.9, 0); g.lineTo(1.8, 3.9); g.closePath(); g.fillStyle = s.x; g.fill(); g.strokeStyle = s.y; g.lineWidth = .3; g.stroke(); }
-    else if (s.col === 'e') for (const k of [-1, 1]) { g.beginPath(); g.ellipse(-.3, k * Y, 2.2, 1.55, 0, 0, 7); g.fillStyle = s.x; g.fill(); g.strokeStyle = s.y; g.lineWidth = .3; g.stroke(); }
-    else if (s.col === 'c') rond(g, 1.5, 0, 2.05, s.x);
-    g.restore(); forme(); g.strokeStyle = s.bord; g.lineWidth = .42; g.stroke();
+    if (s.col === 'r') { g.beginPath(); g.ellipse(1.35, 0, 1.6, 2.9, 0, 0, 7); g.fillStyle = s.x; g.fill(); g.strokeStyle = s.y; g.lineWidth = .3; g.stroke(); }
+    else if (s.col === 'p') { g.beginPath(); g.moveTo(1.5, -3.4); g.lineTo(-1, 0); g.lineTo(1.5, 3.4); g.closePath(); g.fillStyle = s.x; g.fill(); g.strokeStyle = s.y; g.lineWidth = .3; g.stroke(); }
+    else if (s.col === 'e') for (const k of [-1, 1]) { g.beginPath(); g.ellipse(-1.3, k * Y, 2.9, 1.1, k * -.22, 0, 7); g.fillStyle = s.x; g.fill(); g.strokeStyle = s.y; g.lineWidth = .3; g.stroke(); }
+    else if (s.col === 'c') rond(g, 1.3, 0, 1.85, s.x);
+    g.restore(); forme(); g.strokeStyle = s.bord; g.lineWidth = .38; g.stroke();
   }
-  const tete = (g, x, c) => { rond(g, x, 0, 1.45, c, '#ffffff', .32); trait(g, [[x + .75, -.75], [x + 1.05, 0], [x + .75, .75]], .42, '#bfe0f3'); };
+  const tete = (g, x, c) => { g.beginPath(); g.ellipse(x, 0, 1.38, 1.14, 0, 0, 7); g.fillStyle = c; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .26; g.stroke(); trait(g, [[x + .7, -.6], [x + 1, 0], [x + .7, .6]], .34, '#bfe0f3'); };
 
   
   function dessiner(g, z, p, i) {
     const o = p.o, { D, s } = i, sc = z.sc, T = z.T, x = o.gx * D, y = o.gy * D, a = o.ga + (D < 0 ? Math.PI : 0), ph = Math.sin(o.f), am = o.am, f = cl(o.fete, 0, 1.1), saut = f * .07 * Math.abs(Math.sin(T * 7.5 + (o.f % 2))), E = ECH * (1 + saut), juge = p.r === 'juge', duel = p.r === 'duel', gd = p.r === 'g';
-    g.save(); g.lineJoin = 'round'; g.translate(x + .5, y + 1 + saut * 12); g.rotate(a); g.beginPath(); g.ellipse(-.6, 0, 3 * ECH, 4.3 * ECH, 0, 0, 7); g.fillStyle = '#00203028'; g.fill(); g.restore();
+    g.save(); g.lineJoin = 'round'; g.translate(x + .5, y + 1 + saut * 12); g.rotate(a); g.beginPath(); g.ellipse(-1.2, 0, 2.9 * ECH, 3.2 * ECH, 0, 0, 7); g.fillStyle = '#00203028'; g.fill(); g.restore();
     g.save(); g.lineJoin = 'round'; g.translate(x, y); g.rotate(a); g.scale(E, E);
     if (gd) {
       const k = o.pap;
       for (const q of [-1, 1]) { g.save(); g.translate(2.2, q * (1.4 + 1.9 * k)); g.rotate(q * (.12 + 1.2 * k)); g.beginPath(); g.roundRect(-1.9, -1.2, 4.5, 2.4, .8); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .4; g.stroke(); trait(g, [[-1.1, 0], [1.6, 0]], .55, s.x === '#ffffff' ? s.bord : s.x); g.restore(); }
-      trait(g, [[1.8, -3.5], [5.2, -1.3]], .75, '#3a2a1c'); trait(g, [[5.2, -1.3], [5.5, 1.4]], 1.05, '#14171c');
+      trait(g, [[1.8, -3.5], [5.2, -1.3]], .6, '#3a2a1c'); trait(g, [[5.2, -1.3], [5.5, 1.4]], .9, '#14171c');
       const bras = [[[-.4, -2.9], [1.7, -3.5]], [[-.4, 2.9], [1.5, 3.7 + .6 * k]]]; for (const [e, m] of bras) manche(g, e, m, s);
-      torse(g, s, 2.7, 3.7); g.beginPath(); g.roundRect(1, -4.7, 1.5, 2.3, .4); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .35; g.stroke(); rond(g, 1.7, 3.8 + .6 * k, 1.25, s.gants, '#ffffff', .3); tete(g, 2.1, s.casque);
+      torse(g, s, 1.14); g.beginPath(); g.roundRect(1, -4.7, 1.5, 2.3, .4); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .35; g.stroke(); rond(g, 1.7, 3.8 + .6 * k, 1.25, s.gants, '#ffffff', .3); tete(g, 1.7, s.casque);
     } else {
       const sl = cl(o.sol, 0, 1);
       
       for (const k of [-1, 1]) {
-        const e = (.5 + .5 * Math.sin(o.f + (k > 0 ? 0 : Math.PI))) ** 1.6 * am * (1 - .7 * f) * (1 - sl), fx = mi(mi(-1.9 - 3.5 * e, .3 + 2 * e, o.rec), -6.4 + k * .5, sl), fy = k * mi(1.45 + 2.3 * e, 2, sl), hx = -.6, hy = k * 1.25;
-        trait(g, [[hx, hy], [mi(hx, fx, .6), mi(hy, fy, .6)]], 2, juge ? '#15181d' : s.culotte); trait(g, [[mi(hx, fx, .58), mi(hy, fy, .58)], [fx, fy]], 1.5, juge ? '#15181d' : s.b); if (!juge) trait(g, [[mi(hx, fx, .72), mi(hy, fy, .72)], [mi(hx, fx, .86), mi(hy, fy, .86)]], 1.5, s.x, 'butt');
-        g.save(); g.translate(fx, fy); g.rotate(k * e * .7 * (1 - 2 * o.rec)); trait(g, [[-1.5, 0], [1.75, 0]], .34, '#8fa2ae'); trait(g, [[-.8, 0], [.95, 0]], 1.1, '#11151b'); g.restore();
+        const e = (.5 + .5 * Math.sin(o.f + (k > 0 ? 0 : Math.PI))) ** 1.6 * am * (1 - .7 * f) * (1 - sl), fx = mi(mi(-4.1 - 2.6 * e * mi(1, .25, o.pres || 0), -3 + 2.6 * e, o.rec), -7.2 + k * .5, sl), fy = k * mi(1.5 + 2.5 * e, 1.7, sl), hx = -2.7, hy = k * 1.1;
+        trait(g, [[hx, hy], [mi(hx, fx, .6), mi(hy, fy, .6)]], 1.85, juge ? '#15181d' : s.culotte); trait(g, [[mi(hx, fx, .58), mi(hy, fy, .58)], [fx, fy]], 1.35, juge ? '#15181d' : s.b); if (!juge) trait(g, [[mi(hx, fx, .72), mi(hy, fy, .72)], [mi(hx, fx, .86), mi(hy, fy, .86)]], 1.35, s.x, 'butt');
+        g.save(); g.translate(fx, fy); g.rotate(k * e * .7 * (1 - 2 * o.rec)); trait(g, [[-1.25, 0], [1.45, 0]], .3, '#8fa2ae'); trait(g, [[-.6, 0], [.7, 0]], .86, '#11151b'); g.restore();
       }
       const h = p.id % 3 ? 1 : -1, sol = cl(o.sol, 0, 1), vac = cl(o.vac, 0, 1) * (1 - sol); let m1, m2, b = [o.bx, o.by];
       if (duel) { const q = T > 1 && T < 3.6 ? n => 2.3 * Math.max(0, Math.sin(T * 13 + n * 1.7 + p.q * 1.3)) ** 2 : () => 0; m1 = [2.1 + q(0), -1.7]; m2 = [2.1 + q(1.8), 1.7]; }
       else if (juge || sc.combat) { const q = juge && T > 3.4 || p.r === 'mele' ? 1 : 0; m1 = [1.2 + 1.7 * q, -2.5]; m2 = [1.2 + 1.7 * q, 2.5]; }
       else {
-        m1 = [mi(1.5, 2.5, f), mi(-2 * h, -3.3 * h, f)]; m2 = [mi(mi(1.5, b[0], .38), 2.5, f), mi(mi(-2 * h, b[1], .38), 3.3 * h, f)]; b = [mi(b[0], m2[0] + 1.9, f), mi(b[1], m2[1] + .9 * h, f)];
+        m1 = [mi(1.9, 2.5, f), mi(-2.35 * h, -3.3 * h, f)]; m2 = [mi(mi(1.9, b[0], .5), 2.5, f), mi(mi(-2.35 * h, b[1], .5), 3.3 * h, f)]; b = [mi(b[0], m2[0] + 1.9, f), mi(b[1], m2[1] + .9 * h, f)];
         m1[1] -= h * 1.5 * vac; m2[1] += h * 1.3 * vac; m1 = [mi(m1[0], 3.3, sol), mi(m1[1], -3.6 * h, sol)]; m2 = [mi(m2[0], 3.6, sol), mi(m2[1], 3.3 * h, sol)];
-        const d = [mi(m1[0], m2[0], f), mi(m1[1], m2[1], f)], n = Math.hypot(b[0] - d[0], b[1] - d[1]) || 1, ux = (b[0] - d[0]) / n, uy = (b[1] - d[1]) / n; trait(g, [[d[0] - ux * .8, d[1] - uy * .8], b], .6, '#3a2a1c'); trait(g, [b, [b[0] - uy * 1.5 * h + ux * .3, b[1] + ux * 1.5 * h + uy * .3]], .95, '#14171c');
+        const d = [mi(m1[0], m2[0], f), mi(m1[1], m2[1], f)], n = Math.hypot(b[0] - d[0], b[1] - d[1]) || 1, ux = (b[0] - d[0]) / n, uy = (b[1] - d[1]) / n; trait(g, [[d[0] - ux * .8, d[1] - uy * .8], b], .48, '#3a2a1c'); trait(g, [b, [b[0] - uy * 1.5 * h + ux * .3, b[1] + ux * 1.5 * h + uy * .3]], .78, '#14171c');
       }
-      const S = juge ? { ...RAYE } : s; g.save(); g.rotate(ph * am * .09 * (1 - sol) + Math.sin(T * 10 + o.f) * .16 * vac); g.translate(.5 * sol, o.pen * .5); manche(g, [-.2, -2.75], h > 0 ? m1 : m2, S); manche(g, [-.2, 2.75], h > 0 ? m2 : m1, S);
+      const S = juge ? { ...RAYE } : s; g.save(); g.rotate(ph * am * .09 * (1 - sol) + Math.sin(T * 10 + o.f) * .16 * vac); g.translate(.5 * sol, o.pen * .5); manche(g, [-.1, -2.2], h > 0 ? m1 : m2, S); manche(g, [-.1, 2.2], h > 0 ? m2 : m1, S);
       if (duel) for (const m of [m1, m2]) rond(g, m[0], m[1], 1.05, '#e8c39e', '#8a5f3c', .2);
-      torse(g, S, 2.75 + .5 * sol, 3.75 - .4 * sol); if (juge) { g.save(); g.beginPath(); g.ellipse(DOS, 0, 2.55, 3.55, 0, 0, 7); g.clip(); g.fillStyle = '#15181d'; for (let n = -3; n < 4; n += 1.5) g.fillRect(-4, n - .37, 7, .74); g.restore(); }
-      g.translate(0, o.pen * .35); tete(g, 2.35 + 1.3 * sol, juge ? '#15181d' : s.casque); g.restore();
+      torse(g, S); if (juge) { g.save(); dos(g, .95); g.clip(); g.fillStyle = '#15181d'; for (let n = -3; n < 4; n += 1.5) g.fillRect(-4.2, n - .37, 7, .74); g.restore(); }
+      g.translate(0, o.pen * .35); tete(g, 1.75 + 1.1 * sol, juge ? '#15181d' : s.casque); g.restore();
     }
     g.restore();
   }
   const RAYE = { b: '#ffffff', x: '#15181d', y: '#15181d', manches: [[.2, .35, '#15181d'], [.5, .65, '#15181d'], [.8, .95, '#15181d']], torse: '-', col: '-', bord: '#15181d', gants: '#e8c39e', casque: '#15181d' };
   
   function numero(g, p, i) {
-    if (p.r === 'juge') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), x = p.o.gx * D - Math.cos(a) * 1.2, y = p.o.gy * D - Math.sin(a) * 1.2 + .2, deux = String(i.num).length > 1;
-    g.font = `700 ${deux ? 4.55 : 5.4}px "IBM Plex Sans Condensed","Arial Narrow",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = s.b; g.lineWidth = .8; g.strokeText(i.num, x, y); g.fillStyle = s.num; g.fillText(i.num, x, y);
+    if (p.r === 'juge') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), x = p.o.gx * D - Math.cos(a) * 1.8, y = p.o.gy * D - Math.sin(a) * 1.8 + .2, deux = String(i.num).length > 1;
+    g.font = `700 ${deux ? 4.3 : 5}px "IBM Plex Sans Condensed","Arial Narrow",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = s.b; g.lineWidth = .7; g.strokeText(i.num, x, y); g.fillStyle = s.num; g.fillText(i.num, x, y);
   }
   return { style, suivre, dessiner, numero, loin, croise, MOTIFS };
 })();
