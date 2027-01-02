@@ -86,7 +86,9 @@ const Gradins = (() => {
     }
     // Ceux qui rentrent sont encore sur la glace : on les trace par-dessus la bande qu'ils enjambent
     function entrants(g, z) { for (const b of bancs) for (const p of b) if (!p.o.banc) { Co.dessiner(g, z, p, { D: 1, s: o.styles[p.k] }); Co.numero(g, p, { D: 1, s: o.styles[p.k], num: o.num(p.id) }); } }
-    return { avancer, changement, decor, salle, banc, entrants, bancs, gens, humeur: s };
+    // Un joueur saute sur la glace, l'autre prend sa place au banc
+    function permuter(k, entre, sort) { const b = bancs[k]; if (b.some(p => p.id === sort)) return; const p = b.find(p => p.id === entre) || b[Math.abs(sort) % (b.length || 1)]; if (p) { p.id = sort; delete images['banc' + k]; } }
+    return { avancer, changement, permuter, decor, salle, banc, entrants, bancs, gens, humeur: s };
   }
   return { creer, HAUT, BAS, COTE, PLACES };
 })();

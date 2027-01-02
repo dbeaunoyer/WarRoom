@@ -336,7 +336,7 @@ const Anime = (() => {
   function horloge(z) {
     let reste = 0; const garder = () => { for (const p of Object.values(z.P)) if (p.o) { p.o.x0 = p.o.x; p.o.y0 = p.o.y; p.o.a0 = p.o.a; } z.p0 = { x: z.puck.x, y: z.puck.y }; };
     return {
-      avancer(r, apres) { reste += r; while (reste > Ph.PAS - 1e-9) { garder(); pas(z, Ph.PAS); apres?.(Ph.PAS); reste -= Ph.PAS; } this.voir(); },
+      avancer(r, apres) { reste += r; while (reste > Ph.PAS - 1e-9) { garder(); (z.pas || pas)(z, Ph.PAS); apres?.(Ph.PAS); reste -= Ph.PAS; } this.voir(); },
       voir() { const u = cl(reste / Ph.PAS, 0, 1); for (const { o } of Object.values(z.P)) { o.gx = lerp(o.x0 ?? o.x, o.x, u); o.gy = lerp(o.y0 ?? o.y, o.y, u); o.ga = lerp(o.a0 ?? o.a, o.a, u); } z.vp = z.p0 ? { x: lerp(z.p0.x, z.puck.x, u), y: lerp(z.p0.y, z.puck.y, u) } : z.puck; },
     };
   }
@@ -344,11 +344,11 @@ const Anime = (() => {
   /* ---------- Le dessin ----------
      o = { toile, clubs: [local, visiteur], couleurs: [,], num(i), dit(texte), but(): la rondelle entre, fin(), logo, bandeau: le bas de l'image est couvert après un but, bancs: [joueurs assis du local, du visiteur], part: la part des sièges occupés, reprise(1 le volet passe, 2 elle joue) : sans elle, pas de reprise } */
   function jouer(f, qui, o) {
-    const sc = scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
-    const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
+    const sc = o.direct ? o.direct.sc : scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = o.direct || scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
+    const club = q => sc.combat || o.direct ? q : q ? 1 - f.k : f.k, D = sc.dir;
     z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100, glace = Gl.creer({ t: f.t, per: f.per, dehors: o.dehors }); const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
     // La caméra suit la rondelle comme à la télévision : elle se rapproche en zone, sur un but et sur une bagarre
-    const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
+    const zoom = () => { if (o.direct) return z.but && z.T > z.but.t + .35 ? 1.12 : z.chaud() ? 1.22 : 1; const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
     const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); // De près, on voit les gradins derrière le filet
     const vers = y => cl(y, Gr.HAUT + HT / 2 / zo, Gr.BAS - HT / 2 / zo);
     // De loin, l'image se tient un peu plus haut que la glace : les bancs restent visibles. Après un but, elle monte encore : le banc saute, et le bandeau couvre le bas
@@ -381,7 +381,7 @@ const Anime = (() => {
       g.setTransform(r * e, 0, 0, r * e, (L / 2 - cam) * r * e, (HT / 2 / zo - camy) * r * e); g.drawImage(fond, -113, -64, 226, 124);
       const vue = { x0: cam - L / 2, x1: cam + L / 2, y0: camy - HT / 2 / zo, y1: camy + HT / 2 / zo }; tour.salle(g, vue, r * e, ec0); tour.banc(g, z, f, vue, ec0);
       g.save(); bord(g); g.clip();
-      for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 9.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); const vu = z.but && s === D, gn = vu ? 2.2 * Math.exp(-3.2 * (z.T - z.but.t)) * Math.cos(16 * (z.T - z.but.t)) + .3 : 0, gy = vu ? z.puck.y * D : 0;
+      for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 9.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); const vu = z.but && s === (z.butK == null ? D : z.butK ? -1 : 1), gn = vu ? 2.2 * Math.exp(-3.2 * (z.T - z.but.t)) * Math.cos(16 * (z.T - z.but.t)) + .3 : 0, gy = vu ? z.puck.y * D : 0;
         // Le filet : des mailles, et le fond qui gonfle quand la rondelle y entre
         const fil = () => { g.beginPath(); g.moveTo(s * 89, -BUT); g.lineTo(s * 93.6, -BUT + .9); g.quadraticCurveTo(s * (95.4 + gn * 2.4), gy, s * 93.6, BUT - .9); g.lineTo(s * 89, BUT); }; fil(); g.fillStyle = vu && Math.floor(z.T * 6) % 2 ? '#ffd27a' : '#eef2f5'; g.fill(); g.save(); g.clip(); g.strokeStyle = '#a3b1bb'; g.lineWidth = .17; for (let n = -5; n <= 5; n++) { g.beginPath(); g.moveTo(s * 89, n * 1.15); g.lineTo(s * (94.6 + gn), n * 1.02); g.stroke(); } for (const u of [90, 91, 92, 93, 94]) { g.beginPath(); g.moveTo(s * u, -BUT); g.quadraticCurveTo(s * (u + .7 + gn), gy, s * u, BUT); g.stroke(); } g.restore(); fil(); g.strokeStyle = '#b3202c'; g.lineWidth = .8; g.stroke(); g.lineWidth = 1.3; g.beginPath(); g.moveTo(s * 89, -BUT); g.lineTo(s * 89, BUT); g.stroke(); for (const y of [-BUT, BUT]) ce(g, s * 89, y, .95, '#b3202c', 1); }
       g.restore(); g.lineCap = 'round';
@@ -392,7 +392,7 @@ const Anime = (() => {
       if (sc.combat) for (const q of sc.duels) for (const n of [-1, 1]) { g.strokeStyle = '#3a2a1c'; g.lineWidth = .6; g.beginPath(); g.moveTo(q.x + n * 13, q.y + 9 * n); g.lineTo(q.x + n * 17, q.y + 5 * n); g.lineTo(q.x + n * 18.6, q.y + 5.6 * n); g.stroke(); }
       const ec = z.eclat, ed = ec ? z.reel - ec.t : 1; if (ed < .34) { g.strokeStyle = `rgba(120,150,172,${.9 * (1 - ed / .34)})`; g.lineWidth = .5; for (let n = 0; n < ec.n; n++) { const a = ec.a + (n - (ec.n - 1) / 2) * .26, d = 1.6 + (9 + n % 3 * 4) * ed, L = 1 + n % 2 * .8, x = Math.cos(a), y = Math.sin(a); g.beginPath(); g.moveTo((ec.x + x * d) * D, (ec.y + y * d) * D); g.lineTo((ec.x + x * (d + L)) * D, (ec.y + y * (d + L)) * D); g.stroke(); } }
       // La lumière rouge du but
-      if (z.but) { const b = Math.max(0, 1 - (z.T - z.but.t) / 2.4) * (.55 + .45 * Math.sin((z.T - z.but.t) * 15)), x = 93 * D, q = g.createRadialGradient(x, 0, 0, x, 0, 24); q.addColorStop(0, `rgba(255,40,40,${.75 * b})`); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 24, -24, 48, 48); }
+      if (z.but) { const b = Math.max(0, 1 - (z.T - z.but.t) / 2.4) * (.55 + .45 * Math.sin((z.T - z.but.t) * 15)), x = 93 * (z.butK == null ? D : z.butK ? -1 : 1), q = g.createRadialGradient(x, 0, 0, x, 0, 24); q.addColorStop(0, `rgba(255,40,40,${.75 * b})`); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 24, -24, 48, 48); }
       // Chaque joueur se reflète un peu sur la glace
       if (!air) for (const [p, i] of tous) { g.fillStyle = p.r === 'juge' ? '#20262e' : i.s.b === '#ffffff' ? i.s.x : i.s.b; g.globalAlpha = .13; g.beginPath(); g.ellipse(p.o.gx * D + .6, p.o.gy * D + 3.2, 3.9, 3.1, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
       if (!rep) tour.entrants(g, z); for (const [p, i] of tous) Corps.dessiner(g, z, p, i);
@@ -402,6 +402,7 @@ const Anime = (() => {
       if (!sc.combat) { const t = sc.tirs.find(q => z.T > q.t && z.T < q.t + .26 && q.genre !== 'tape'), ht = t && !z.but && !z.arret ? Math.sin((z.T - t.t) / .26 * Math.PI) : 0; if (ht) ce(g, z.vp.x * D + ht * .9, z.vp.y * D + ht * 1.9, 1.2, '#00203035', 1); ce(g, z.vp.x * D, z.vp.y * D, 1.35 + .25 * ht, '#0c0e11', 1); g.strokeStyle = '#fff'; g.lineWidth = .4; g.stroke(); }
       // La neige tombe devant tout le monde, sans cacher les numéros
       if (air?.neige) for (let n = 0; n < 62; n++) { const x = -103 + (n * 53 + z.T * (3 + n % 3)) % 206, y = -63 + (n * 31 + z.T * (9 + n % 5 * 2)) % 122; g.beginPath(); g.arc(x, y, .45 + n % 4 * .13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#7fa6bf90'; g.lineWidth = .2; g.stroke(); }
+      if (z.coupe) { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(4,7,15,${z.coupe})`; g.fillRect(0, 0, cv.width, cv.height); }
       // Les coins de l'image un peu plus sombres, comme dans un objectif
       if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
@@ -419,7 +420,7 @@ const Anime = (() => {
       if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
     }
     // Le premier dessin tout de suite : la hauteur ne saute pas
-    tour.changement(z); pas(z, Ph.PAS); h.voir(); tour.avancer(z, f, 0); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
+    if (o.direct) o.direct.tour?.(tour); else tour.changement(z); (z.pas || pas)(z, Ph.PAS); h.voir(); tour.avancer(z, f, 0); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
     req = requestAnimationFrame(boucle);
     return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, get z() { return z; } };
   }

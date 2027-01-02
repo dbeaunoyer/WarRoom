@@ -58,7 +58,7 @@ const Bonshommes = (() => {
     const acc = (vit - o.v) / dt; o.v = vit; const pousse = vit < 2.5 ? 0 : cl(.42 + acc / 45 + (vit > 24 ? .2 : 0), .22, 1) * Math.min(1, vit / 9);
     ressort(o, 'am', pousse, 7, dt); o.f += dt * (3.2 + 4.6 * Math.min(1, vit / 26)) * Math.min(1, vit / 5);
     ressort(o, 'pen', cl((o.aV || 0) * vit / 90, -1, 1), 9, dt); o.recul = p.vx * Math.cos(p.a) + p.vy * Math.sin(p.a) < -3; o.rec = mi(o.rec ?? 0, o.recul ? 1 : 0, Math.min(1, dt * 8));
-    ressort(o, 'fete', z.but && !p.q && p.r !== 'g' && T - z.but.t > .3 ? 1 : 0, 10, dt);
+    ressort(o, 'fete', z.but && p.q === (z.butK ?? 0) && p.r !== 'g' && T - z.but.t > .3 ? 1 : 0, 10, dt);
     // Quelqu'un le suit de près : sa jambe pousse plus court, pour ne pas lui toucher
     let pres = 0; for (const q of tous || []) { if (q === p) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 15 && -(dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > .55) pres = Math.max(pres, cl((15 - d) / 4, 0, 1)); } ressort(o, 'pres', pres, 9, dt);
     // L'équilibre se voit : il ouvre les bras quand il vacille, il s'étend sur la glace quand il tombe
