@@ -3753,7 +3753,7 @@
       choix('Langue · Language', 'Le jeu se recharge, ta partie reste la même.', `<div class="sg9">${LANGUES.map(([k, n]) => `<button lang="${k}" data-a="langue:${k}" aria-pressed="${(k === 'en') === ANGLAIS}">${n}</button>`).join('')}</div>`),
       rang('Articles après un match', S.nopop ? 'Ils t’attendent dans Nouvelles' : 'Ils s’ouvrent tout seuls', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Ouvrir les articles après un match" data-a="popups"></button>`),
       choix('Actions animées pendant un match', ['Le match se déroule sans animation.', 'Chaque but se joue sur la glace.', 'Les buts, les grosses chances et les bagarres.'][animations()], seg('animations', ANIMS, animations())),
-      choix('Klaxon des buts', 'Il sonne quand ton club marque.', seg('klaxon60', ['Désactivé', 'Activé'], klaxonOn() ? 1 : 0)),
+      choix('Klaxon des buts', 'Il sonne quand le club local marque.', seg('klaxon60', ['Désactivé', 'Activé'], klaxonOn() ? 1 : 0)),
       choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
       lg ? '' : rang('Tes premiers pas', S.pas ? 'Le guide est ouvert dans ton Bureau' : 'Six étapes pour découvrir le jeu', 'pas:revoir', S.pas ? 'Recommencer' : 'Revoir')])}
     ${groupe('Sauvegarde', [
@@ -4332,7 +4332,7 @@
     });
   }
   /* ---------- Les buts et les grosses chances, joués sur la glace avant que le pointage change ---------- */
-  /* Le klaxon de l'aréna quand ton club marque : deux cornes graves, fabriquées sur place, sans fichier à charger */
+  /* Le klaxon de l'aréna quand le club local marque : deux cornes graves, fabriquées sur place, sans fichier à charger */
   const CLE_KLAXON = 'warroom.klaxon', klaxonOn = () => { try { return localStorage.getItem(CLE_KLAXON) !== '0'; } catch { return true; } };
   let son60 = null, cornes60 = null, klaxonSonne = -1;
   function taireKlaxon() { try { cornes60?.forEach(o => o.stop()); } catch { /* déjà finies */ } cornes60 = null; }

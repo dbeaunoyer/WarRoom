@@ -7,22 +7,22 @@ test('chaque club a son chandail : 32 motifs différents, aux couleurs du club, 
 test('l’arrêt dit si la rondelle reste libre, sans changer le match', () => {
   const g = S.sched[0][0], jouer = dg => { const r = Math.random; let a = 5; Math.random = () => (a = a * 16807 % 2147483647) / 2147483647; try { const M = E.mk(S, { h: g[0], a: g[1] }); M.dg = dg; while (!M.over) { M.step(); if (M.attente) M.decider(false); } return M; } finally { Math.random = r; } };
   const M = jouer(g[0]); for (const f of M.films) assert.ok(f.libre === undefined || !f.but && (f.libre === 0 || f.libre === 1));
-  const f = { ...M.films.find(f => f.type !== 'bagarre' && !f.g.includes(null)), but: false, libre: 1 }, sc = A.scenario(f, i => ({ l: S.P[i].l, d: S.P[i].p === 'D' })), z = A.scene(sc); while (!z.fin) A.pas(z, 1 / 120); assert.ok(z.libre && Math.abs(z.puck.x) < 100 && Math.abs(z.puck.y) < 43);
+  const f = { ...M.films.find(f => !['bagarre', 'mise'].includes(f.type) && !f.g.includes(null)), but: false, libre: 1 }, sc = A.scenario(f, i => ({ l: S.P[i].l, d: S.P[i].p === 'D' })), z = A.scene(sc); while (!z.fin) A.pas(z, 1 / 120); assert.ok(z.libre && Math.abs(z.puck.x) < 100 && Math.abs(z.puck.y) < 43);
 });
 test('le klaxon se prépare au toucher, sonne quand la rondelle entre, et une seule fois', () => {
-  const u = fs.readFileSync(`${__dirname}/../src/ui.js`, 'utf8'); assert.match(u, /pointerup[^\n]*preparerSon/); assert.match(u, /but: \(\) => \{ if \(f\.but && f\.k === 0\)/); assert.match(u, /chezLui = k === 0; if \(chezLui && klaxonSonne !== n/);
+  const u = fs.readFileSync(`${__dirname}/../src/ui.js`, 'utf8'); assert.match(u, /pointerup[^\n]*preparerSon/); assert.match(u, /but: \(\) => \{ bandeau62\([^;]*; if \(f\.but && f\.k === 0\)[^\n]{0,260}klaxon\(\)/); assert.match(u, /chezLui = k === 0; if \(chezLui && klaxonSonne !== n/);
 });
 test('une séquence se raconte pareil sur tous les appareils : aucun tri ne tire au hasard, et la mise en échec attend la passe', () => {
   const src = fs.readFileSync(`${__dirname}/../src/anime.js`, 'utf8'); for (const m of src.matchAll(/\.sort\(([^;]{0,160})/g)) assert.doesNotMatch(m[1].split('))')[0], /\bj\(|\bR\(|random/, m[0]);
   const qui = i => { const p = S.P[i], h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', p: p.p, h, c: p.c }; };
   let n = 0; for (let x = 0; x < 20 && n < 6; x++) { const g = S.sched[x][x % 8], M = E.mk(S, { h: g[0], a: g[1] }); M.dg = g[0]; while (!M.over) { M.step(); if (M.attente) M.decider(false); }
-    for (const f of M.films) { if (f.type === 'bagarre' || f.g.includes(null)) continue; const sc = A.scenario(f, qui); if (!sc.echec) continue; const z = A.scene(sc); while (!z.fin && !z.frappe) A.pas(z, 1 / 120); if (z.frappe) { n++; assert.ok(z.frappeT > sc.echec.t); } } }
+    for (const f of M.films) { if (['bagarre', 'mise'].includes(f.type) || f.g.includes(null)) continue; const sc = A.scenario(f, qui); if (!sc.echec) continue; const z = A.scene(sc); while (!z.fin && !z.frappe) A.pas(z, 1 / 120); if (z.frappe) { n++; assert.ok(z.frappeT > sc.echec.t); } } }
   assert.ok(n > 0);
 });
 test('le tir : la palette touche la rondelle au bon moment, et un but passe à côté du gardien', () => {
   const qui = i => { const p = S.P[i], h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', p: p.p, h, c: p.c }; };
   const ecart = [], passe = [], genres = new Set(); for (let x = 20; x < 32; x++) { const g = S.sched[x][x % 8], M = E.mk(S, { h: g[0], a: g[1] }); M.dg = g[0]; while (!M.over) { M.step(); if (M.attente) M.decider(false); }
-    for (const f of M.films) { if (f.type === 'bagarre' || f.g.includes(null)) continue; const sc = A.scenario(f, qui), z = A.scene(sc); let d = 0, m = 99; for (const q of sc.tirs) genres.add(q.genre);
+    for (const f of M.films) { if (['bagarre', 'mise'].includes(f.type) || f.g.includes(null)) continue; const sc = A.scenario(f, qui), z = A.scene(sc); let d = 0, m = 99; for (const q of sc.tirs) genres.add(q.genre);
       while (!z.fin && !z.but) { A.pas(z, 1 / 120); const o = z.P[sc.S].o, G = z.P[sc.gB].o; if (z.T < sc.ts) d = Math.hypot(o.bout.x - z.puck.x, o.bout.y - z.puck.y); else m = Math.min(m, Math.hypot(G.x - z.puck.x, G.y - z.puck.y)); } ecart.push(d); if (f.but) passe.push(m); } }
   const p = (l, q) => l.sort((a, b) => a - b)[Math.floor(l.length * q)]; assert.ok(p(ecart, .9) < 2, `palette à ${p(ecart, .9).toFixed(1)} pi`); assert.ok(p(passe, .1) > 3, `but à ${p(passe, .1).toFixed(1)} pi du gardien`); assert.ok(genres.size >= 4);
 });
