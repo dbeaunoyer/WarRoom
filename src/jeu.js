@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["gradins",8963],["anime",9057],["vie",9486],["micro",9782],["finances",10199],["vision",10478],["rival",10559],["poste",10766],["rentree",10832],["coupe",11111],["retraite",11221],["incertains",11605],["camp",11707],["reaction",11885],["jugement",12162],["contreoffre",12246],["trade",12494],["conseiller",13428],["diagnostic",13594],["negotiation",13699],["draftroom",14100],["threeway",14391],["courrier",14571],["discipline",15094],["bilan",15210],["bruit",15365],["suites",15532],["travail",15620],["appels",15682],["carriere",15939],["chronique",16398],["ligue",16670],["nuage",16880],["secours",17006],["place",17039],["logos",17071],["langue",17140],["dehors",17225],["plans",17286],["niveaux",17347],["pages",17517],["ui",17637]];
+var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["gradins",8963],["glace",9057],["anime",9112],["vie",9541],["micro",9837],["finances",10254],["vision",10533],["rival",10614],["poste",10821],["rentree",10887],["coupe",11166],["retraite",11276],["incertains",11660],["camp",11762],["reaction",11940],["jugement",12217],["contreoffre",12301],["trade",12549],["conseiller",13483],["diagnostic",13649],["negotiation",13754],["draftroom",14155],["threeway",14446],["courrier",14626],["discipline",15149],["bilan",15265],["bruit",15420],["suites",15587],["travail",15675],["appels",15737],["carriere",15994],["chronique",16453],["ligue",16725],["nuage",16935],["secours",17061],["place",17094],["logos",17126],["langue",17195],["dehors",17280],["plans",17341],["niveaux",17402],["pages",17572],["ui",17692]];
 
 
 var E = (() => {
@@ -9057,9 +9057,64 @@ if (typeof module !== 'undefined') module.exports = Gradins;
 
 
 
+var Glace = (() => {
+  const cl = (x, a, b) => Math.max(a, Math.min(b, x)), PERIODE = 1200, usure = t => cl((t || 0) / PERIODE, 0, 1);
+  const suite = n => { let r = (n * 7919 + 13) % 2147483646 + 1; for (let i = 0; i < 5; i++) r = r * 16807 % 2147483647; return () => (r = r * 16807 % 2147483647) / 2147483647; };
+  const dedans = (x, y, m = 2) => { const X = 101 - m, Y = 43.5 - m, R = 27 - m, dx = Math.abs(x) - (X - R), dy = Math.abs(y) - (Y - R); return Math.abs(x) < X && Math.abs(y) < Y && (dx < 0 || dy < 0 || Math.hypot(dx, dy) < R); };
+
+  
+  function lieu(R) {
+    const k = R(), s = R() < .5 ? -1 : 1, v = R() < .5 ? -1 : 1, a = R() * 6.283, d = Math.sqrt(R());
+    if (k < .34) return [(R() - .5) * 200, (R() - .5) * 86, R() * 6.283];
+    if (k < .5) return [s * 69 + Math.cos(a) * d * 14, v * 22 + Math.sin(a) * d * 14, a + 1.57];
+    if (k < .56) return [Math.cos(a) * d * 14, Math.sin(a) * d * 14, a + 1.57];
+    if (k < .72) return [s * (58 + R() * 24), (R() - .5) * 34, R() * 6.283];
+    if (k < .82) return [s * (81 + R() * 7), (R() - .5) * 13, 1.57 + (R() - .5) * .5];
+    if (k < .93) return [(R() - .5) * 168, v * (36 + R() * 5), (R() - .5) * .35];
+    return [s * (5 + R() * 40), -(35 + R() * 7), 1.57 + (R() - .5) * 1.2];
+  }
+  function creer(o = {}) {
+    const u = usure(o.t), R = suite((o.per || 1) * 31 + 5), coupes = [], neige = [], N = Math.round(170 + 1500 * u), M = Math.round(150 * u);
+    while (coupes.length < N) { const [x, y, a] = lieu(R), l = 3 + R() * R() * 13, c = (R() - .5) * 1.5, w = R(); if (!dedans(x, y)) continue; coupes.push({ x, y, a, l, c, w }); }
+    const Q = suite((o.per || 1) * 97 + 11); while (neige.length < M) { const [x, y, a] = lieu(Q), t = 1 + Q() * 2.4, n = 12 + Math.floor(Q() * 14), g = Array.from({ length: n }, () => [(Q() + Q() - 1) * t * 1.9, (Q() + Q() - 1) * t * .7, .08 + Q() * Q() * .36]); if (dedans(x, y, 3)) neige.push({ x, y, a, g }); }
+
+    function decor(g) {
+      g.save(); g.lineCap = 'round';
+      
+      const neuf = cl(1 - u * 5, 0, 1); if (neuf > 0 && !o.dehors) for (let n = 0; n < 8; n++) { const x = -88 + n * 25, l = n % 2 ? 9 : 5, q = g.createLinearGradient(x - l, 0, x + l, 0); q.addColorStop(0, 'rgba(150,200,230,0)'); q.addColorStop(.45, `rgba(150,200,230,${.2 * neuf})`); q.addColorStop(.55, `rgba(255,255,255,${.8 * neuf})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.transform(1, 0, -.55, 1, 0, 0); g.fillStyle = q; g.fillRect(x - l, -46, 2 * l, 92); g.restore(); }
+      
+      g.fillStyle = `rgba(150,176,193,${.2 * u})`; g.fillRect(-103, -46, 206, 92);
+      for (const c of coupes) { const ex = Math.cos(c.a) * c.l, ey = Math.sin(c.a) * c.l, mx = c.x + ex / 2 - ey * c.c * .3, my = c.y + ey / 2 + ex * c.c * .3, trait = (d, s, w) => { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); g.moveTo(c.x + d, c.y + d); g.quadraticCurveTo(mx + d, my + d, c.x + ex + d, c.y + ey + d); g.stroke(); };
+        trait(0, `rgba(96,128,148,${.16 + .2 * c.w * (.4 + .6 * u)})`, .13 + .14 * c.w); trait(.2, `rgba(255,255,255,${.4 + .35 * c.w})`, .13 + .1 * c.w); }
+      
+      for (const n of neige) { const co = Math.cos(n.a), si = Math.sin(n.a); for (const [pas, s, k] of [[.3, 'rgba(112,142,160,.3)', 1.15], [0, 'rgba(255,255,255,.92)', 1]]) { g.fillStyle = s; g.beginPath(); for (const [x, y, r] of n.g) { const X = n.x + x * co - y * si + pas, Y = n.y + x * si + y * co + pas; g.moveTo(X + r * k, Y); g.arc(X, Y, r * k, 0, 6.3); } g.fill(); } }
+      g.restore();
+    }
+    
+
+    const avant = new Map();
+    function suivre(g, z, D, dt) {
+      if (!(dt > 0) || z.sc.combat) return; g.save(); g.lineCap = 'round';
+      for (const p of Object.values(z.P)) {
+        if (!p.o) continue; const x = p.o.gx * D, y = p.o.gy * D, v = Math.hypot(p.vx, p.vy), a = avant.get(p.id), q = { x, y, v, n: a?.n || 0 }; avant.set(p.id, q); if (!a || v < 7) continue;
+        const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < .02 || d > 4) continue; const ux = dx / d, uy = dy / d;
+        for (const s of [-1.3, 1.3]) { g.strokeStyle = 'rgba(96,128,148,.26)'; g.lineWidth = .2; g.beginPath(); g.moveTo(a.x - uy * s, a.y + ux * s); g.lineTo(x - uy * s, y + ux * s); g.stroke(); }
+        const frein = (a.v - v) / dt; if (frein > 45 && v > 8 && z.T - q.n > .5) { q.n = z.T; const T = Math.floor(z.T * 60); for (let n = 0; n < 16; n++) { const e = Math.sin(T + n * 12.9) * 43758.5, h = e - Math.floor(e), X = x + ux * (2.5 + h * 3) - uy * (n - 4) * .7, Y = y + uy * (2.5 + h * 3) + ux * (n - 7.5) * .4; if (!dedans(X, Y, 1.5)) continue; g.fillStyle = 'rgba(112,142,160,.28)'; g.beginPath(); g.arc(X + .2, Y + .2, .17 + .24 * h, 0, 6.3); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(X, Y, .12 + .24 * h, 0, 6.3); g.fill(); } }
+      }
+      g.restore();
+    }
+    return { usure: u, coupes, neige, decor, suivre };
+  }
+  return { creer, usure, dedans, PERIODE };
+})();
+if (typeof module !== 'undefined') module.exports = Glace;
+;
+
+
+
 
 var Anime = (() => {
-  const Corps = typeof Bonshommes !== 'undefined' ? Bonshommes : require('./bonshommes.js'), Ph = typeof Physique !== 'undefined' ? Physique : require('./physique.js'), Gr = typeof Gradins !== 'undefined' ? Gradins : require('./gradins.js');
+  const Corps = typeof Bonshommes !== 'undefined' ? Bonshommes : require('./bonshommes.js'), Ph = typeof Physique !== 'undefined' ? Physique : require('./physique.js'), Gr = typeof Gradins !== 'undefined' ? Gradins : require('./gradins.js'), Gl = typeof Glace !== 'undefined' ? Glace : require('./glace.js');
   const cl = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, dst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   function hasard(g) { let r = g % 2147483646 + 1; for (let i = 0; i < 4; i++) r = r * 16807 % 2147483647; return () => (r = r * 16807 % 2147483647) / 2147483647; }
 
@@ -9402,7 +9457,7 @@ var Anime = (() => {
   function jouer(f, qui, o) {
     const sc = scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
-    z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100; const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
+    z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100, glace = Gl.creer({ t: f.t, per: f.per, dehors: o.dehors }); const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
     
     const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
     const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); 
@@ -9424,7 +9479,7 @@ var Anime = (() => {
       li(g, -89, '#d65a63', .6); li(g, 89, '#d65a63', .6); li(g, -25, '#4a78c4', 1.6); li(g, 25, '#4a78c4', 1.6); li(g, 0, '#d65a63', 1.6); ce(g, 0, 0, 15, '#4a78c4');
       if (o.logo?.complete && o.logo.naturalWidth) { g.globalAlpha = .55; g.drawImage(o.logo, -13, -13, 26, 26); g.globalAlpha = 1; }
       for (const x of [-69, 69]) for (const y of [-22, 22]) { ce(g, x, y, 15, '#dd8d93'); ce(g, x, y, 1, '#d65a63', 1); } for (const x of [-20, 20]) for (const y of [-22, 22]) ce(g, x, y, 1, '#d65a63', 1);
-      if (!air) { g.lineCap = 'round'; for (let n = 0; n < 420; n++) { const x = (n * 73.13) % 200 - 100, y = (n * 41.77) % 84 - 42, a = n * 2.399, l = 2 + n % 7; g.strokeStyle = n % 3 ? '#7d98aa1e' : '#ffffff70'; g.lineWidth = .16 + n % 4 * .05; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .6 + 1, y + Math.sin(a) * l * .6, x + Math.cos(a + .5) * l, y + Math.sin(a + .5) * l); g.stroke(); }
+      glace.decor(g); if (!air) {
         
         bord(g); g.strokeStyle = '#16324a22'; g.lineWidth = 7; g.stroke(); bord(g); g.strokeStyle = '#16324a22'; g.lineWidth = 4; g.stroke(); }
       g.restore(); bord(g); g.strokeStyle = air ? '#8a5a34' : '#e9f0f4'; g.lineWidth = air ? 2.2 : 2; g.stroke(); if (!air) { g.beginPath(); g.roundRect(-100.2, -42.7, 200.4, 85.4, 26.3); g.strokeStyle = '#e8b93c'; g.lineWidth = .55; g.stroke(); g.beginPath(); g.roundRect(-102, -44.5, 204, 89, 28); g.strokeStyle = '#9fc4d8'; g.lineWidth = .35; g.stroke(); }
@@ -9469,7 +9524,7 @@ var Anime = (() => {
       if (!pause) {
         cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
         if (volet) { if ((volet -= r) <= 0) { volet = 0; preparer(1e4); z = z2; h = horloge(z); rep = 1; h.avancer(Ph.PAS); zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; o.reprise(2); } }
-        else h.avancer(rep ? r * LENT : r, camera); tour.avancer(z, f, rep ? r * LENT : r, rep);
+        else { h.avancer(rep ? r * LENT : r, camera); if (!rep && fond) glace.suivre(fond.getContext('2d'), z, D, r); } tour.avancer(z, f, rep ? r * LENT : r, rep);
       }
       cam ??= visee(); dessine(); if (!rep && z.dit !== dernierDit) o.dit(dernierDit = z.dit);
       if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
@@ -17771,9 +17826,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.63.0'; 
+  const VERSION = '3.64.0'; 
   
   const NOUVEAUTES = [
+    ['3.64.0', ['Une glace qui s’use : Luisante au début de la période, puis coupée par les patins et couverte de neige à la fin.']],
     ['3.63.0', ['De vrais arrêts de gardien : Papillon, mitaine, bloqueur, harponnage en échappée : le gardien fait le bon geste pour chaque tir.', 'Les bancs des joueurs : Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez.', 'Une foule qui réagit : Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur.', 'Des gradins plus ou moins pleins : Avec les finances actives, les sièges vides suivent l’assistance attendue du soir.']],
     ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
     ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.', 'Chacun à sa position : Boîte, losange, 1-3-1 : chaque joueur tient son poste selon le système, comme au vrai hockey.', 'Des tirs variés : Frappe de la pointe, tir du poignet, tir sur réception, feinte : chaque tir a son élan et son geste.', 'Trois officiels : L’arbitre en chef, au brassard orange, suit le jeu. Les juges de lignes séparent les bagarres.', 'Comme à la télé : La caméra suit le jeu et se rapproche au tir, sous les lumières de l’aréna.']],

@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.63.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.64.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.64.0', ['Une glace qui s’use : Luisante au début de la période, puis coupée par les patins et couverte de neige à la fin.']],
     ['3.63.0', ['De vrais arrêts de gardien : Papillon, mitaine, bloqueur, harponnage en échappée : le gardien fait le bon geste pour chaque tir.', 'Les bancs des joueurs : Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez.', 'Une foule qui réagit : Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur.', 'Des gradins plus ou moins pleins : Avec les finances actives, les sièges vides suivent l’assistance attendue du soir.']],
     ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
     ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.', 'Chacun à sa position : Boîte, losange, 1-3-1 : chaque joueur tient son poste selon le système, comme au vrai hockey.', 'Des tirs variés : Frappe de la pointe, tir du poignet, tir sur réception, feinte : chaque tir a son élan et son geste.', 'Trois officiels : L’arbitre en chef, au brassard orange, suit le jeu. Les juges de lignes séparent les bagarres.', 'Comme à la télé : La caméra suit le jeu et se rapproche au tir, sous les lumières de l’aréna.']],

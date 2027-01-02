@@ -1,21 +1,9 @@
 {
-  "version": "3.63.0",
+  "version": "3.64.0",
   "points": [
     [
-      "De vrais arrêts de gardien",
-      "Papillon, mitaine, bloqueur, harponnage en échappée : le gardien fait le bon geste pour chaque tir."
-    ],
-    [
-      "Les bancs des joueurs",
-      "Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez."
-    ],
-    [
-      "Une foule qui réagit",
-      "Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur."
-    ],
-    [
-      "Des gradins plus ou moins pleins",
-      "Avec les finances actives, les sièges vides suivent l’assistance attendue du soir."
+      "Une glace qui s’use",
+      "Luisante au début de la période, puis coupée par les patins et couverte de neige à la fin."
     ]
   ]
 }

@@ -1,21 +1,9 @@
 {
-  "version": "3.63.0",
+  "version": "3.64.0",
   "points": [
     [
-      "Real goalie saves",
-      "Butterfly, glove, blocker, poke check on breakaways: the goalie makes the right move for every shot."
-    ],
-    [
-      "Player benches",
-      "Your players wait their turn on the bench, change lines and jump for joy when you score."
-    ],
-    [
-      "A crowd that reacts",
-      "Fans rise on a chance, celebrate the home team’s goals and hold their heads on the visitors’ goals."
-    ],
-    [
-      "Fuller or emptier stands",
-      "With finances on, empty seats follow the attendance expected that night."
+      "Ice that wears down",
+      "Shiny to start the period, then cut up by skates and covered in snow by the end."
     ]
   ]
 }

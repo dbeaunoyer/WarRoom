@@ -4,7 +4,7 @@
    Repère : le club qui attaque va vers la droite (x de -100 à 100, y de -42,5 à 42,5, en pieds). On retourne au dessin.
    Rien ne touche au hasard du match : la variété vient de la date du jeu et du numéro des joueurs. */
 const Anime = (() => {
-  const Corps = typeof Bonshommes !== 'undefined' ? Bonshommes : require('./bonshommes.js'), Ph = typeof Physique !== 'undefined' ? Physique : require('./physique.js'), Gr = typeof Gradins !== 'undefined' ? Gradins : require('./gradins.js');
+  const Corps = typeof Bonshommes !== 'undefined' ? Bonshommes : require('./bonshommes.js'), Ph = typeof Physique !== 'undefined' ? Physique : require('./physique.js'), Gr = typeof Gradins !== 'undefined' ? Gradins : require('./gradins.js'), Gl = typeof Glace !== 'undefined' ? Glace : require('./glace.js');
   const cl = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, dst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   function hasard(g) { let r = g % 2147483646 + 1; for (let i = 0; i < 4; i++) r = r * 16807 % 2147483647; return () => (r = r * 16807 % 2147483647) / 2147483647; }
 
@@ -347,7 +347,7 @@ const Anime = (() => {
   function jouer(f, qui, o) {
     const sc = scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
-    z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100; const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
+    z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100, glace = Gl.creer({ t: f.t, per: f.per, dehors: o.dehors }); const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
     // La caméra suit la rondelle comme à la télévision : elle se rapproche en zone, sur un but et sur une bagarre
     const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
     const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); // De près, on voit les gradins derrière le filet
@@ -369,7 +369,7 @@ const Anime = (() => {
       li(g, -89, '#d65a63', .6); li(g, 89, '#d65a63', .6); li(g, -25, '#4a78c4', 1.6); li(g, 25, '#4a78c4', 1.6); li(g, 0, '#d65a63', 1.6); ce(g, 0, 0, 15, '#4a78c4');
       if (o.logo?.complete && o.logo.naturalWidth) { g.globalAlpha = .55; g.drawImage(o.logo, -13, -13, 26, 26); g.globalAlpha = 1; }
       for (const x of [-69, 69]) for (const y of [-22, 22]) { ce(g, x, y, 15, '#dd8d93'); ce(g, x, y, 1, '#d65a63', 1); } for (const x of [-20, 20]) for (const y of [-22, 22]) ce(g, x, y, 1, '#d65a63', 1);
-      if (!air) { g.lineCap = 'round'; for (let n = 0; n < 420; n++) { const x = (n * 73.13) % 200 - 100, y = (n * 41.77) % 84 - 42, a = n * 2.399, l = 2 + n % 7; g.strokeStyle = n % 3 ? '#7d98aa1e' : '#ffffff70'; g.lineWidth = .16 + n % 4 * .05; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * .6 + 1, y + Math.sin(a) * l * .6, x + Math.cos(a + .5) * l, y + Math.sin(a + .5) * l); g.stroke(); }
+      glace.decor(g); if (!air) {
         // L'ombre de la bande, puis son reflet
         bord(g); g.strokeStyle = '#16324a22'; g.lineWidth = 7; g.stroke(); bord(g); g.strokeStyle = '#16324a22'; g.lineWidth = 4; g.stroke(); }
       g.restore(); bord(g); g.strokeStyle = air ? '#8a5a34' : '#e9f0f4'; g.lineWidth = air ? 2.2 : 2; g.stroke(); if (!air) { g.beginPath(); g.roundRect(-100.2, -42.7, 200.4, 85.4, 26.3); g.strokeStyle = '#e8b93c'; g.lineWidth = .55; g.stroke(); g.beginPath(); g.roundRect(-102, -44.5, 204, 89, 28); g.strokeStyle = '#9fc4d8'; g.lineWidth = .35; g.stroke(); }
@@ -414,7 +414,7 @@ const Anime = (() => {
       if (!pause) {
         cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
         if (volet) { if ((volet -= r) <= 0) { volet = 0; preparer(1e4); z = z2; h = horloge(z); rep = 1; h.avancer(Ph.PAS); zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; o.reprise(2); } }
-        else h.avancer(rep ? r * LENT : r, camera); tour.avancer(z, f, rep ? r * LENT : r, rep);
+        else { h.avancer(rep ? r * LENT : r, camera); if (!rep && fond) glace.suivre(fond.getContext('2d'), z, D, r); } tour.avancer(z, f, rep ? r * LENT : r, rep);
       }
       cam ??= visee(); dessine(); if (!rep && z.dit !== dernierDit) o.dit(dernierDit = z.dit);
       if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
