@@ -4010,6 +4010,8 @@ ${details()}`;
     versMatch = false; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(s[my].T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
     voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; butBandeau = 0; arretR?.(); arretR = null; film = null; filmsVus = 0; chanceVue = -9e9;
+    // Deux coéquipiers avec le même numéro, après un échange par exemple : le plus jeune en prend un libre
+    for (const q of M.sd) { const pris = new Set(); for (const x of S.P.filter(x => x.t === q.t && x.n).sort((a, b) => b.age - a.age || a.i - b.i)) { let n = x.n; while (pris.has(n)) n = n % 98 + 1; if (n !== x.n) x.n = n; pris.add(n); } }
     const air47 = Dehors.soir(S, g); M.dehors = !!air47; M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
     // Au centre de la glace : le logo du club local, ou le mot Séries au printemps
     const centre = !sr && Logos.de(T(s[0].t)) ? `<image aria-hidden="true" x="-15" y="-15" width="30" height="30" href="${Logos.lien(T(s[0].t))}"/>` : `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'PLAYOFFS' : esc(T(s[0].t).ab)}</text></g>`;
