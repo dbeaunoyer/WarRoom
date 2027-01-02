@@ -309,6 +309,7 @@ const Contrats = (() => {
     if (!sien && !libre(S, p)) return non('This player isn’t available.');
     const mauvais = libre(S, p) && Rel().refus(S, p, S.me); if (mauvais) return non(mauvais);
     const par = nego?.par?.length === an && an > 1 ? nego.par : null;
+    if (!par && !(sal > 0)) return non('Below the minimum salary.');
     sal = par ? Math.round(somme(par) / an) : arrondi(sal);
     if (par) { const x = verifierPar(S, par, prolongeable(S, p) ? 1 : 0, Math.round(sal * (nego.sb || 0) / 100)); if (!x.ok) return non(x.raison); }
     if (sal < minimum(S.yr)) return non('Below the minimum salary.');

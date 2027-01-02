@@ -1,4 +1,9 @@
 {
-  "version": "3.59.7",
-  "points": []
+  "version": "3.60.0",
+  "points": [
+    "Three management levels: Simple, Normal or Full. In Simple, your assistants handle the daily work and you make the big decisions. Change anytime in Settings.",
+    "Pick your game style: In Prepare the game, shut it down, crash the net or play physical. It counts for that game only.",
+    "Real rivalries: Games against your rival are announced ahead of time. The crowd is louder and the play is rougher.",
+    "Lights and goal horn: When your team scores, the arena lights up. A button on the rink mutes the sound."
+  ]
 }

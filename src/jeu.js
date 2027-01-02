@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1957],["coachs",2040],["visages",2239],["personnel",2304],["contracts",2793],["depistage",3596],["draft",3826],["entrevues",4341],["semaine",4485],["parcours",4830],["potentiel",5107],["espoirs",5226],["farm",5354],["gestion",5703],["news",6029],["repliques",6385],["room",6523],["chambre",7097],["relations",7458],["backstage",7711],["ambiance",7846],["recits",7957],["pause",8168],["reprise",8452],["anime",8696],["vie",8939],["micro",9235],["finances",9652],["vision",9931],["rival",10012],["poste",10219],["rentree",10285],["coupe",10564],["retraite",10674],["incertains",11058],["camp",11160],["reaction",11338],["jugement",11615],["contreoffre",11699],["trade",11947],["conseiller",12881],["diagnostic",13047],["negotiation",13152],["draftroom",13553],["threeway",13844],["courrier",14024],["discipline",14547],["bilan",14663],["bruit",14818],["suites",14985],["travail",15073],["appels",15135],["carriere",15392],["chronique",15851],["ligue",16123],["nuage",16333],["secours",16459],["place",16492],["logos",16524],["langue",16593],["dehors",16678],["plans",16739],["niveaux",16800],["pages",16970],["ui",17090]];
+var PLAN = [["engine",2],["trophees",1957],["coachs",2040],["visages",2239],["personnel",2304],["contracts",2793],["depistage",3597],["draft",3827],["entrevues",4342],["semaine",4486],["parcours",4831],["potentiel",5108],["espoirs",5227],["farm",5355],["gestion",5704],["news",6030],["repliques",6386],["room",6524],["chambre",7098],["relations",7459],["backstage",7712],["ambiance",7847],["recits",7958],["pause",8169],["reprise",8453],["anime",8697],["vie",8940],["micro",9236],["finances",9653],["vision",9932],["rival",10013],["poste",10220],["rentree",10286],["coupe",10565],["retraite",10675],["incertains",11059],["camp",11161],["reaction",11339],["jugement",11616],["contreoffre",11700],["trade",11948],["conseiller",12882],["diagnostic",13048],["negotiation",13153],["draftroom",13554],["threeway",13845],["courrier",14025],["discipline",14548],["bilan",14664],["bruit",14819],["suites",14986],["travail",15074],["appels",15136],["carriere",15393],["chronique",15852],["ligue",16124],["nuage",16334],["secours",16460],["place",16493],["logos",16525],["langue",16594],["dehors",16679],["plans",16740],["niveaux",16801],["pages",16971],["ui",17091]];
 
 
 var E = (() => {
@@ -3100,6 +3100,7 @@ var Contrats = (() => {
     if (!sien && !libre(S, p)) return non('Ce joueur n’est pas disponible.');
     const mauvais = libre(S, p) && Rel().refus(S, p, S.me); if (mauvais) return non(mauvais);
     const par = nego?.par?.length === an && an > 1 ? nego.par : null;
+    if (!par && !(sal > 0)) return non('Sous le salaire minimum.');
     sal = par ? Math.round(somme(par) / an) : arrondi(sal);
     if (par) { const x = verifierPar(S, par, prolongeable(S, p) ? 1 : 0, Math.round(sal * (nego.sb || 0) / 100)); if (!x.ok) return non(x.raison); }
     if (sal < minimum(S.yr)) return non('Sous le salaire minimum.');
@@ -17224,9 +17225,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.7'; 
+  const VERSION = '3.60.0'; 
   
   const NOUVEAUTES = [
+    ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet. En Simple, tes adjoints s’occupent du quotidien et toi des grandes décisions. Change quand tu veux dans les Réglages.', 'Choisis ton style de match : Dans Préparer le match, ferme le jeu, fonce au filet ou joue robuste. Le choix vaut pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.']],
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],
     ['3.58.0', ['Trois niveaux de difficulté : Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages.', 'La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.']],
@@ -19320,6 +19322,14 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${faceAface(o.veut, o.donne)}</details>` : ''}${avisAdjoint(o)}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"${E.gel(S) ? ' style="display:none"' : ''}><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   
   let histoMax = 30;
+  
+  function dateHisto(d) {
+    const mois = l => [...Array(12)].map((_, m) => new Date(Date.UTC(2026, m, 15)).toLocaleDateString(l, { month: 'long', timeZone: 'UTC' }).toLowerCase()), rang = m => Math.max(mois('fr').indexOf(m.toLowerCase()), mois('en').indexOf(m.toLowerCase()));
+    const a = d.match(/^(\d+)(?:er)? (\p{L}+),? (\d{4})$/u), b = d.match(/^(\p{L}+) (\d+),? (\d{4})$/u), m = a ? rang(a[2]) : b ? rang(b[1]) : -1;
+    if (m >= 0) return new Date(Date.UTC(+(a || b)[3], m, +(a ? a[1] : b[2]))).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^1 /, '1er ');
+    const n = d.split(' ').pop();
+    return /^(Saison|Season) /.test(d) ? `Saison ${n}` : /^(Été|Summer) /.test(d) ? `Été ${n}` : /^Septemb(re|er) /.test(d) ? `Septembre ${n}` : d;
+  }
   function historique() {
     const l = [...Trade.histo(S)].reverse(), v = sub.histo === 'miens' ? 'miens' : 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x));
     const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}">${esc(n)}</button><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></li>`;
@@ -19336,7 +19346,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     };
     return `<h2>Historique des transactions</h2>
       <div class="sub f27">${[['tous', 'Toutes'], ['miens', 'Mes transactions']].map(([k, n]) => `<button data-a="sub:histo:${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>
-      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(x.d)}</span>${a(x) && v === 'tous' ? '<em>Ma transaction</em>' : ''}</header>${corps(x)}</article>`).join('')}</div>
+      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(dateHisto(x.d))}</span>${a(x) && v === 'tous' ? '<em>Ma transaction</em>' : ''}</header>${corps(x)}</article>`).join('')}</div>
       ${vus.length ? '' : `<p class="mut">${v === 'miens' ? 'Tu n’as conclu aucun échange pour l’instant.' : 'Aucun échange pour l’instant.'} Les prochains s’afficheront ici, avec les cotes et les salaires du moment.</p>`}
       ${vus.length > histoMax ? '<button class="btn alt large-plein" data-a="histoplus">Voir plus</button>' : ''}`;
   }

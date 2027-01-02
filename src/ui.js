@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.59.7'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.60.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet. En Simple, tes adjoints s’occupent du quotidien et toi des grandes décisions. Change quand tu veux dans les Réglages.', 'Choisis ton style de match : Dans Préparer le match, ferme le jeu, fonce au filet ou joue robuste. Le choix vaut pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.']],
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],
     ['3.58.0', ['Trois niveaux de difficulté : Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages.', 'La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.']],
@@ -2231,6 +2232,14 @@
   const offre = o => `<div class="offre"><b>${tm(T(o.de), 1)}</b>${o.contre ? ' <span class="genre">Contre-proposition</span>' : ''}<div class="deux">${o.lot ? [['miens', 'cm', 'out'], ['leurs', 'cl', 'in']].map(([j, c, sens]) => `<div class="lot">${o.lot[j].map(i => fiche(i, sens)).join('')}${o.lot[c].map(id => jeton(id, sens)).join('')}</div>`).join('') : lot(o.veut, o.cm, 'out') + lot(o.donne, o.cl, 'in')}</div>${o.veut != null && o.donne != null ? `<details><summary>Comparer les habiletés</summary>${faceAface(o.veut, o.donne)}</details>` : ''}${avisAdjoint(o)}<p class="mut">L'offre expire dans ${o.fin - S.d} jour${o.fin - S.d > 1 ? 's' : ''}.</p><div class="row"${E.gel(S) ? ' style="display:none"' : ''}><button class="btn" data-a="oui:${o.id}">Accepter</button><button class="btn alt" data-a="modifier:${o.id}">Contre-offre</button><button class="btn alt" data-a="non:${o.id}">Refuser</button></div></div>`;
   /* L'historique des transactions : une carte par échange, une rangée par club */
   let histoMax = 30;
+  // La date est gardée en mots, dans la langue du moment : on la relit, puis on l'écrit dans la langue d'aujourd'hui
+  function dateHisto(d) {
+    const mois = l => [...Array(12)].map((_, m) => new Date(Date.UTC(2026, m, 15)).toLocaleDateString(l, { month: 'long', timeZone: 'UTC' }).toLowerCase()), rang = m => Math.max(mois('fr').indexOf(m.toLowerCase()), mois('en').indexOf(m.toLowerCase()));
+    const a = d.match(/^(\d+)(?:er)? (\p{L}+),? (\d{4})$/u), b = d.match(/^(\p{L}+) (\d+),? (\d{4})$/u), m = a ? rang(a[2]) : b ? rang(b[1]) : -1;
+    if (m >= 0) return new Date(Date.UTC(+(a || b)[3], m, +(a ? a[1] : b[2]))).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(/^1 /, '1er ');
+    const n = d.split(' ').pop();
+    return /^(Saison|Season) /.test(d) ? `Saison ${n}` : /^(Été|Summer) /.test(d) ? `Été ${n}` : /^Septemb(re|er) /.test(d) ? `Septembre ${n}` : d;
+  }
   function historique() {
     const l = [...Trade.histo(S)].reverse(), v = sub.histo === 'miens' ? 'miens' : 'tous', a = x => x.x.some(([t]) => t === S.me), vus = l.filter(x => v === 'tous' || a(x));
     const joueur = ([i, n, pos, cote, sal, an]) => `<li><b>${cote || '–'}</b><button data-a="player:${i}">${esc(n)}</button><small>${pos}${sal ? ` · ${M$(sal)} × ${an}` : ''}</small></li>`;
@@ -2247,7 +2256,7 @@
     };
     return `<h2>Historique des transactions</h2>
       <div class="sub f27">${[['tous', 'Toutes'], ['miens', 'Mes transactions']].map(([k, n]) => `<button data-a="sub:histo:${k}" aria-pressed="${k === v}">${n}</button>`).join('')}</div>
-      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(x.d)}</span>${a(x) && v === 'tous' ? '<em>Ma transaction</em>' : ''}</header>${corps(x)}</article>`).join('')}</div>
+      <div class="liste27">${vus.slice(0, histoMax).map(x => `<article class="h27 ${a(x) ? 'moi27' : ''}"><header><span>${esc(dateHisto(x.d))}</span>${a(x) && v === 'tous' ? '<em>Ma transaction</em>' : ''}</header>${corps(x)}</article>`).join('')}</div>
       ${vus.length ? '' : `<p class="mut">${v === 'miens' ? 'Tu n’as conclu aucun échange pour l’instant.' : 'Aucun échange pour l’instant.'} Les prochains s’afficheront ici, avec les cotes et les salaires du moment.</p>`}
       ${vus.length > histoMax ? '<button class="btn alt large-plein" data-a="histoplus">Voir plus</button>' : ''}`;
   }

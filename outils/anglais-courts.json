@@ -260,6 +260,9 @@
  },
  "force": {
   "engine|Hors-jeu.": "Offside.",
+  "draft|moyen": "medium",
+  "draft|élevé": "high",
+  "draft|faible": "low",
   "contracts|attaquants": "forwards",
   "contracts|gardiens": "goalies",
   "farm|attaquants": "forwards",

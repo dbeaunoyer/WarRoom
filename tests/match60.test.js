@@ -28,3 +28,11 @@ test('se connecter sans réseau donne un message, jamais un plantage', async () 
   const src = fs.readFileSync(__dirname + '/../src/nuage.js', 'utf8'), N = new Function('window', 'document', 'navigator', 'localStorage', src.replace(/if \(typeof module[^\n]*/, '') + ';return Nuage;')({}, {}, {}, { getItem: () => null });
   for (const f of [() => N.connecter(), () => N.entrer('a@b.c', 'x'), () => N.creer('a@b.c', 'x', 'fr'), () => N.oublier('a@b.c', 'fr')]) { let p; assert.doesNotThrow(() => { p = f(); }); await assert.rejects(p, e => N.motif(e) === 'reseau'); }
 });
+
+test('historique des transactions : la date suit la langue choisie, même gardée dans l’autre', () => {
+  const lire = f => { const t = require('fs').readFileSync(__dirname + '/../src/' + f, 'utf8'), i = t.indexOf('function dateHisto'); return eval('(' + t.slice(i, t.indexOf('\n  }', i) + 4) + ')'); };
+  const fr = lire('ui.js'), en = lire('en/ui.js');
+  for (const d of ['13 décembre 2026', 'December 13 2026', 'December 13, 2026']) { assert.strictEqual(fr(d), '13 décembre 2026'); assert.strictEqual(en(d), 'December 13, 2026'); }
+  assert.strictEqual(fr('July 1 2027'), '1er juillet 2027'); assert.strictEqual(en('1er juillet 2027'), 'July 1, 2027');
+  assert.strictEqual(en('Été 2027'), 'Summer 2027'); assert.strictEqual(en('Saison 2026-27'), 'Season 2026-27');
+});

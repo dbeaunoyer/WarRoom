@@ -136,7 +136,7 @@ const Repechage = (() => {
     const r = rapport(S, p), nom = p.l, pige = (l, sel) => l[Math.floor(fige(p.i + sel, 3) * l.length)];
     const liste = l => l.join(', ').toLowerCase(), note = t => t.charAt(0).toLowerCase() + t.slice(1);
     const blesse = !/^Aucune/.test(x.sante), doute = !!x.doute;
-    const risques = (r.connu < .35 ? 2 : r.connu < .6 ? 1 : 0) + (blesse ? 1 : 0) + (doute ? 1 : 0), risque = risques >= 3 ? 'high' : risques ? 'moyen' : 'faible';
+    const risques = (r.connu < .35 ? 2 : r.connu < .6 ? 1 : 0) + (blesse ? 1 : 0) + (doute ? 1 : 0), risque = risques >= 3 ? 'high' : risques ? 'medium' : 'low';
     const arrivee = { 'ready to play now': 'this fall', 'one or two seasons away': '1 to 2 years', 'long-term project': '3 years or more' }[r.niveau] || 'too early to say';
     const rang = (S.rep ? disponibles(S) : S.classe.map(i => S.P[i])).map(q => rapport(S, q).estime).filter(e => e > r.estime).length;
     const avis = r.connu < .15 ? 'needs another look' : rang === 0 ? 'take him' : rang < 5 ? 'in my top group' : 'there’s better';
