@@ -1,4 +1,9 @@
 {
-  "version": "3.64.1",
-  "points": []
+  "version": "3.65.0",
+  "points": [
+    [
+      "The full game for everyone",
+      "The “All” choice is turned on once for everyone. To see less: Settings, Game tab."
+    ]
+  ]
 }

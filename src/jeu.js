@@ -18025,7 +18025,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
 {
   const $ = i => document.getElementById(i), app = $('app'), dlg = $('dlg'), live = $('live');
   const esc = x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
-  let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class', nouv: 'club', dep: 'cuv', fin: 'bud' }, month = null, seen = null, undo = [], pickMe = null, ldr = 'apercu';
+  let S = null, tab = 'bureau', sub = { bureau: 'auj', equipe: 'trios', ligue: 'class', nouv: 'club', dep: 'cuv', fin: 'bud', reg: 'match' }, month = null, seen = null, undo = [], pickMe = null, ldr = 'apercu';
   
   const SANS_CLUB = { id: -1, city: 'Sans club', nick: 'Sans club', ab: '–', c1: '#566070', c2: '#e6e8eb' };
   const P = i => S.P[i], T = i => S.teams[i] || SANS_CLUB, me = () => S.teams[S.me];
@@ -18158,9 +18158,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.64.1'; 
+  const VERSION = '3.65.0'; 
   
   const NOUVEAUTES = [
+    ['3.65.0', ['Le match complet pour tous : Le choix « Tout » est activé une fois pour tout le monde. Pour en voir moins : Réglages, onglet Match.']],
     ['3.64.0', ['Tout le match sur la glace : En vitesse Normal, tu vois chaque jeu, du début à la fin. Rapide et Finir sont toujours là.', 'Un joueur de moins : Le joueur puni s’assoit au banc des punitions et son équipe se défend à court d’un homme.', 'Des mises en échec qui cognent : Les joueurs se frappent, tombent et se relèvent. La caméra se rapproche sur les gros coups.', 'Une glace qui s’use : Luisante au début de la période, puis marquée par les patins au fil du jeu.']],
     ['3.63.0', ['De vrais arrêts de gardien : Papillon, mitaine, bloqueur, harponnage en échappée : le gardien fait le bon geste pour chaque tir.', 'Les bancs des joueurs : Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez.', 'Une foule qui réagit : Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur.', 'Des gradins plus ou moins pleins : Avec les finances actives, les sièges vides suivent l’assistance attendue du soir.']],
     ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
@@ -21763,25 +21764,27 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const rang = (t, d, a, mot, plus = '') => `<div class="rl9 ${plus}"><span><b>${t}</b><small>${d}</small></span>${a ? `<button data-a="${a}">${mot}</button>` : mot || ''}</div>`;
     const groupe = (t, l) => { const x = l.filter(Boolean).join(''); return x ? `<section><h2>${t}</h2><div class="rg9">${x}</div></section>` : ''; };
     const dose = Chronique.dose(S), bles = S.blessures ?? 1, adj = Gestion.adjointActif(S);
-    const nv = Niveaux.niveau(S);
-    return `<div class="regl9">${lg ? '' : groupe('Ce que tu gères', [
-      choix('Niveau de gestion', 'Les trios, les échanges et les contrats restent toujours à toi.', seg('niveau60', Niveaux.NIVEAUX, nv)),
-      ...Niveaux.VOLETS.map(([k, n, d]) => { const oui = Niveaux.delegue(S, k); return choix(n, oui ? 'Ton adjoint s’en occupe. Tu ne reçois plus ces courriels.' : d, seg(`volet60:${k}`, ['Je gère', 'Mon adjoint'], +oui)); })])}
-    ${groupe('Ta partie', [
+    const nv = Niveaux.niveau(S), cle = { match: 1, partie: 1, gestion: !lg, compte: 1, appli: 1 }[sub.reg] ? sub.reg : 'match';
+    
+    const inter = (t, d, on, a) => rang(t, d, '', `<button class="it9" role="switch" aria-checked="${!!on}" aria-label="${t}" data-a="${a}"></button>`);
+    const onglets = subs('reg', [['match', 'Match'], ['partie', 'Règles'], ...(lg ? [] : [['gestion', 'Gestion']]), ['compte', 'Compte'], ['appli', 'Appli']]).replace('class="sub"', 'class="sub cinq65"');
+    const pages = {
+      match: () => `${groupe('Pendant le match', [
+      choix('Match animé', ['Le match se déroule sans animation.', 'Chaque but se joue sur la glace.', 'En vitesse Normal, tout le match se joue sur la glace.'][animations()], seg('animations', ANIMS, animations())),
+      inter('Klaxon des buts', 'Il sonne quand le club local marque.', klaxonOn(), 'klaxon60'),
+      rang('Articles après un match', S.nopop ? 'Ils t’attendent dans Nouvelles' : 'Ils s’ouvrent tout seuls', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Ouvrir les articles après un match" data-a="popups"></button>`)])}`,
+      partie: () => `${groupe('Ta partie', [
       choix('Histoires et imprévus', `Entrevues, vestiaire, appels et transactions : ${['moins souvent', 'un rythme normal', 'plus souvent'][dose]}.`, seg('dose', Chronique.DOSES, dose)),
       ...(lg ? [] : DIFF.map(([k, t, mots]) => choix(t, mots[E.difficulte(S, k)], seg(`diff${k}`, E.NIVEAUX_DIFF, E.difficulte(S, k))))),
       lg ? '' : choix('Finances du club', S.fveut ? `Le mode ${Finances.MODES[S.fveut]} commence la saison prochaine.` : MOT49[Finances.mode(S)], seg('fin49', Finances.MODES, S.fveut || Finances.mode(S))),
       choix('Blessures', ['Moins de blessés que dans la réalité.', 'Environ deux ou trois blessés par club.', 'Plus de blessés que dans la réalité.'][bles], seg('bles', Chronique.DOSES, bles)),
-      lg ? '' : choix('Remplacer les blessés', adj ? 'Ton adjoint s’en occupe chaque jour. La liste à long terme reste ta décision.' : 'Tu remplaces toi-même chaque blessé.', seg('adj', ['Je décide', 'Mon adjoint'], +adj)),
-      `<p class="mut">${lg ? 'Dans la ligue à deux, ces réglages valent pour les deux DG.' : 'Les changements s’appliquent à partir des prochains matchs.'}</p>`])}
-    ${groupe('Affichage', [
-      choix('Langue · Language', 'Le jeu se recharge, ta partie reste la même.', `<div class="sg9">${LANGUES.map(([k, n]) => `<button lang="${k}" data-a="langue:${k}" aria-pressed="${(k === 'en') === ANGLAIS}">${n}</button>`).join('')}</div>`),
-      rang('Articles après un match', S.nopop ? 'Ils t’attendent dans Nouvelles' : 'Ils s’ouvrent tout seuls', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Ouvrir les articles après un match" data-a="popups"></button>`),
-      choix('Actions animées pendant un match', ['Le match se déroule sans animation.', 'Chaque but se joue sur la glace.', 'En vitesse Normal, tout le match se joue sur la glace.'][animations()], seg('animations', ANIMS, animations())),
-      choix('Klaxon des buts', 'Il sonne quand le club local marque.', seg('klaxon60', ['Désactivé', 'Activé'], klaxonOn() ? 1 : 0)),
-      choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
-      lg ? '' : rang('Tes premiers pas', S.pas ? 'Le guide est ouvert dans ton Bureau' : 'Six étapes pour découvrir le jeu', 'pas:revoir', S.pas ? 'Recommencer' : 'Revoir')])}
-    ${groupe('Sauvegarde', [
+      `<p class="mut">${lg ? 'Dans la ligue à deux, ces réglages valent pour les deux DG.' : 'Les changements s’appliquent à partir des prochains matchs.'}</p>`])}`,
+      gestion: () => `${groupe('Ce que tu gères', [
+      choix('Niveau de gestion', 'Les trios, les échanges et les contrats restent toujours à toi.', seg('niveau60', Niveaux.NIVEAUX, nv)),
+      '<p class="mut">Allumé : tu t’en occupes. Éteint : ton adjoint s’en charge.</p>',
+      ...Niveaux.VOLETS.map(([k, n, d]) => { const oui = Niveaux.delegue(S, k); return inter(n, oui ? 'Ton adjoint s’en occupe. Tu ne reçois plus ces courriels.' : d, !oui, `volet60:${k}:${oui ? 0 : 1}`); }),
+      inter('Remplacer les blessés', adj ? 'Ton adjoint s’en occupe chaque jour. La liste à long terme reste ta décision.' : 'Tu remplaces toi-même chaque blessé.', !adj, `adj:${adj ? 0 : 1}`)])}`,
+      compte: () => `${groupe('Sauvegarde', [
       !Nuage.actif() ? '' : compte ? rang(compte.mdp ? 'Compte' : 'Compte Google', esc(compte.courriel), 'deconnecter', 'Se déconnecter') : rang('Compte Google', 'Retrouve ta partie sur tous tes appareils', 'connecter', `${LOGO_G}Se connecter`),
       !Nuage.actif() || compte ? '' : rang('Compte par courriel', 'Pas besoin de compte Google', 'courriel', 'Créer un compte'),
       compte?.mdp && !compte.verifie ? rang('Confirme ton courriel', 'Utile si tu oublies ton mot de passe', 'confirmer50', 'Renvoyer le lien') : '',
@@ -21790,14 +21793,19 @@ if (typeof module !== 'undefined') module.exports = Pages;
       lg ? '' : rang('Télécharger une copie', 'Un fichier, si ton navigateur efface tes données', 'exporter', 'Télécharger'),
       lg ? '' : rang('Restaurer une copie', 'Reprendre à partir d’un fichier', 'importer', 'Choisir')])}
     ${groupe('Ligue à deux', !LIGUE_OUVERTE && !lg ? [rang('Jouer contre un ami', 'Deux DG dans la même ligue', '', BIENTOT)] : !Nuage.actif() || !compte ? [] : lg ? [rang(`Code ${esc(lg.code)}`, 'Ta partie solo t’attend', 'lgsortir', 'Revenir au solo')] : [rang('Créer une ligue', 'Joue contre un ami dans la même ligue', 'lgcreer', 'Créer'), rang('Rejoindre un ami', 'Avec le code de sa ligue', 'lgcode', 'Entrer le code')])}
+${groupe('Recommencer', [
+      rang('Nouvelle ligue', 'Efface ta partie actuelle', 'reset', 'Effacer', 'dan9'),
+      compte ? rang('Mon compte', 'Efface ta sauvegarde en ligne et ton compte', 'effacer', 'Effacer', 'dan9') : ''])}`,
+      appli: () => `${groupe('Affichage', [
+      choix('Langue · Language', 'Le jeu se recharge, ta partie reste la même.', `<div class="sg9">${LANGUES.map(([k, n]) => `<button lang="${k}" data-a="langue:${k}" aria-pressed="${(k === 'en') === ANGLAIS}">${n}</button>`).join('')}</div>`),
+      choix('Bureau sur téléphone', nouveauTel() ? 'L’essentiel sur un écran.' : 'L’ancienne présentation.', `<div class="sg9">${[['nouveau', 'Nouveau'], ['classique', 'Classique']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
+      lg ? '' : rang('Tes premiers pas', S.pas ? 'Le guide est ouvert dans ton Bureau' : 'Six étapes pour découvrir le jeu', 'pas:revoir', S.pas ? 'Recommencer' : 'Revoir')])}
     ${groupe('L’application', [
       autonome() ? rang('Installée', 'Plein écran, et marche sans réseau') : rang('Installer sur le téléphone', 'Plein écran, et marche sans réseau', invite ? 'installer' : 'aideinst', invite ? 'Installer' : 'Comment ›'),
       rang('Nouveautés', `Version ${VERSION}`, 'nouveautes', 'Voir ›'),
       rang('Signaler un problème', 'Un bogue, une idée, quelque chose de pas clair', 'signaler', 'Écrire ›'),
-      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>')])}
-    ${groupe('Recommencer', [
-      rang('Nouvelle ligue', 'Efface ta partie actuelle', 'reset', 'Effacer', 'dan9'),
-      compte ? rang('Mon compte', 'Efface ta sauvegarde en ligne et ton compte', 'effacer', 'Effacer', 'dan9') : ''])}</div>`;
+      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>')])}` };
+    return `${onglets}<div class="regl9">${pages[cle]()}</div>`;
   }
   const nonLusClub = () => (S.art || []).filter(a => !a.lu && (a.joueurs?.some(x => x[1] === S.me) || [a.titre, ...(a.corps || [])].join(' ').includes(S.teams[S.me].nick))).length;
   
@@ -22381,6 +22389,8 @@ if (typeof module !== 'undefined') module.exports = Pages;
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`;
   }
   const CLE_ANIM = 'warroom.animations', ANIMS = ['Aucune', 'Buts', 'Tout'];
+  
+  try { if (!localStorage.getItem('warroom.anim65')) { localStorage.setItem('warroom.anim65', '1'); if (localStorage.getItem(CLE_ANIM) === '1') localStorage.setItem(CLE_ANIM, '2'); } } catch {  }
   const animations = () => { try { return +(localStorage.getItem(CLE_ANIM) ?? (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 2)); } catch { return 2; } };
   let film = null, filmsVus = 0, chanceVue = -9e9;
   
@@ -22421,6 +22431,11 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
 
 
+  
+  function avis65(e) {
+    try { if (localStorage.getItem('warroom.avis65') || e.parentElement.querySelector('.avis65')) return; } catch { return; }
+    e.insertAdjacentHTML('afterend', '<div class="avis65"><p>Tout le match se joue maintenant sur la glace. Tu peux en voir moins dans Réglages, onglet Match.</p><button data-a="avis65">Compris</button></div>');
+  }
   const enContinu = () => animations() === 2 && speed >= 200 && !M.over;
   function continu() {
     clearTimeout(clock); clock = null; clearTimeout(finBut); $('but').hidden = true;
@@ -22436,6 +22451,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     z.tour = t => { tour = t; };
     e.classList.add('film34', 'direct64'); e.querySelector('.vue34')?.remove();
     e.insertAdjacentHTML('beforeend', '<div class="vue34"><div class="ecran62"><canvas role="img" aria-label="Le match vu de haut"></canvas></div><p class="dit34" aria-live="polite"></p></div>');
+    avis65(e);
     const ecran = e.querySelector('.ecran62'), dit = e.querySelector('.dit34'), oter = q => ecran.querySelectorAll(q).forEach(x => x.remove()); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const fermer = () => { j?.arreter(); if (film === moi) film = null; arretR = null; e.classList.remove('film34', 'direct64'); e.querySelector('.vue34')?.remove(); };
     moi.fermer = () => { fermer(); paint(); if (M.attente) { demanderDefi(); return true; } vuesR = (M.revues || []).length; filmsVus = (M.films || []).length; return false; };
@@ -22787,6 +22803,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     avant53, duel53: (q, n) => { Plans.choisir(S, q, +n); save(); const y = dlg.scrollTop; avant53(); dlg.scrollTop = y; },
     autres53: c => fenetre(Plans.POSTES.find(x => x[0] === c)[1], `<ul class="mv9 ca36">${Plans.poste(S, c).autres.map(espoir53).join('')}</ul>`),
     decider53: () => { decider53 = !decider53; draw(true); }, poste53: c => { poste53 = c; draw(); },
+    avis65: () => { try { localStorage.setItem('warroom.avis65', '1'); } catch {  } document.querySelector('.avis65')?.remove(); },
     passerfilm: () => film?.passer(), animations: v => { try { localStorage.setItem(CLE_ANIM, v); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } draw(); },
     pause: () => { if (film) return film.basculer(); if (clock) { clearTimeout(clock); clock = null; ctl(); } else run(); }, speed: v => { speed = +v; if (film?.direct && speed < 200) { const va = !film.pause; if (film.fermer()) return; if (va && !M.over) return run(); } if (clock) run(); else ctl(); }, skip: () => { clearTimeout(clock); clock = null; arretR?.(); arretR = null; ecranReprise(false); M.run(); filmsVus = (M.films || []).length; paint(); ctl(); },
     tarret: () => { if (M && !M.over && M.tempsArret(my)) { if (film?.direct) film.basculer(true); if (clock) { clearTimeout(clock); clock = null; } paint(); ctl(); } },
