@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.60.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.61.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.']],
     ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien.', 'Ton style de match : Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.', 'Un match plus clair : Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match.', 'Des vedettes plus réalistes : Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares.', 'Historique des transactions : Regarde tous les échanges de la ligue, ou seulement les tiens.', 'Plus de noms, moins de doublons : Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée.', 'Une sauvegarde plus solide : Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare.', 'Ton compte : Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement.']],
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],
@@ -4199,7 +4200,7 @@
     if (neufs !== 1) return false;
     const [k, per, t, sh, a1, a2] = M.goals[n - 1], club = T(M.sd[k].t), aides = [a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)), e = $('but');
     e.style.setProperty('--a', club.c1);
-    const pourMoi = k === my; if (pourMoi) klaxon();
+    const pourMoi = k === my; if (pourMoi && klaxonSonne !== n) klaxon(); klaxonSonne = -1;
     e.innerHTML = `${pourMoi ? '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>' : ''}<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : (per === 1 ? '1re' : per + 'e') + ' période'}, ${heureButs()[n - 1]}</span>`;
     e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500); e.className = 'but9';
     return true;
@@ -4330,17 +4331,20 @@
   /* ---------- Les buts et les grosses chances, joués sur la glace avant que le pointage change ---------- */
   /* Le klaxon de l'aréna quand ton club marque : deux cornes graves, fabriquées sur place, sans fichier à charger */
   const CLE_KLAXON = 'warroom.klaxon', klaxonOn = () => { try { return localStorage.getItem(CLE_KLAXON) !== '0'; } catch { return true; } };
-  let son60 = null, cornes60 = null;
+  let son60 = null, cornes60 = null, klaxonSonne = -1;
   function taireKlaxon() { try { cornes60?.forEach(o => o.stop()); } catch { /* déjà finies */ } cornes60 = null; }
-  function klaxon() {
-    if (!klaxonOn() || document.hidden) return;
-    try {
-      son60 ||= new (window.AudioContext || window.webkitAudioContext)(); son60.resume?.(); taireKlaxon();
-      const t = son60.currentTime + .02, vol = son60.createGain(), filtre = son60.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 1100;
-      vol.gain.setValueAtTime(.0001, t); vol.gain.exponentialRampToValueAtTime(.16, t + .07); vol.gain.setValueAtTime(.16, t + 1.5); vol.gain.exponentialRampToValueAtTime(.0001, t + 2);
-      filtre.connect(vol); vol.connect(son60.destination);
-      cornes60 = [155.6, 156.9, 196, 233.1].map(f => { const o = son60.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .12); o.connect(filtre); o.start(t); o.stop(t + 2.05); return o; });
-    } catch { /* pas de son sur cet appareil : le match continue */ }
+  // Un téléphone ne laisse jouer un son qu'après un toucher : on prépare la sortie au premier toucher du match
+  function preparerSon() { try { son60 ||= new (window.AudioContext || window.webkitAudioContext)(); if (son60.state !== 'running') son60.resume?.()?.catch?.(() => {}); } catch { /* pas de son sur cet appareil */ } }
+  document.addEventListener('pointerup', () => { if (live.open && klaxonOn()) preparerSon(); }, { passive: true });
+  function klaxon(duree = 2) {
+    if (!klaxonOn() || document.hidden) return; preparerSon(); if (!son60) return;
+    const jouer = () => { try {
+      taireKlaxon(); const t = son60.currentTime + .03, f = t + duree, vol = son60.createGain(), filtre = son60.createBiquadFilter(), plafond = son60.createDynamicsCompressor(); filtre.type = 'lowpass'; filtre.frequency.value = 3200; plafond.threshold.value = -14; plafond.ratio.value = 8;
+      vol.gain.setValueAtTime(.0001, t); vol.gain.exponentialRampToValueAtTime(.24, t + .07); vol.gain.setValueAtTime(.24, f - .5); vol.gain.exponentialRampToValueAtTime(.0001, f);
+      filtre.connect(vol); vol.connect(plafond); plafond.connect(son60.destination);
+      cornes60 = [233.1, 234.6, 311.1, 392, 466.2].map(h => { const o = son60.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * .94, t); o.frequency.exponentialRampToValueAtTime(h, t + .12); o.connect(filtre); o.start(t); o.stop(f + .05); return o; });
+    } catch { /* pas de son sur cet appareil : le match continue */ } };
+    if (son60.state === 'running') jouer(); else son60.resume?.()?.then?.(jouer, () => {});
   }
   function boutonKlaxon() {
     const b = $('klax'), on = klaxonOn(); if (!b) return; b.setAttribute('aria-label', on ? 'Couper le klaxon' : 'Remettre le klaxon'); b.title = b.getAttribute('aria-label');
@@ -4359,6 +4363,8 @@
   }
   // Une couleur assez foncée pour porter un numéro blanc
   const encre34 = t => clarte(vif(t)) < .3 ? vif(t) : clarte(t.c1) < .3 ? t.c1 : clarte(t.c2) < .3 ? t.c2 : '#2b3440';
+  // Ce que la fiche dit du corps : la physique des séquences s'en sert
+  const physique61 = i => { const p = P(i), h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', h, c: p.c }; };
   function animer(l, fin) {
     const f = l.shift(); if (!f) { film = null; arretR = null; const z = live.querySelector('.glace9'); z.classList.remove('film34'); z.querySelector('.vue34')?.remove(); return fin(); }
     const z = live.querySelector('.glace9'), att = T(M.sd[f.k ?? 0].t); clearTimeout(finBut); $('but').hidden = true;
@@ -4366,7 +4372,7 @@
     z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><canvas role="img" aria-label="L’action vue de haut"></canvas><p class="dit34" aria-live="polite"></p></div>`);
     const hote = T(M.sd[0].t); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const suite = () => { film?.arreter(); animer(l, fin); };
-    const j = Anime.jouer(f, i => ({ l: P(i).l, d: P(i).p === 'D' }), { toile: z.querySelector('canvas'), moi: my, couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, fin: suite });
+    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, but: () => { if (f.but && f.k === my) { klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
     film = { arreter: j.arreter, pause: false, passer: suite, basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
     arretR = () => { j.arreter(); film = null; const g = live.querySelector('.glace9'); g?.classList.remove('film34'); g?.querySelector('.vue34')?.remove(); }; ctl();
   }
@@ -4701,7 +4707,7 @@
     diaggardien: i => { me().gs = { yr: S.yr, d: S.d, g: +i }; Diagnostic.taire(S); save(); draw(); toast(`${P(+i).l} sera devant le filet au prochain match.`); },
     tacn: (k, v) => { me().T[k] = +v; save(); draw(); },
     tac: (k, v) => { me().T[k] = v; save(); draw(); }, sim, play,
-    jeu60: k => { const x = Plans.rapport(S); if (!x) return; E.choisirJeu(S, S.me, x.adv, k); save(); const y = dlg.scrollTop; avant53(); dlg.scrollTop = y; }, klaxon60: v => { try { localStorage.setItem(CLE_KLAXON, v ?? (klaxonOn() ? 0 : 1)); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } if (!klaxonOn()) taireKlaxon(); if (live.open) boutonKlaxon(); else draw(); },
+    jeu60: k => { const x = Plans.rapport(S); if (!x) return; E.choisirJeu(S, S.me, x.adv, k); save(); const y = dlg.scrollTop; avant53(); dlg.scrollTop = y; }, klaxon60: v => { try { localStorage.setItem(CLE_KLAXON, v ?? (klaxonOn() ? 0 : 1)); } catch { return toast('Impossible de garder ce choix sur cet appareil.'); } if (klaxonOn()) klaxon(1); else taireKlaxon(); if (live.open) boutonKlaxon(); else draw(); },
     avant53, duel53: (q, n) => { Plans.choisir(S, q, +n); save(); const y = dlg.scrollTop; avant53(); dlg.scrollTop = y; },
     autres53: c => fenetre(Plans.POSTES.find(x => x[0] === c)[1], `<ul class="mv9 ca36">${Plans.poste(S, c).autres.map(espoir53).join('')}</ul>`),
     decider53: () => { decider53 = !decider53; draw(true); }, poste53: c => { poste53 = c; draw(); },

@@ -1,45 +1,17 @@
 {
-  "version": "3.60.0",
+  "version": "3.61.0",
   "points": [
     [
-      "Trois niveaux de gestion",
-      "Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien."
+      "De vrais joueurs sur la glace",
+      "Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts."
     ],
     [
-      "Ton style de match",
-      "Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement."
+      "Un chandail par club",
+      "Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger."
     ],
     [
-      "De vraies rivalités",
-      "Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur."
-    ],
-    [
-      "Lumières et klaxon",
-      "Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son."
-    ],
-    [
-      "Un match plus clair",
-      "Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match."
-    ],
-    [
-      "Des vedettes plus réalistes",
-      "Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares."
-    ],
-    [
-      "Historique des transactions",
-      "Regarde tous les échanges de la ligue, ou seulement les tiens."
-    ],
-    [
-      "Plus de noms, moins de doublons",
-      "Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée."
-    ],
-    [
-      "Une sauvegarde plus solide",
-      "Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare."
-    ],
-    [
-      "Ton compte",
-      "Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement."
+      "Du poids et de l’élan",
+      "Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer."
     ]
   ]
 }

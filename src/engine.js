@@ -1094,6 +1094,8 @@ const E = (() => {
       const G = this.p(o.g), fil = wpick(avant, i => Math.pow(this.ef(s, i, 6) + this.ef(s, i, 4) * .5, 2));
       if (!o.pulled && reprise < 2 && R() < clamp(.115 - .011 * (G.a[4] + dh(G, 'reb') - 12) + .006 * (this.ef(s, fil, 6) - 12), .03, .28)) return this.tirer(k, u, n, q, { type: 'retour', sh: fil, tireur: sh }, reprise + 1);
       if (R() < .42) { this.engager(u, k); this.gele = k; } else this.ron = R() < .4 ? { k, z: 'O' } : { k: 1 - k, z: 'D' };
+      // Pour montrer la suite de l'arrêt : gelée, ou libre et reprise par ce club
+      const vu = this.films?.at(-1); if (vu && !vu.but && vu.sh === sh && vu.per === this.per && vu.t === this.t && this.gele == null) vu.libre = this.ron.k;
       return 'suite';
     }
     /* Statistiques avancées, en coulisse : tentatives et buts attendus quand le joueur est sur la glace, à forces égales.

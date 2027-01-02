@@ -1,6 +1,6 @@
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const E = require('../src/engine.js'), A = require('../src/anime.js'), S = require('../src/contracts.js').assurer(E.newLeague(0));
-const ga = g => ({ h: g[0], a: g[1] }), qui = i => ({ l: S.P[i].l, d: S.P[i].p === 'D' });
+const ga = g => ({ h: g[0], a: g[1] }), qui = i => { const p = S.P[i], h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', h, c: p.c }; };
 const jouer = (dg, n) => { const l = []; for (let x = 0; x < n; x++) { const M = E.mk(S, ga(S.sched[x % 60][x % 8])); M.dg = dg; let c = 0; while (!M.over && c++ < 900) { M.step(); if (M.attente) M.decider(false); } l.push(M); } return l; };
 const matchs = jouer(0, 70), films = matchs.flatMap(M => M.films || []);
 
