@@ -68,7 +68,7 @@ const Anime = (() => {
       const mont = !moins && f.type !== 'deviation' && f.type !== 'pointe' && R() < .5, dev = f.type === 'deviation';
       const pS = f.type === 'pointe' ? [X - 2, Y * .95] : dev ? [84, -Y - 4 * c] : f.type === 'cercle' ? [X - 5, Y + 4 * c] : [X - 13, Y - 10 * c];
       const pP = P !== null ? dev && qui(P).d ? [40, 10 * c] : place(P, true) : null;
-      const po = reste.map(i => [i, place(i)]), c0 = po.filter(x => x[1][0] < 80).sort((a, b) => (qui(b[0]).d ? 1 : 0) - (qui(a[0]).d ? 1 : 0) + j(1.2))[0]?.[0];
+      const po = reste.map(i => [i, place(i)]), c0 = po.filter(x => x[1][0] < 80).map(x => [x[0], (qui(x[0]).d ? 1 : 0) + j(.6)]).sort((a, b) => b[1] - a[1])[0]?.[0];
       if (mont) {
         const a = P ?? S; entree = true; ts = 4.5 + R() * .5;
         po.forEach(([i, p]) => montee(i, p, 3.4));
@@ -196,7 +196,7 @@ const Anime = (() => {
     }
     // Deux corps ne se traversent pas : ils se touchent, glissent l'un contre l'autre et perdent l'élan qui les rapprochait
     for (let n = 0; n < 3; n++) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
-      const a = l[i], b = l[j], d = dst(a, b) || .1, m = a.r === 'duel' && b.r === 'duel' ? 7.6 : sc.combat ? 8.6 : sc.echec && !z.frappeT && (a.id === sc.echec.de && b.id === sc.echec.sur || b.id === sc.echec.de && a.id === sc.echec.sur) ? 7.8 : CORPS; if (d >= m) continue;
+      const a = l[i], b = l[j], d = dst(a, b) || .1, m = a.r === 'duel' && b.r === 'duel' ? 7.6 : sc.combat ? 8.6 : sc.echec && !z.frappeT && T > sc.echec.t && (a.id === sc.echec.de && b.id === sc.echec.sur || b.id === sc.echec.de && a.id === sc.echec.sur) ? 7.8 : CORPS; if (d >= m) continue;
       const k = Math.min((m - d) * .5, 6 * dt), x = (a.x - b.x) / d, y = (a.y - b.y) / d, ga = a.r === 'g' ? 0 : b.r === 'g' ? 2 : a.id === sc.S ? .4 : b.id === sc.S ? 1.6 : 1, gb = 2 - ga; a.x += x * k * ga; a.y += y * k * ga; b.x -= x * k * gb; b.y -= y * k * gb;
       if (a.r === 'duel' || b.r === 'duel') continue;
       const mise = m === 7.8 ? a.id === sc.echec.de ? a : b : false; Ph.contact(a, b, x, y, mise, Math.cos(a.a) * x + Math.sin(a.a) * y < .3 && Math.cos(b.a) * x + Math.sin(b.a) * y > -.3); if (mise) { z.frappe = true; z.frappeT = T; }
