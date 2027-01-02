@@ -587,10 +587,32 @@ const E = (() => {
     return dit;
   }
   /* Le plan pour un match : deux changements au plus, chacun avec sa raison. Sans hasard : ton adjoint peut le voir venir. */
+  // Le style choisi avant un match, pour ce match seulement : des réglages de ta page Tactique, mis d'un seul coup
+  const JEUX = {
+    ferme: { n: 'Fermer le jeu', effet: 'La trappe. Moins de tirs des deux côtés.', T: { fore: 'trap', ment: 2 }, fit: [['fore', 'trap']] },
+    filet: { n: 'Foncer au filet', effet: 'Plus de tirs et de retours. Plus de contre-attaques contre toi.', T: { fore: 'agr', style: 'vol', ment: 4 }, fit: [['fore', 'agr'], ['style', 'vol']] },
+    robuste: { n: 'Jeu robuste', effet: 'Plus de mises en échec et de bagarres. Plus de punitions.', T: { phys: 5, style: 'dump' }, fit: [['style', 'dump']] }
+  };
+  const cleJeu = (S, o) => `${S.yr}:${S.d}:${o}`;
+  const jeuDuMatch = (S, t, o) => { const j = S.teams[t].T.jeu; return j && j.m === cleJeu(S, o) && JEUX[j.k] ? j.k : null; };
+  function choisirJeu(S, t, o, k) { const T = S.teams[t].T; if (JEUX[k]) T.jeu = { m: cleJeu(S, o), k }; else delete T.jeu; }
+  // L'effectif est-il bâti pour ce style ? De -1 à 1
+  const jeuFit = (S, t, k) => { const l = JEUX[k].fit; return l.reduce((n, [a, v]) => n + tacFit(S, t, a, v), 0) / l.length; };
+  /* Un match de rivalité, et pourquoi : une dette de la saison, des séries entre les deux clubs, ou la ville voisine de la division. */
+  function rivalite(S, x) {
+    if (S.ligue || x == null || x === S.me) return null;
+    const r = S.rancunes?.[paire(S.me, x)], h = S.riv?.[x];
+    if (r && r.yr === S.yr) return { k: 'rancune', mot: r.mot };
+    const series = Object.values(S.riv || {}).filter(y => y.series > 0).sort((a, b) => b.series - a.series || Math.abs(a.gagnees * 2 - a.series) - Math.abs(b.gagnees * 2 - b.series)).slice(0, 2);
+    if (series.some(y => y.t === x)) return { k: 'series', series: h.series, gagnees: h.gagnees };
+    const loin = t => { const a = VILLES[S.teams[S.me].ab], b = VILLES[S.teams[t].ab]; return Math.hypot(a[0] - b[0], (a[1] - b[1]) * Math.cos(a[0] * Math.PI / 180)); };
+    const voisin = S.teams.filter(t => t.id !== S.me && t.div === S.teams[S.me].div).sort((a, b) => loin(a.id) - loin(b.id) || a.id - b.id)[0];
+    return voisin?.id === x ? { k: 'voisin' } : null;
+  }
   function planDuMatch(S, t, o, chez) {
     const base = S.teams[t].T, T = { ...base }, raisons = [];
     // Mon club à domicile : le trio et la paire que j'ai choisis, sinon les meilleurs défensifs
-    if (humain(S, t)) { T.conf = T.vs?.[0] === 0 ? 'force' : 'def'; return { T, raisons }; }
+    if (humain(S, t)) { const j = jeuDuMatch(S, t, o); if (j) Object.assign(T, JEUX[j].T); delete T.jeu; T.conf = T.vs?.[0] === 0 ? 'force' : 'def'; return { T, raisons }; }
     if (S.ph === 'done') return { T, raisons };
     const eux = recents(S, o), club = S.teams[o], fit = (k, v) => tacFit(S, t, k, v), dit = (k, v, texte) => { if (raisons.length < 2 && T[k] !== v) { T[k] = v; raisons.push(texte); } };
     if (eux.n >= FEN && eux.an >= 20 && eux.anb / eux.an >= .27) dit('phys', Math.max(1, base.phys - 1), `Rester loin du cachot : ${eux.anb} buts en avantage numérique à ses ${FEN} derniers matchs.`);
@@ -704,8 +726,12 @@ const E = (() => {
       // La température du match : un coup salaud la fait monter, et les clubs s'en souviennent au suivant
       const r = S.rancunes?.[paire(h, a)];
       this.chaud = r && r.yr === S.yr ? r.n * .7 : 0; this.riposte = null; this.sale = null;
+      // Une rivalité : la glace est plus chaude, et la foule pousse le club local dès la mise au jeu
+      const riv = h === S.me || a === S.me ? rivalite(S, h === S.me ? a : h) : null; this.rival = !!riv;
+      if (riv) { if (riv.k !== 'rancune') this.chaud = Math.max(this.chaud, .55); this.elan(0, .12); }
       this.avantMatch();
       this.comptes();
+      if (riv && riv.k !== 'rancune') this.pushLog('info', null, riv.k === 'series' ? 'Match de rivalité : ces deux clubs se connaissent trop bien depuis les séries.' : 'Match de rivalité : les deux villes sont voisines, et la foule est déjà debout.');
       if (r && r.yr === S.yr) this.pushLog('info', null, `Les deux clubs n’ont pas oublié ${r.mot}. L’ambiance est lourde.`);
     }
     // Cérémonies, anciens de retour, et la blessure de dernière minute à l'échauffement
@@ -1923,6 +1949,6 @@ const E = (() => {
     if (S?.P && !S.noms) varier(S);
     return S;
   }
-  return { bassin, NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
+  return { bassin, NIVEAUX_DIFF, difficulte, regler, defensif, MAIN, malPlace, unCote, pos2, postes, dispo, etapes, vivre, nerf, parole, mefiance, urgenceG, recents, revoir, JEUX, jeuDuMatch, choisirJeu, jeuFit, rivalite, planDuMatch, suivreClubs, retourne, elanRetour, brouiller: rivaux, auj, GEL, gel, note, noteMoy, conseilTrio, liens, mentor, ambiance, gardienPrevu, conseilGardien, initiale, anglophone, jourDe, sixiemes, tireurs, AJUSTEMENTS, ajustements, ajustement, ajuster, serieDe, reput, noterDg, matchsVie, attrait, majeur,  HAB, hab, style, fragile, traits, absent, VRAIS, BUREAU, humains, humain, prendre, chez, pris, jumeler, lierFreres, compacter, etendre, nommer, PAYS, BLESSURES, duree, risqueRepos, SK, GK, ST, GS, TAC, USE, TEAMS, DIVISIONS, ASSOCIATIONS, qualifies, enSeries, newPlayer, newLeague, diriger, power, ouvrir, roster, ovr, raw, fit, cat, autoLines, units, gameLines, tacFit, effets, arbitre, voyage, autoTactics, Match, mk, today, myGame, finishDay, table, serG, serOver, winner, replay, teamOvr, pts, sv, gaa, GAP };
 })();
 if (typeof module !== 'undefined') module.exports = E;

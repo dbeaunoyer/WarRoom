@@ -67,7 +67,7 @@ const Vestiaire = (() => {
   const SEANCES = {
     repos: { n: 'Day off', effet: 'Condition goes up, so does morale.', c: 3, moral: .4 },
     leger: { n: 'Light skate', effet: 'Keeps the legs and a bit of cohesion.', c: 1, chim: .4, risque: .0002 },
-    trios: { n: 'Line chemistry', effet: 'Lines and pairs learn to play together: their chemistry goes up.', c: -2, chim: 1.5, risque: .0008 },
+    trios: { n: 'Line chemistry', effet: 'Line and pair chemistry goes up.', c: -2, chim: 1.5, risque: .0008 },
     speciales: { n: 'Special teams', effet: 'Better power play and penalty kill.', c: -2, prep: 'spe', risque: .0008 },
     systeme: { n: 'Defensive system', effet: 'The opponent gets fewer good chances.', c: -2, prep: 'sys', risque: .0008 },
     intense: { n: 'Intense', effet: 'Young players improve. Fatigue, grumbling and injury risk.', c: -6, moral: -.8, risque: .003, jeunes: .02 },

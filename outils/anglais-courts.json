@@ -259,6 +259,7 @@
   "AN": "PP"
  },
  "force": {
+  "engine|Hors-jeu.": "Offside.",
   "contracts|attaquants": "forwards",
   "contracts|gardiens": "goalies",
   "farm|attaquants": "forwards",

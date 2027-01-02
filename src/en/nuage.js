@@ -100,14 +100,16 @@ const Nuage = (() => {
   }
   // Le mot de passe va directement à Firebase : le jeu ne le garde nulle part
   const parCourriel = u => (u.providerData || []).some(p => p.providerId === 'password');
-  const entrer = (c, m) => outils.signInWithEmailAndPassword(auth, c.trim(), m);
-  const creer = async (c, m, langue) => { auth.languageCode = langue; const r = await outils.createUserWithEmailAndPassword(auth, c.trim(), m); await outils.sendEmailVerification(r.user).catch(() => { }); return r; };
-  const oublier = (c, langue) => { auth.languageCode = langue; return outils.sendPasswordResetEmail(auth, c.trim()); };
+  // Firebase arrive après la page : sans réseau, ou trop tôt, on le dit au lieu de planter
+  const pret = () => { if (!outils || !auth) throw Object.assign(Error('Firebase is not loaded'), { code: 'auth/network-request-failed' }); };
+  const entrer = async (c, m) => { pret(); return outils.signInWithEmailAndPassword(auth, c.trim(), m); };
+  const creer = async (c, m, langue) => { pret(); auth.languageCode = langue; const r = await outils.createUserWithEmailAndPassword(auth, c.trim(), m); await outils.sendEmailVerification(r.user).catch(() => { }); return r; };
+  const oublier = async (c, langue) => { pret(); auth.languageCode = langue; return outils.sendPasswordResetEmail(auth, c.trim()); };
   const confirmer = async langue => { const u = auth.currentUser; await u.reload(); if (u.emailVerified) return true; auth.languageCode = langue; await outils.sendEmailVerification(u); return false; };
   // Ce qui a accroché, en une clé simple ; on ne dit jamais si un courriel a un compte quand la connexion échoue
   const ERREURS = { 'email-already-in-use': 'pris', 'invalid-email': 'courriel', 'missing-email': 'courriel', 'weak-password': 'court', 'missing-password': 'court', 'password-does-not-meet-requirements': 'court', 'too-many-requests': 'trop', 'network-request-failed': 'reseau', 'invalid-credential': 'faux', 'invalid-login-credentials': 'faux', 'wrong-password': 'faux', 'user-not-found': 'faux' };
   const motif = e => ERREURS[String(e?.code || '').replace('auth/', '')] || 'autre';
-  const connecter = () => outils.signInWithPopup(auth, new outils.GoogleAuthProvider());
+  const connecter = async () => { pret(); return outils.signInWithPopup(auth, new outils.GoogleAuthProvider()); };
   const deconnecter = () => outils.signOut(auth);
 
   /* Que faire entre la partie de cet appareil et celle en ligne ? `vu` : la dernière version

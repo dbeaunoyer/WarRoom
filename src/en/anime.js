@@ -160,7 +160,8 @@ const Anime = (() => {
     }
     for (const p of l) {
       p.x = cl(p.x + p.vx * dt, -96, 96); p.y = cl(p.y + p.vy * dt, -38.5, 38.5);
-      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, h = Math.hypot(p.vx, p.vy) > 6 && p.r !== 'duel' && p.r !== 'g' ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = h - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d * Math.min(1, dt * 7);
+      p.pas = (p.pas || p.id * 1.7) + Math.hypot(p.vx, p.vy) * dt * .32;
+      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, h = Math.hypot(p.vx, p.vy) > 6 && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = h - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d * Math.min(1, dt * 7);
     }
     for (const x of sc.d) if (x[0] <= T) z.dit = x[1];
     if (T >= sc.duree) z.fin = true;
@@ -208,8 +209,11 @@ const Anime = (() => {
       g.restore(); bord(); g.strokeStyle = air ? '#8a5a34' : '#c9d6dc'; g.lineWidth = air ? 2.2 : 1.6; g.stroke(); g.lineCap = 'round';
       for (let i = 1; i < z.trace.length; i++) { const a = z.trace[i - 1], b = z.trace[i]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .75) continue; g.strokeStyle = `rgba(20,24,30,${i / z.trace.length * .45})`; g.lineWidth = 1.1; g.beginPath(); g.moveTo(a[0] * D, a[1] * D); g.lineTo(b[0] * D, b[1] * D); g.stroke(); }
       const R = L >= 206 ? 3.7 : 4.1;
+      // Les coups de patin marquent la glace derrière ceux qui vont vite
+      if (!sc.combat) for (const p of Object.values(z.P)) { const v = Math.hypot(p.vx, p.vy); if (v < 14 || p.r === 'g') continue; const ux = p.vx / v, uy = p.vy / v, n = Math.min(7, v * .24); g.strokeStyle = '#7f97a670'; g.lineWidth = .45; for (const s of [-1.5, 1.5]) { g.beginPath(); g.moveTo((p.x - ux * 3.4 - uy * s) * D, (p.y - uy * 3.4 + ux * s) * D); g.lineTo((p.x - ux * (3.4 + n) - uy * s * 1.25) * D, (p.y - uy * (3.4 + n) + ux * s * 1.25) * D); g.stroke(); } }
       for (const p of Object.values(z.P).sort((a, b) => a.y * D - b.y * D)) {
-        const x = p.x * D, y = p.y * D, a = p.a + (D < 0 ? Math.PI : 0), gd = p.r === 'g', q = club(p.q), mien = q === o.moi, c = o.couleurs[q];
+        const vit = Math.hypot(p.vx, p.vy), libre = !sc.combat && p.r !== 'g' && vit > 3, bal = libre ? Math.sin(p.pas) * Math.min(1, vit / 22) : 0, arme = !sc.combat && p.id === sc.S ? z.T < sc.ts - .34 ? 0 : z.T < sc.ts ? -1.15 * Math.min(1, (z.T - sc.ts + .34) / .22) : z.T < sc.ts + .5 ? .7 * (1 - (z.T - sc.ts) / .5) : 0 : 0;
+        const x = (p.x - p.vy / (vit || 1) * bal * .75) * D, y = (p.y + p.vx / (vit || 1) * bal * .75) * D, a = p.a + bal * .16 + arme + (D < 0 ? Math.PI : 0), gd = p.r === 'g', q = club(p.q), mien = q === o.moi, c = o.couleurs[q];
         g.fillStyle = '#0002'; g.beginPath(); g.ellipse(x + .5, y + 1.1, R, R * .92, 0, 0, 7); g.fill();
         if (p.r === 'juge') { g.save(); g.beginPath(); g.arc(x, y, R * .92, 0, 7); g.fillStyle = '#fff'; g.fill(); g.clip(); g.fillStyle = '#15181d'; for (let n = -4; n < 5; n += 2) g.fillRect(x + n - .5, y - 5, 1, 10); g.restore(); ce(x, y, R * .92, '#15181d'); continue; }
         if (p.r !== 'duel') { g.strokeStyle = '#2b2118'; g.lineWidth = .75; g.beginPath(); g.moveTo(x + Math.cos(a + .45) * R * .8, y + Math.sin(a + .45) * R * .8); const ex = x + Math.cos(a) * 6, ey = y + Math.sin(a) * 6; g.lineTo(ex, ey); g.lineTo(ex - Math.sin(a) * 1.7, ey + Math.cos(a) * 1.7); g.stroke(); }

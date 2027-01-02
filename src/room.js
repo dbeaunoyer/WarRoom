@@ -66,7 +66,7 @@ const Vestiaire = (() => {
   const SEANCES = {
     repos: { n: 'Congé', effet: 'La forme remonte, le moral aussi.', c: 3, moral: .4 },
     leger: { n: 'Patinage léger', effet: 'Garde les jambes et un peu de cohésion.', c: 1, chim: .4, risque: .0002 },
-    trios: { n: 'Chimie des trios', effet: 'Les trios et les paires apprennent à jouer ensemble : leur chimie monte.', c: -2, chim: 1.5, risque: .0008 },
+    trios: { n: 'Chimie des trios', effet: 'La chimie des trios et des paires monte.', c: -2, chim: 1.5, risque: .0008 },
     speciales: { n: 'Unités spéciales', effet: 'Avantage et désavantage numérique plus efficaces.', c: -2, prep: 'spe', risque: .0008 },
     systeme: { n: 'Système défensif', effet: 'L’adversaire obtient moins de bonnes chances.', c: -2, prep: 'sys', risque: .0008 },
     intense: { n: 'Intense', effet: 'Les jeunes progressent. Fatigue, grogne et risque de blessure.', c: -6, moral: -.8, risque: .003, jeunes: .02 },
