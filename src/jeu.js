@@ -9285,7 +9285,7 @@ var Anime = (() => {
     if (p.r === 'g') { const a = Math.atan2(puck.y, Math.max(4, Math.abs(f.x - puck.x))); 
       if (sc.but && p.q && T > sc.ts - .5) { const c = -Math.sign(vise(z, puck).y || 1); return { x: f.x - s * 4.6, y: c * 3, v: 15 }; }
       
-      const loin = Math.abs(f.x - puck.x), prof = 4.6 + cl((loin - 14) / 30, 0, 1) * cl(((sc.qui(p.id).h?.lat ?? 65) - 50) / 30, .1, 1) * 2 - cl(Math.abs(puck.vy || 0) / 60, 0, 1) * .8;
+      const loin = Math.abs(f.x - puck.x), prof = 4.6 + cl((loin - 14) / 30, 0, 1) * cl(((p.agile ??= sc.qui(p.id).h?.lat ?? 65) - 50) / 30, .1, 1) * 2 - cl(Math.abs(puck.vy || 0) / 60, 0, 1) * .8;
       return { x: f.x - s * Math.cos(a) * prof, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
     if (p.r[0] === 'z' && T < sc.sortie) { 
       const k = +p.r.slice(2), b = -sc.haut, q = p.r[1] === 'D' ? [79, -9 * b] : p.r[1] === 'C' ? [68, 4 * b] : k === b ? [67, 32 * b] : [42, -6 * b]; return { x: q[0], y: q[1], v: 27 }; }
@@ -21406,8 +21406,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
       autonome() ? rang('Installée', 'Plein écran, et marche sans réseau') : rang('Installer sur le téléphone', 'Plein écran, et marche sans réseau', invite ? 'installer' : 'aideinst', invite ? 'Installer' : 'Comment ›'),
       rang('Nouveautés', `Version ${VERSION}`, 'nouveautes', 'Voir ›'),
       rang('Signaler un problème', 'Un bogue, une idée, quelque chose de pas clair', 'signaler', 'Écrire ›'),
-      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>'),
-      rang('Crédits', 'Jean-Philippe Gagné, bêta-testeur')])}
+      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>')])}
     ${groupe('Recommencer', [
       rang('Nouvelle ligue', 'Efface ta partie actuelle', 'reset', 'Effacer', 'dan9'),
       compte ? rang('Mon compte', 'Efface ta sauvegarde en ligne et ton compte', 'effacer', 'Effacer', 'dan9') : ''])}</div>`;

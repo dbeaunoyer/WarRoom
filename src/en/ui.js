@@ -3603,8 +3603,7 @@ ${details()}`;
       autonome() ? rang('Installed', 'Full screen, and works offline') : rang('Install on your phone', 'Full screen, and works offline', invite ? 'installer' : 'aideinst', invite ? 'Install' : 'How ›'),
       rang('What’s new', `Version ${VERSION}`, 'nouveautes', 'View ›'),
       rang('Report a problem', 'A bug, an idea, something unclear', 'signaler', 'Write ›'),
-      rang('Privacy', 'What we keep', '', '<a href="en/privacy.html" target="_blank" rel="noopener">Read ›</a>'),
-      rang('Credits', 'Jean-Philippe Gagné, beta tester')])}
+      rang('Privacy', 'What we keep', '', '<a href="en/privacy.html" target="_blank" rel="noopener">Read ›</a>')])}
     ${groupe('Restart', [
       rang('New league', 'Erases your current game', 'reset', 'Erase', 'dan9'),
       compte ? rang('My account', 'Erases your online save and your account', 'effacer', 'Erase', 'dan9') : ''])}</div>`;

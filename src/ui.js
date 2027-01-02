@@ -3770,8 +3770,7 @@
       autonome() ? rang('Installée', 'Plein écran, et marche sans réseau') : rang('Installer sur le téléphone', 'Plein écran, et marche sans réseau', invite ? 'installer' : 'aideinst', invite ? 'Installer' : 'Comment ›'),
       rang('Nouveautés', `Version ${VERSION}`, 'nouveautes', 'Voir ›'),
       rang('Signaler un problème', 'Un bogue, une idée, quelque chose de pas clair', 'signaler', 'Écrire ›'),
-      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>'),
-      rang('Crédits', 'Jean-Philippe Gagné, bêta-testeur')])}
+      rang('Confidentialité', 'Ce qui est conservé', '', '<a href="confidentialite.html" target="_blank" rel="noopener">Lire ›</a>')])}
     ${groupe('Recommencer', [
       rang('Nouvelle ligue', 'Efface ta partie actuelle', 'reset', 'Effacer', 'dan9'),
       compte ? rang('Mon compte', 'Efface ta sauvegarde en ligne et ton compte', 'effacer', 'Effacer', 'dan9') : ''])}</div>`;
