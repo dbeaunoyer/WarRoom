@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["gradins",8948],["anime",9042],["vie",9463],["micro",9759],["finances",10176],["vision",10455],["rival",10536],["poste",10743],["rentree",10809],["coupe",11088],["retraite",11198],["incertains",11582],["camp",11684],["reaction",11862],["jugement",12139],["contreoffre",12223],["trade",12471],["conseiller",13405],["diagnostic",13571],["negotiation",13676],["draftroom",14077],["threeway",14368],["courrier",14548],["discipline",15071],["bilan",15187],["bruit",15342],["suites",15509],["travail",15597],["appels",15659],["carriere",15916],["chronique",16375],["ligue",16647],["nuage",16857],["secours",16983],["place",17016],["logos",17048],["langue",17117],["dehors",17202],["plans",17263],["niveaux",17324],["pages",17494],["ui",17614]];
+var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["gradins",8963],["anime",9057],["vie",9486],["micro",9782],["finances",10199],["vision",10478],["rival",10559],["poste",10766],["rentree",10832],["coupe",11111],["retraite",11221],["incertains",11605],["camp",11707],["reaction",11885],["jugement",12162],["contreoffre",12246],["trade",12494],["conseiller",13428],["diagnostic",13594],["negotiation",13699],["draftroom",14100],["threeway",14391],["courrier",14571],["discipline",15094],["bilan",15210],["bruit",15365],["suites",15532],["travail",15620],["appels",15682],["carriere",15939],["chronique",16398],["ligue",16670],["nuage",16880],["secours",17006],["place",17039],["logos",17071],["langue",17140],["dehors",17225],["plans",17286],["niveaux",17347],["pages",17517],["ui",17637]];
 
 
 var E = (() => {
@@ -8825,7 +8825,7 @@ var Bonshommes = (() => {
   const croise = (a, b, c, d) => { const k = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return k(a, b, c) * k(a, b, d) < 0 && k(c, d, a) * k(c, d, b) < 0; };
   function suivre(z, p, dt, tous = []) {
     const { sc, puck, T } = z, vit = Math.hypot(p.vx, p.vy);
-    const o = p.o ||= { x: p.x, y: p.y, a: p.a, ta: p.a, f: p.id === undefined ? 0 : (String(p.id).charCodeAt(0) * 7 + String(p.id).length * 3) % 6, am: 0, pen: 0, bx: 6, by: p.id % 3 ? 1.3 : -1.3, fete: 0, pap: 0, v: vit, sol: 0, vac: 0, bras: 0, tor: 0, av: 0, flex: 0, att: 0, gab: p.ph?.taille || 1, tr: [] };
+    const o = p.o ||= { x: p.x, y: p.y, a: p.a, ta: p.a, f: p.id === undefined ? 0 : (String(p.id).charCodeAt(0) * 7 + String(p.id).length * 3) % 6, am: 0, pen: 0, bx: 6, by: p.id % 3 ? 1.3 : -1.3, fete: 0, pap: 0, v: vit, sol: 0, vac: 0, bras: 0, tor: 0, av: 0, flex: 0, mit: 0, blo: 0, couv: 0, jam: 0, rvh: 0, emp: 0, har: 0, lat: 0, gab: p.ph?.taille || 1, tr: [] };
     
     const w = 15; o.x += p.vx * dt + (p.x - o.x) * Math.min(1, dt * w); o.y += p.vy * dt + (p.y - o.y) * Math.min(1, dt * w);
     o.ta += Math.atan2(Math.sin(p.a - o.ta), Math.cos(p.a - o.ta)); ressort(o, 'a', o.ta, 13, dt);
@@ -8838,7 +8838,13 @@ var Bonshommes = (() => {
     let pres = 0; for (const q of tous || []) { if (q === p) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 15 && -(dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > .55) pres = Math.max(pres, cl((15 - d) / 4, 0, 1)); } ressort(o, 'pres', pres, 9, dt);
     
     ressort(o, 'vac', p.chute ? 0 : cl((.8 - (p.eq ?? 1)) * 1.7, 0, 1), 9, dt); ressort(o, 'sol', p.chute && p.chute.t < p.chute.sol ? 1 : 0, p.chute && p.chute.t < p.chute.sol ? 12 : 6, dt);
-    if (p.r === 'g') { ressort(o, 'pap', !sc.combat && (z.but || T > sc.ts - .12) ? 1 : 0, 16, dt); const dy = (puck.y - p.y) * Math.cos(p.a) - (puck.x - p.x) * Math.sin(p.a); ressort(o, 'att', !sc.combat && T > sc.ts && T < sc.ts + 1.1 ? cl(dy / 2.5, -1, 1) : 0, 18, dt); return; }
+    
+
+    if (p.r === 'g') {
+      const a = sc.arrets && p.id === sc.gB ? sc.arrets.find(a => T < a.fin) : null, u = a ? T - a.t : -9, on = u > (a?.rate ? -.09 : a?.genre === 'harpon' ? -.24 : -.17), sel = g => on && a.genre === g ? 1 : 0, tend = a?.rate ? .8 : 1, serre = u > .45 && !a?.rate ? .45 : 1, pret = z.but && p.id === sc.gB ? 1 : 0, glisse = a?.glisse && u > -.36 && !on ? .85 : 0;
+      const X = p.q ? 89 : -89, coin = !sc.combat && !sc.mise && !z.but && !on && !z.arret && Math.abs(puck.x - X) < 9 - (Math.abs(puck.y) < 12 ? 5 : 0) && Math.abs(puck.y) > 4 ? 1 : 0; ressort(o, 'rvh', coin * Math.sign(puck.y * (p.q ? -1 : 1)), 12, dt);
+      ressort(o, 'pap', sel('papillon') || sel('couvre') || pret ? 1 : sel('jambiere') ? .9 : sel('mitaine') || sel('bloqueur') ? .4 : sel('harpon') ? .5 : glisse, glisse ? 15 : 24, dt); ressort(o, 'mit', sel('mitaine') * tend * serre, 26, dt); ressort(o, 'blo', sel('bloqueur') * tend * (serre < 1 ? .7 : 1), 26, dt); ressort(o, 'couv', sel('couvre') && u > .02 ? 1 : 0, 16, dt);
+      ressort(o, 'jam', sel('jambiere') * (a?.cote || 1), 24, dt); ressort(o, 'emp', sel('empile') * (a?.cote || 1), 20, dt); ressort(o, 'har', sel('harpon') && u < .3 ? 1 : 0, 28, dt); ressort(o, 'lat', cl((p.vy * Math.cos(o.a) - p.vx * Math.sin(o.a)) / 14, -1, 1), 10, dt); return; }
     if (p.r === 'juge') { ressort(o, 'bras', z.stop != null && p.id === 'j2' ? 1 : 0, 11, dt); return; }
     
     const h = cote(p), G = z.but && T - z.but.t > .34 ? null : geste(sc, p, T + .03), ca = Math.cos(o.a), sa = Math.sin(o.a), dx = puck.x - o.x, dy = puck.y - o.y, px = dx * ca + dy * sa, py = dy * ca - dx * sa; let bx = 6, by = 1.3 * h, k = 15;
@@ -8880,6 +8886,9 @@ var Bonshommes = (() => {
   const tete = (g, x, c) => { g.beginPath(); g.ellipse(x, 0, 1.38, 1.14, 0, 0, 7); g.fillStyle = c; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .26; g.stroke(); trait(g, [[x + .7, -.6], [x + 1, 0], [x + .7, .6]], .34, '#bfe0f3'); };
 
   
+  
+  const mains = o => { const k = o.pap, m = o.mit || 0, b = o.blo || 0, c = o.couv || 0; return { mt: [mi(mi(1.8, 2.7, m), 3.7, c), mi(mi(3.7 + .4 * k, 6.1, m), 1.1, c)], mb: [mi(mi(1.9, 2.9, b), 3.9, o.har || 0), mi(mi(-3.5, -5.9, b), -2.2, o.har || 0)] }; };
+  function contact(p, a) { const o = p.o; if (!o || !a) return null; const h = mains(o), q = a.genre === 'mitaine' ? [h.mt[0] + .35, h.mt[1] + .1] : a.genre === 'bloqueur' ? [3.9, -5.7] : a.genre === 'couvre' ? [4.6, .8] : a.genre === 'jambiere' ? [3.7, 5 * a.cote] : a.genre === 'empile' ? [4.5, 4.4 * a.cote] : a.genre === 'harpon' ? [8.6, -.4] : [4, 2.3 * a.cote]; return monde(o, q[0], q[1]); }
   function dessiner(g, z, p, i) {
     const o = p.o, { D, s } = i, sc = z.sc, T = z.T, x = o.gx * D, y = o.gy * D, a = o.ga + (D < 0 ? Math.PI : 0), ph = Math.sin(o.f), am = o.am, f = cl(o.fete, 0, 1.1), saut = f * .07 * Math.abs(Math.sin(T * 7.5 + (o.f % 2))), E = ECH * o.gab * (1 + saut), juge = p.r === 'juge', duel = p.r === 'duel', gd = p.r === 'g';
     g.save(); g.lineJoin = 'round'; g.translate(x + .5, y + 1 + saut * 12); g.rotate(a); g.beginPath(); g.ellipse(-1.2, 0, 2.9 * ECH * o.gab, 3.2 * ECH * o.gab, 0, 0, 7); g.fillStyle = '#00203028'; g.fill(); g.restore();
@@ -8889,13 +8898,19 @@ var Bonshommes = (() => {
     if (gd) {
       const k = o.pap;
       
-      const t = o.att, jamb = q => { g.save(); g.translate(mi(2.6, 2.2, k), q * mi(1.75, 3.5, k)); g.rotate(q * mi(.16, 1.32, k)); g.beginPath(); g.roundRect(-2.3, -1.15, 5, 2.3, .75); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .36; g.stroke(); g.fillStyle = s.bande; g.fillRect(-.9, -1, .75, 2); g.fillRect(.9, -1, .75, 2); g.restore(); };
+      const { mt, mb } = mains(o), m = o.mit || 0, b = o.blo || 0, e = o.jam || 0, pen = .75 * (m - b) + .5 * e, lat = (o.lat || 0) * (1 - k), rv = o.rvh || 0, E1 = Math.abs(o.emp || 0), cE = Math.sign(o.emp || 1), jamb = q => { const x = Math.max(0, q * e), r = Math.max(0, -q * e), R1 = Math.max(0, q * rv), R2 = Math.max(0, -q * rv), po = Math.max(0, -q * lat); g.save();
+        
+        const px = mi(mi(2.6, 2.2, k) - .5 * r + .2 * R2 - .5 * po, q > 0 ? 1.7 : 3.9, E1), py = mi(q * (mi(1.75, 3.5, k) + 1.9 * x - .7 * r + 1.5 * R1 + .5 * R2 + 1.1 * po), cE * 4.1, E1), an = mi(q * (mi(.16, 1.32 + .2 * x, k) + 1.15 * R1 + .3 * R2 + .55 * po), cE * 1.57, E1); g.translate(px, py); g.rotate(an); g.beginPath(); g.roundRect(-2.3, -1.15, 5, 2.3, .75); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .36; g.stroke(); g.fillStyle = s.bande; g.fillRect(-.9, -1, .75, 2); g.fillRect(.9, -1, .75, 2); g.restore(); };
       jamb(-1); jamb(1);
-      const mb = [1.9 + .5 * Math.max(0, -t), -3.5 - 1.3 * Math.max(0, -t)], mt = [1.8 + .7 * Math.max(0, t), 3.7 + .4 * k + 1.5 * Math.max(0, t)], pl = [mi(6, 5, k), -1.5];
-      for (const [w, c] of [[.95, s.bord], [.5, '#f0e2c4']]) trait(g, [mb, pl], w, c); trait(g, [pl, [pl[0] + .3, 1.7]], 1.25, s.bord); trait(g, [pl, [pl[0] + .3, 1.7]], .75, '#f0e2c4');
-      manche(g, [-.2, -2.5], mb, s); manche(g, [-.2, 2.5], mt, s); torse(g, s, 1.1);
-      g.save(); g.translate(mb[0], mb[1]); g.beginPath(); g.roundRect(-.85, -.95, 1.7, 1.9, .35); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.restore();
-      g.beginPath(); g.ellipse(mt[0], mt[1], 1.5, 1.25, .5, 0, 7); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.beginPath(); g.arc(mt[0] + .25, mt[1] + .1, .62, 0, 7); g.fillStyle = '#00000045'; g.fill();
+      const hr = o.har || 0, pl = [mi(6, 5, k) - .9 * b + 3.4 * hr, -1.5 - 2.2 * b - .6 * hr];
+      
+      if (k > .5 && Math.abs(o.lat || 0) > .25) for (const q of [-1, 0, 1]) trait(g, [[2.4 + q, -Math.sign(o.lat) * 6.4], [2.4 + q, -Math.sign(o.lat) * (6.9 + 3 * Math.abs(o.lat))]], .35, '#8fa8b8');
+      for (const [w, c] of [[.95, s.bord], [.5, '#f0e2c4']]) trait(g, [mb, pl], w, c); trait(g, [pl, [pl[0] + .3, pl[1] + 3.2]], 1.25, s.bord); trait(g, [pl, [pl[0] + .3, pl[1] + 3.2]], .75, '#f0e2c4');
+      
+      manche(g, [-.2 - .4 * E1, pen - 2.5 * (1 - .4 * E1) - 1.6 * cE * E1], mb, s); manche(g, [-.2 - .4 * E1, pen + 2.5 * (1 - .4 * E1) - 1.6 * cE * E1], mt, s); o.cx = .6 * hr - .6 * E1; o.cy = pen - 1.6 * cE * E1; o.ct = .12 * (m - b) - 1.1 * cE * E1; g.save(); g.translate(o.cx, o.cy); g.rotate(o.ct); torse(g, s, 1.1); g.restore();
+      g.save(); g.translate(mb[0], mb[1]); g.rotate(-.35 * b); g.scale(1 + .25 * b, 1 + .25 * b); g.beginPath(); g.roundRect(-.85, -1.05, 1.7, 2.1, .35); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.restore();
+      g.save(); g.translate(mt[0], mt[1]); g.scale(1 + .28 * m, 1 + .28 * m); g.beginPath(); g.ellipse(0, 0, 1.5, 1.25, .5, 0, 7); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.beginPath(); g.arc(.25, .1, .62, 0, 7); g.fillStyle = '#00000045'; g.fill(); g.restore();
+      g.translate(.9 * hr - 1 * E1, pen * 1.15 - 3.1 * cE * E1);
       tete(g, 1.7, s.casque);
     } else {
       const sl = cl(o.sol, 0, 1);
@@ -8937,11 +8952,11 @@ var Bonshommes = (() => {
     if (document.fonts?.check?.(q.font) !== false) CHIFFRES.set(cle, fin); return fin; 
   }
   function numero(g, p, i) {
-    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G;
-    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (p.o.tor || 0)); g.scale(1.02 * G / RES, .92 * G / RES); 
+    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, t = p.o.ct || 0, u = (p.r === 'g' ? 0 : .7 * p.o.av) - 1.8, X = u * Math.cos(t) + (p.o.cx || 0) * ECH, Y = u * Math.sin(t) + (p.o.cy || 0) * ECH, x = p.o.gx * D + (Math.cos(a) * X - Math.sin(a) * Y) * G, y = p.o.gy * D + (Math.sin(a) * X + Math.cos(a) * Y) * G;
+    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (p.o.tor || 0) + t); g.scale(1.02 * G / RES, .92 * G / RES); 
     g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
   }
-  return { style, geste, suivre, dessiner, numero, loin, croise, MOTIFS };
+  return { style, geste, suivre, contact, dessiner, numero, loin, croise, MOTIFS };
 })();
 if (typeof module !== 'undefined') module.exports = Bonshommes;
 ;
@@ -9153,7 +9168,12 @@ var Anime = (() => {
       else if (x[1] === 'retour') tirs.push({ i: x[2], t: x[0], genre: qui(x[2]).d ? 'frappe' : 'poignet' });
       else if (x[1] === 'passe' && f.type === 'deviation' && x[3] === S) tirs.push({ i: x[2], t: x[0], genre: 'frappe' });
     }
-    return { qui, per: f.per, place: { x: X, y: Y }, haut: -c, sortie, roleB, tirs, echec, libre, dir, w, e: e.sort((a, b) => a[0] - b[0]), d, ts, entree, garde, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], S, but: f.but, duree: ts + (f.but ? 2.8 : libre !== null ? 2.2 : 2.9) };
+    
+
+    const arrets = []; if (f.g[1 - f.k] != null) for (const x of e) { if (x[1] !== 'tir' && x[1] !== 'retour') continue; const n = (f.t * 7 + f.sh * 13 + f.per * 3) % 10, G = L(f.g[1 - f.k]), t = x[0] + x[4], cm = Y > -5;
+      const genre = x[1] === 'retour' ? 'papillon' : f.but ? n < 4 ? 'papillon' : cm ? 'mitaine' : 'bloqueur' : libre === null ? cm && n < 7 ? 'mitaine' : 'couvre' : f.type === 'echappee' && n < 5 ? 'harpon' : f.type === 'retour' && n < 6 || f.type === 'surnombre' && n > 6 ? 'empile' : n < 4 ? 'papillon' : !cm || Y < 5 && n < 8 ? 'bloqueur' : 'jambiere'; arrets.push({ t, glisse: tirs.some(q => q.t === x[0] && q.genre === 'reception'), genre, cote: cm ? 1 : -1, rate: !!f.but && x[1] === 'tir', fin: x[1] === 'retour' ? t + .5 : !f.but && libre !== null ? t + .95 : 99 });
+      if (x[1] === 'tir' && !f.but) d.push([t + .06, genre === 'mitaine' ? `${G} l’attrape de la mitaine !` : genre === 'couvre' ? `${G} met le gant dessus.` : genre === 'papillon' ? `${G} ferme tout en papillon !` : genre === 'bloqueur' ? `${G} la repousse du bloqueur !` : genre === 'harpon' ? `${G} la harponne du bâton !` : genre === 'empile' ? `${G} plonge, les jambières empilées !` : `${G} étire la jambière !`]); }
+    return { qui, per: f.per, arrets, place: { x: X, y: Y }, haut: -c, sortie, roleB, tirs, echec, libre, dir, w, e: e.sort((a, b) => a[0] - b[0]), d, ts, entree, garde, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], S, but: f.but, duree: ts + (f.but ? 2.8 : libre !== null ? 2.2 : 2.9) };
   }
   const fin = l => l.reduce((m, p) => p[0] <= 5 ? p[1] : m, l[0][1]);
 
@@ -9261,9 +9281,12 @@ var Anime = (() => {
     if (Array.isArray(p.r)) { const c = chemin(p.r, T + .22), c2 = chemin(p.r, T + .42); c.sx = (c2.x - c.x) * 5 * (z.ry ?? 1); c.sy = (c2.y - c.y) * 5 * (z.ry ?? 1);
       
       if (p.id === sc.S && T < sc.ts && sc.ts - T < 1.5) { const t = Math.max(.12, sc.ts - T), b = chemin(p.r, sc.ts); return { x: p.x, y: p.y, sx: (b.x - p.x) / t, sy: (b.y - p.y) / t, v: 35 }; } if (!p.q && !z.entre && p.id !== z.porteur) c.x = Math.min(c.x, 20); return { ...c, v: 35 }; }
+    if (p.r === 'g' && z.arret && !z.libre) return { x: p.x, y: p.y, v: 0 };
     if (p.r === 'g') { const a = Math.atan2(puck.y, Math.max(4, Math.abs(f.x - puck.x))); 
       if (sc.but && p.q && T > sc.ts - .5) { const c = -Math.sign(vise(z, puck).y || 1); return { x: f.x - s * 4.6, y: c * 3, v: 15 }; }
-      return { x: f.x - s * Math.cos(a) * 5, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
+      
+      const loin = Math.abs(f.x - puck.x), prof = 4.6 + cl((loin - 14) / 30, 0, 1) * cl(((sc.qui(p.id).h?.lat ?? 65) - 50) / 30, .1, 1) * 2 - cl(Math.abs(puck.vy || 0) / 60, 0, 1) * .8;
+      return { x: f.x - s * Math.cos(a) * prof, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
     if (p.r[0] === 'z' && T < sc.sortie) { 
       const k = +p.r.slice(2), b = -sc.haut, q = p.r[1] === 'D' ? [79, -9 * b] : p.r[1] === 'C' ? [68, 4 * b] : k === b ? [67, 32 * b] : [42, -6 * b]; return { x: q[0], y: q[1], v: 27 }; }
     if (p.r[0] === 'z') return { ...zone(p.r, puck), v: 29 };
@@ -9324,7 +9347,7 @@ var Anime = (() => {
       const vm = Math.hypot(p.vx, p.vy); if (vm > 35) { p.vx *= 35 / vm; p.vy *= 35 / vm; }
       p.x = cl(p.x + p.vx * dt, -96, 96); p.y = cl(p.y + p.vy * dt, -38.5, 38.5);
       p.pas = (p.pas || p.id * 1.7) + Math.hypot(p.vx, p.vy) * dt * .32;
-      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, gt = !p.chute && !sc.combat && !z.but && Corps.geste(sc, p, T), h = p.chute ? p.chute.a : gt && gt.u > -.6 && gt.u < .4 ? Math.atan2(-p.y, 90 - p.x) : Math.hypot(p.vx, p.vy) > (p.r === 'juge' ? 17 : 6) && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = h - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d * Math.min(1, dt * (gt ? 10 : 7));
+      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, gt = !p.chute && !sc.combat && !z.but && Corps.geste(sc, p, T), h = p.chute ? p.chute.a : gt && gt.u > -.6 && gt.u < .4 ? Math.atan2(-p.y, 90 - p.x) : Math.hypot(p.vx, p.vy) > (p.r === 'juge' ? 17 : 6) && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = (p.r === 'g' && !sc.combat ? (p.q ? Math.PI : 0) + cl(Math.atan2(Math.sin(h - (p.q ? Math.PI : 0)), Math.cos(h - (p.q ? Math.PI : 0))), -1.1, 1.1) : h) - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (p.r === 'g' && !sc.combat && (z.but || z.arret && !z.libre)) d = 0;  p.a += d * Math.min(1, dt * (gt ? 10 : 7));
     }
     for (const p of l) Corps.suivre(z, p, dt, l);
     for (const x of sc.d) if (x[0] <= T) z.dit = x[1];
@@ -9344,11 +9367,11 @@ var Anime = (() => {
     else {
       const u = (T - e[0]) / e[4], va = q => { puck.x = lerp(z.de.x, q.x, u); puck.y = lerp(z.de.y, q.y, u); };
       if (e[1] === 'passe') { z.porteur = e[3]; const r = baton(P[e[3]]); if (u < 1) va(r); else { recevoir(P[e[3]]); porter(r, P[e[3]]); } }
-      else if (e[1] === 'retour') { const G = P[sc.gB], q = G ? { x: G.x - 3, y: G.y } : { x: 84, y: 0 }; z.porteur = e[3]; if (u < 1) va(q); else { const v = Math.min(1, (T - e[0] - e[4]) / e[5]), r = baton(P[e[3]]); puck.x = lerp(q.x, r.x, v); puck.y = lerp(q.y, r.y, v); } }
+      else if (e[1] === 'retour') { const G = P[sc.gB], q = G ? Corps.contact(G, sc.arrets.find(a => a.t > e[0])) || { x: G.x - 3, y: G.y } : { x: 84, y: 0 }; z.porteur = e[3]; if (u < 1) va(q); else { const v = Math.min(1, (T - e[0] - e[4]) / e[5]), r = baton(P[e[3]]); puck.x = lerp(q.x, r.x, v); puck.y = lerp(q.y, r.y, v); } }
       else {
         const G = P[sc.gB]; vise(z, z.de);
         if (e[3] === 'but') { if (u < 1) va(z.vise); else { z.but = { t: T, x: P[sc.S].x, y: P[sc.S].y }; z.auBut?.(); } }
-        else { const q = G ? { x: G.x - 2.5, y: G.y } : { x: 86, y: 5 }; if (u < 1) va(q); else { if (!z.arret && sc.libre !== null) { const c = Math.sign(puck.y - (G?.y || 0)) || 1, v = Math.hypot(puck.vx, puck.vy), k = Math.min(34, 14 + v * .12); z.libre = true; z.porteur = null; puck.vx = -k * .62; puck.vy = c * k * .8; } else if (sc.libre === null) { puck.x = q.x; puck.y = q.y; } z.arret = true; } }
+        else { const q = G ? Corps.contact(G, sc.arrets.at(-1)) || { x: G.x - 2.5, y: G.y } : { x: 86, y: 5 }; if (u < 1) va(q); else { if (!z.arret && sc.libre !== null) { const c = Math.sign(puck.y - (G?.y || 0)) || 1, v = Math.hypot(puck.vx, puck.vy), k = Math.min(34, 14 + v * .12); z.libre = true; z.porteur = null; puck.vx = -k * .62; puck.vy = c * k * .8; } else if (sc.libre === null) { puck.x = q.x; puck.y = q.y; } z.arret = true; } }
       }
     }
     
@@ -9359,7 +9382,7 @@ var Anime = (() => {
       const c = (puck.x - o.x) * nx + (puck.y - o.y) * ny, t2 = Math.max(0, d * d - c * c); if (!p.cote || z.T - p.coteT > .2) p.cote = c < 0 ? -1 : 1; p.coteT = z.T;
       let k = p.cote * Math.sqrt(m * m - t2) - c; if (vol) { dev.x += nx * k; dev.y += ny * k; } else { k = cl(k, -.35, .35); puck.x += nx * k; puck.y = cl(puck.y + ny * k, -41, 41); }
     }
-    const enVol = !z.libre && !z.arret && e[1] !== 'porte' && (e[1] !== 'passe' || T < e[0] + e[4]), dv = z.dev = enVol && z.dev || { x: 0, y: 0 }, ex = dev.x - dv.x, ey = dev.y - dv.y, en = Math.hypot(ex, ey), eu = z.but || !enVol ? 0 : Math.min(1, 1.5 / (en || 1)); dv.x += ex * eu; dv.y += ey * eu; if (!z.but) { puck.x += dv.x; puck.y = cl(puck.y + dv.y, -41, 41); }
+    const enVol = !z.libre && !z.arret && e[1] !== 'porte' && (e[1] !== 'passe' || T < e[0] + e[4]), dv = z.dev = enVol && z.dev || { x: 0, y: 0 }, fin = e[1] === 'tir' ? cl((e[0] + e[4] - T) / .09, 0, 1) : 1 , ex = dev.x * fin - dv.x, ey = dev.y * fin - dv.y, en = Math.hypot(ex, ey), eu = z.but || !enVol ? 0 : Math.min(1, 1.5 / (en || 1)); dv.x += ex * eu; dv.y += ey * eu; if (!z.but) { puck.x += dv.x; puck.y = cl(puck.y + dv.y, -41, 41); }
     if (!z.libre && e[1] !== 'porte' && T < e[0] + (e[4] || 0) + (e[5] || 0)) { puck.vx = (puck.x - avant.x) / dt; puck.vy = (puck.y - avant.y) / dt; }
     if (puck.x > 25) z.entre = true;
     z.trace.push([puck.x, puck.y]); if (z.trace.length > 16) z.trace.shift();
@@ -17751,7 +17774,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const VERSION = '3.63.0'; 
   
   const NOUVEAUTES = [
-    ['3.63.0', ['Les bancs des joueurs : Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez.', 'Une foule qui réagit : Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur.', 'Des gradins plus ou moins pleins : Avec les finances actives, les sièges vides suivent l’assistance attendue du soir.']],
+    ['3.63.0', ['De vrais arrêts de gardien : Papillon, mitaine, bloqueur, harponnage en échappée : le gardien fait le bon geste pour chaque tir.', 'Les bancs des joueurs : Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez.', 'Une foule qui réagit : Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur.', 'Des gradins plus ou moins pleins : Avec les finances actives, les sièges vides suivent l’assistance attendue du soir.']],
     ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
     ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.', 'Chacun à sa position : Boîte, losange, 1-3-1 : chaque joueur tient son poste selon le système, comme au vrai hockey.', 'Des tirs variés : Frappe de la pointe, tir du poignet, tir sur réception, feinte : chaque tir a son élan et son geste.', 'Trois officiels : L’arbitre en chef, au brassard orange, suit le jeu. Les juges de lignes séparent les bagarres.', 'Comme à la télé : La caméra suit le jeu et se rapproche au tir, sous les lumières de l’aréna.']],
     ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien.', 'Ton style de match : Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.', 'Un match plus clair : Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match.', 'Des vedettes plus réalistes : Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares.', 'Historique des transactions : Regarde tous les échanges de la ligue, ou seulement les tiens.', 'Plus de noms, moins de doublons : Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée.', 'Une sauvegarde plus solide : Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare.', 'Ton compte : Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement.']],

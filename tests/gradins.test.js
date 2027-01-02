@@ -24,3 +24,10 @@ test('la foule lève les bras pour le local, pas pour le visiteur, et seul le ba
     const sc = A.scenario(F, qui), z = A.scene(sc), t = creer({}); while (!z.fin && !(z.but && z.T > z.but.t + 1.2)) { A.pas(z, 1 / 120); t.avancer(z, F, 1 / 120); }
     assert.ok(z.but); assert.ok(k ? t.humeur.bras < .05 && t.humeur.decu > .8 : t.humeur.bras > .9 && t.humeur.decu < .05); assert.ok(t.bancs[k].every(p => p.o.fete > .8)); assert.ok(t.bancs[1 - k].every(p => p.o.fete < .05)); }
 });
+test('le gardien fait le bon arrêt : la rondelle le touche au bon endroit et reste dans sa mitaine', () => {
+  const vus = new Set(); let n = 0; for (let x = 4; x < 18; x++) { const g = S.sched[x][x % 8], M = E.mk(S, { h: g[0], a: g[1] }); M.dg = g[0]; while (!M.over) { M.step(); if (M.attente) M.decider(false); }
+    for (const f of M.films) { if (['mise', 'bagarre'].includes(f.type) || f.but || f.g.includes(null)) continue; const sc = A.scenario(f, qui), z = A.scene(sc), a = sc.arrets.at(-1), G = z.P[sc.gB]; vus.add(a.genre); n++;
+      while (!z.arret && !z.fin) A.pas(z, 1 / 120); const d = Math.hypot(G.x - z.puck.x, G.y - z.puck.y); assert.ok(d < 13, `${a.genre} à ${d.toFixed(1)} pi`); if (sc.libre === null) assert.ok(['mitaine', 'couvre'].includes(a.genre)); else assert.ok(!['mitaine', 'couvre'].includes(a.genre));
+      if (a.genre === 'mitaine') { const x0 = G.x, y0 = G.y; for (let k = 0; k < 90; k++) A.pas(z, 1 / 120); assert.ok(Math.hypot(G.x - x0, G.y - y0) < 3.5, 'il glisse après l’arrêt'); assert.ok(Math.hypot(G.x - z.puck.x, G.y - z.puck.y) < 9); assert.ok(G.o.mit > .3); } } }
+  assert.ok(n > 30 && vus.size >= 6, [...vus].join());
+});

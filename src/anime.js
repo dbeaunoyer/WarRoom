@@ -112,7 +112,12 @@ const Anime = (() => {
       else if (x[1] === 'retour') tirs.push({ i: x[2], t: x[0], genre: qui(x[2]).d ? 'frappe' : 'poignet' });
       else if (x[1] === 'passe' && f.type === 'deviation' && x[3] === S) tirs.push({ i: x[2], t: x[0], genre: 'frappe' });
     }
-    return { qui, per: f.per, place: { x: X, y: Y }, haut: -c, sortie, roleB, tirs, echec, libre, dir, w, e: e.sort((a, b) => a[0] - b[0]), d, ts, entree, garde, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], S, but: f.but, duree: ts + (f.but ? 2.8 : libre !== null ? 2.2 : 2.9) };
+    /* L'arrêt du gardien. Il étire toujours le côté que le tireur vise, l'intérieur du filet : face au jeu, sa mitaine est d'un bord, son bloqueur de l'autre.
+       Gelée, la rondelle finit dans la mitaine ou sous son gant ; libre, elle rebondit sur les jambières, le bloqueur ou la jambière étirée. En échappée, il harponne parfois ; en dernier recours, il empile ses jambières. */
+    const arrets = []; if (f.g[1 - f.k] != null) for (const x of e) { if (x[1] !== 'tir' && x[1] !== 'retour') continue; const n = (f.t * 7 + f.sh * 13 + f.per * 3) % 10, G = L(f.g[1 - f.k]), t = x[0] + x[4], cm = Y > -5;
+      const genre = x[1] === 'retour' ? 'papillon' : f.but ? n < 4 ? 'papillon' : cm ? 'mitaine' : 'bloqueur' : libre === null ? cm && n < 7 ? 'mitaine' : 'couvre' : f.type === 'echappee' && n < 5 ? 'harpon' : f.type === 'retour' && n < 6 || f.type === 'surnombre' && n > 6 ? 'empile' : n < 4 ? 'papillon' : !cm || Y < 5 && n < 8 ? 'bloqueur' : 'jambiere'; arrets.push({ t, glisse: tirs.some(q => q.t === x[0] && q.genre === 'reception'), genre, cote: cm ? 1 : -1, rate: !!f.but && x[1] === 'tir', fin: x[1] === 'retour' ? t + .5 : !f.but && libre !== null ? t + .95 : 99 });
+      if (x[1] === 'tir' && !f.but) d.push([t + .06, genre === 'mitaine' ? `${G} l’attrape de la mitaine !` : genre === 'couvre' ? `${G} met le gant dessus.` : genre === 'papillon' ? `${G} ferme tout en papillon !` : genre === 'bloqueur' ? `${G} la repousse du bloqueur !` : genre === 'harpon' ? `${G} la harponne du bâton !` : genre === 'empile' ? `${G} plonge, les jambières empilées !` : `${G} étire la jambière !`]); }
+    return { qui, per: f.per, arrets, place: { x: X, y: Y }, haut: -c, sortie, roleB, tirs, echec, libre, dir, w, e: e.sort((a, b) => a[0] - b[0]), d, ts, entree, garde, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], S, but: f.but, duree: ts + (f.but ? 2.8 : libre !== null ? 2.2 : 2.9) };
   }
   const fin = l => l.reduce((m, p) => p[0] <= 5 ? p[1] : m, l[0][1]);
 
@@ -220,9 +225,12 @@ const Anime = (() => {
     if (Array.isArray(p.r)) { const c = chemin(p.r, T + .22), c2 = chemin(p.r, T + .42); c.sx = (c2.x - c.x) * 5 * (z.ry ?? 1); c.sy = (c2.y - c.y) * 5 * (z.ry ?? 1);
       // Le tireur ajuste sa vitesse pour arriver à sa place au moment du tir
       if (p.id === sc.S && T < sc.ts && sc.ts - T < 1.5) { const t = Math.max(.12, sc.ts - T), b = chemin(p.r, sc.ts); return { x: p.x, y: p.y, sx: (b.x - p.x) / t, sy: (b.y - p.y) / t, v: 35 }; } if (!p.q && !z.entre && p.id !== z.porteur) c.x = Math.min(c.x, 20); return { ...c, v: 35 }; }
+    if (p.r === 'g' && z.arret && !z.libre) return { x: p.x, y: p.y, v: 0 };
     if (p.r === 'g') { const a = Math.atan2(puck.y, Math.max(4, Math.abs(f.x - puck.x))); // Sur un but, il mord du mauvais côté : la rondelle passe à côté de lui, jamais à travers
       if (sc.but && p.q && T > sc.ts - .5) { const c = -Math.sign(vise(z, puck).y || 1); return { x: f.x - s * 4.6, y: c * 3, v: 15 }; }
-      return { x: f.x - s * Math.cos(a) * 5, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
+      // La profondeur : il sort défier le tireur de loin, d'autant plus s'il bouge bien, et recule quand la rondelle traverse ou que le jeu arrive à lui. Dans le coin, il se colle au poteau
+      const loin = Math.abs(f.x - puck.x), prof = 4.6 + cl((loin - 14) / 30, 0, 1) * cl(((sc.qui(p.id).h?.lat ?? 65) - 50) / 30, .1, 1) * 2 - cl(Math.abs(puck.vy || 0) / 60, 0, 1) * .8;
+      return { x: f.x - s * Math.cos(a) * prof, y: cl(Math.sin(a) * 5.6, -4.2, 4.2), v: sc.but ? (T > sc.ts - .7 ? 3.2 : 8) : 12 }; }
     if (p.r[0] === 'z' && T < sc.sortie) { // La sortie de zone : l'ailier du bon côté à la bande, l'autre monte au centre, le centre bas dans l'enclave, l'autre défenseur devant le filet
       const k = +p.r.slice(2), b = -sc.haut, q = p.r[1] === 'D' ? [79, -9 * b] : p.r[1] === 'C' ? [68, 4 * b] : k === b ? [67, 32 * b] : [42, -6 * b]; return { x: q[0], y: q[1], v: 27 }; }
     if (p.r[0] === 'z') return { ...zone(p.r, puck), v: 29 };
@@ -283,7 +291,7 @@ const Anime = (() => {
       const vm = Math.hypot(p.vx, p.vy); if (vm > 35) { p.vx *= 35 / vm; p.vy *= 35 / vm; }
       p.x = cl(p.x + p.vx * dt, -96, 96); p.y = cl(p.y + p.vy * dt, -38.5, 38.5);
       p.pas = (p.pas || p.id * 1.7) + Math.hypot(p.vx, p.vy) * dt * .32;
-      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, gt = !p.chute && !sc.combat && !z.but && Corps.geste(sc, p, T), h = p.chute ? p.chute.a : gt && gt.u > -.6 && gt.u < .4 ? Math.atan2(-p.y, 90 - p.x) : Math.hypot(p.vx, p.vy) > (p.r === 'juge' ? 17 : 6) && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = h - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); p.a += d * Math.min(1, dt * (gt ? 10 : 7));
+      const vers = sc.combat ? sc.duels.find(q => q.a === p.id || q.b === p.id) || sc.centre : puck, gt = !p.chute && !sc.combat && !z.but && Corps.geste(sc, p, T), h = p.chute ? p.chute.a : gt && gt.u > -.6 && gt.u < .4 ? Math.atan2(-p.y, 90 - p.x) : Math.hypot(p.vx, p.vy) > (p.r === 'juge' ? 17 : 6) && p.r !== 'duel' && p.r !== 'g' && !(p.q && !z.but && p.vx > 0 && p.id !== z.porteur && puck.x < p.x - 6) ? Math.atan2(p.vy, p.vx) : Math.atan2(vers.y - p.y, vers.x - p.x); let d = (p.r === 'g' && !sc.combat ? (p.q ? Math.PI : 0) + cl(Math.atan2(Math.sin(h - (p.q ? Math.PI : 0)), Math.cos(h - (p.q ? Math.PI : 0))), -1.1, 1.1) : h) - p.a; d = Math.atan2(Math.sin(d), Math.cos(d)); if (p.r === 'g' && !sc.combat && (z.but || z.arret && !z.libre)) d = 0; /* Il garde sa pose après l'arrêt */ p.a += d * Math.min(1, dt * (gt ? 10 : 7));
     }
     for (const p of l) Corps.suivre(z, p, dt, l);
     for (const x of sc.d) if (x[0] <= T) z.dit = x[1];
@@ -303,11 +311,11 @@ const Anime = (() => {
     else {
       const u = (T - e[0]) / e[4], va = q => { puck.x = lerp(z.de.x, q.x, u); puck.y = lerp(z.de.y, q.y, u); };
       if (e[1] === 'passe') { z.porteur = e[3]; const r = baton(P[e[3]]); if (u < 1) va(r); else { recevoir(P[e[3]]); porter(r, P[e[3]]); } }
-      else if (e[1] === 'retour') { const G = P[sc.gB], q = G ? { x: G.x - 3, y: G.y } : { x: 84, y: 0 }; z.porteur = e[3]; if (u < 1) va(q); else { const v = Math.min(1, (T - e[0] - e[4]) / e[5]), r = baton(P[e[3]]); puck.x = lerp(q.x, r.x, v); puck.y = lerp(q.y, r.y, v); } }
+      else if (e[1] === 'retour') { const G = P[sc.gB], q = G ? Corps.contact(G, sc.arrets.find(a => a.t > e[0])) || { x: G.x - 3, y: G.y } : { x: 84, y: 0 }; z.porteur = e[3]; if (u < 1) va(q); else { const v = Math.min(1, (T - e[0] - e[4]) / e[5]), r = baton(P[e[3]]); puck.x = lerp(q.x, r.x, v); puck.y = lerp(q.y, r.y, v); } }
       else {
         const G = P[sc.gB]; vise(z, z.de);
         if (e[3] === 'but') { if (u < 1) va(z.vise); else { z.but = { t: T, x: P[sc.S].x, y: P[sc.S].y }; z.auBut?.(); } }
-        else { const q = G ? { x: G.x - 2.5, y: G.y } : { x: 86, y: 5 }; if (u < 1) va(q); else { if (!z.arret && sc.libre !== null) { const c = Math.sign(puck.y - (G?.y || 0)) || 1, v = Math.hypot(puck.vx, puck.vy), k = Math.min(34, 14 + v * .12); z.libre = true; z.porteur = null; puck.vx = -k * .62; puck.vy = c * k * .8; } else if (sc.libre === null) { puck.x = q.x; puck.y = q.y; } z.arret = true; } }
+        else { const q = G ? Corps.contact(G, sc.arrets.at(-1)) || { x: G.x - 2.5, y: G.y } : { x: 86, y: 5 }; if (u < 1) va(q); else { if (!z.arret && sc.libre !== null) { const c = Math.sign(puck.y - (G?.y || 0)) || 1, v = Math.hypot(puck.vx, puck.vy), k = Math.min(34, 14 + v * .12); z.libre = true; z.porteur = null; puck.vx = -k * .62; puck.vy = c * k * .8; } else if (sc.libre === null) { puck.x = q.x; puck.y = q.y; } z.arret = true; } }
       }
     }
     // Un corps reste sur le chemin : la rondelle le contourne
@@ -318,7 +326,7 @@ const Anime = (() => {
       const c = (puck.x - o.x) * nx + (puck.y - o.y) * ny, t2 = Math.max(0, d * d - c * c); if (!p.cote || z.T - p.coteT > .2) p.cote = c < 0 ? -1 : 1; p.coteT = z.T;
       let k = p.cote * Math.sqrt(m * m - t2) - c; if (vol) { dev.x += nx * k; dev.y += ny * k; } else { k = cl(k, -.35, .35); puck.x += nx * k; puck.y = cl(puck.y + ny * k, -41, 41); }
     }
-    const enVol = !z.libre && !z.arret && e[1] !== 'porte' && (e[1] !== 'passe' || T < e[0] + e[4]), dv = z.dev = enVol && z.dev || { x: 0, y: 0 }, ex = dev.x - dv.x, ey = dev.y - dv.y, en = Math.hypot(ex, ey), eu = z.but || !enVol ? 0 : Math.min(1, 1.5 / (en || 1)); dv.x += ex * eu; dv.y += ey * eu; if (!z.but) { puck.x += dv.x; puck.y = cl(puck.y + dv.y, -41, 41); }
+    const enVol = !z.libre && !z.arret && e[1] !== 'porte' && (e[1] !== 'passe' || T < e[0] + e[4]), dv = z.dev = enVol && z.dev || { x: 0, y: 0 }, fin = e[1] === 'tir' ? cl((e[0] + e[4] - T) / .09, 0, 1) : 1 /* le détour se résorbe avant que la rondelle touche le gardien */, ex = dev.x * fin - dv.x, ey = dev.y * fin - dv.y, en = Math.hypot(ex, ey), eu = z.but || !enVol ? 0 : Math.min(1, 1.5 / (en || 1)); dv.x += ex * eu; dv.y += ey * eu; if (!z.but) { puck.x += dv.x; puck.y = cl(puck.y + dv.y, -41, 41); }
     if (!z.libre && e[1] !== 'porte' && T < e[0] + (e[4] || 0) + (e[5] || 0)) { puck.vx = (puck.x - avant.x) / dt; puck.vy = (puck.y - avant.y) / dt; }
     if (puck.x > 25) z.entre = true;
     z.trace.push([puck.x, puck.y]); if (z.trace.length > 16) z.trace.shift();

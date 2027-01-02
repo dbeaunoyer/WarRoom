@@ -50,7 +50,7 @@ const Bonshommes = (() => {
   const croise = (a, b, c, d) => { const k = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); return k(a, b, c) * k(a, b, d) < 0 && k(c, d, a) * k(c, d, b) < 0; };
   function suivre(z, p, dt, tous = []) {
     const { sc, puck, T } = z, vit = Math.hypot(p.vx, p.vy);
-    const o = p.o ||= { x: p.x, y: p.y, a: p.a, ta: p.a, f: p.id === undefined ? 0 : (String(p.id).charCodeAt(0) * 7 + String(p.id).length * 3) % 6, am: 0, pen: 0, bx: 6, by: p.id % 3 ? 1.3 : -1.3, fete: 0, pap: 0, v: vit, sol: 0, vac: 0, bras: 0, tor: 0, av: 0, flex: 0, att: 0, gab: p.ph?.taille || 1, tr: [] };
+    const o = p.o ||= { x: p.x, y: p.y, a: p.a, ta: p.a, f: p.id === undefined ? 0 : (String(p.id).charCodeAt(0) * 7 + String(p.id).length * 3) % 6, am: 0, pen: 0, bx: 6, by: p.id % 3 ? 1.3 : -1.3, fete: 0, pap: 0, v: vit, sol: 0, vac: 0, bras: 0, tor: 0, av: 0, flex: 0, mit: 0, blo: 0, couv: 0, jam: 0, rvh: 0, emp: 0, har: 0, lat: 0, gab: p.ph?.taille || 1, tr: [] };
     // La place affichée suit la vraie place sans retard, mais sans les petites secousses des contacts
     const w = 15; o.x += p.vx * dt + (p.x - o.x) * Math.min(1, dt * w); o.y += p.vy * dt + (p.y - o.y) * Math.min(1, dt * w);
     o.ta += Math.atan2(Math.sin(p.a - o.ta), Math.cos(p.a - o.ta)); ressort(o, 'a', o.ta, 13, dt);
@@ -63,7 +63,13 @@ const Bonshommes = (() => {
     let pres = 0; for (const q of tous || []) { if (q === p) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || 1; if (d < 15 && -(dx * Math.cos(p.a) + dy * Math.sin(p.a)) / d > .55) pres = Math.max(pres, cl((15 - d) / 4, 0, 1)); } ressort(o, 'pres', pres, 9, dt);
     // L'équilibre se voit : il ouvre les bras quand il vacille, il s'étend sur la glace quand il tombe
     ressort(o, 'vac', p.chute ? 0 : cl((.8 - (p.eq ?? 1)) * 1.7, 0, 1), 9, dt); ressort(o, 'sol', p.chute && p.chute.t < p.chute.sol ? 1 : 0, p.chute && p.chute.t < p.chute.sol ? 12 : 6, dt);
-    if (p.r === 'g') { ressort(o, 'pap', !sc.combat && (z.but || T > sc.ts - .12) ? 1 : 0, 16, dt); const dy = (puck.y - p.y) * Math.cos(p.a) - (puck.x - p.x) * Math.sin(p.a); ressort(o, 'att', !sc.combat && T > sc.ts && T < sc.ts + 1.1 ? cl(dy / 2.5, -1, 1) : 0, 18, dt); return; }
+    /* Le gardien. Debout, il se déplace à petits pas ou pousse en T ; sur une passe qui traverse, il tombe et glisse en papillon.
+       Rondelle dans le coin ou derrière le filet : une jambière à plat contre le poteau, l'autre genou levé. Puis l'arrêt, un rien avant que la rondelle arrive. */
+    if (p.r === 'g') {
+      const a = sc.arrets && p.id === sc.gB ? sc.arrets.find(a => T < a.fin) : null, u = a ? T - a.t : -9, on = u > (a?.rate ? -.09 : a?.genre === 'harpon' ? -.24 : -.17), sel = g => on && a.genre === g ? 1 : 0, tend = a?.rate ? .8 : 1, serre = u > .45 && !a?.rate ? .45 : 1, pret = z.but && p.id === sc.gB ? 1 : 0, glisse = a?.glisse && u > -.36 && !on ? .85 : 0;
+      const X = p.q ? 89 : -89, coin = !sc.combat && !sc.mise && !z.but && !on && !z.arret && Math.abs(puck.x - X) < 9 - (Math.abs(puck.y) < 12 ? 5 : 0) && Math.abs(puck.y) > 4 ? 1 : 0; ressort(o, 'rvh', coin * Math.sign(puck.y * (p.q ? -1 : 1)), 12, dt);
+      ressort(o, 'pap', sel('papillon') || sel('couvre') || pret ? 1 : sel('jambiere') ? .9 : sel('mitaine') || sel('bloqueur') ? .4 : sel('harpon') ? .5 : glisse, glisse ? 15 : 24, dt); ressort(o, 'mit', sel('mitaine') * tend * serre, 26, dt); ressort(o, 'blo', sel('bloqueur') * tend * (serre < 1 ? .7 : 1), 26, dt); ressort(o, 'couv', sel('couvre') && u > .02 ? 1 : 0, 16, dt);
+      ressort(o, 'jam', sel('jambiere') * (a?.cote || 1), 24, dt); ressort(o, 'emp', sel('empile') * (a?.cote || 1), 20, dt); ressort(o, 'har', sel('harpon') && u < .3 ? 1 : 0, 28, dt); ressort(o, 'lat', cl((p.vy * Math.cos(o.a) - p.vx * Math.sin(o.a)) / 14, -1, 1), 10, dt); return; }
     if (p.r === 'juge') { ressort(o, 'bras', z.stop != null && p.id === 'j2' ? 1 : 0, 11, dt); return; }
     // Le bâton : sur la rondelle quand elle est proche, derrière avant le tir, devant après
     const h = cote(p), G = z.but && T - z.but.t > .34 ? null : geste(sc, p, T + .03), ca = Math.cos(o.a), sa = Math.sin(o.a), dx = puck.x - o.x, dy = puck.y - o.y, px = dx * ca + dy * sa, py = dy * ca - dx * sa; let bx = 6, by = 1.3 * h, k = 15;
@@ -105,6 +111,9 @@ const Bonshommes = (() => {
   const tete = (g, x, c) => { g.beginPath(); g.ellipse(x, 0, 1.38, 1.14, 0, 0, 7); g.fillStyle = c; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .26; g.stroke(); trait(g, [[x + .7, -.6], [x + 1, 0], [x + .7, .6]], .34, '#bfe0f3'); };
 
   // i = { D: sens du dessin, s: style, num, marqueur }
+  // Où sont la mitaine et le bloqueur, dans le repère du gardien, et où la rondelle le touche
+  const mains = o => { const k = o.pap, m = o.mit || 0, b = o.blo || 0, c = o.couv || 0; return { mt: [mi(mi(1.8, 2.7, m), 3.7, c), mi(mi(3.7 + .4 * k, 6.1, m), 1.1, c)], mb: [mi(mi(1.9, 2.9, b), 3.9, o.har || 0), mi(mi(-3.5, -5.9, b), -2.2, o.har || 0)] }; };
+  function contact(p, a) { const o = p.o; if (!o || !a) return null; const h = mains(o), q = a.genre === 'mitaine' ? [h.mt[0] + .35, h.mt[1] + .1] : a.genre === 'bloqueur' ? [3.9, -5.7] : a.genre === 'couvre' ? [4.6, .8] : a.genre === 'jambiere' ? [3.7, 5 * a.cote] : a.genre === 'empile' ? [4.5, 4.4 * a.cote] : a.genre === 'harpon' ? [8.6, -.4] : [4, 2.3 * a.cote]; return monde(o, q[0], q[1]); }
   function dessiner(g, z, p, i) {
     const o = p.o, { D, s } = i, sc = z.sc, T = z.T, x = o.gx * D, y = o.gy * D, a = o.ga + (D < 0 ? Math.PI : 0), ph = Math.sin(o.f), am = o.am, f = cl(o.fete, 0, 1.1), saut = f * .07 * Math.abs(Math.sin(T * 7.5 + (o.f % 2))), E = ECH * o.gab * (1 + saut), juge = p.r === 'juge', duel = p.r === 'duel', gd = p.r === 'g';
     g.save(); g.lineJoin = 'round'; g.translate(x + .5, y + 1 + saut * 12); g.rotate(a); g.beginPath(); g.ellipse(-1.2, 0, 2.9 * ECH * o.gab, 3.2 * ECH * o.gab, 0, 0, 7); g.fillStyle = '#00203028'; g.fill(); g.restore();
@@ -114,13 +123,19 @@ const Bonshommes = (() => {
     if (gd) {
       const k = o.pap;
       // Le bâton, pâle, passe devant les jambières ; la palette bouche le trou entre elles
-      const t = o.att, jamb = q => { g.save(); g.translate(mi(2.6, 2.2, k), q * mi(1.75, 3.5, k)); g.rotate(q * mi(.16, 1.32, k)); g.beginPath(); g.roundRect(-2.3, -1.15, 5, 2.3, .75); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .36; g.stroke(); g.fillStyle = s.bande; g.fillRect(-.9, -1, .75, 2); g.fillRect(.9, -1, .75, 2); g.restore(); };
+      const { mt, mb } = mains(o), m = o.mit || 0, b = o.blo || 0, e = o.jam || 0, pen = .75 * (m - b) + .5 * e, lat = (o.lat || 0) * (1 - k), rv = o.rvh || 0, E1 = Math.abs(o.emp || 0), cE = Math.sign(o.emp || 1), jamb = q => { const x = Math.max(0, q * e), r = Math.max(0, -q * e), R1 = Math.max(0, q * rv), R2 = Math.max(0, -q * rv), po = Math.max(0, -q * lat); g.save();
+        // À petits pas, la jambière du côté qui pousse s'ouvre ; au poteau, l'une est à plat et l'autre prête à pousser ; empilées, elles barrent le bas l'une devant l'autre
+        const px = mi(mi(2.6, 2.2, k) - .5 * r + .2 * R2 - .5 * po, q > 0 ? 1.7 : 3.9, E1), py = mi(q * (mi(1.75, 3.5, k) + 1.9 * x - .7 * r + 1.5 * R1 + .5 * R2 + 1.1 * po), cE * 4.1, E1), an = mi(q * (mi(.16, 1.32 + .2 * x, k) + 1.15 * R1 + .3 * R2 + .55 * po), cE * 1.57, E1); g.translate(px, py); g.rotate(an); g.beginPath(); g.roundRect(-2.3, -1.15, 5, 2.3, .75); g.fillStyle = '#ffffff'; g.fill(); g.strokeStyle = s.bord; g.lineWidth = .36; g.stroke(); g.fillStyle = s.bande; g.fillRect(-.9, -1, .75, 2); g.fillRect(.9, -1, .75, 2); g.restore(); };
       jamb(-1); jamb(1);
-      const mb = [1.9 + .5 * Math.max(0, -t), -3.5 - 1.3 * Math.max(0, -t)], mt = [1.8 + .7 * Math.max(0, t), 3.7 + .4 * k + 1.5 * Math.max(0, t)], pl = [mi(6, 5, k), -1.5];
-      for (const [w, c] of [[.95, s.bord], [.5, '#f0e2c4']]) trait(g, [mb, pl], w, c); trait(g, [pl, [pl[0] + .3, 1.7]], 1.25, s.bord); trait(g, [pl, [pl[0] + .3, 1.7]], .75, '#f0e2c4');
-      manche(g, [-.2, -2.5], mb, s); manche(g, [-.2, 2.5], mt, s); torse(g, s, 1.1);
-      g.save(); g.translate(mb[0], mb[1]); g.beginPath(); g.roundRect(-.85, -.95, 1.7, 1.9, .35); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.restore();
-      g.beginPath(); g.ellipse(mt[0], mt[1], 1.5, 1.25, .5, 0, 7); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.beginPath(); g.arc(mt[0] + .25, mt[1] + .1, .62, 0, 7); g.fillStyle = '#00000045'; g.fill();
+      const hr = o.har || 0, pl = [mi(6, 5, k) - .9 * b + 3.4 * hr, -1.5 - 2.2 * b - .6 * hr];
+      // La glissade laisse de la neige derrière les jambières
+      if (k > .5 && Math.abs(o.lat || 0) > .25) for (const q of [-1, 0, 1]) trait(g, [[2.4 + q, -Math.sign(o.lat) * 6.4], [2.4 + q, -Math.sign(o.lat) * (6.9 + 3 * Math.abs(o.lat))]], .35, '#8fa8b8');
+      for (const [w, c] of [[.95, s.bord], [.5, '#f0e2c4']]) trait(g, [mb, pl], w, c); trait(g, [pl, [pl[0] + .3, pl[1] + 3.2]], 1.25, s.bord); trait(g, [pl, [pl[0] + .3, pl[1] + 3.2]], .75, '#f0e2c4');
+      // Le corps suit le bras qui s'étire
+      manche(g, [-.2 - .4 * E1, pen - 2.5 * (1 - .4 * E1) - 1.6 * cE * E1], mb, s); manche(g, [-.2 - .4 * E1, pen + 2.5 * (1 - .4 * E1) - 1.6 * cE * E1], mt, s); o.cx = .6 * hr - .6 * E1; o.cy = pen - 1.6 * cE * E1; o.ct = .12 * (m - b) - 1.1 * cE * E1; g.save(); g.translate(o.cx, o.cy); g.rotate(o.ct); torse(g, s, 1.1); g.restore();
+      g.save(); g.translate(mb[0], mb[1]); g.rotate(-.35 * b); g.scale(1 + .25 * b, 1 + .25 * b); g.beginPath(); g.roundRect(-.85, -1.05, 1.7, 2.1, .35); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.restore();
+      g.save(); g.translate(mt[0], mt[1]); g.scale(1 + .28 * m, 1 + .28 * m); g.beginPath(); g.ellipse(0, 0, 1.5, 1.25, .5, 0, 7); g.fillStyle = s.bande; g.fill(); g.strokeStyle = '#ffffff'; g.lineWidth = .3; g.stroke(); g.beginPath(); g.arc(.25, .1, .62, 0, 7); g.fillStyle = '#00000045'; g.fill(); g.restore();
+      g.translate(.9 * hr - 1 * E1, pen * 1.15 - 3.1 * cE * E1);
       tete(g, 1.7, s.casque);
     } else {
       const sl = cl(o.sol, 0, 1);
@@ -162,10 +177,10 @@ const Bonshommes = (() => {
     if (document.fonts?.check?.(q.font) !== false) CHIFFRES.set(cle, fin); return fin; // Pas gardé tant que la police n’est pas chargée
   }
   function numero(g, p, i) {
-    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G;
-    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (p.o.tor || 0)); g.scale(1.02 * G / RES, .92 * G / RES); // Cousu au chandail : toujours en travers du dos, le haut vers la tête
+    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, t = p.o.ct || 0, u = (p.r === 'g' ? 0 : .7 * p.o.av) - 1.8, X = u * Math.cos(t) + (p.o.cx || 0) * ECH, Y = u * Math.sin(t) + (p.o.cy || 0) * ECH, x = p.o.gx * D + (Math.cos(a) * X - Math.sin(a) * Y) * G, y = p.o.gy * D + (Math.sin(a) * X + Math.cos(a) * Y) * G;
+    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (p.o.tor || 0) + t); g.scale(1.02 * G / RES, .92 * G / RES); // Cousu au chandail : toujours en travers du dos, le haut vers la tête
     g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
   }
-  return { style, geste, suivre, dessiner, numero, loin, croise, MOTIFS };
+  return { style, geste, suivre, contact, dessiner, numero, loin, croise, MOTIFS };
 })();
 if (typeof module !== 'undefined') module.exports = Bonshommes;
