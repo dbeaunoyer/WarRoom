@@ -1,21 +1,4 @@
 {
   "version": "3.64.1",
-  "points": [
-    [
-      "Tout le match sur la glace",
-      "En vitesse Normal, tu vois chaque jeu, du début à la fin. Rapide et Finir sont toujours là."
-    ],
-    [
-      "Un joueur de moins",
-      "Le joueur puni s’assoit au banc des punitions et son équipe se défend à court d’un homme."
-    ],
-    [
-      "Des mises en échec qui cognent",
-      "Les joueurs se frappent, tombent et se relèvent. La caméra se rapproche sur les gros coups."
-    ],
-    [
-      "Une glace qui s’use",
-      "Luisante au début de la période, puis marquée par les patins au fil du jeu."
-    ]
-  ]
+  "points": []
 }
