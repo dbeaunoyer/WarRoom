@@ -125,7 +125,9 @@ const Bonshommes = (() => {
     } else {
       const sl = cl(o.sol, 0, 1);
       // Les jambes : chaque poussée part sous le corps, s'ouvre vers l'arrière, puis revient
-      for (const k of [-1, 1]) {
+      // Au banc, il est assis : on voit ses genoux devant lui
+      if (o.banc) for (const k of [-1, 1]) { trait(g, [[-1, k * 1.2], [mi(2.5, .6, f), k * 1.35]], 1.95, s.bord); trait(g, [[-1, k * 1.2], [mi(2.5, .6, f), k * 1.35]], 1.5, s.culotte); }
+      else for (const k of [-1, 1]) {
         const e = (.5 + .5 * Math.sin(o.f + (k > 0 ? 0 : Math.PI))) ** 1.6 * am * (1 - .7 * f) * (1 - sl) * (1 - Math.min(1, Math.abs(o.av))) + Math.max(0, o.av) * (k === cote(p) ? .95 : 0) * (1 - f), fx = mi(mi(-4.1 - 2.6 * e * mi(1, .25, o.pres || 0), -3 + 2.6 * e, o.rec), -7.2 + k * .5, sl), fy = k * mi(1.5 + 2.5 * e, 1.7, sl), hx = -2.7, hy = k * 1.1;
         trait(g, [[hx, hy], [mi(hx, fx, .6), mi(hy, fy, .6)]], 1.85, juge ? '#15181d' : s.culotte); trait(g, [[mi(hx, fx, .58), mi(hy, fy, .58)], [fx, fy]], 1.35, juge ? '#15181d' : s.b); if (!juge) trait(g, [[mi(hx, fx, .72), mi(hy, fy, .72)], [mi(hx, fx, .86), mi(hy, fy, .86)]], 1.35, s.x, 'butt');
         g.save(); g.translate(fx, fy); g.rotate(k * e * .7 * (1 - 2 * o.rec)); trait(g, [[-1.25, 0], [1.45, 0]], .3, '#8fa2ae'); trait(g, [[-.6, 0], [.7, 0]], .86, '#11151b'); g.restore();

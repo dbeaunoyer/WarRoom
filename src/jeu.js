@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["anime",8946],["vie",9367],["micro",9663],["finances",10080],["vision",10359],["rival",10440],["poste",10647],["rentree",10713],["coupe",10992],["retraite",11102],["incertains",11486],["camp",11588],["reaction",11766],["jugement",12043],["contreoffre",12127],["trade",12375],["conseiller",13309],["diagnostic",13475],["negotiation",13580],["draftroom",13981],["threeway",14272],["courrier",14452],["discipline",14975],["bilan",15091],["bruit",15246],["suites",15413],["travail",15501],["appels",15563],["carriere",15820],["chronique",16279],["ligue",16551],["nuage",16761],["secours",16887],["place",16920],["logos",16952],["langue",17021],["dehors",17106],["plans",17167],["niveaux",17228],["pages",17398],["ui",17518]];
+var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["gradins",8948],["anime",9042],["vie",9463],["micro",9759],["finances",10176],["vision",10455],["rival",10536],["poste",10743],["rentree",10809],["coupe",11088],["retraite",11198],["incertains",11582],["camp",11684],["reaction",11862],["jugement",12139],["contreoffre",12223],["trade",12471],["conseiller",13405],["diagnostic",13571],["negotiation",13676],["draftroom",14077],["threeway",14368],["courrier",14548],["discipline",15071],["bilan",15187],["bruit",15342],["suites",15509],["travail",15597],["appels",15659],["carriere",15916],["chronique",16375],["ligue",16647],["nuage",16857],["secours",16983],["place",17016],["logos",17048],["langue",17117],["dehors",17202],["plans",17263],["niveaux",17324],["pages",17494],["ui",17614]];
 
 
 var E = (() => {
@@ -8900,7 +8900,9 @@ var Bonshommes = (() => {
     } else {
       const sl = cl(o.sol, 0, 1);
       
-      for (const k of [-1, 1]) {
+      
+      if (o.banc) for (const k of [-1, 1]) { trait(g, [[-1, k * 1.2], [mi(2.5, .6, f), k * 1.35]], 1.95, s.bord); trait(g, [[-1, k * 1.2], [mi(2.5, .6, f), k * 1.35]], 1.5, s.culotte); }
+      else for (const k of [-1, 1]) {
         const e = (.5 + .5 * Math.sin(o.f + (k > 0 ? 0 : Math.PI))) ** 1.6 * am * (1 - .7 * f) * (1 - sl) * (1 - Math.min(1, Math.abs(o.av))) + Math.max(0, o.av) * (k === cote(p) ? .95 : 0) * (1 - f), fx = mi(mi(-4.1 - 2.6 * e * mi(1, .25, o.pres || 0), -3 + 2.6 * e, o.rec), -7.2 + k * .5, sl), fy = k * mi(1.5 + 2.5 * e, 1.7, sl), hx = -2.7, hy = k * 1.1;
         trait(g, [[hx, hy], [mi(hx, fx, .6), mi(hy, fy, .6)]], 1.85, juge ? '#15181d' : s.culotte); trait(g, [[mi(hx, fx, .58), mi(hy, fy, .58)], [fx, fy]], 1.35, juge ? '#15181d' : s.b); if (!juge) trait(g, [[mi(hx, fx, .72), mi(hy, fy, .72)], [mi(hx, fx, .86), mi(hy, fy, .86)]], 1.35, s.x, 'butt');
         g.save(); g.translate(fx, fy); g.rotate(k * e * .7 * (1 - 2 * o.rec)); trait(g, [[-1.25, 0], [1.45, 0]], .3, '#8fa2ae'); trait(g, [[-.6, 0], [.7, 0]], .86, '#11151b'); g.restore();
@@ -8946,9 +8948,103 @@ if (typeof module !== 'undefined') module.exports = Bonshommes;
 
 
 
+var Gradins = (() => {
+  const Co = typeof module !== 'undefined' ? require('./bonshommes.js') : Bonshommes;
+  const cl = (x, a, b) => Math.max(a, Math.min(b, x)), mi = (a, b, u) => a + (b - a) * u, HAUT = -63, BAS = 59, COTE = 113, PAS = 3.05, PLACES = 8, B0 = 3.5, B1 = 46.5, ASSIS = -49.2;
+  const place = (k, n) => ({ x: (k ? -1 : 1) * (7.4 + n * 5.1), y: ASSIS }), hasard = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
+  const LINGE = ['#5d6b7c', '#39465a', '#7b6a5c', '#8a949f', '#2c3442', '#6b4f55'], CHEVEUX = ['#3a2a1f', '#6b4a2c', '#1e1a19', '#a98455', '#8b8f96'], PEAU = '#d9ae8a';
+
+  
+  function sieges(part) {
+    const l = []; let n = 0;
+    for (let r = 0; r < 6; r++) {
+      const d = 3.1 + r * 3.05, X = 101 + d, Y = 43.5 + d, R = 27 + d, h = 2 * (X - R), v = 2 * (Y - R), q = Math.PI * R / 2, tour = 2 * (h + v) + 4 * q;
+      for (let s = PAS / 2 + (r % 2) * PAS / 2; s < tour; s += PAS) {
+        let u = s, x, y, a; const droit = (L, f) => { if (x !== undefined) return; if (u < L) f(u); else u -= L; }, coin = (cx, cy, a0) => droit(q, t => { a = a0 + t / R; x = cx + Math.cos(a) * R; y = cy + Math.sin(a) * R; });
+        droit(h, t => { x = -X + R + t; y = -Y; a = -Math.PI / 2; }); coin(X - R, -Y + R, -Math.PI / 2); droit(v, t => { x = X; y = -Y + R + t; a = 0; }); coin(X - R, Y - R, 0);
+        droit(h, t => { x = X - R - t; y = Y; a = Math.PI / 2; }); coin(-X + R, Y - R, Math.PI / 2); droit(v, t => { x = -X; y = Y - R - t; a = Math.PI; }); coin(-X + R, -Y + R, Math.PI);
+        n++; if (x === undefined || y < HAUT - 1 || y > BAS + 1 || Math.abs(x) > COTE + 1) continue;
+        if (y < -44 && Math.abs(x) < B1 + 2.6 && y > -57.4) continue; 
+        if (escalier(x, y)) continue; if (hasard(n * 3.3) > part) continue;
+        const c = hasard(n), vis = hasard(n * 1.7) < .07;
+        l.push({ x, y, a: a + Math.PI, vis, linge: vis ? 6 : c < .42 ? 7 : c < .62 ? 8 : Math.floor(hasard(n * 2.1) * 6), tete: Math.floor(hasard(n * 5.9) * 5), en: hasard(n * 7.7), ph: hasard(n * 9.1) * 6.3, serviette: hasard(n * 4.3) < .1, up: 0 });
+      }
+    }
+    return l;
+  }
+  const escalier = (x, y) => Math.abs(y) > 44 && Math.abs(x) < 84 ? Math.abs((Math.abs(x) + 14) % 28 - 14) < 1.5 && Math.abs(x) > 50 || y > 44 && Math.abs(Math.abs(x) - 28) < 1.5 : Math.abs(x) > 100 && Math.abs(Math.abs(y) - 13) < 1.4;
+
+  
+  const POSES = 3, TAILLE = 5.2;
+  function planche(ech, tissus) {
+    const c = document.createElement('canvas'), T = Math.ceil(TAILLE * ech); c.width = T * tissus.length * POSES; c.height = T * CHEVEUX.length; const g = c.getContext('2d');
+    tissus.forEach((t, i) => CHEVEUX.forEach((h, j) => { for (let p = 0; p < POSES; p++) {
+      g.setTransform(ech, 0, 0, ech, (i * POSES + p + .5) * T, (j + .5) * T); g.lineCap = 'round'; const bras = (m, w) => { for (const k of [-1, 1]) { g.strokeStyle = t; g.lineWidth = w; g.beginPath(); g.moveTo(0, k * .95); g.lineTo(m[0], k * m[1]); g.stroke(); g.fillStyle = PEAU; g.beginPath(); g.arc(m[0], k * m[1], .29, 0, 7); g.fill(); } };
+      if (p === 1) bras([1.1, 1.6], .95); g.fillStyle = t; g.strokeStyle = '#0b1018'; g.lineWidth = .22; g.beginPath(); g.ellipse(-.15, 0, 1, 1.45, 0, 0, 7); g.fill(); g.stroke(); if (!p) { g.fillStyle = '#1a2230'; g.beginPath(); g.ellipse(1.05, 0, .55, .85, 0, 0, 7); g.fill(); }
+      g.fillStyle = PEAU; g.beginPath(); g.arc(.34, 0, .54, 0, 7); g.fill(); g.fillStyle = h; g.beginPath(); g.arc(.12, 0, .57, 0, 7); g.fill(); if (p === 2) bras([.35, .62], .55);
+    } }));
+    return { c, T };
+  }
+
+  function creer(o) {
+    const gens = o.dehors ? [] : sieges(o.part ?? .93), s = { foule: 0, bras: 0, nous: 0, decu: 0 }, [L, V] = o.styles, autre = L.x === '#ffffff' || L.x === L.b ? '#e6ebf0' : L.x, tissus = [...LINGE, V.num === '#ffffff' ? '#e6ebf0' : V.num, L.b, autre]; let pl = null, cle = 0, tt = 0;
+    
+    const bancs = [0, 1].map(k => (o.bancs?.[k] || []).slice(0, PLACES).map((id, n) => { const q = place(k, n); return { id, k, n, r: 'banc', q: k, o: { x: q.x, y: q.y, gx: q.x, gy: q.y, a: Math.PI / 2, ga: Math.PI / 2, f: n * 1.9, am: 0, pen: 0, rec: 0, bx: 2.9, by: 1.1, fete: 0, pap: 0, sol: 0, vac: 0, bras: 0, tor: 0, av: 0, flex: 0, att: 0, gab: .8, tr: [], banc: 1 }, r0: 0 }; }));
+    
+
+    function changement(z) {
+      if (z.sc.combat) return; const D = z.sc.dir, l = Object.values(z.P).flatMap(p => [0, .5, 1].map(t => ({ x: (p.x + p.vx * t) * D, y: (p.y + p.vy * t) * D })));
+      for (const b of bancs) for (const k of [b, [...b].reverse()][b === bancs[0] ? 0 : 1].filter(p => l.every(q => Math.hypot(q.x - p.o.x, q.y + 38) > 13)).filter((p, i, a) => !i || Math.abs(p.n - a[0].n) > 1).slice(0, 2)) { k.r0 = 1; k.t0 = .1 + k.n % 3 * .22; }
+    }
+    function avancer(z, f, dt, rep) {
+      tt += dt; const but = z.but ? z.T - z.but.t : -1, local = f.k === 0, sc = z.sc, chaud = !sc.combat && !sc.mise && z.T > sc.ts - .8, vers = (k, v, w) => { s[k] += (v - s[k]) * Math.min(1, dt * w); };
+      const arret = z.arret && !z.but;
+      vers('foule', sc.combat ? .8 : but > 0 ? local ? 1 : .05 : chaud ? local ? .5 : arret ? .45 : .18 : sc.mise ? .12 : .06, but > 0 ? 7 : 4);
+      vers('bras', but > .12 && local ? 1 : 0, 8); vers('nous', but > .12 && !local ? 1 : 0, 7); vers('decu', but > .12 && !local || arret && local ? 1 : 0, 6);
+      for (const b of bancs) for (const p of b) { const q = p.o, joie = z.but && f.k === p.k && but > .12 + p.n * .05 ? 1 : 0; q.fete += (joie - q.fete) * Math.min(1, dt * 9); q.f += dt * .6;
+        if (p.r0) { const but0 = place(p.k, p.n), u = cl((z.T - p.t0) / 1.25, 0, 1), e = rep ? 1 : u; q.gx = q.x = but0.x; q.gy = q.y = mi(-33, ASSIS, 1 - (1 - e) ** 1.7); q.ga = q.a = -Math.PI / 2 + Math.PI * cl((e - .78) / .22, 0, 1); q.banc = e > .62 ? 1 : 0; q.am = (1 - e) * .6; q.f += dt * 5 * (1 - e); } }
+    }
+    function decor(g) {
+      if (!o.dehors) { g.fillStyle = '#1b2431'; g.fillRect(-140, -70, 280, 140); for (let r = 5; r >= 0; r--) { const d = 1.55 + (r + 1) * 3.05; g.beginPath(); g.roundRect(-101 - d, -43.5 - d, 202 + 2 * d, 87 + 2 * d, 27 + d); g.fillStyle = r % 2 ? '#202b3a' : '#263344'; g.fill(); g.strokeStyle = '#121924'; g.lineWidth = .35; g.stroke(); }
+        g.fillStyle = '#3b495c'; for (const x of [-56, 56, -84, 84]) g.fillRect(x - .9, -66, 1.8, 20); for (const x of [-84, -56, -28, 28, 56, 84]) g.fillRect(x - .9, 46, 1.8, 20); }
+      for (const k of [0, 1]) { const x = k ? -B1 : B0; g.fillStyle = '#0d131c'; g.fillRect(x - .8, -57.2, B1 - B0 + 1.6, 13.4); g.fillStyle = '#39434f'; g.fillRect(x, -56.6, B1 - B0, 12.8); g.fillStyle = '#2b333d'; g.fillRect(x, -56.6, B1 - B0, 3.4); g.fillStyle = '#8c6a45'; g.fillRect(x + .8, -52.4, B1 - B0 - 1.6, 2.6); g.fillStyle = '#a98459'; g.fillRect(x + .8, -52.4, B1 - B0 - 1.6, .6); g.fillStyle = o.styles[k].bord; g.fillRect(x, -57.2, B1 - B0, .9); }
+    }
+    
+    function coach(g, k, f, z) { const j = z.but && f.k === k ? bancs[k][0]?.o.fete || 0 : 0, x = (k ? -1 : 1) * (25 + Math.sin(tt * .5 + k * 2) * 7), y = -54.6; g.save(); g.translate(x, y); g.rotate(Math.PI / 2); g.lineCap = 'round'; for (const q of [-1, 1]) { const m = [mi(1.3, 1.9, j), q * mi(.7, 2.9, j)]; g.strokeStyle = '#0d1016'; g.lineWidth = 1.25; g.beginPath(); g.moveTo(-.1, q * 1.5); g.lineTo(m[0], m[1]); g.stroke(); g.strokeStyle = '#2a3140'; g.lineWidth = .85; g.stroke(); g.fillStyle = PEAU; g.beginPath(); g.arc(m[0], m[1], .5, 0, 7); g.fill(); }
+      g.beginPath(); g.ellipse(-.2, 0, 1.35, 2.1, 0, 0, 7); g.fillStyle = '#2a3140'; g.fill(); g.strokeStyle = '#0d1016'; g.lineWidth = .35; g.stroke(); g.fillStyle = o.styles[k].bord; g.fillRect(.5, -.25, .8, .5); g.fillStyle = PEAU; g.beginPath(); g.arc(.45, 0, 1, 0, 7); g.fill(); g.fillStyle = CHEVEUX[k ? 4 : 0]; g.beginPath(); g.arc(.12, 0, 1.02, 0, 7); g.fill(); g.restore(); }
+    
+    const calme = () => s.foule < .2 && s.bras < .02 && s.nous < .02 && s.decu <= .5, tous = { x0: -200, x1: 200, y0: -200, y1: 200 }, images = {};
+    function image(nom, ech, x, y, w, h, trace) { const e = Math.round(ech * 4) / 4; let m = images[nom]; if (!m || m.e !== e) { m = images[nom] = { e, c: m?.c || document.createElement('canvas') }; m.c.width = Math.ceil(w * e); m.c.height = Math.ceil(h * e); const q = m.c.getContext('2d'); q.setTransform(e, 0, 0, e, -x * e, -y * e); trace(q, e); } return m.c; }
+    function salle(g, v, ech, fixe) { if (!gens.length) return; if (calme()) g.drawImage(image('salle', fixe, -113, -64, 226, 124, (q, e) => { foule(q, tous, e); ombre(q); }), -113, -64, 226, 124); else { foule(g, v, ech); ombre(g); } }
+    
+    function foule(g, v, ech) {
+      const M = g.getTransform?.() || { a: 1, e: 0, f: 0 }, e = Math.min(14, Math.ceil(ech * 1.2)); if (!pl || cle !== e) { cle = e; pl = planche(e, tissus); }
+      for (const p of gens) { if (p.x < v.x0 - 3 || p.x > v.x1 + 3 || p.y < v.y0 - 3 || p.y > v.y1 + 3) continue;
+        const h = p.vis ? Math.max(s.nous, s.foule * (1 - s.bras) * .4) : s.foule < .2 ? 0 : s.foule, up = cl((h - p.en * .75) / .25, 0, 1), fete = p.vis ? s.nous : s.bras, pose = up > .4 && fete > .35 ? 1 : !p.vis && s.decu > .5 && p.en < .34 ? 2 : 0, saut = up * fete * Math.abs(Math.sin(tt * (5.2 + p.en) + p.ph)), t = TAILLE * (1 + .1 * up + .14 * saut), a = p.a + Math.sin(tt * .9 + p.ph * 3) * .1 * up, d = .5 * up + .5 * saut, k = M.a, co = Math.cos(a) * k, si = Math.sin(a) * k;
+        g.setTransform(co, si, -si, co, M.e + (p.x + Math.cos(p.a) * d) * k, M.f + (p.y + Math.sin(p.a) * d) * k); g.drawImage(pl.c, (p.linge * POSES + pose) * pl.T, p.tete * pl.T, pl.T, pl.T, -t / 2, -t / 2, t, t);
+        if (pose === 1 && p.serviette) { const w = Math.sin(tt * 11 + p.ph) * .9; g.translate(1.1, 1.6); g.rotate(w * .8); g.beginPath(); g.moveTo(-.1, -.1); g.quadraticCurveTo(.6, -.5 + w * .3, 1.5, -.55); g.lineTo(1.7, .55); g.quadraticCurveTo(.7, .6 + w * .3, 0, .35); g.closePath(); g.fillStyle = '#f4f7fa'; g.fill(); g.strokeStyle = '#0b1018'; g.lineWidth = .14; g.stroke(); } }
+      g.setTransform(M.a, 0, 0, M.a, M.e, M.f);
+    }
+    
+    function ombre(g) { if (o.dehors) return; g.beginPath(); g.rect(-140, -70, 280, 140); g.roundRect(-102, -44.5, 204, 89, 28); g.rect(-B1 - 1, -57.3, B1 - B0 + 2, 13); g.rect(B0 - 1, -57.3, B1 - B0 + 2, 13); g.fillStyle = `rgba(8,13,22,${.46 - .3 * s.bras})`; g.fill('evenodd'); }
+    function banc(g, z, f, v, fixe) {
+      if (v.y0 > -43) return; for (const k of [0, 1]) { const X = k ? -B1 : B0; if (X > v.x1 + 4 || X + B1 - B0 < v.x0 - 4) continue; const l = bancs[k].filter(p => p.o.banc), trace = q => { for (const p of l) Co.dessiner(q, z, p, { D: 1, s: o.styles[k] }); for (const p of l) Co.numero(q, p, { D: 1, s: o.styles[k], num: o.num(p.id) }); };
+        if (l.length === bancs[k].length && l.every(p => p.o.fete < .01 && p.o.y < ASSIS + .05 && p.o.am < .01)) g.drawImage(image('banc' + k, fixe, X - 4, -58, B1 - B0 + 8, 18, trace), X - 4, -58, B1 - B0 + 8, 18); else trace(g); coach(g, k, f, z); }
+    }
+    
+    function entrants(g, z) { for (const b of bancs) for (const p of b) if (!p.o.banc) { Co.dessiner(g, z, p, { D: 1, s: o.styles[p.k] }); Co.numero(g, p, { D: 1, s: o.styles[p.k], num: o.num(p.id) }); } }
+    return { avancer, changement, decor, salle, banc, entrants, bancs, gens, humeur: s };
+  }
+  return { creer, HAUT, BAS, COTE, PLACES };
+})();
+if (typeof module !== 'undefined') module.exports = Gradins;
+;
+
+
+
 
 var Anime = (() => {
-  const Corps = typeof Bonshommes !== 'undefined' ? Bonshommes : require('./bonshommes.js'), Ph = typeof Physique !== 'undefined' ? Physique : require('./physique.js');
+  const Corps = typeof Bonshommes !== 'undefined' ? Bonshommes : require('./bonshommes.js'), Ph = typeof Physique !== 'undefined' ? Physique : require('./physique.js'), Gr = typeof Gradins !== 'undefined' ? Gradins : require('./gradins.js');
   const cl = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u, dst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   function hasard(g) { let r = g % 2147483646 + 1; for (let i = 0; i < 4; i++) r = r * 16807 % 2147483647; return () => (r = r * 16807 % 2147483647) / 2147483647; }
 
@@ -9283,20 +9379,19 @@ var Anime = (() => {
   function jouer(f, qui, o) {
     const sc = scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
-    z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128;
+    z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100; const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
     
-    const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? pc ? 1.55 : 1.5 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.75 : 1.35 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
-    const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return L >= 103 ? 0 : cl(x * D, -103 + L, 103 - L); };
-    const bas = () => (o.bandeau ? 7 : 0) * D; 
-    const viseeY = () => { const m = 45.5 * (1 - 1 / zo), y = rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) : sc.combat ? sc.centre.y : z.but ? z.P[sc.S].y * .8 + bas() : z.puck.y * .6; return cl(y * D, -m, m); };
-    const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = Math.max(0, 103 - large() / 2 / zo), m = 45.5 * (1 - 1 / zo); cam = cl(cam, -b, b); camy = cl(camy, -m, m); };
+    const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
+    const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); 
+    const vers = y => cl(y, Gr.HAUT + HT / 2 / zo, Gr.BAS - HT / 2 / zo);
+    
+    const viseeY = () => { const haut = -4 * cl((1.3 - zo) / .2, 0, 1); return vers(rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 * D : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) * D + haut * 2.4 : sc.combat ? sc.centre.y * D : z.but ? z.P[sc.S].y * .5 * D - (o.bandeau ? 9 : 4) : z.puck.y * cl(.3 + (zo - 1) * 1.5, .3, .6) * D + haut); };
+    const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = borne(large() / 2 / zo); cam = cl(cam, -b, b); camy = vers(camy); };
     const bord = g => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (g, x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (g, x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
     const air = o.dehors;
     function decor(g) {
-      g.fillStyle = '#10151b'; g.fillRect(-140, -50, 280, 100);
-      
-      if (!air) for (let n = 0; n < 900; n++) { const x = (n * 61.7) % 224 - 112, y = (n * 37.3) % 92 - 46; if (Math.abs(x) < 78) continue; g.fillStyle = ['#2b3644', '#3a4757', '#222b37', '#4a3b3b', '#31455c'][n % 5]; g.beginPath(); g.arc(x, y, .75 + n % 3 * .12, 0, 7); g.fill(); }
-      if (air) { g.fillStyle = air.temp <= 1 ? '#dfe8ef' : '#2f6b3c'; g.fillRect(-140, -50, 280, 100); g.fillStyle = air.temp <= 1 ? '#cfdbe4' : '#37794a'; for (let x = -130; x < 140; x += 40) g.fillRect(x, -50, 20, 100); }
+      if (!air) tour.decor(g);
+      if (air) { g.fillStyle = air.temp <= 1 ? '#dfe8ef' : '#2f6b3c'; g.fillRect(-140, -70, 280, 140); g.fillStyle = air.temp <= 1 ? '#cfdbe4' : '#37794a'; for (let x = -130; x < 140; x += 40) g.fillRect(x, -70, 20, 140); tour.decor(g); }
       bord(g); g.fillStyle = air ? '#cbe4f2' : '#f4f8fa'; g.fill(); g.save(); g.clip();
       if (!air) { 
         const l = g.createLinearGradient(0, -44, 0, 44); l.addColorStop(0, '#d9e6ee'); l.addColorStop(.3, '#f8fbfd'); l.addColorStop(.7, '#f5f9fc'); l.addColorStop(1, '#d3e1ea'); g.fillStyle = l; g.fillRect(-103, -45, 206, 90);
@@ -9312,11 +9407,12 @@ var Anime = (() => {
       g.restore(); bord(g); g.strokeStyle = air ? '#8a5a34' : '#e9f0f4'; g.lineWidth = air ? 2.2 : 2; g.stroke(); if (!air) { g.beginPath(); g.roundRect(-100.2, -42.7, 200.4, 85.4, 26.3); g.strokeStyle = '#e8b93c'; g.lineWidth = .55; g.stroke(); g.beginPath(); g.roundRect(-102, -44.5, 204, 89, 28); g.strokeStyle = '#9fc4d8'; g.lineWidth = .35; g.stroke(); }
     }
     function dessine() {
-      const w = cv.clientWidth, r = Math.min(2.5, devicePixelRatio || 1), L = large() / zo, e = w / L, h = Math.round(91 * w / large()); if (!w) return;
+      const w = cv.clientWidth, r = Math.min(2.5, devicePixelRatio || 1), L = large() / zo, e = w / L, h = Math.round(HT * w / large()); if (!w) return;
       if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); cv.style.height = `${h}px`; }
       
-      const ec0 = r * w / large() * (large() > 150 ? 1.5 : 1.16), c2 = `${Math.round(ec0 * 100)}${!!(o.logo?.complete && o.logo.naturalWidth)}`; if (c2 !== cle) { cle = c2; fond ||= document.createElement('canvas'); fond.width = Math.round(224 * ec0); fond.height = Math.round(92 * ec0); const q = fond.getContext('2d'); q.setTransform(ec0, 0, 0, ec0, 112 * ec0, 46 * ec0); decor(q); }
-      g.setTransform(r * e, 0, 0, r * e, (L / 2 - cam) * r * e, (45.5 / zo - camy) * r * e); g.drawImage(fond, -112, -46, 224, 92);
+      const ec0 = r * w / large() * (large() > 150 ? 1.5 : 1.16), c2 = `${Math.round(ec0 * 100)}${!!(o.logo?.complete && o.logo.naturalWidth)}`; if (c2 !== cle) { cle = c2; fond ||= document.createElement('canvas'); fond.width = Math.round(226 * ec0); fond.height = Math.round(124 * ec0); const q = fond.getContext('2d'); q.setTransform(ec0, 0, 0, ec0, 113 * ec0, 64 * ec0); decor(q); }
+      g.setTransform(r * e, 0, 0, r * e, (L / 2 - cam) * r * e, (HT / 2 / zo - camy) * r * e); g.drawImage(fond, -113, -64, 226, 124);
+      const vue = { x0: cam - L / 2, x1: cam + L / 2, y0: camy - HT / 2 / zo, y1: camy + HT / 2 / zo }; tour.salle(g, vue, r * e, ec0); tour.banc(g, z, f, vue, ec0);
       g.save(); bord(g); g.clip();
       for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 89, 0, 9.5, s > 0 ? Math.PI / 2 : -Math.PI / 2, s > 0 ? Math.PI * 1.5 : Math.PI / 2); g.fillStyle = '#bfe0f3'; g.fill(); g.strokeStyle = '#d65a63'; g.lineWidth = .5; g.stroke(); const vu = z.but && s === D, gn = vu ? 2.2 * Math.exp(-3.2 * (z.T - z.but.t)) * Math.cos(16 * (z.T - z.but.t)) + .3 : 0, gy = vu ? z.puck.y * D : 0;
         
@@ -9332,13 +9428,13 @@ var Anime = (() => {
       if (z.but) { const b = Math.max(0, 1 - (z.T - z.but.t) / 2.4) * (.55 + .45 * Math.sin((z.T - z.but.t) * 15)), x = 93 * D, q = g.createRadialGradient(x, 0, 0, x, 0, 24); q.addColorStop(0, `rgba(255,40,40,${.75 * b})`); q.addColorStop(1, 'rgba(255,40,40,0)'); g.fillStyle = q; g.fillRect(x - 24, -24, 48, 48); }
       
       if (!air) for (const [p, i] of tous) { g.fillStyle = p.r === 'juge' ? '#20262e' : i.s.b === '#ffffff' ? i.s.x : i.s.b; g.globalAlpha = .13; g.beginPath(); g.ellipse(p.o.gx * D + .6, p.o.gy * D + 3.2, 3.9, 3.1, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
-      for (const [p, i] of tous) Corps.dessiner(g, z, p, i);
+      if (!rep) tour.entrants(g, z); for (const [p, i] of tous) Corps.dessiner(g, z, p, i);
       const mq = z.but && z.P[sc.S]; if (mq) { g.beginPath(); g.arc(mq.o.gx * D, mq.o.gy * D, 6.6, 0, 7); g.strokeStyle = '#d8a34a'; g.lineWidth = .9; g.stroke(); }
       for (const [p, i] of tous) Corps.numero(g, p, i);
       
       if (!sc.combat) { const t = sc.tirs.find(q => z.T > q.t && z.T < q.t + .26 && q.genre !== 'tape'), ht = t && !z.but && !z.arret ? Math.sin((z.T - t.t) / .26 * Math.PI) : 0; if (ht) ce(g, z.vp.x * D + ht * .9, z.vp.y * D + ht * 1.9, 1.2, '#00203035', 1); ce(g, z.vp.x * D, z.vp.y * D, 1.35 + .25 * ht, '#0c0e11', 1); g.strokeStyle = '#fff'; g.lineWidth = .4; g.stroke(); }
       
-      if (air?.neige) for (let n = 0; n < 46; n++) { const x = -103 + (n * 53 + z.T * (3 + n % 3)) % 206, y = -46 + (n * 31 + z.T * (9 + n % 5 * 2)) % 92; g.beginPath(); g.arc(x, y, .45 + n % 4 * .13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#7fa6bf90'; g.lineWidth = .2; g.stroke(); }
+      if (air?.neige) for (let n = 0; n < 62; n++) { const x = -103 + (n * 53 + z.T * (3 + n % 3)) % 206, y = -63 + (n * 31 + z.T * (9 + n % 5 * 2)) % 122; g.beginPath(); g.arc(x, y, .45 + n % 4 * .13, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#7fa6bf90'; g.lineWidth = .2; g.stroke(); }
       
       if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
@@ -9350,13 +9446,13 @@ var Anime = (() => {
       if (!pause) {
         cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
         if (volet) { if ((volet -= r) <= 0) { volet = 0; preparer(1e4); z = z2; h = horloge(z); rep = 1; h.avancer(Ph.PAS); zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; o.reprise(2); } }
-        else h.avancer(rep ? r * LENT : r, camera);
+        else h.avancer(rep ? r * LENT : r, camera); tour.avancer(z, f, rep ? r * LENT : r, rep);
       }
       cam ??= visee(); dessine(); if (!rep && z.dit !== dernierDit) o.dit(dernierDit = z.dit);
       if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
     }
     
-    pas(z, Ph.PAS); h.voir(); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
+    tour.changement(z); pas(z, Ph.PAS); h.voir(); tour.avancer(z, f, 0); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
     req = requestAnimationFrame(boucle);
     return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, get z() { return z; } };
   }
@@ -17652,9 +17748,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.62.0'; 
+  const VERSION = '3.63.0'; 
   
   const NOUVEAUTES = [
+    ['3.63.0', ['Les bancs des joueurs : Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez.', 'Une foule qui réagit : Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur.', 'Des gradins plus ou moins pleins : Avec les finances actives, les sièges vides suivent l’assistance attendue du soir.']],
     ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
     ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.', 'Chacun à sa position : Boîte, losange, 1-3-1 : chaque joueur tient son poste selon le système, comme au vrai hockey.', 'Des tirs variés : Frappe de la pointe, tir du poignet, tir sur réception, feinte : chaque tir a son élan et son geste.', 'Trois officiels : L’arbitre en chef, au brassard orange, suit le jeu. Les juges de lignes séparent les bagarres.', 'Comme à la télé : La caméra suit le jeu et se rapproche au tir, sous les lumières de l’aréna.']],
     ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien.', 'Ton style de match : Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.', 'Un match plus clair : Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match.', 'Des vedettes plus réalistes : Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares.', 'Historique des transactions : Regarde tous les échanges de la ligue, ou seulement les tiens.', 'Plus de noms, moins de doublons : Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée.', 'Une sauvegarde plus solide : Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare.', 'Ton compte : Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement.']],
@@ -21893,6 +21990,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const club = T(M.sd[f.k].t), p = P(f.sh), aides = [[g[4], g[8]], [g[5], g[9]]].filter(q => q[0] >= 0).map(([i, n]) => `${esc(P(i).l)}${n ? ` (${n})` : ''}`);
     e.insertAdjacentHTML('beforeend', `<div class="band62" role="status" style="--a:${club.c1};--b:${vif(club)}">${crest(club, 38)}<div><strong><i>${p.n ?? ''}</i>${esc(p.l)}</strong><span>${aides.length > 1 ? `Passes : ${aides.join(', ')}` : aides.length ? `Passe : ${aides[0]}` : 'Sans aide'}</span></div><p><b>${g[7]}</b>${g[7] > 1 ? 'Buts' : 'But'}</p></div>`);
   }
+  
+  const banc63 = f => M.sd.map((s, k) => { const pris = new Set([...(f.u?.[k] || []), ...s.pen.map(p => p.i)]), L = s.L; return [...L.F.slice(0, 3), ...L.D, L.F[3] || []].flat().filter((i, n, a) => i >= 0 && P(i) && a.indexOf(i) === n && !pris.has(i) && !s.hurt.has(i) && !s.sit?.[i]); });
+  
+  const salle63 = () => { const t = M.sd[0].t, n = Finances.attendus(S, { h: t, a: M.sd[1].t, ser: S.ph === 'playoffs' }); return n ? Math.min(1, n / T(t).places) : .93; };
   function animer(l, fin) {
     const f = l.shift(); if (!f) { film = null; arretR = null; const z = live.querySelector('.glace9'); z.classList.remove('film34'); z.querySelector('.vue34')?.remove(); return fin(); }
     const z = live.querySelector('.glace9'), att = T(M.sd[f.k ?? 0].t); clearTimeout(finBut); $('but').hidden = true;
@@ -21900,7 +22001,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'mise' ? f.t ? 'Mise au jeu après la punition' : 'Mise au jeu' : f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><div class="ecran62"><canvas role="img" aria-label="L’action vue de haut"></canvas></div><p class="dit34" aria-live="polite"></p></div>`);
     const hote = T(M.sd[0].t); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const suite = () => { film?.arreter(); animer(l, fin); };
-    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, bandeau: !!f.but, reprise: f.but ? n => { const e = z.querySelector('.ecran62'); if (n === 1) e.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${att.c1}">${crest(att, 46)}</div>`); else e.classList.add('rep62'), e.insertAdjacentHTML('beforeend', '<b class="etiq62">Reprise</b>'); } : null, but: () => { bandeau62(f, z.querySelector('.ecran62')); if (f.but && f.k === 0) { z.querySelector('.ecran62')?.insertAdjacentHTML('beforeend', '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>'); klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
+    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', bancs: banc63(f), part: salle63(), logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, bandeau: !!f.but, reprise: f.but ? n => { const e = z.querySelector('.ecran62'); if (n === 1) e.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${att.c1}">${crest(att, 46)}</div>`); else e.classList.add('rep62'), e.insertAdjacentHTML('beforeend', '<b class="etiq62">Reprise</b>'); } : null, but: () => { bandeau62(f, z.querySelector('.ecran62')); if (f.but && f.k === 0) { z.querySelector('.ecran62')?.insertAdjacentHTML('beforeend', '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>'); klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
     film = { arreter: j.arreter, pause: false, passer: suite, basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
     arretR = () => { j.arreter(); film = null; const g = live.querySelector('.glace9'); g?.classList.remove('film34'); g?.querySelector('.vue34')?.remove(); }; ctl();
   }

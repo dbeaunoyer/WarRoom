@@ -1,21 +1,17 @@
 {
-  "version": "3.62.0",
+  "version": "3.63.0",
   "points": [
     [
-      "Mises au jeu animées",
-      "Les deux centres se font face au début des périodes et après certaines punitions."
+      "Les bancs des joueurs",
+      "Tes joueurs attendent leur tour au banc, changent de trio et sautent de joie quand vous marquez."
     ],
     [
-      "Reprise des buts",
-      "Chaque but est rejoué de près, au ralenti."
+      "Une foule qui réagit",
+      "Les partisans se lèvent sur une chance, fêtent les buts du club local et se prennent la tête sur ceux du visiteur."
     ],
     [
-      "Bandeau du but",
-      "Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé."
-    ],
-    [
-      "Le klaxon du club local",
-      "Le klaxon et les lumières, c’est seulement quand le club à domicile marque."
+      "Des gradins plus ou moins pleins",
+      "Avec les finances actives, les sièges vides suivent l’assistance attendue du soir."
     ]
   ]
 }

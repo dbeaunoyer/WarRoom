@@ -1,21 +1,17 @@
 {
-  "version": "3.62.0",
+  "version": "3.63.0",
   "points": [
     [
-      "Animated faceoffs",
-      "The two centres square off to start each period and after some penalties."
+      "Player benches",
+      "Your players wait their turn on the bench, change lines and jump for joy when you score."
     ],
     [
-      "Goal replays",
-      "Every goal is replayed up close, in slow motion."
+      "A crowd that reacts",
+      "Fans rise on a chance, celebrate the home team’s goals and hold their heads on the visitors’ goals."
     ],
     [
-      "Goal banner",
-      "The scorer, his season goals and the assists show up just like on TV."
-    ],
-    [
-      "The home team’s horn",
-      "The horn and the lights only go off when the home team scores."
+      "Fuller or emptier stands",
+      "With finances on, empty seats follow the attendance expected that night."
     ]
   ]
 }
