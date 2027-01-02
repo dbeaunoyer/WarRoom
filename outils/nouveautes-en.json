@@ -2,15 +2,30 @@
  "version": "3.64.0",
  "points": [
   [
+   "The whole game on the ice",
+   "At Normal speed, you see every play from start to finish. Fast and Finish are still there."
+  ],
+  [
+   "A man short",
+   "The penalized player sits in the box while his team kills the penalty shorthanded."
+  ],
+  [
+   "Hits that hurt",
+   "Players hit, fall and get back up. The camera moves in on the big ones."
+  ],
+  [
    "Ice that wears down",
-   "Shiny to start the period, then cut up by skates and covered in snow by the end."
+   "Shiny to start the period, then marked by skates as play goes on."
   ]
  ],
  "historique": [
   [
    "3.64.0",
    [
-    "Ice that wears down: Shiny to start the period, then cut up by skates and covered in snow by the end."
+    "The whole game on the ice: At Normal speed, you see every play from start to finish. Fast and Finish are still there.",
+    "A man short: The penalized player sits in the box while his team kills the penalty shorthanded.",
+    "Hits that hurt: Players hit, fall and get back up. The camera moves in on the big ones.",
+    "Ice that wears down: Shiny to start the period, then marked by skates as play goes on."
    ]
   ],
   [
