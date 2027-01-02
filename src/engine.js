@@ -1168,7 +1168,7 @@ const E = (() => {
       if (!rev.renverse) this.apres = () => {
         const min = this.minutesDefi(rev.defi), i = pick(this.on[rev.defi]);
         s.rates = (s.rates || 0) + 1;
-        s.pen.push({ i, left: min * 60 + STEP, minor: true }); this.pens.push([rev.defi, this.per, this.t + STEP, i, 'retarder le match (contestation)', min]);
+        s.pen.push({ i, left: min * 60 + STEP, minor: true }); this.pens.push([rev.defi, this.per, this.t + STEP, i, 'avoir retardé la partie (contestation)', min]);
         if (this.strength(s) < this.strength(o)) o.pp[1]++;
         this.pushLog('pen', rev.defi, `Contestation perdue : ${min} minutes aux ${this.S.teams[s.t].nick}. ${this.nm(i)} les purge.`);
       };
@@ -1662,11 +1662,11 @@ const E = (() => {
   // Gestes qui mènent à l'expulsion : [motif, matchs min, matchs max, fréquence]
   /* Les mineures du règlement de la LNH, avec leur poids relatif : les plus courantes en tête. Le total des punitions ne change pas. */
   const MINEURES = [['avoir fait trébucher', 14], ['avoir accroché', 11], ['avoir retenu', 10], ['bâton élevé', 10], ['obstruction', 9], ['cinglage', 9], ['rudesse', 7], ['double échec', 6],
-    ['rondelle par-dessus la baie vitrée', 4], ['obstruction sur le gardien', 3], ['mise en échec contre la bande', 3], ['coup de coude', 2], ['retard de jeu', 2], ['conduite antisportive', 2], ['avoir retenu le bâton', 2],
+    ['avoir retardé la partie', 6], ['obstruction sur le gardien', 3], ['avoir donné de la bande', 3], ['coup de coude', 2], ['conduite antisportive', 2], ['avoir retenu le bâton', 2],
     ['assaut', 1.5], ['plongeon', 1], ['coup de genou', 1], ['mise en échec par-derrière', 1], ['coup à la tête', 1], ['avoir fermé la main sur la rondelle', 1], ['coup bas à la hauteur des genoux', .7],
     ['avoir joué avec un bâton brisé', .5], ['équipement non conforme', .3], ['avoir lancé son bâton', .3], ['abus envers les officiels', .3]];
   const BANCS = [['trop de joueurs sur la glace', 80], ['trop de joueurs sur la glace', 8], ['avoir quitté le banc', 4], ['abus du banc envers les officiels', 8]];
-  const DU_GARDIEN = ['retard de jeu', 'avoir fait trébucher', 'rudesse', 'bâton élevé', 'rondelle par-dessus la baie vitrée', 'cinglage'];
+  const DU_GARDIEN = ['avoir retardé la partie', 'avoir fait trébucher', 'rudesse', 'bâton élevé', 'cinglage'];
   const GESTES = [['un coup de patin', 4, 10, 1], ['un fauchage par-derrière', 2, 5, 2], ['un coup de tête', 3, 8, 1], ['un dardage', 2, 6, 2], ['un coup avec le bout du bâton', 2, 5, 1], ['une charge violente', 2, 5, 4], ['un coup à la tête', 2, 4, 25], ['une mise en échec par-derrière', 2, 8, 18], ['un coup de bâton', 2, 6, 15], ['un double échec au visage', 2, 6, 12], ['un coup de coude', 2, 8, 10], ['un coup de genou', 2, 5, 10], ['un croc-en-jambe dangereux', 2, 5, 6], ['un coup de six-pouces', 2, 5, 3], ['avoir dardé un adversaire', 3, 6, 2], ['rudesse excessive', 1, 2, 4]];
   // Très rares, hors de la glace : [motif, matchs]
   const HORS_GLACE = [['un test positif à une substance interdite', 20], ['un manquement à la règle sur les paris sportifs', 41]];

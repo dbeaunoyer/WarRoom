@@ -135,7 +135,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.64.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.64.1'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.64.0', ['Tout le match sur la glace : En vitesse Normal, tu vois chaque jeu, du début à la fin. Rapide et Finir sont toujours là.', 'Un joueur de moins : Le joueur puni s’assoit au banc des punitions et son équipe se défend à court d’un homme.', 'Des mises en échec qui cognent : Les joueurs se frappent, tombent et se relèvent. La caméra se rapproche sur les gros coups.', 'Une glace qui s’use : Luisante au début de la période, puis marquée par les patins au fil du jeu.']],

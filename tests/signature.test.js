@@ -377,7 +377,7 @@ test('punitions du règlement : gardien remplacé au cachot, jeu à 4 contre 4, 
     for (const l of m.log) { if (/punition du gardien/.test(l.x)) gardien = true; if (/4 contre 4/.test(l.x)) quatre = true; }
   }
   assert.ok(gardien && quatre);
-  for (const w of ['rondelle par-dessus la baie vitrée', 'avoir retenu le bâton', 'obstruction sur le gardien', 'assaut']) assert.ok(motifs.has(w), w);
+  for (const w of ['avoir retardé la partie', 'avoir retenu le bâton', 'obstruction sur le gardien', 'assaut']) assert.ok(motifs.has(w), w);
 });
 
 test('après un coup salaud, le coupable est visé au prochain match entre les deux clubs', () => {
