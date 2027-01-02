@@ -150,6 +150,7 @@ const Courrier = (() => {
     const c = S.courrier;
     if (c.vu[cle]) return null;
     c.vu[cle] = 1;
+    if (S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).tait(S, cle)) return null; // un volet confié à l'adjoint n'écrit plus
     if (PATIENTS.test(cle) && S.ph === 'season' && (c.file?.length || plein(S))) { (c.file ||= []).push({ yr: S.yr, d: S.d, m, ...(m.joueur != null && chezMoi(S, m.joueur) ? { ici: 1 } : {}) }); return null; }
     return deposer(S, m);
   }
@@ -365,7 +366,7 @@ const Courrier = (() => {
       if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Scout', joueur: p.i, suj: `${tour(S, 'sujvu', ['A name to watch', 'Seen last night', 'Remember this name', 'My favorite of the week', 'This one is changing my mind', 'A note for the draft', 'An evening in the stands'])}: ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
     }
 
-    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1]) {
+    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1] && !(S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).delegue(S, 'med'))) {
       c.entrevue = S.d;
       const { n, joueur } = choisirEntrevue(S), [j, media] = pick(Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'your player');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Would you have five minutes for me?', 'I’m filing my story tonight. One question?', 'You’re on live in ten minutes.', 'Straight answer, if you don’t mind.', 'I have a question everyone is asking.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });

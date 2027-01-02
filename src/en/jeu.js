@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1932],["coachs",2016],["visages",2216],["personnel",2282],["contracts",2772],["depistage",3576],["draft",3807],["entrevues",4323],["semaine",4468],["parcours",4814],["potentiel",5092],["espoirs",5212],["farm",5341],["gestion",5691],["news",6018],["repliques",6375],["room",6514],["chambre",7083],["relations",7445],["backstage",7699],["ambiance",7835],["recits",7947],["pause",8159],["reprise",8444],["anime",8689],["vie",8929],["micro",9226],["finances",9644],["vision",9924],["rival",10006],["poste",10214],["rentree",10281],["coupe",10561],["retraite",10672],["incertains",11057],["camp",11160],["reaction",11339],["jugement",11617],["contreoffre",11702],["trade",11951],["conseiller",12885],["diagnostic",13052],["negotiation",13158],["draftroom",13560],["threeway",13852],["courrier",14033],["discipline",14556],["bilan",14673],["bruit",14829],["suites",14997],["travail",15086],["appels",15149],["carriere",15407],["chronique",15867],["ligue",16138],["nuage",16349],["secours",16474],["place",16508],["logos",16541],["langue",16611],["dehors",16696],["plans",16758],["pages",16820],["ui",16941]];
+var PLAN = [["engine",2],["trophees",1932],["coachs",2016],["visages",2216],["personnel",2282],["contracts",2772],["depistage",3576],["draft",3807],["entrevues",4323],["semaine",4468],["parcours",4814],["potentiel",5092],["espoirs",5212],["farm",5341],["gestion",5691],["news",6018],["repliques",6375],["room",6514],["chambre",7089],["relations",7451],["backstage",7705],["ambiance",7841],["recits",7953],["pause",8165],["reprise",8450],["anime",8695],["vie",8935],["micro",9232],["finances",9650],["vision",9930],["rival",10012],["poste",10220],["rentree",10287],["coupe",10567],["retraite",10678],["incertains",11063],["camp",11166],["reaction",11345],["jugement",11623],["contreoffre",11708],["trade",11957],["conseiller",12892],["diagnostic",13059],["negotiation",13165],["draftroom",13567],["threeway",13859],["courrier",14040],["discipline",14564],["bilan",14681],["bruit",14837],["suites",15005],["travail",15094],["appels",15157],["carriere",15415],["chronique",15875],["ligue",16148],["nuage",16359],["secours",16484],["place",16518],["logos",16551],["langue",16621],["dehors",16706],["plans",16768],["niveaux",16830],["pages",17001],["ui",17122]];
 
 
 
@@ -6702,6 +6702,12 @@ var Vestiaire = (() => {
   }
 
   
+  function epauler(S) {
+    const p = Eng.roster(S, S.me).filter(p => (moral(p) < 45 || p.demande) && peutRencontrer(S, p)).sort((a, b) => moral(a) - moral(b))[0]; if (!p) return false;
+    const c = caractere(p), g = ['ecoute', 'confiance'].sort((a, b) => EFFETS[b][c] - EFFETS[a][c])[0]; return rencontrer(S, p.i, g).ok;
+  }
+
+  
   
   function raison(S, p) {
     const role = grandRole(S);
@@ -7076,7 +7082,7 @@ var Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { indice, roles, viser, cible, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, portrait, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { epauler, indice, roles, viser, cible, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, portrait, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;
 ;
@@ -12808,6 +12814,7 @@ var Trade = (() => {
   function jouer(S, live) {
     const moi = S.me, chacun = f => Eng.humains(S).map(t => [t, Eng.chez(S, t, f)]);
     chacun(() => { V.assurer(S); V.pauses(S); F.suivre(S); (typeof Finances !== 'undefined' ? Finances : require('./finances.js')).assurer(S); });
+    if (S.niv) (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).tenir(S);
     D.centrale(S); chacun(() => D.depister(S)); F.jouer(S);
     chacun(() => { V.assurer(S); G.assurer(S); });
     if (!live) (typeof Incertains !== 'undefined' ? Incertains : require('./incertains.js')).auto(S);
@@ -14182,6 +14189,7 @@ var Courrier = (() => {
     const c = S.courrier;
     if (c.vu[cle]) return null;
     c.vu[cle] = 1;
+    if (S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).tait(S, cle)) return null; 
     if (PATIENTS.test(cle) && S.ph === 'season' && (c.file?.length || plein(S))) { (c.file ||= []).push({ yr: S.yr, d: S.d, m, ...(m.joueur != null && chezMoi(S, m.joueur) ? { ici: 1 } : {}) }); return null; }
     return deposer(S, m);
   }
@@ -14397,7 +14405,7 @@ var Courrier = (() => {
       if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Scout', joueur: p.i, suj: `${tour(S, 'sujvu', ['A name to watch', 'Seen last night', 'Remember this name', 'My favorite of the week', 'This one is changing my mind', 'A note for the draft', 'An evening in the stands'])}: ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
     }
 
-    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1]) {
+    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1] && !(S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).delegue(S, 'med'))) {
       c.entrevue = S.d;
       const { n, joueur } = choisirEntrevue(S), [j, media] = pick(Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'your player');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Would you have five minutes for me?', 'I’m filing my story tonight. One question?', 'You’re on live in ten minutes.', 'Straight answer, if you don’t mind.', 'I have a question everyone is asking.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });
@@ -16097,7 +16105,9 @@ var Chronique = (() => {
     fil(S);
     if (S.r < 10 || !S.courrier) return;
     S.courrier.vu ||= {};
-    visite(S);
+    const Nv = S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js'));
+    if (!Nv?.delegue(S, 'ves')) visite(S);
+    if (Nv?.delegue(S, 'med')) return;
     if (S.chron !== undefined && S.d >= S.chron && S.d - S.chron < PAUSE[dose(S)]) return;
     
     const genre = x => x.cle.split(':')[0];
@@ -16820,6 +16830,177 @@ if (typeof module !== 'undefined') module.exports = Plans;
 
 
 
+
+
+var Niveaux = (() => {
+  const q = (nom, f) => () => f() || require(`./${nom}.js`);
+  const Eng = typeof E !== 'undefined' ? E : require('./engine.js');
+  const V = q('room', () => typeof Vestiaire !== 'undefined' && Vestiaire), K = q('coachs', () => typeof Entraineurs !== 'undefined' && Entraineurs), P9 = q('personnel', () => typeof Personnel !== 'undefined' && Personnel);
+  const F = q('farm', () => typeof Ferme !== 'undefined' && Ferme), C = q('contracts', () => typeof Contrats !== 'undefined' && Contrats), D = q('draft', () => typeof Repechage !== 'undefined' && Repechage);
+  const Dp = q('depistage', () => typeof Depistage !== 'undefined' && Depistage), Sem = q('semaine', () => typeof Semaine !== 'undefined' && Semaine), Es = q('espoirs', () => typeof Espoirs !== 'undefined' && Espoirs);
+  const Vi = q('vie', () => typeof Vie !== 'undefined' && Vie), Mi = q('micro', () => typeof Micro !== 'undefined' && Micro), Re = q('rentree', () => typeof Rentree !== 'undefined' && Rentree), Ch = q('chambre', () => typeof Chambre !== 'undefined' && Chambre);
+  const Rel = q('relations', () => typeof Relations !== 'undefined' && Relations), Ca = q('camp', () => typeof Camp !== 'undefined' && Camp), Pr = q('news', () => typeof News !== 'undefined' && News), In = q('incertains', () => typeof Incertains !== 'undefined' && Incertains);
+
+  const NIVEAUX = ['Simple', 'Normal', 'Full'];
+  const VOLETS = [['rep', 'Draft and scouting', 'The combine, your list and your scouts.'], ['tac', 'Tactics and training', 'Instructions, special teams and workload.'], ['per', 'Coach and staff', 'Hire, fire and extend.'],
+    ['eco', 'Farm team', 'Call-ups and send-downs for your young players.'], ['ves', 'Locker room', 'Meetings, promises and conflicts.'], ['med', 'Media', 'Interviews and press conferences.']];
+  const CONFIE = [['rep', 'tac', 'per', 'eco', 'ves', 'med'], ['eco', 'ves', 'med'], []];
+  const delegue = (S, k) => !!S && !S.ligue && !!S.niv?.v?.[k];
+  
+  const niveau = S => NIVEAUX.findIndex((_, n) => VOLETS.every(([k]) => delegue(S, k) === CONFIE[n].includes(k)));
+  const simple = S => niveau(S) === 0;
+
+  
+  const CLES = { rep: /^(dep|cen|tuyau|reval|hes|uni|unif|perdus|depfin|depeng|findep|jr|finjr)$/, per: /^(pers|eng|chefe?|conv|int|fin|partis|offp|franc)$/, eco: /^(dev|adj|coach|dix|labo|ir)$/, ves: /^(joueur|banc|dem|inq|visite)$/, med: /^(ent|hist|bruit|piste)$/ };
+  const voletDe = cle => { const g = String(cle).split(':')[0]; return Object.keys(CLES).find(k => CLES[k].test(g)) || null; };
+  const tait = (S, cle) => { const k = voletDe(cle); return !!k && delegue(S, k); };
+  
+  function classer(S) {
+    for (const m of S.mail || []) {
+      if (m.etat !== 'recu') continue;
+      const k = m.entrevue != null || m.bruit != null || (m.dos === 'media' && m.choix) ? 'med' : m.pers != null ? 'per' : (m.options && !m.retr && !m.appel) || m.parler || (m.choix && m.role === 'Player') ? 'ves' : null;
+      if (k && delegue(S, k)) Object.assign(m, { etat: 'archive', lu: true, suite: 'Your assistant took care of it.' });
+    }
+    const f = S.courrier?.file; if (f) S.courrier.file = f.filter(x => !(x.m.pers != null && delegue(S, 'per')));
+  }
+
+  
+  function confier(S, k, oui) {
+    if (S.ligue || !VOLETS.some(x => x[0] === k)) return false;
+    S.niv ||= { v: {} };
+    if (oui) S.niv.v[k] = 1; else delete S.niv.v[k];
+    for (const z of ['ferme', 'sys', 'dix']) delete S.niv[z];
+    if (k === 'rep' && S.dep) { S.dep.auto = !!oui; delete S.dep.vu; }
+    if (k === 'eco' && oui) S.adjointBlesses = true;
+    if (k === 'per' && !oui) delete S.niv.banc;
+    classer(S); return true;
+  }
+  function poser(S, n) { if (S.ligue || !CONFIE[n]) return false; for (const [k] of VOLETS) confier(S, k, CONFIE[n].includes(k)); return true; }
+
+  
+  const fois = (S, k, jours) => { const t = S.niv[k]; if (t && t[0] === S.yr && t[1] === S.ph && S.d >= t[2] && S.d - t[2] < jours) return false; S.niv[k] = [S.yr, S.ph, S.d]; return true; };
+  
+  function medias(S) {
+    let n = 0;
+    if (S.conf) { S.conf = null; n++; }
+    if (Re().attendue(S)) for (let g = 0; g < 6 && Re().attend(S); g++) { const x = Re().attend(S); n++; Re().repondre(S, x.genre === 'ete' ? 1 : x.genre === 'but' ? (x.choix.find(c => c.voulu) || x.choix[0]).n : x.genre === 'relance' ? 1 : 'tous'); }
+    const sage = ['pro', 'sob', 'bla', 'gar', 'hum', 'exi'];
+    for (let g = 0; g < 8; g++) {
+      const x = Mi().attend(S); if (!x || x.qui === 'joueur') break; n++;
+      if (x.qui !== 'dg') { Mi().laisser(S); break; }
+      const tons = Mi().QUESTIONS[Mi().etat(S).att.qs[Mi().etat(S).att.rep.length].n][3].map(r => r[0]), k = sage.map(t => tons.indexOf(t)).find(i => i >= 0);
+      if (Mi().repondre(S, k ?? 0)) break;
+    }
+    return n;
+  }
+  function vestiaire(S) {
+    let n = 0;
+    if (Vi().attend(S)) { Vi().laisser(S); n++; }
+    if (Mi().attend(S)?.qui === 'joueur') { Mi().laisser(S); n++; }
+    const p = Rel().aSaluer(S); if (p) { Rel().saluer(S, p.i, true); n++; }
+    const a = Ch().alerte(S);
+    if (a?.urgent) {
+      const mo = Ch().moment(S), jeu = Ch().portrait(S).jeu;
+      
+      const mot = mo ? (mo.genre === 'limite' ? null : mo.choix ? mo.choix[0][0] : mo.genre) : { crise: 'calme', effort: 'fouet', malchance: 'calme', chanceux: 'fouet', lancee: 'fleurs' }[jeu] || 'calme';
+      if (mot && Ch().parler(S, mot).ok) n++;
+    }
+    if (S.ph === 'season' && V().epauler(S)) n++;
+    if (S.ph === 'season' && fois(S, 'duos', 12)) for (const j of Rel().aspirants(S).slice(0, 4)) { const g = Rel().guides(S, j.i)[0]; if (!g || !(g.n > 0) || !Rel().jumeler(S, g.p.i, j.i).ok) continue; n++; }
+    return n;
+  }
+  function tactique(S) {
+    let n = 0; const club = S.teams[S.me], i = S.bancs?.[S.me];
+    if (i !== undefined && S.niv.sys !== i) { K().appliquer(S); S.niv.sys = i; n++; }
+    if (S.ph === 'season') {
+      const pl = V().plan(S), sains = Eng.roster(S, S.me).filter(p => !p.inj), c = sains.reduce((s, p) => s + (p.c ?? 100), 0) / (sains.length || 1), d = c < 74 ? 'leger' : c > 82 || pl.def === 'mixte' || pl.def === 'repos' ? 'equilibre' : pl.def;
+      if (pl.def !== d) { pl.def = d; n++; }
+    }
+    
+    const L = club.L, dans = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), sg = [...dans].sort((a, b) => a - b).join();
+    if (S.niv.uni !== sg) { const x = Eng.autoLines(S, S.me, p => dans.has(p.i) && !Eng.absent(S, p)); for (const k of ['PP', 'PK', 'SO']) if (x[k]) L[k] = x[k]; S.niv.uni = sg; n++; }
+    const s = Eng.serieDe(S, S.me);
+    if (s?.g.length && !Eng.ajustement(S, S.me)) { const b = s.g.at(-1), k = b.h === S.me ? 0 : 1, G = L.G, a = b.s[k] < b.s[1 - k] && Eng.ajustements(S).find(z => z.k !== 'gardien' || Eng.ovr(S.P[G[1]]) >= Eng.ovr(S.P[G[0]]) - 7); if (a) { Eng.ajuster(S, a.k); n++; } }
+    return n;
+  }
+  
+  function personnel(S) {
+    const Pe = P9(); Pe.assurer(S); if (!S.pers) return 0; let n = 0;
+    if (Pe.attend(S)) { if (!Pe.repondre(S, 'hausse')?.ok && Pe.attend(S)) Pe.repondre(S, 'partir'); n++; }
+    if (!fois(S, 'dix', 10)) return n;
+    const it = S.pers.interim; if (it && (S.ph !== 'season' || (S.r || 0) - it.r >= 20 || it.r > (S.r || 0)) && Pe.confirmer(S, 2).ok) n++;
+    const fini = S.ph !== 'season' || S.r >= 55;
+    if (fini && S.ph !== 'intersaison') {
+      if (Pe.contratCoach(S).an === 1 && !S.pers.interim && Pe.prolonger(S, 'chef', 2).ok) n++;
+      for (const p of Pe.equipe(S).filter(p => p.an === 1).sort((a, b) => Pe.cote(b) - Pe.cote(a))) if (Pe.prolonger(S, p.id, 2).ok) n++;
+    }
+    for (const m of Pe.CLES) {
+      if (Pe.de(S, m)) continue;
+      const x = Pe.libres(S, m).filter(p => Pe.veut(S, p, 2) <= Pe.reste(S)).sort((a, b) => Pe.cote(b) - Pe.cote(a))[0];
+      if (x && Pe.embaucher(S, x.id, 2).ok) n++;
+    }
+    proposerBanc(S);
+    return n;
+  }
+  
+  function proposerBanc(S) {
+    if (S.ph !== 'season' || S.r < 25 || S.r > S.sched.length - 15 || S.niv.bancAn === S.yr || S.pers.interim) return;
+    const rang = Eng.table(S).findIndex(x => x.t === S.me) + 1, dix = S.res.slice(Math.max(0, S.r - 10), S.r).map(r => r.find(z => z.h === S.me || z.a === S.me)).filter(Boolean), v = dix.filter(b => { const k = b.h === S.me ? 0 : 1; return b.s[k] > b.s[1 - k]; }).length;
+    if (rang < (S.obj?.rang ?? 16) + 6 || v > 3) return;
+    const ici = K().cote(K().coach(S)), x = K().libres(S).map(i => [i, K().par(S, i)]).filter(([, k]) => k.salaire <= P9().reste(S) && K().cote(k) >= ici).sort((a, b) => K().cote(b[1]) - K().cote(a[1]))[0];
+    if (x) { S.niv.bancAn = S.yr; S.niv.banc = { yr: S.yr, d: S.d, i: x[0], v, rang }; }
+  }
+  function banc(S) {
+    const b = delegue(S, 'per') && S.niv.banc; if (!b || b.yr !== S.yr || S.ph !== 'season' || S.d - b.d > 21 || !K().libres(S).includes(b.i) || S.pers.interim) return null;
+    const k = K().par(S, b.i); return { ...b, neuf: k, ancien: K().coach(S), cote: [K().cote(K().coach(S)), K().cote(k)] };
+  }
+  function changerBanc(S, oui) { const b = banc(S); delete S.niv.banc; if (!b) return null; return oui ? P9().engagerChef(S, b.i) : { ok: true, garde: true }; }
+
+  
+  function ecole(S) {
+    let n = 0; if (Ca().actif(S)) { while (S.camp.jour < Ca().JOURS && Ca().avancer(S)); Ca().conseil(S); if (Ca().terminer(S).ok) { n++; Pr().note(S, 'Your assistant ran camp and made the final cuts.'); } }
+    if (!['season', 'playoffs'].includes(S.ph) || Ca().actif(S)) return n;
+    const t = S.me, trop = C().places(S, t) > C().limiteEffectif(S) || C().espace(S, t) < 0, sains = c => Eng.roster(S, t).filter(p => Eng.cat(p) === c && !Eng.absent(S, p)).length, manque = sains('G') < 2 || sains('D') < 6 || sains('F') < 12;
+    if (trop || manque ? !fois(S, 'ferme', 1) : !fois(S, 'ferme', 8)) return n;
+    const { plan } = F().planifier(S), ok = plan.filter(m => !(m.bas !== null && m.haut !== null && m.risques.length && !trop && !manque));
+    if (ok.length) n += F().appliquer(S, ok).filter(x => !x.refus).length;
+    const jeunes = F().liste(S, t).filter(p => p.age <= 23 && !p.ato), libre = F().MAX_PRIO - F().liste(S, t).filter(p => p.prio).length;
+    if (libre > 0) for (const p of jeunes.filter(p => !p.prio && p.pot > Eng.ovr(p)).sort((a, b) => b.pot - a.pot).slice(0, libre)) if (F().prioriser(S, p.i).ok) n++;
+    return n;
+  }
+  
+  function repechage(S) {
+    let n = 0; if (S.dep && !S.dep.auto) { S.dep.auto = true; n++; }
+    if (Sem().actif(S) && S.semaine?.an !== S.yr && Sem().deleguer(S)) n++; else if (S.ph === 'done' && Sem().enCours(S)) { Sem().auto(S); n++; }
+    const cle = S.ph === 'intersaison' ? S.yr * 2 + 1 : ['done', 'repechage'].includes(S.ph) || (S.ph === 'season' && S.r >= S.sched.length * .75) ? S.yr * 2 : 0;
+    if (!cle || S.niv.sign === `${S.ph}${cle}`) return n;
+    S.niv.sign = `${S.ph}${cle}`;
+    for (const p of D().espoirs(S, S.me)) {
+      if (p.k?.an > 0 || p.refus) continue;
+      const presse = D().finissants(S, S.me).includes(p) && p.pot >= 68, pret = S.ph === 'intersaison' && (Eng.ovr(p) >= 72 || (p.age >= 20 && Eng.ovr(p) >= 58));
+      if (!presse && !pret || C().contrats(S, S.me) >= C().MAX_CONTRATS - 3) continue;
+      if (p.hes) for (let g = 0; g < 2 && p.hes; g++) Es().convaincre(S, p.i);
+      const o = D().options(S, p), ecole = o.includes('ecole'); if (!ecole && !o.includes('equipe') && !o.includes('reste')) continue;
+      if (D().signer(S, p.i, S.me, ecole).ok) n++;
+    }
+    return n;
+  }
+
+  
+  const TACHES = { rep: repechage, per: personnel, eco: ecole, tac: tactique, ves: vestiaire, med: medias };
+  function tenir(S) {
+    if (!S || S.ligue || S.congedie || !S.niv?.v || !S.P || !S.teams) return 0;
+    let n = 0; for (const k of Object.keys(TACHES)) if (S.niv.v[k]) n += TACHES[k](S) || 0;
+    if (simple(S) && S.ph !== 'intersaison' && In().attente(S).length) { In().auto(S); n++; }
+    return n;
+  }
+  return { NIVEAUX, VOLETS, CONFIE, delegue, niveau, simple, voletDe, tait, confier, poser, tenir, banc, changerBanc, classer };
+})();
+if (typeof module !== 'undefined') module.exports = Niveaux;
+;
+
+
+
 var Pages = (() => {
   const ECART = 28, zones = [], zonesF = new WeakMap();
   let retenues = {}, cleVue = '';
@@ -17475,6 +17656,7 @@ ${details()}`;
   function draw(top) {
     if (S && !lg && !accorde && (S.langue || 'fr') !== LG && /^https?:/.test(location.protocol)) accorderLangue();
     Logos.poser(S ? S.teams : E.TEAMS);
+    if (S && !lg && !M && !simu && Niveaux.tenir(S)) save(); 
     
     if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
     else if (S && !lg && S.ete && S.ph === 'season') { Reaction.bilanEte(S); delete S.ete; save(); }
@@ -17846,7 +18028,7 @@ ${details()}`;
     const sr = g.ser, jeu = sr ? enjeu(sr) : null;
     return `<section class="affiche libre ${sr ? 'po9' : ''}" style="--a:${T(S.me).c1};--b:${T(adv).c1}">
     ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span><span class="serie9">${esc(T(sr.a).ab)} ${pastilles9(sr.w[0])} ${pastilles9(sr.w[1])} ${esc(T(sr.b).ab)}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${day(d, { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>Game ${(v=>({'contre':'vs.','à':'at'})[v]??v)(g.h === S.me ? 'vs.' : 'at')} ${esc(T(adv).city)} ${reste === 1 ? 'tomorrow' : `in ${((n,m)=>n+" "+(+n===1?m:m+"s"))(reste,'day')}`}</span></div>
-    <label class="seance9">Practice<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
+    ${Niveaux.delegue(S, 'tac') ? '' : `<label class="seance9">Practice<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>`}
     <div class="go3">${tuile('sim:jour', 'Sim today', 'Moves to tomorrow', 'prim')}<h4>Jump to</h4>${tuile('sim:match', 'Next game', `${reste === 1 ? 'tomorrow' : `in ${((n,m)=>n+" "+(+n===1?m:m+"s"))(reste,'day')}`}, ${g.h === S.me ? 'vs.' : 'at'} ${esc(T(adv).city)}`)}${tuile('sim:7', 'One week', '7 days')}${tuile('sim:ev', 'Event', 'offer, injury')}${tuile('sim:end', sr ? 'End of the playoffs' : 'End of season', 'all at once')}</div></section>${sr ? carteAjust(sr) : ''}`;
   }
   
@@ -18062,8 +18244,9 @@ ${details()}`;
     dlg.close(); save(); draw();
   }
   
+  const VOLET_DE = { accueil: 'ves', moment: 'ves', chambre: 'ves', partants: 'ves', rentree: 'med', objectif: 'med', micro: 'med', 'tab:mail': 'med', finsete: 'per' };
   function choses(tout) {
-    const l = [], add = (titre, detail, act, bouton, urgent, voir) => l.push({ titre, detail, act, bouton, urgent, voir });
+    const l = [], confie = k => Niveaux.delegue(S, k), add = (titre, detail, act, bouton, urgent, voir) => { if (!confie(VOLET_DE[act])) l.push({ titre, detail, act, bouton, urgent, voir }); };
     const club = E.roster(S, S.me), habilles = new Set([...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G]), qui = a => a.map(p => `${p.f[0]}. ${esc(p.l)}`).join(', ');
     if (tout || E.myGame(S)) {
       const out = club.filter(p => habilles.has(p.i) && (p.inj || p.sus || p.conge)), grippes = club.filter(p => habilles.has(p.i) && p.grippe);
@@ -18086,6 +18269,7 @@ ${details()}`;
     if (Finances.mode(S) === 2 && S.fin.off && S.ph === 'season') add('Sponsor: two offers', 'With no answer after ten games, your assistant signs the first one.', 'aller49', 'Choose', 0, 1);
     if (Finances.depasse(S) > 500 && S.ph === 'season') add('Payroll over budget', `The owner allows ${M1(Finances.depasse(S))} too much, but his confidence is dropping.`, 'aller49:bud', 'View', 0, 1);
     { const x = Rival.attend(S); if (x) add(esc(x.titre), 'With no answer within a week, you let it go.', 'rival', 'Answer', 1); }
+    { const x = Niveaux.banc(S); if (x) add('Change coaches?', `Your assistant suggests ${esc(x.neuf.nom)}. Nothing happens without your approval.`, 'banc60', 'Decide', 1); }
     { const x = Poste.attend(S); if (x) add('Another team wants you', `${esc(x.ville)} is offering you its GM job. Answer before the draft.`, 'autreclub', 'Take a look', 1); }
     { const x = Vision.discussion(S); if (x) add('The owner’s vision', `${esc(x.texte)}. You can discuss it once.`, 'vision', 'Discuss', 0, 1); }
     if (Rentree.revision(S)) add('Midseason: your goal', 'Keep it, raise it or lower it. Only once.', 'objectif', 'Decide', 0, 1);
@@ -18143,7 +18327,7 @@ ${details()}`;
     if (libre) {
       const p = Vestiaire.plan(S), d = p.auj, t = Vestiaire.typeJour(S, d, d - p.dern - 1), reste = S.d - d;
       haut = `${day(d, { weekday: 'long', day: 'numeric', month: 'long' })} · game ${reste === 1 ? 'tomorrow' : `in ${((n,m)=>n+" "+(+n===1?m:m+"s"))(reste,'day')}`}`;
-      geste = `<label class="seance9">Practice<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
+      geste = `${Niveaux.delegue(S, 'tac') ? '' : `<label class="seance9">Practice<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>`}
       <button class="pc8-go" data-a="sim:jour">Sim today</button><div class="pc8-sims">${g ? prep53 : ''}${sim('sim:match', 'Next game')}`;
     }
     return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${y === null ? '#2b333c' : T(y).c1}" data-a1="${esc(T(x).ab)}"${y === null ? '' : ` data-b1="${esc(T(y).ab)}"`}>${eq(x)}
@@ -18293,9 +18477,11 @@ ${details()}`;
   const nbBal28 = () => (S.bal || []).filter(b => P(b.i).t === b.de).length;
   function equipe() {
     if (ANCIENS28[sub.equipe]) versEquipe(sub.equipe);
+    const a = k => Niveaux.delegue(S, k), cache = { tact: a('tac'), vest: a('ves'), ent: a('per'), dep: a('rep'), esp: a('rep') && a('eco'), histo: Niveaux.simple(S) };
+    if (cache[sub.equipe]) sub.equipe = 'trios';
     const groupes = [['Lineup', [['trios', 'Lines'], ['tact', 'Tactics'], ['eff', 'Roster'], ['vest', 'Locker room'], ['ent', S.pers ? 'Staff' : 'Coach']]],
       ['Transactions', [['ech', `Trades${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', `Free agents${nbBal28() ? `&nbsp;(${nbBal28()})` : ''}`], ['ctr', 'Contracts'], ['histo', 'History']]],
-      ['Pipeline', [['esp', 'Depth plan'], ['dep', 'Scouting']]]];
+      ['Pipeline', [['esp', 'Depth plan'], ['dep', 'Scouting']]]].map(([n, l]) => [n, l.filter(x => !cache[x[0]])]).filter(g => g[1].length);
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
     return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, tact, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
   }
@@ -18408,14 +18594,14 @@ ${details()}`;
     return `<div class="cap26 ${x.trop ? 'trop' : ''}"><small>Playoff cap</small><b>${M$(x.total)} of ${M$(x.plaf)}</b><span>${x.trop ? `${M$(x.trop)} over.${sort.length ? ` ${sort.map(i => nm(P(i))).join(', ')} ${(v=>({'resteraient':'would sit','resterait':'would sit'})[v]??v)(sort.length > 1 ? 'would stay' : 'would stay')} in the press box.` : ''}` : 'Only the 20 dressed players count.'}</span>${x.trop ? '<div class="row"><button class="btn" data-a="plafser">Adjust the lineup</button></div>' : ''}</div>`;
   }
   const lignesTel = () => {
-    const vue = vueLignes === 'spe' ? 'spe' : groupeTel;
+    const adj = Niveaux.delegue(S, 'tac'), vue = vueLignes === 'spe' && !adj ? 'spe' : groupeTel;
     const o = E.teamOvr(S, S.me);
     
-    const onglets = `<div class="sub groupes-tel">${[['att', 'Offense', o.f], ['def', 'Defense', o.d], ['gar', 'Goalies', o.g], ['spe', 'Special']].map(([k, n, c]) => `<button data-a="groupe:${k}" aria-pressed="${vue === k}"${c ? ` aria-label="${n}, ${Math.round(c)} OVR"` : ''}><span>${n}</span>${c ? `<b>${Math.round(c)}</b>` : ''}</button>`).join('')}</div>`;
+    const onglets = `<div class="sub groupes-tel">${[['att', 'Offense', o.f], ['def', 'Defense', o.d], ['gar', 'Goalies', o.g], ...(adj ? [] : [['spe', 'Special']])].map(([k, n, c]) => `<button data-a="groupe:${k}" aria-pressed="${vue === k}"${c ? ` aria-label="${n}, ${Math.round(c)} OVR"` : ''}><span>${n}</span>${c ? `<b>${Math.round(c)}</b>` : ''}</button>`).join('')}</div>`;
     
     return plafSeries() + (vue === 'spe' ? onglets + spe() : onglets + trios() + barre21());
   };
-  const lignes = () => ecranCourt() ? lignesTel() : `${plafSeries()}<div class="filtre9" role="group" aria-label="Show">${[['trios', 'Lines and pairs'], ['spe', 'Special teams']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
+  const lignes = () => ecranCourt() ? lignesTel() : Niveaux.delegue(S, 'tac') ? plafSeries() + trios() : `${plafSeries()}<div class="filtre9" role="group" aria-label="Show">${[['trios', 'Lines and pairs'], ['spe', 'Special teams']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
     const court = ecranCourt(), haut = court ? '' : tools();
@@ -18798,6 +18984,7 @@ ${details()}`;
   }
   
   function journeeLibre(d) {
+    if (Niveaux.delegue(S, 'tac')) return toast('Your assistant picks the practices.');
     const G = moisMatchs(), t = Vestiaire.typeJour(S, d, d - Math.max(...G.filter(g => g.d < d).map(g => g.d)) - 1), titre = day(d, { weekday: 'long', day: 'numeric', month: 'long' });
     fenetre(titre[0].toUpperCase() + titre.slice(1), `<div class="seances9">${Object.entries(Vestiaire.SEANCES).map(([k, x]) => `<button data-a="seance:${d}:${k}" aria-pressed="${k === t}"><b>${x.n}</b><small>${x.effet}</small></button>`).join('')}</div>`);
   }
@@ -19614,6 +19801,12 @@ ${details()}`;
     fenetre('The owner’s vision', `<div class="ch9"><div class="jr48"><p><small>Over three years</small><b>${esc(x.texte)}</b><span>“${esc(x.dire)}”</span></p></div>
       <div class="mots9 liste9 conf48">${x.choix.map(c => `<button data-a="visionrep:${c.k}"><b>${esc(c.nom)}</b><small class="but48">${esc(c.but)}</small>${indice9(c.effet)}</button>`).join('')}</div><p class="mut">You can only do this once. He will judge you after three years, or as soon as it is done.</p></div>`);
   }
+  
+  function banc60() {
+    const b = Niveaux.banc(S); if (!b) return toast('This is no longer relevant.');
+    fenetre('Change coaches?', `<div class="ch9"><div class="jr48"><p><small>${ords(b.rang)} place, ${b.v} win${b.v !== 1 ? 's' : ''} in your last 10 games</small><b>${esc(b.neuf.nom)}</b><span>Your assistant sees him behind your bench.</span></p></div>
+      <div class="mots9 liste9"><button data-a="banc60ok:oui"><b>Hire ${esc(b.neuf.nom)}</b><span>Rated ${b.cote[1]}, versus ${b.cote[0]} for ${esc(b.ancien.nom)}, who would be paid until his contract ends.</span></button><button data-a="banc60ok:non"><b>Keep ${esc(b.ancien.nom)}</b><span>Your assistant won’t bring it up again this season.</span></button></div></div>`);
+  }
   function reviserBut() {
     const x = Rentree.revision(S); if (!x) return toast('Your goal can’t change anymore this season.');
     fenetre('Midseason: your goal', `<div class="ch9"><div class="jr48"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>You’re in ${ords(x.rang)} place.</span></p></div>
@@ -20069,7 +20262,7 @@ ${details()}`;
     if (fin) return `${lg ? '' : '<div class="actions"><button class="btn" data-a="fermer">Go to the offseason</button></div>'}${bloc('Your selections', '', tableChoix(r.faits.filter(f => f.t === S.me), true))}${bloc('The whole draft', '', tableChoix(r.faits, true))}`;
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' and ');
-    const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Draft ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Let the assistant pick</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Resume' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Normal speed' : 'Speed up'}</button><button class="btn alt" data-a="salle:montour">Go to my turn</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Sim the rest</button>'}</div>`;
+    const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Draft ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Let the assistant pick</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Resume' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Normal speed' : 'Speed up'}</button>${adjRep() ? '<button class="btn alt" data-a="salle:main">Pick for myself</button>' : '<button class="btn alt" data-a="salle:montour">Go to my turn</button>'}`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Sim the rest</button>'}</div>`;
     
     const sem = S.semaine?.an === S.yr, pourquoi = p => (sem && Semaine.raison(S, p.i)) || (Repechage.connu(S, p) < .15 ? 'almost never seen' : `${nieme(rangs.get(p.i))} with Central Scouting`), bouge = p => sem && Semaine.risque(S, p.i) ? pu(['Risk', 'd']) : sem ? mvt39(Semaine.mvt(S, p.i)) : '';
     const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th></th><th>Player</th><th>Pos</th><th>Projection</th><th>What you know about him</th><th>Your week</th></tr>${liste.slice(0, 10).map((p, k) => `<tr class="${p === vise ? 'me' : ''}"><td>${k + 1}</td><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${maj1(Repechage.rapport(S, p).potentiel)}</td><td>${esc(maj1(pourquoi(p)))}</td><td>${bouge(p)}</td></tr>`).join('')}</table></div>`;
@@ -20120,6 +20313,7 @@ ${details()}`;
   }
   
   const enSalle = () => S && !lg && S.ph === 'repechage' && S.rep && !loterieEnCours() && tab === 'bureau' && (!dlg.open || enAppelRep()) && !document.hidden && !Repechage.termine(S);
+  const adjRep = () => Niveaux.delegue(S, 'rep') && S.rep && !S.rep.main; 
   let ficheAppel = false; 
   function battement() {
     const ap = S?.ph === 'repechage' && S.rep && !lg ? Salle.appelActif(S) : null;
@@ -20132,6 +20326,7 @@ ${details()}`;
     const passe = Date.now() - salle.dernier;
     if (Repechage.auTour(S)) {
       if (passe < 1000) return;
+      if (adjRep()) return act.adjoint();
       salle.dernier = Date.now(); salle.reste--;
       if (salle.reste <= 0) { if (enAppelRep()) dlg.close(); act.adjoint(); return toast('Time’s up: your assistant made the pick.'); }
       const a = Salle.preparerAppel(S) || Salle.appelActif(S);
@@ -20142,7 +20337,7 @@ ${details()}`;
       if (salle.reste <= 30 && (salle.reste <= 12 || salle.reste % 2 === 0)) pouls();
     } else if (!salle.pause && passe >= DELAI[salle.vite]) {
       salle.dernier = Date.now(); Repechage.pas(S); save(); draw();
-      if (Repechage.auTour(S)) toast('You’re on the clock.');
+      if (Repechage.auTour(S) && !adjRep()) toast('You’re on the clock.');
     }
   }
   setInterval(battement, 300);
@@ -20199,6 +20394,7 @@ ${details()}`;
     if (quoi === 'pause') salle.pause = !salle.pause;
     else if (quoi === 'vite') salle.vite = 1 - salle.vite;
     else if (quoi === 'voir') salle.vu = +k;
+    else if (quoi === 'main') { S.rep.main = 1; toast('You’ll make the next pick yourself.'); }
     else if (quoi === 'montour') Repechage.avancer(S);
     else if (quoi === 'oui') { if (Salle.accepter(S, +k)) toast('Pick swap completed.'); }
     else if (quoi === 'non') Salle.refuser(S, +k);
@@ -20411,12 +20607,14 @@ ${details()}`;
     fenetre('The new owner', `<div class="ch9"><div class="mot49"><small>${x.qui}</small>“${x.mot}”</div><div class="ch49">${x.choix.map(o => `<button data-a="proprio49:${o.k}"><span><b>${o.nom}</b></span><small class="bon49">${o.bon}</small><small class="mal49">${o.mal}</small></button>`).join('')}</div></div>`);
   }
   
-  let mode49 = 1, noms49 = null, cours49 = false, diff61 = { m: 1, e: 1 };
+  let mode49 = 1, niv60 = 1, noms49 = null, cours49 = false, diff61 = { m: 1, e: 1 };
   const DIFF = [['m', 'Game difficulty', ['Your team shoots more often than the opponent.', 'The better team has the edge, with no help.', 'The opponent shoots more often than your team.']], ['e', 'Trade difficulty', ['Other GMs accept a bit less than fair value.', 'Other GMs want a fair trade.', 'Other GMs want more than fair value.']]];
   const jamaisDemande = () => !S.finDit && !S.finVu && !S.fin && !S.fveut && !Camp.actif(S) && ['season', 'intersaison'].includes(S.ph);
+  const MOT60 = ['Lines, trades and contracts. Perfect to get started.', 'Plus the draft, tactics, the coach and a budget.', 'Everything: the farm team, the locker room, the media and full finances.'];
   function choisirMode(cours) {
     const haut = dlg.open ? dlg.scrollTop : 0;
-    fenetre(cours ? 'Team finances' : 'Your new game', `<div class="ch9">${cours ? '' : '<h2 style="margin-top:0">Team finances</h2>'}<p class="mut">Choose how you want to handle the money. You can change your mind in Settings.</p>${cours && !Finances.ouvert(S) ? '<div class="mot49"><small>Your season is already underway</small>Simple or Full starts next season.</div>' : ''}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}${cours ? '' : `<h2>Difficulty</h2><div class="rg9">${DIFF.map(([k, t, mots]) => `<div class="rc9"><b>${t}</b><small>${mots[diff61[k]]}</small><div class="sg9">${E.NIVEAUX_DIFF.map((n, v) => `<button data-a="choix61:${k}${v}" aria-pressed="${v === diff61[k]}">${n}</button>`).join('')}</div></div>`).join('')}</div>`}<div class="pied9"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choose' : 'Start'}</button></div></div>`);
+    fenetre(cours ? 'Team finances' : 'Your new game', `<div class="ch9">${cours ? `<p class="mut">Choose how you want to handle the money. You can change your mind in Settings.</p>${Finances.ouvert(S) ? '' : '<div class="mot49"><small>Your season is already underway</small>Simple or Full starts next season.</div>'}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}`
+      : `<h2 style="margin-top:0">How do you want to play?</h2><p class="mut">Your assistant handles the rest. You can change your mind in Settings.</p>${choix49(Niveaux.NIVEAUX.map((n, i) => ({ a: `niv60:${i}`, on: i === niv60, nom: n, mot: MOT60[i] })))}`}${cours ? '' : `<h2>Difficulty</h2><div class="rg9">${DIFF.map(([k, t, mots]) => `<div class="rc9"><b>${t}</b><small>${mots[diff61[k]]}</small><div class="sg9">${E.NIVEAUX_DIFF.map((n, v) => `<button data-a="choix61:${k}${v}" aria-pressed="${v === diff61[k]}">${n}</button>`).join('')}</div></div>`).join('')}</div>`}<div class="pied9"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choose' : 'Start'}</button></div></div>`);
     dlg.scrollTop = haut;
   }
   function plafond49() {
@@ -20475,7 +20673,11 @@ ${details()}`;
     const rang = (t, d, a, mot, plus = '') => `<div class="rl9 ${plus}"><span><b>${t}</b><small>${d}</small></span>${a ? `<button data-a="${a}">${mot}</button>` : mot || ''}</div>`;
     const groupe = (t, l) => { const x = l.filter(Boolean).join(''); return x ? `<section><h2>${t}</h2><div class="rg9">${x}</div></section>` : ''; };
     const dose = Chronique.dose(S), bles = S.blessures ?? 1, adj = Gestion.adjointActif(S);
-    return `<div class="regl9">${groupe('Your game', [
+    const nv = Niveaux.niveau(S);
+    return `<div class="regl9">${lg ? '' : groupe('What you manage', [
+      choix('Management level', 'Lines, trades and contracts are always yours.', seg('niveau60', Niveaux.NIVEAUX, nv)),
+      ...Niveaux.VOLETS.map(([k, n, d]) => { const oui = Niveaux.delegue(S, k); return choix(n, oui ? 'Your assistant handles it. You no longer get these emails.' : d, seg(`volet60:${k}`, ['I manage', 'My assistant'], +oui)); })])}
+    ${groupe('Your game', [
       choix('Stories and surprises', `Interviews, locker room, calls and trades: ${['less often', 'a normal pace', 'more often'][dose]}.`, seg('dose', Chronique.DOSES, dose)),
       ...(lg ? [] : DIFF.map(([k, t, mots]) => choix(t, mots[E.difficulte(S, k)], seg(`diff${k}`, E.NIVEAUX_DIFF, E.difficulte(S, k))))),
       lg ? '' : choix('Team finances', S.fveut ? `${Finances.MODES[S.fveut]} mode starts next season.` : MOT49[Finances.mode(S)], seg('fin49', Finances.MODES, S.fveut || Finances.mode(S))),
@@ -21023,7 +21225,7 @@ ${details()}`;
     }
     choisi = null; paint(); banc(i);
   }
-  const ctl = () => { $('ct').innerHTML = film ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Resume' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finish</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Skip the play</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Back to the office</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : M.per > 1 || M.t ? 'Resume' : 'Play'}</button>${[[420, 'Normal'], [110, 'Fast']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finish</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Timeout used' : 'Timeout'}</button>`; };
+  const ctl = () => { $('ct').innerHTML = film ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Resume' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finish</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Skip the play</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Back to the office</button>` : `<button class="btn" data-a="pause"${!clock && M.per > 1 && !M.t ? ' style="grid-column:1/-1"' : ''}>${clock ? 'Pause' : M.per > 1 && !M.t ? M.per === 2 ? 'Play the 2nd period' : M.per === 3 ? 'Play the 3rd period' : 'Play overtime' : M.t ? 'Resume' : 'Play'}</button>${[[420, 'Normal'], [110, 'Fast']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finish</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Timeout used' : 'Timeout'}</button>`; };
   
 
   let reste40 = 0;
@@ -21319,7 +21521,11 @@ ${details()}`;
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } if (t === 'tact') return act.voir('tact'); tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { autres52 = false; if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('New league rolled.'); },
-    new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; diff61 = { m: 1, e: 1 }; choisirMode(); }, choix61: x => { diff61[x[0]] = +x[1]; choisirMode(); }, diffm: n => { E.regler(S, 'm', n); save(); draw(); }, diffe: n => { E.regler(S, 'e', n); save(); draw(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
+    new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; niv60 = 1; diff61 = { m: 1, e: 1 }; choisirMode(); }, choix61: x => { diff61[x[0]] = +x[1]; choisirMode(); }, diffm: n => { E.regler(S, 'm', n); save(); draw(); }, diffe: n => { E.regler(S, 'e', n); save(); draw(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
+    niv60: i => { niv60 = +i; choisirMode(); },
+    niveau60: n => { Niveaux.poser(S, +n); S.finVu = 1; const r = Finances.choisir(S, n); save(); draw(); toast(+n && r && !r.tout ? 'Level changed. Finances follow next season.' : 'Management level changed.'); },
+    volet60: (k, v) => { Niveaux.confier(S, k, v === '1'); save(); draw(); },
+    banc60: () => banc60(), banc60ok: k => { const b = Niveaux.banc(S), r = Niveaux.changerBanc(S, k === 'oui'); if (dlg.open) dlg.close(); if (!r) return draw(); if (!r.ok) { save(); draw(); return toast(r.raison); } if (!r.garde) News.note(S, `${b.neuf.nom} replaces ${b.ancien.nom} behind the bench.`); save(); draw(); toast(r.garde ? `${b.ancien.nom} stays on.` : `${b.neuf.nom} takes over the bench.`); },
     offre49: () => { cours49 = true; mode49 = 1; choisirMode(true); }, offre49ok: () => { S.finVu = 1; const r = Finances.choisir(S, mode49); if (dlg.open) dlg.close(); if (mode49 && r?.tout) { sub.fin = 'bud'; tab = 'fin'; } save(); draw(true); if (mode49 && r && !r.tout) toast(`${Finances.MODES[mode49]} mode starts next season.`); },
     rencontre49: () => rencontre49(), proprio49: k => { const x = Finances.repondre(S, k); if (dlg.open) dlg.close(); if (!x) return; save(); draw(); toast(k === 'p' ? 'Promise made: the playoffs.' : 'They’re giving you time.'); },
     prix49: k => { const o = Finances.fixerPrix(S, k); if (!o) return; save(); draw(); toast(`Average ticket price: ${dol49(o.prix)}.`); },
@@ -21328,7 +21534,7 @@ ${details()}`;
     fin49: m => { const r = Finances.choisir(S, m); if (!r) return; save(); draw(); toast(r.tout ? 'Team finances: setting changed.' : 'The change starts next season.'); },
     new49: () => {
       const [c, n] = noms49 || ['', ''], morte = !!avantMorte; noms49 = null; if (dlg.open) dlg.close();
-      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 }; S.finVu = 1; if (mode49) S.fveut = mode49; S.diff = { ...diff61 };
+      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 }; S.finVu = 1; Niveaux.poser(S, niv60); if (niv60) S.fveut = niv60; S.diff = { ...diff61 };
       tirage = avantMorte = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (morte) act.replay();
     },
     morte: () => jouerSansMoi(), octobre: () => { tirage = JSON.parse(avantMorte); avantMorte = null; defi = ''; start(); scrollTo(0, 0); },
@@ -21434,7 +21640,7 @@ ${details()}`;
     libv: k => { vueLib = k; draw(); }, som: n => { vueSom = vueSom === +n ? -1 : +n; draw(); }, lib2v: () => { lib2v = !lib2v; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; versEquipe('ech'); draw(true); },
     art: id => article(+id), maj: () => majeurs(), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     sem: (q, a, b) => gesteSemaine(q, a, b),
-    replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
+    replay: () => { if (Niveaux.delegue(S, 'rep')) { if (!S.rep) Niveaux.tenir(S); } else if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (dlg.open) dlg.close(); if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     courriel: vue => compteCourriel(vue || 'creer'),

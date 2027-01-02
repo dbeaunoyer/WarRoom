@@ -187,6 +187,12 @@ const Vestiaire = (() => {
     return { ok: true, mot, effet: d };
   }
 
+  // Ce que l'adjoint fait quand le vestiaire lui est confié : il parle à celui qui file le plus mal, sans rien promettre
+  function epauler(S) {
+    const p = Eng.roster(S, S.me).filter(p => (moral(p) < 45 || p.demande) && peutRencontrer(S, p)).sort((a, b) => moral(a) - moral(b))[0]; if (!p) return false;
+    const c = caractere(p), g = ['ecoute', 'confiance'].sort((a, b) => EFFETS[b][c] - EFFETS[a][c])[0]; return rencontrer(S, p.i, g).ok;
+  }
+
   /* ---------- Le texto : retenir un joueur qui veut partir ---------- */
   // La vraie raison du malaise sort de sa situation, pas du hasard
   function raison(S, p) {
@@ -562,6 +568,6 @@ const Vestiaire = (() => {
     (typeof Reaction !== 'undefined' ? Reaction : require('./reaction.js')).verdicts(S);
     appliquer(S);
   }
-  return { indice, roles, viser, cible, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, portrait, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
+  return { epauler, indice, roles, viser, cible, delai, patience, enReconstruction, leadership, avisMeneur, lettre, nommer, meneurs, SEANCES, PLANS, plan, typeJour, preparation, vivre, pauses, apresMatch, ecrire, texter, repliques, texto, sujet, reponses, causer, promesse, attenteDG, discuter, peutDiscuter, ignorer, caractere, portrait, PORTRAITS, approches, MARCHES, moral, humeur, assurer, chimie, motChimie, detailChimie, roder, equipe, peutRencontrer, rencontrer, question, repondre, apres, appliquer };
 })();
 if (typeof module !== 'undefined') module.exports = Vestiaire;

@@ -698,6 +698,7 @@
   function draw(top) {
     if (S && !lg && !accorde && (S.langue || 'fr') !== LG && /^https?:/.test(location.protocol)) accorderLangue();
     Logos.poser(S ? S.teams : E.TEAMS);
+    if (S && !lg && !M && !simu && Niveaux.tenir(S)) save(); // l'adjoint règle ce qui lui est confié
     // Le bilan de l’entre-saison : photo du club à la fin de la saison, note quand la suivante commence (en ligue, c’est Ligue.avancer)
     if (S && !lg && ['done', 'repechage', 'intersaison'].includes(S.ph) && !S.ete && S.P) { S.ete = Reaction.photo(S); save(); }
     else if (S && !lg && S.ete && S.ph === 'season') { Reaction.bilanEte(S); delete S.ete; save(); }
@@ -1069,7 +1070,7 @@
     const sr = g.ser, jeu = sr ? enjeu(sr) : null;
     return `<section class="affiche libre ${sr ? 'po9' : ''}" style="--a:${T(S.me).c1};--b:${T(adv).c1}">
     ${jeu ? `<div class="enjeu9"><b>${jeu[0]}</b><span>${jeu[1]}</span><span class="serie9">${esc(T(sr.a).ab)} ${pastilles9(sr.w[0])} ${pastilles9(sr.w[1])} ${esc(T(sr.b).ab)}</span>${resultatsSerie(sr)}${boutonArbre()}</div>` : ''}<div class="k"><span>${day(d, { weekday: 'long', day: 'numeric', month: 'long' })}</span><span>Match ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)} ${reste === 1 ? 'demain' : `dans ${reste} jours`}</span></div>
-    <label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
+    ${Niveaux.delegue(S, 'tac') ? '' : `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>`}
     <div class="go3">${tuile('sim:jour', 'Simuler aujourd’hui', 'Avance à demain', 'prim')}<h4>Sauter jusqu’à</h4>${tuile('sim:match', 'Prochain match', `${reste === 1 ? 'demain' : `dans ${reste} jours`}, ${g.h === S.me ? 'contre' : 'à'} ${esc(T(adv).city)}`)}${tuile('sim:7', 'Une semaine', '7 jours')}${tuile('sim:ev', 'Événement', 'offre, blessure')}${tuile('sim:end', sr ? 'Fin des séries' : 'Fin de saison', 'tout d’un coup')}</div></section>${sr ? carteAjust(sr) : ''}`;
   }
   /* ---------- Ambiance des séries ---------- */
@@ -1285,8 +1286,9 @@
     dlg.close(); save(); draw();
   }
   // Ce qui attend une décision. `tout` : même les jours sans match (avant une simulation)
+  const VOLET_DE = { accueil: 'ves', moment: 'ves', chambre: 'ves', partants: 'ves', rentree: 'med', objectif: 'med', micro: 'med', 'tab:mail': 'med', finsete: 'per' };
   function choses(tout) {
-    const l = [], add = (titre, detail, act, bouton, urgent, voir) => l.push({ titre, detail, act, bouton, urgent, voir });
+    const l = [], confie = k => Niveaux.delegue(S, k), add = (titre, detail, act, bouton, urgent, voir) => { if (!confie(VOLET_DE[act])) l.push({ titre, detail, act, bouton, urgent, voir }); };
     const club = E.roster(S, S.me), habilles = new Set([...me().L.F.flat(), ...me().L.D.flat(), ...me().L.G]), qui = a => a.map(p => `${p.f[0]}. ${esc(p.l)}`).join(', ');
     if (tout || E.myGame(S)) {
       const out = club.filter(p => habilles.has(p.i) && (p.inj || p.sus || p.conge)), grippes = club.filter(p => habilles.has(p.i) && p.grippe);
@@ -1309,6 +1311,7 @@
     if (Finances.mode(S) === 2 && S.fin.off && S.ph === 'season') add('Commanditaire : deux offres', 'Sans réponse après dix matchs, ton adjoint signe la première.', 'aller49', 'Choisir', 0, 1);
     if (Finances.depasse(S) > 500 && S.ph === 'season') add('Masse au-dessus du budget', `Le propriétaire tolère ${M1(Finances.depasse(S))} de trop, mais sa confiance baisse.`, 'aller49:bud', 'Voir', 0, 1);
     { const x = Rival.attend(S); if (x) add(esc(x.titre), 'Sans réponse d’ici une semaine, tu laisses passer.', 'rival', 'Répondre', 1); }
+    { const x = Niveaux.banc(S); if (x) add('Changer d’entraîneur ?', `Ton adjoint propose ${esc(x.neuf.nom)}. Il ne fera rien sans ton accord.`, 'banc60', 'Décider', 1); }
     { const x = Poste.attend(S); if (x) add('Un autre club te veut', `${esc(x.ville)} t’offre son poste de DG. Réponds avant le repêchage.`, 'autreclub', 'Regarder', 1); }
     { const x = Vision.discussion(S); if (x) add('La vision du propriétaire', `${esc(x.texte)}. Tu peux en discuter une fois.`, 'vision', 'En parler', 0, 1); }
     if (Rentree.revision(S)) add('Mi-saison : ton objectif', 'Le garder, le hausser ou le baisser. Une seule fois.', 'objectif', 'Décider', 0, 1);
@@ -1366,7 +1369,7 @@
     if (libre) {
       const p = Vestiaire.plan(S), d = p.auj, t = Vestiaire.typeJour(S, d, d - p.dern - 1), reste = S.d - d;
       haut = `${day(d, { weekday: 'long', day: 'numeric', month: 'long' })} · match ${reste === 1 ? 'demain' : `dans ${reste} jours`}`;
-      geste = `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>
+      geste = `${Niveaux.delegue(S, 'tac') ? '' : `<label class="seance9">Entraînement<select data-jour="${d}">${Object.entries(Vestiaire.SEANCES).map(([k, v]) => `<option value="${k}" ${k === t ? 'selected' : ''}>${v.n}</option>`).join('')}</select></label>`}
       <button class="pc8-go" data-a="sim:jour">Simuler aujourd’hui</button><div class="pc8-sims">${g ? prep53 : ''}${sim('sim:match', 'Prochain match')}`;
     }
     return `${jeu ? `<div class="enjeu9 pc8-enjeu"><b>${jeu[0]}</b><span>${jeu[1]}</span>${resultatsSerie(att33 ? att33.sr : sr)}${boutonArbre()}</div>` : ''}<section class="pc8-affiche" style="--a:${T(x).c1};--b:${y === null ? '#2b333c' : T(y).c1}" data-a1="${esc(T(x).ab)}"${y === null ? '' : ` data-b1="${esc(T(y).ab)}"`}>${eq(x)}
@@ -1516,9 +1519,11 @@
   const nbBal28 = () => (S.bal || []).filter(b => P(b.i).t === b.de).length;
   function equipe() {
     if (ANCIENS28[sub.equipe]) versEquipe(sub.equipe);
+    const a = k => Niveaux.delegue(S, k), cache = { tact: a('tac'), vest: a('ves'), ent: a('per'), dep: a('rep'), esp: a('rep') && a('eco'), histo: Niveaux.simple(S) };
+    if (cache[sub.equipe]) sub.equipe = 'trios';
     const groupes = [['Alignement', [['trios', 'Lignes'], ['tact', 'Tactique'], ['eff', 'Effectif'], ['vest', 'Vestiaire'], ['ent', S.pers ? 'Personnel' : 'Entraîneur']]],
       ['Transactions', [['ech', `Échanges${nbOffres() ? ` (${nbOffres()})` : ''}`], ['lib', `Agents libres${nbBal28() ? `&nbsp;(${nbBal28()})` : ''}`], ['ctr', 'Contrats'], ['histo', 'Historique']]],
-      ['Relève', [['esp', 'Plan de relève'], ['dep', 'Dépistage']]]];
+      ['Relève', [['esp', 'Plan de relève'], ['dep', 'Dépistage']]]].map(([n, l]) => [n, l.filter(x => !cache[x[0]])]).filter(g => g[1].length);
     const actif = groupes.find(g => g[1].some(x => x[0] === sub.equipe)) || groupes[0];
     return `<div class="groupes">${groupes.map(g => `<button data-a="sub:equipe:${g[1][0][0]}" aria-pressed="${g === actif}">${g[0]}${g[0] === 'Transactions' && nbOffres() ? `<span class="badge">${nbOffres()}</span>` : ''}</button>`).join('')}</div>` + subs('equipe', actif[1]) + { trios: lignes, tact, eff, vest, ent, ctr, dep, esp, lib, ech, histo: historique }[sub.equipe]();
   }
@@ -1631,14 +1636,14 @@
     return `<div class="cap26 ${x.trop ? 'trop' : ''}"><small>Plafond des séries</small><b>${M$(x.total)} sur ${M$(x.plaf)}</b><span>${x.trop ? `${M$(x.trop)} de trop.${sort.length ? ` ${sort.map(i => nm(P(i))).join(', ')} ${sort.length > 1 ? 'resteraient' : 'resterait'} dans les gradins.` : ''}` : 'Seuls les 20 joueurs en uniforme comptent.'}</span>${x.trop ? '<div class="row"><button class="btn" data-a="plafser">Ajuster l’alignement</button></div>' : ''}</div>`;
   }
   const lignesTel = () => {
-    const vue = vueLignes === 'spe' ? 'spe' : groupeTel;
+    const adj = Niveaux.delegue(S, 'tac'), vue = vueLignes === 'spe' && !adj ? 'spe' : groupeTel;
     const o = E.teamOvr(S, S.me);
     // La cote du groupe est dans son onglet : pas besoin de la répéter dans un titre dessous
-    const onglets = `<div class="sub groupes-tel">${[['att', 'Attaque', o.f], ['def', 'Défense', o.d], ['gar', 'Gardiens', o.g], ['spe', 'Spéciales']].map(([k, n, c]) => `<button data-a="groupe:${k}" aria-pressed="${vue === k}"${c ? ` aria-label="${n}, cote ${Math.round(c)}"` : ''}><span>${n}</span>${c ? `<b>${Math.round(c)}</b>` : ''}</button>`).join('')}</div>`;
+    const onglets = `<div class="sub groupes-tel">${[['att', 'Attaque', o.f], ['def', 'Défense', o.d], ['gar', 'Gardiens', o.g], ...(adj ? [] : [['spe', 'Spéciales']])].map(([k, n, c]) => `<button data-a="groupe:${k}" aria-pressed="${vue === k}"${c ? ` aria-label="${n}, cote ${Math.round(c)}"` : ''}><span>${n}</span>${c ? `<b>${Math.round(c)}</b>` : ''}</button>`).join('')}</div>`;
     // Sur téléphone, les actions restent en bas, près du pouce
     return plafSeries() + (vue === 'spe' ? onglets + spe() : onglets + trios() + barre21());
   };
-  const lignes = () => ecranCourt() ? lignesTel() : `${plafSeries()}<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
+  const lignes = () => ecranCourt() ? lignesTel() : Niveaux.delegue(S, 'tac') ? plafSeries() + trios() : `${plafSeries()}<div class="filtre9" role="group" aria-label="Afficher">${[['trios', 'Trios et paires'], ['spe', 'Unités spéciales']].map(([k, n]) => `<button data-a="vuelignes:${k}" aria-pressed="${vueLignes === k}">${n}</button>`).join('')}</div>${vueLignes === 'spe' ? spe() : trios()}`;
   function trios() {
     const L = me().L, o = E.teamOvr(S, S.me), u = { top: [35, 31, 20, 14], eq: [30, 27, 24, 19], roll: [26, 25, 25, 24] }[me().T.use], dr = new Set([...L.F.flat(), ...L.D.flat(), ...L.G]), out = E.roster(S, S.me).filter(p => !dr.has(p.i));
     const court = ecranCourt(), haut = court ? '' : tools();
@@ -2021,6 +2026,7 @@
   }
   // La fiche d'une journée libre : chaque séance avec son effet
   function journeeLibre(d) {
+    if (Niveaux.delegue(S, 'tac')) return toast('Ton adjoint choisit les entraînements.');
     const G = moisMatchs(), t = Vestiaire.typeJour(S, d, d - Math.max(...G.filter(g => g.d < d).map(g => g.d)) - 1), titre = day(d, { weekday: 'long', day: 'numeric', month: 'long' });
     fenetre(titre[0].toUpperCase() + titre.slice(1), `<div class="seances9">${Object.entries(Vestiaire.SEANCES).map(([k, x]) => `<button data-a="seance:${d}:${k}" aria-pressed="${k === t}"><b>${x.n}</b><small>${x.effet}</small></button>`).join('')}</div>`);
   }
@@ -2837,6 +2843,12 @@
     fenetre('La vision du propriétaire', `<div class="ch9"><div class="jr48"><p><small>Sur trois ans</small><b>${esc(x.texte)}</b><span>« ${esc(x.dire)} »</span></p></div>
       <div class="mots9 liste9 conf48">${x.choix.map(c => `<button data-a="visionrep:${c.k}"><b>${esc(c.nom)}</b><small class="but48">${esc(c.but)}</small>${indice9(c.effet)}</button>`).join('')}</div><p class="mut">Tu ne peux le faire qu’une fois. Il te jugera au bout des trois ans, ou dès que c’est fait.</p></div>`);
   }
+  // L'adjoint a un nom pour le banc : il ne congédie jamais l'entraîneur sans ton accord
+  function banc60() {
+    const b = Niveaux.banc(S); if (!b) return toast('Ce n’est plus d’actualité.');
+    fenetre('Changer d’entraîneur ?', `<div class="ch9"><div class="jr48"><p><small>${ords(b.rang)} rang, ${b.v} victoire${b.v > 1 ? 's' : ''} à tes 10 derniers matchs</small><b>${esc(b.neuf.nom)}</b><span>Ton adjoint le verrait derrière ton banc.</span></p></div>
+      <div class="mots9 liste9"><button data-a="banc60ok:oui"><b>Engager ${esc(b.neuf.nom)}</b><span>Cote ${b.cote[1]}, contre ${b.cote[0]} pour ${esc(b.ancien.nom)}, qui serait payé jusqu’à la fin de son contrat.</span></button><button data-a="banc60ok:non"><b>Garder ${esc(b.ancien.nom)}</b><span>Ton adjoint n’en reparlera pas cette saison.</span></button></div></div>`);
+  }
   function reviserBut() {
     const x = Rentree.revision(S); if (!x) return toast('Ton objectif ne peut plus changer cette saison.');
     fenetre('Mi-saison : ton objectif', `<div class="ch9"><div class="jr48"><p><small>${x.mot}</small><b>${esc(x.texte)}</b><span>Tu es au ${ords(x.rang)} rang.</span></p></div>
@@ -3292,7 +3304,7 @@
     if (fin) return `${lg ? '' : '<div class="actions"><button class="btn" data-a="fermer">Passer à l’entre-saison</button></div>'}${bloc('Tes sélections', '', tableChoix(r.faits.filter(f => f.t === S.me), true))}${bloc('Tout le repêchage', '', tableChoix(r.faits, true))}`;
     const offres = moi ? Salle.offres(S) : [], monte = moi ? null : Salle.monter(S);
     const noms = ids => ids.map(id => Salle.nom(S, Repechage.parId(S, id))).join(' et ');
-    const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button><button class="btn alt" data-a="salle:montour">Aller à mon tour</button>`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
+    const commandes = lg && !moi ? '' : `<div class="actions">${moi ? `<button class="btn" data-a="repecher:${vise.i}">Repêcher ${esc(vise.l)}</button><button class="btn alt" data-a="adjoint">Laisser l’adjoint choisir</button>` : `<button class="btn" data-a="salle:pause">${salle.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="salle:vite" aria-pressed="${!!salle.vite}">${salle.vite ? 'Vitesse normale' : 'Accélérer'}</button>${adjRep() ? '<button class="btn alt" data-a="salle:main">Choisir moi-même</button>' : '<button class="btn alt" data-a="salle:montour">Aller à mon tour</button>'}`}${lg ? '' : '<button class="btn alt" data-a="toutrep">Simuler le reste</button>'}</div>`;
     // Ta liste, une seule raison par joueur : ce que la semaine t'a appris de plus important
     const sem = S.semaine?.an === S.yr, pourquoi = p => (sem && Semaine.raison(S, p.i)) || (Repechage.connu(S, p) < .15 ? 'presque jamais vu' : `${nieme(rangs.get(p.i))} à la centrale`), bouge = p => sem && Semaine.risque(S, p.i) ? pu(['Risque', 'd']) : sem ? mvt39(Semaine.mvt(S, p.i)) : '';
     const maListe = `<div class="scroll"><table class="ma-liste9"><tr><th></th><th>Joueur</th><th>Pos</th><th>Projection</th><th>Ce que tu sais de lui</th><th>Ta semaine</th></tr>${liste.slice(0, 10).map((p, k) => `<tr class="${p === vise ? 'me' : ''}"><td>${k + 1}</td><td><button class="lk" data-a="salle:voir:${p.i}">${esc(p.f)} ${esc(p.l)}</button></td><td>${p.p}</td><td>${maj1(Repechage.rapport(S, p).potentiel)}</td><td>${esc(maj1(pourquoi(p)))}</td><td>${bouge(p)}</td></tr>`).join('')}</table></div>`;
@@ -3343,6 +3355,7 @@
   }
   // L'horloge de la salle : les autres équipes choisissent, ton temps s'écoule
   const enSalle = () => S && !lg && S.ph === 'repechage' && S.rep && !loterieEnCours() && tab === 'bureau' && (!dlg.open || enAppelRep()) && !document.hidden && !Repechage.termine(S);
+  const adjRep = () => Niveaux.delegue(S, 'rep') && S.rep && !S.rep.main; // ton recruteur-chef choisit, sauf si tu reprends la main
   let ficheAppel = false; // une fiche ouverte pendant l'appel ne le fait pas perdre
   function battement() {
     const ap = S?.ph === 'repechage' && S.rep && !lg ? Salle.appelActif(S) : null;
@@ -3355,6 +3368,7 @@
     const passe = Date.now() - salle.dernier;
     if (Repechage.auTour(S)) {
       if (passe < 1000) return;
+      if (adjRep()) return act.adjoint();
       salle.dernier = Date.now(); salle.reste--;
       if (salle.reste <= 0) { if (enAppelRep()) dlg.close(); act.adjoint(); return toast('Temps écoulé : ton adjoint a choisi.'); }
       const a = Salle.preparerAppel(S) || Salle.appelActif(S);
@@ -3365,7 +3379,7 @@
       if (salle.reste <= 30 && (salle.reste <= 12 || salle.reste % 2 === 0)) pouls();
     } else if (!salle.pause && passe >= DELAI[salle.vite]) {
       salle.dernier = Date.now(); Repechage.pas(S); save(); draw();
-      if (Repechage.auTour(S)) toast('C’est à ton tour.');
+      if (Repechage.auTour(S) && !adjRep()) toast('C’est à ton tour.');
     }
   }
   setInterval(battement, 300);
@@ -3422,6 +3436,7 @@
     if (quoi === 'pause') salle.pause = !salle.pause;
     else if (quoi === 'vite') salle.vite = 1 - salle.vite;
     else if (quoi === 'voir') salle.vu = +k;
+    else if (quoi === 'main') { S.rep.main = 1; toast('C’est toi qui choisis, à ton prochain tour.'); }
     else if (quoi === 'montour') Repechage.avancer(S);
     else if (quoi === 'oui') { if (Salle.accepter(S, +k)) toast('Échange de choix conclu.'); }
     else if (quoi === 'non') Salle.refuser(S, +k);
@@ -3634,12 +3649,14 @@
     fenetre('Le nouveau propriétaire', `<div class="ch9"><div class="mot49"><small>${x.qui}</small>« ${x.mot} »</div><div class="ch49">${x.choix.map(o => `<button data-a="proprio49:${o.k}"><span><b>${o.nom}</b></span><small class="bon49">${o.bon}</small><small class="mal49">${o.mal}</small></button>`).join('')}</div></div>`);
   }
   // Au début d'une carrière : comment gérer l'argent
-  let mode49 = 1, noms49 = null, cours49 = false, diff61 = { m: 1, e: 1 };
+  let mode49 = 1, niv60 = 1, noms49 = null, cours49 = false, diff61 = { m: 1, e: 1 };
   const DIFF = [['m', 'Difficulté des matchs', ['Ton équipe lance plus souvent que l’adversaire.', 'Le meilleur club a l’avantage, sans coup de pouce.', 'L’adversaire lance plus souvent que ton équipe.']], ['e', 'Difficulté des échanges', ['Les autres DG acceptent un peu moins que la valeur.', 'Les autres DG veulent un échange juste.', 'Les autres DG veulent plus que la valeur.']]];
   const jamaisDemande = () => !S.finDit && !S.finVu && !S.fin && !S.fveut && !Camp.actif(S) && ['season', 'intersaison'].includes(S.ph);
+  const MOT60 = ['Les trios, les échanges et les contrats. Parfait pour commencer.', 'En plus : le repêchage, la tactique, l’entraîneur et un budget.', 'Tout : le club-école, le vestiaire, les médias et toutes les finances.'];
   function choisirMode(cours) {
     const haut = dlg.open ? dlg.scrollTop : 0;
-    fenetre(cours ? 'Les finances du club' : 'Ta nouvelle partie', `<div class="ch9">${cours ? '' : '<h2 style="margin-top:0">Finances du club</h2>'}<p class="mut">Choisis comment tu veux gérer l’argent. Tu peux changer d’idée dans Réglages.</p>${cours && !Finances.ouvert(S) ? '<div class="mot49"><small>Ta saison est déjà commencée</small>Simple ou Complet commence la saison prochaine.</div>' : ''}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}${cours ? '' : `<h2>Difficulté</h2><div class="rg9">${DIFF.map(([k, t, mots]) => `<div class="rc9"><b>${t}</b><small>${mots[diff61[k]]}</small><div class="sg9">${E.NIVEAUX_DIFF.map((n, v) => `<button data-a="choix61:${k}${v}" aria-pressed="${v === diff61[k]}">${n}</button>`).join('')}</div></div>`).join('')}</div>`}<div class="pied9"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choisir' : 'Commencer'}</button></div></div>`);
+    fenetre(cours ? 'Les finances du club' : 'Ta nouvelle partie', `<div class="ch9">${cours ? `<p class="mut">Choisis comment tu veux gérer l’argent. Tu peux changer d’idée dans Réglages.</p>${Finances.ouvert(S) ? '' : '<div class="mot49"><small>Ta saison est déjà commencée</small>Simple ou Complet commence la saison prochaine.</div>'}${choix49(Finances.MODES.map((n, i) => ({ a: `mode49:${i}`, on: i === mode49, nom: n, mot: MOT49[i] })))}`
+      : `<h2 style="margin-top:0">Comment veux-tu jouer ?</h2><p class="mut">Ton adjoint s’occupe du reste. Tu peux changer d’idée dans Réglages.</p>${choix49(Niveaux.NIVEAUX.map((n, i) => ({ a: `niv60:${i}`, on: i === niv60, nom: n, mot: MOT60[i] })))}`}${cours ? '' : `<h2>Difficulté</h2><div class="rg9">${DIFF.map(([k, t, mots]) => `<div class="rc9"><b>${t}</b><small>${mots[diff61[k]]}</small><div class="sg9">${E.NIVEAUX_DIFF.map((n, v) => `<button data-a="choix61:${k}${v}" aria-pressed="${v === diff61[k]}">${n}</button>`).join('')}</div></div>`).join('')}</div>`}<div class="pied9"><button class="btn" data-a="${cours ? 'offre49ok' : 'new49'}">${cours ? 'Choisir' : 'Commencer'}</button></div></div>`);
     dlg.scrollTop = haut;
   }
   function plafond49() {
@@ -3698,7 +3715,11 @@
     const rang = (t, d, a, mot, plus = '') => `<div class="rl9 ${plus}"><span><b>${t}</b><small>${d}</small></span>${a ? `<button data-a="${a}">${mot}</button>` : mot || ''}</div>`;
     const groupe = (t, l) => { const x = l.filter(Boolean).join(''); return x ? `<section><h2>${t}</h2><div class="rg9">${x}</div></section>` : ''; };
     const dose = Chronique.dose(S), bles = S.blessures ?? 1, adj = Gestion.adjointActif(S);
-    return `<div class="regl9">${groupe('Ta partie', [
+    const nv = Niveaux.niveau(S);
+    return `<div class="regl9">${lg ? '' : groupe('Ce que tu gères', [
+      choix('Niveau de gestion', 'Les trios, les échanges et les contrats restent toujours à toi.', seg('niveau60', Niveaux.NIVEAUX, nv)),
+      ...Niveaux.VOLETS.map(([k, n, d]) => { const oui = Niveaux.delegue(S, k); return choix(n, oui ? 'Ton adjoint s’en occupe. Tu ne reçois plus ces courriels.' : d, seg(`volet60:${k}`, ['Je gère', 'Mon adjoint'], +oui)); })])}
+    ${groupe('Ta partie', [
       choix('Histoires et imprévus', `Entrevues, vestiaire, appels et transactions : ${['moins souvent', 'un rythme normal', 'plus souvent'][dose]}.`, seg('dose', Chronique.DOSES, dose)),
       ...(lg ? [] : DIFF.map(([k, t, mots]) => choix(t, mots[E.difficulte(S, k)], seg(`diff${k}`, E.NIVEAUX_DIFF, E.difficulte(S, k))))),
       lg ? '' : choix('Finances du club', S.fveut ? `Le mode ${Finances.MODES[S.fveut]} commence la saison prochaine.` : MOT49[Finances.mode(S)], seg('fin49', Finances.MODES, S.fveut || Finances.mode(S))),
@@ -4246,7 +4267,7 @@
     }
     choisi = null; paint(); banc(i);
   }
-  const ctl = () => { $('ct').innerHTML = film ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finir</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Passer l’action</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause">${clock ? 'Pause' : M.per > 1 || M.t ? 'Reprendre' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Temps d’arrêt utilisé' : 'Temps d’arrêt'}</button>`; };
+  const ctl = () => { $('ct').innerHTML = film ? `<button class="btn alt" data-a="pause" style="grid-column:span 2">${film.pause ? 'Reprendre' : 'Pause'}</button><button class="btn alt" data-a="skip" style="grid-column:span 2">Finir</button><button class="btn" data-a="passerfilm" style="grid-column:1/-1">Passer l’action</button>` : M.over ? `<button class="btn" data-a="liveend" style="grid-column:1/-1">Retour au bureau</button>` : `<button class="btn" data-a="pause"${!clock && M.per > 1 && !M.t ? ' style="grid-column:1/-1"' : ''}>${clock ? 'Pause' : M.per > 1 && !M.t ? M.per === 2 ? 'Jouer la 2e période' : M.per === 3 ? 'Jouer la 3e période' : 'Jouer la prolongation' : M.t ? 'Reprendre' : 'Jouer'}</button>${[[420, 'Normal'], [110, 'Rapide']].map(([v, n]) => `<button class="btn alt" data-a="speed:${v}" ${speed === v ? 'style="box-shadow:inset 0 0 0 2px var(--tc)"' : ''} aria-pressed="${speed === v}">${n}</button>`).join('')}<button class="btn alt" data-a="skip">Finir</button><button class="btn alt" data-a="tarret" ${M.sd[my].to ? 'disabled' : ''} style="grid-column:1/-1">${M.sd[my].to ? 'Temps d’arrêt utilisé' : 'Temps d’arrêt'}</button>`; };
   /* Sous la minute, le tableau montre les dixièmes et l'horloge coule jusqu'au prochain jeu, un peu plus lentement.
      En pause, elle s'arrête où elle est et repart de là. */
   let reste40 = 0;
@@ -4542,7 +4563,11 @@
     majeure: () => { rechargerVersion().catch(() => location.reload()); }, majfin: () => { $('maj9').close(); if (S) draw(); setTimeout(proposerInstall, 1500); }, installer: () => { invite?.prompt(); invite = null; draw(); }, plus: () => menuPlus(), chimie: (g, k) => chimie28(g, +k), tab: t => { if (dlg.open) dlg.close(); if (t === 'mail') { mdos = 'recu'; msel = null; mmenu = false; mfil = null; mvus = PAGE9; } if (t === 'tact') return act.voir('tact'); tab = t; draw(true); },
     coupe: (v, i) => act34(v, i),
     gala: v => { S.gala = v === 'tout' ? 99 : (S.gala || 0) + 1; save(); draw(); }, aide: k => ouvrirAide(k), voirech: v => { vueEch = v; draw(); }, sub: (k, v) => { autres52 = false; if (k === 'equipe') versEquipe(v); else sub[k] = v; histoMax = 30; draw(); }, histoplus: () => { histoMax += 30; draw(); }, month: m => { month = m; draw(); }, ldr: k => { ldr = k; draw(); }, tri: (g, c) => { const z = dlg.open && dlg.querySelector('[data-tt]'); if (z) { tri[g] = c; z.innerHTML = rosterTel(+z.dataset.tt); return; } const x = [...app.querySelectorAll('.stats')].map(e => e.scrollLeft); tri[g] = c; draw(); app.querySelectorAll('.stats').forEach((e, i) => e.scrollLeft = x[i]); }, phase: k => { phase = k; draw(); }, pick: i => { pickMe = +i; start(); scrollTo(0, 0); }, defi: k => { defi = k || ''; const y = scrollY; start(); scrollTo(0, y); }, tirer: () => { tirage = null; const y = scrollY; start(); scrollTo(0, y); toast('Nouvelle ligue tirée.'); },
-    new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; mode49 = 1; diff61 = { m: 1, e: 1 }; choisirMode(); }, choix61: x => { diff61[x[0]] = +x[1]; choisirMode(); }, diffm: n => { E.regler(S, 'm', n); save(); draw(); }, diffe: n => { E.regler(S, 'e', n); save(); draw(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
+    new: () => { noms49 = [$('fc').value.trim(), $('fn').value.trim()]; cours49 = false; niv60 = 1; diff61 = { m: 1, e: 1 }; choisirMode(); }, choix61: x => { diff61[x[0]] = +x[1]; choisirMode(); }, diffm: n => { E.regler(S, 'm', n); save(); draw(); }, diffe: n => { E.regler(S, 'e', n); save(); draw(); }, mode49: i => { mode49 = +i; choisirMode(cours49); },
+    niv60: i => { niv60 = +i; choisirMode(); },
+    niveau60: n => { Niveaux.poser(S, +n); S.finVu = 1; const r = Finances.choisir(S, n); save(); draw(); toast(+n && r && !r.tout ? 'Niveau changé. Les finances suivent la saison prochaine.' : 'Niveau de gestion changé.'); },
+    volet60: (k, v) => { Niveaux.confier(S, k, v === '1'); save(); draw(); },
+    banc60: () => banc60(), banc60ok: k => { const b = Niveaux.banc(S), r = Niveaux.changerBanc(S, k === 'oui'); if (dlg.open) dlg.close(); if (!r) return draw(); if (!r.ok) { save(); draw(); return toast(r.raison); } if (!r.garde) News.note(S, `${b.neuf.nom} remplace ${b.ancien.nom} derrière le banc.`); save(); draw(); toast(r.garde ? `${b.ancien.nom} reste en poste.` : `${b.neuf.nom} prend le banc.`); },
     offre49: () => { cours49 = true; mode49 = 1; choisirMode(true); }, offre49ok: () => { S.finVu = 1; const r = Finances.choisir(S, mode49); if (dlg.open) dlg.close(); if (mode49 && r?.tout) { sub.fin = 'bud'; tab = 'fin'; } save(); draw(true); if (mode49 && r && !r.tout) toast(`Le mode ${Finances.MODES[mode49]} commence la saison prochaine.`); },
     rencontre49: () => rencontre49(), proprio49: k => { const x = Finances.repondre(S, k); if (dlg.open) dlg.close(); if (!x) return; save(); draw(); toast(k === 'p' ? 'Promesse faite : les séries.' : 'Il te donne du temps.'); },
     prix49: k => { const o = Finances.fixerPrix(S, k); if (!o) return; save(); draw(); toast(`Prix moyen d’un billet : ${dol49(o.prix)}.`); },
@@ -4551,7 +4576,7 @@
     fin49: m => { const r = Finances.choisir(S, m); if (!r) return; save(); draw(); toast(r.tout ? 'Finances du club : réglage changé.' : 'Le changement commence la saison prochaine.'); },
     new49: () => {
       const [c, n] = noms49 || ['', ''], morte = !!avantMorte; noms49 = null; if (dlg.open) dlg.close();
-      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 }; S.finVu = 1; if (mode49) S.fveut = mode49; S.diff = { ...diff61 };
+      S = morte ? Carriere.arriver(tirage, pickMe, c, n) : E.diriger(tirage || E.newLeague(null), pickMe, c, n); S.langue = LG; if (!morte) S.pas = { v: 0 }; S.finVu = 1; Niveaux.poser(S, niv60); if (niv60) S.fveut = niv60; S.diff = { ...diff61 };
       tirage = avantMorte = null; defi = ''; undo = []; tab = 'bureau'; save(); draw(true); compter('partie-commencee', true); if (morte) act.replay();
     },
     morte: () => jouerSansMoi(), octobre: () => { tirage = JSON.parse(avantMorte); avantMorte = null; defi = ''; start(); scrollTo(0, 0); },
@@ -4657,7 +4682,7 @@
     libv: k => { vueLib = k; draw(); }, som: n => { vueSom = vueSom === +n ? -1 : +n; draw(); }, lib2v: () => { lib2v = !lib2v; draw(); }, finpos: k => { posFin = k; draw(); }, offre: id => voirOffre(+id), retourdl: () => { tab = 'bureau'; sub.bureau = 'auj'; draw(true); }, offres: () => { tab = 'equipe'; versEquipe('ech'); draw(true); },
     art: id => article(+id), maj: () => majeurs(), popups: () => { S.nopop = !S.nopop; save(); draw(); }, toutlu: () => { S.art.forEach(a => a.lu = true); save(); draw(); },
     sem: (q, a, b) => gesteSemaine(q, a, b),
-    replay: () => { if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
+    replay: () => { if (Niveaux.delegue(S, 'rep')) { if (!S.rep) Niveaux.tenir(S); } else if (Semaine.actif(S) && !Semaine.ouvrir(S)) return; if (Semaine.enCours(S)) return gesteSemaine('ouvrir'); Repechage.ouvrir(S, true); salle = { pause: false, vite: 0, reste: TEMPS, tour: -1, vu: null, dernier: Date.now() }; tab = 'bureau'; save(); draw(true); },
     salle: (q, k) => gesteSalle(q, k), pex: (q, k) => gesteEchangeRep(q, k), repecher: i => { if (dlg.open) dlg.close(); if (lg) Ligue.choisir(S, S.me, +i); else Repechage.repecher(S, +i, true); salle.dernier = Date.now(); save(); draw(); }, adjoint: () => { if (lg) Ligue.adjoint(S, S.me); else Repechage.choisirAuto(S); salle.dernier = Date.now(); save(); draw(); }, toutrep: () => { if (lg) return; Repechage.finir(S); save(); draw(true); },
     rec: (k, v) => { RECRU[k] = k === 'region' || k === 'n' ? +v : v || ''; if (k !== 'n') RECRU.n = 12; draw(); },
     courriel: vue => compteCourriel(vue || 'creer'),

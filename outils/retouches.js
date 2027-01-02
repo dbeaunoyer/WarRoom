@@ -67,7 +67,7 @@ module.exports = {
     ["['aucun', 'important', ", "['§none', '§important', "], ["v.cl || 'aucune'", "v.cl || '§none'"], ["<th>AN</th>", "<th>PP</th>"],
     ["${r === 'P' ? 'DP' : r}", "${{ V: '§W', D: '§L', P: '§OTL' }[r]}"],
     ["COUL28 = { excellente: '#5fb98a', bonne: '#5fb98a', moyenne: '#d6a549', faible: ", "COUL28 = { excellent: '#5fb98a', good: '#5fb98a', average: '#d6a549', weak: "],
-    ["salle.pause ? 'Reprendre'", "salle.pause ? '§Resume'"], ["film.pause ? 'Reprendre'", "film.pause ? '§Resume'"], ["|| M.t ? 'Reprendre'", "|| M.t ? '§Resume'"], ["d > 0 ? 'Monter' : 'Baisser'", "d > 0 ? '§Raise' : '§Lower'"],
+    ["salle.pause ? 'Reprendre'", "salle.pause ? '§Resume'"], ["film.pause ? 'Reprendre'", "film.pause ? '§Resume'"], [": M.t ? 'Reprendre'", ": M.t ? '§Resume'"], ["d > 0 ? 'Monter' : 'Baisser'", "d > 0 ? '§Raise' : '§Lower'"],
     ["'releve', 'Proposer', 1", "'releve', '§Suggest', 1"],
     ["[...a.n].reverse()).join(' contre ')", "[...a.n].reverse()).join('§-on-')"],
     ['data-a="chambre">Descendre<', 'data-a="chambre">§Go see them<'],

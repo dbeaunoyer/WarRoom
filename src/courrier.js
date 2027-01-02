@@ -149,6 +149,7 @@ const Courrier = (() => {
     const c = S.courrier;
     if (c.vu[cle]) return null;
     c.vu[cle] = 1;
+    if (S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).tait(S, cle)) return null; // un volet confié à l'adjoint n'écrit plus
     if (PATIENTS.test(cle) && S.ph === 'season' && (c.file?.length || plein(S))) { (c.file ||= []).push({ yr: S.yr, d: S.d, m, ...(m.joueur != null && chezMoi(S, m.joueur) ? { ici: 1 } : {}) }); return null; }
     return deposer(S, m);
   }
@@ -364,7 +365,7 @@ const Courrier = (() => {
       if (p && !c.vu[`tuyau:${an}:${p.i}`]) poste(S, `tuyau:${an}:${p.i}`, { dos: 'direction', de: qui, role: 'Dépisteur', joueur: p.i, suj: `${tour(S, 'sujvu', ['Un nom à surveiller', 'Vu hier soir', 'Retiens ce nom', 'Mon coup de cœur de la semaine', 'Celui-là me fait changer d’avis', 'Note pour le repêchage', 'Une soirée dans les estrades'])} : ${p.l}`, corps: [tour(S, 'vu', VU)(nom(p)), tour(S, 'doute', DOUTE)] });
     }
 
-    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1]) {
+    if (S.ph === 'season' && !plein(S) && depuis(S, c.entrevue) >= [22, 15, 9][S.dose ?? 1] && !(S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js')).delegue(S, 'med'))) {
       c.entrevue = S.d;
       const { n, joueur } = choisirEntrevue(S), [j, media] = pick(Eng.anglophone(S) ? JOURNALISTES_EN : JOURNALISTES), dit = x => x.replaceAll('{joueur}', joueur ? nom(joueur) : 'votre joueur');
       poste(S, `ent:${an}:${S.d}`, { dos: 'media', de: j, role: media, entrevue: n, fin: S.d + DUREE_ENTREVUE, suj: dit(ENTREVUES[n][0]), corps: [tour(S, 'abord', ['Aurais-tu cinq minutes pour moi ?', 'Je boucle mon papier ce soir. Une question ?', 'On te prend en direct dans dix minutes.', 'Sans détour, si tu veux bien.', 'J’ai une question que tout le monde se pose.']), dit(ENTREVUES[n][1].replace('Gaétan Roy', nomCoach(S)))] });

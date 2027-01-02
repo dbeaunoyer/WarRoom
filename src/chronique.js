@@ -230,7 +230,9 @@ const Chronique = (() => {
     fil(S);
     if (S.r < 10 || !S.courrier) return;
     S.courrier.vu ||= {};
-    visite(S);
+    const Nv = S.niv && (typeof Niveaux !== 'undefined' ? Niveaux : require('./niveaux.js'));
+    if (!Nv?.delegue(S, 'ves')) visite(S);
+    if (Nv?.delegue(S, 'med')) return;
     if (S.chron !== undefined && S.d >= S.chron && S.d - S.chron < PAUSE[dose(S)]) return;
     // Jamais deux fois de suite le même genre d'histoire
     const genre = x => x.cle.split(':')[0];
