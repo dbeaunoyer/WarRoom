@@ -76,11 +76,11 @@ const Pages = (() => {
   const refaire = () => [...zones, ...fiches()].forEach(mesurer);
 
   const TETE = '.entree, .banniere, .groupes, .sub, .tete-mois', FIXES = '.pc8, .table9, .courrier';
-  let branche = false;
+  let branche = false, bas = 0;
   /* Range un écran : le titre et les onglets en haut, le reste dans la hauteur qui reste */
   function ranger(app, cle, haut) {
     if (!branche) { branche = true; brancher(); }
-    if (haut || cle !== cleVue) retenues = {}; cleVue = cle; zones.length = 0;
+    if (haut || cle !== cleVue) { retenues = {}; bas = 0; } cleVue = cle; zones.length = 0;
     const tete = document.createElement('div'), corps = document.createElement('div'); tete.className = 'tete47'; corps.className = 'corps47';
     while (app.firstChild && (app.firstChild.nodeType === 3 || app.firstChild.matches?.(TETE))) tete.append(app.firstChild);
     corps.append(...app.childNodes); app.append(tete, corps); tete.classList.toggle('duo47', !!tete.querySelector('.banniere') && tete.children.length > 1);
@@ -89,6 +89,8 @@ const Pages = (() => {
       corps.querySelectorAll('.cote47 > .haut47, .pc8-cols > section, .table9 .rangs, .courrier .liste').forEach((e, n) => monter(e, `${cle}:${n}`, { petit: true }));
     } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt, .mur53') ? 1 : 3 });
     refaire();
+    // Une offre reçue au-dessus de la table : l'écran défile, et un toucher ne ramène pas en haut
+    if (bas) corps.scrollTop = bas; corps.addEventListener('scroll', () => { bas = corps.scrollTop; });
   }
   /* Une fiche trop haute s'élargit sur deux ou trois colonnes, puis se lit par pages */
   const DEBUT = '.affiche, .onglets-f, .tabs9, .hero9', FIN = '.actions, .acts, .pied9', PAS = '.textos, textarea, video';

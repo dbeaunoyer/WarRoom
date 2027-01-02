@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1931],["coachs",2014],["visages",2213],["personnel",2278],["contracts",2767],["depistage",3570],["draft",3800],["entrevues",4315],["semaine",4459],["parcours",4804],["potentiel",5081],["espoirs",5200],["farm",5328],["gestion",5677],["news",6003],["repliques",6359],["room",6497],["chambre",7065],["relations",7426],["backstage",7679],["ambiance",7814],["recits",7925],["pause",8136],["reprise",8420],["anime",8664],["vie",8903],["micro",9199],["finances",9616],["vision",9895],["rival",9976],["poste",10183],["rentree",10249],["coupe",10528],["retraite",10638],["incertains",11022],["camp",11124],["reaction",11302],["jugement",11579],["contreoffre",11663],["trade",11911],["conseiller",12844],["diagnostic",13010],["negotiation",13115],["draftroom",13516],["threeway",13807],["courrier",13987],["discipline",14509],["bilan",14625],["bruit",14780],["suites",14947],["travail",15035],["appels",15097],["carriere",15354],["chronique",15813],["ligue",16083],["nuage",16293],["secours",16407],["place",16440],["logos",16472],["langue",16541],["dehors",16626],["plans",16687],["pages",16748],["ui",16866]];
+var PLAN = [["engine",2],["trophees",1931],["coachs",2014],["visages",2213],["personnel",2278],["contracts",2767],["depistage",3570],["draft",3800],["entrevues",4315],["semaine",4459],["parcours",4804],["potentiel",5081],["espoirs",5200],["farm",5328],["gestion",5677],["news",6003],["repliques",6359],["room",6497],["chambre",7065],["relations",7426],["backstage",7679],["ambiance",7814],["recits",7925],["pause",8136],["reprise",8420],["anime",8664],["vie",8903],["micro",9199],["finances",9616],["vision",9895],["rival",9976],["poste",10183],["rentree",10249],["coupe",10528],["retraite",10638],["incertains",11022],["camp",11124],["reaction",11302],["jugement",11579],["contreoffre",11663],["trade",11911],["conseiller",12844],["diagnostic",13010],["negotiation",13115],["draftroom",13516],["threeway",13807],["courrier",13987],["discipline",14509],["bilan",14625],["bruit",14780],["suites",14947],["travail",15035],["appels",15097],["carriere",15354],["chronique",15813],["ligue",16083],["nuage",16293],["secours",16407],["place",16440],["logos",16472],["langue",16541],["dehors",16626],["plans",16687],["pages",16748],["ui",16868]];
 
 
 var E = (() => {
@@ -16823,11 +16823,11 @@ var Pages = (() => {
   const refaire = () => [...zones, ...fiches()].forEach(mesurer);
 
   const TETE = '.entree, .banniere, .groupes, .sub, .tete-mois', FIXES = '.pc8, .table9, .courrier';
-  let branche = false;
+  let branche = false, bas = 0;
   
   function ranger(app, cle, haut) {
     if (!branche) { branche = true; brancher(); }
-    if (haut || cle !== cleVue) retenues = {}; cleVue = cle; zones.length = 0;
+    if (haut || cle !== cleVue) { retenues = {}; bas = 0; } cleVue = cle; zones.length = 0;
     const tete = document.createElement('div'), corps = document.createElement('div'); tete.className = 'tete47'; corps.className = 'corps47';
     while (app.firstChild && (app.firstChild.nodeType === 3 || app.firstChild.matches?.(TETE))) tete.append(app.firstChild);
     corps.append(...app.childNodes); app.append(tete, corps); tete.classList.toggle('duo47', !!tete.querySelector('.banniere') && tete.children.length > 1);
@@ -16836,6 +16836,8 @@ var Pages = (() => {
       corps.querySelectorAll('.cote47 > .haut47, .pc8-cols > section, .table9 .rangs, .courrier .liste').forEach((e, n) => monter(e, `${cle}:${n}`, { petit: true }));
     } else monter(corps, cle, { max: corps.querySelector('.cols, .eff38, .divs47, .pickt, .mur53') ? 1 : 3 });
     refaire();
+    
+    if (bas) corps.scrollTop = bas; corps.addEventListener('scroll', () => { bas = corps.scrollTop; });
   }
   
   const DEBUT = '.affiche, .onglets-f, .tabs9, .hero9', FIN = '.actions, .acts, .pied9', PAS = '.textos, textarea, video';
@@ -19067,7 +19069,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     return `<div class="cmps"><div class="cmp tete-cmp"><b>${esc(a.l)}<small>tu cèdes</small></b><b>${esc(b.l)}<small>tu reçois</small></b><em>Écart</em></div>
     ${num('Cote', E.ovr(a), E.ovr(b), E.ovr(b) - E.ovr(a), 15)}${ligne('Potentiel', pot9(a), pot9(b), rangPot(b) - rangPot(a), 3, rangPot(b) === rangPot(a) ? '=' : sg(rangPot(b) - rangPot(a)))}${ligne('Âge', a.age, b.age, a.age - b.age, 10, b.age === a.age ? '=' : sg(b.age - a.age))}${ligne('Salaire (M$)', dec(Contrats.coup(a) / 1000), dec(Contrats.coup(b) / 1000), sal, 5000, sal ? (sal > 0 ? '−' : '+') + dec(Math.abs(sal) / 1000) : '=')}${mixte ? '' : num(a.p === 'G' ? 'Victoires' : 'Points', a.p === 'G' ? a.s[1] : E.pts(a.s), b.p === 'G' ? b.s[1] : E.pts(b.s), a.p === 'G' ? b.s[1] - a.s[1] : E.pts(b.s) - E.pts(a.s), 20)}
     ${mixte ? '<p class="mut" role="note">Un gardien et un patineur n’ont pas les mêmes habiletés : elles ne se comparent pas.</p>' : `<h2>Habiletés (sur 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
-    <p class="mut">${plus} familles à l’avantage du joueur reçu, ${moins} à l’avantage du joueur cédé.</p>`}</div>`;
+    <p class="mut">Familles à l’avantage du joueur reçu : ${plus}. Du joueur cédé : ${moins}.</p>`}</div>`;
   }
   
   const avisAdjoint = o => { const a = Conseiller.avis(S, o); return a ? `<div class="avis9"><b>Ton DG adjoint</b><p>${esc(a.texte[0])}</p><p class="dit9">${esc(a.texte[1])}</p></div>` : ''; };
@@ -19154,7 +19156,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   const memeCote = t => ({ ...tableVide(t), miens: prop.miens, cm: prop.cm, cond: (prop.cond || []).filter(id => prop.cm.includes(id)), ret: Object.fromEntries(Object.entries(prop.ret).filter(([i]) => prop.miens.includes(+i))), vues: { moi: prop.vues?.moi }, cote: prop.miens.length + prop.cm.length ? 'eux' : prop.cote === 'offre' ? 'moi' : prop.cote });
   
-  let voirComp = false;
+  let voirComp = true;
   document.addEventListener('toggle', e => {
     const d = e.target;
     if (d.classList?.contains('comp9')) voirComp = d.open;
@@ -19229,9 +19231,9 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const avis = entre() ? `<p class="${x?.raison ? 'neg' : 'mut'}">${x?.raison ? esc(x.raison) : 'Entre DG : sans retenue de salaire. C’est lui qui décide.'}</p>`
       : !x ? (E.humain(S, prop.t) ? '' : `<p class="mut"><b>${fiche9[0]}.</b> ${fiche9[1]}</p>`) : x.raison ? `<p class="neg">${esc(x.raison)}</p>`
         : `<div class="interet"><div><span>Intérêt de ${esc(T(prop.t).city)}</span><b class="${x.accepte ? 'v' : ''}">${x.interet} %</b></div><i><u style="width:${x.interet}%"></u></i></div>${!x.accepte && x.motifs?.length ? `<ul class="motifs9">${x.motifs.map(t => `<li>« ${esc(t)} »</li>`).join('')}</ul>` : ''}<p class="mut">${x.accepte ? '« Ça me va. »' : x.ratio < .7 ? '« On est loin du compte. »' : '« Il en manque. Envoie, je te reviens avec ma version. »'}</p><p class="mut">Ton plafond après : <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> libres</p>`;
-    const rangPot = p => 'EDCBA'.indexOf(Potentiel.vu(S, p).lettre);
     const a = prop.miens.length ? prop.miens.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null, c = prop.leurs.length ? prop.leurs.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null;
-    const compare = a && c && (a.p === 'G') === (c.p === 'G') ? `<details class="comp9" ${voirComp ? 'open' : ''}><summary>${esc(a.l)} contre ${esc(c.l)}</summary>${[['Cote', E.ovr(a), E.ovr(c)], ['Potentiel', pot9(a), pot9(c), rangPot(c) - rangPot(a)], ['Âge', a.age, c.age, a.age - c.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(c, l)])].map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>` : '';
+    
+    const compare = a && c ? `<details class="comp9" ${voirComp ? 'open' : ''}><summary>Comparer les habiletés</summary>${faceAface(a.i, c.i)}</details>` : '';
     const tiers = !entre() && prop.leurs.length === 1 ? `<details class="ret9" ${prop.b >= 0 ? 'open' : ''}><summary>Faire retenir par une troisième équipe (payée d’un choix)</summary><label>Équipe<select data-prop="b"><option value="-1">Aucune</option>${S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => `<option value="${t.id}" ${t.id === prop.b ? 'selected' : ''}>${esc(t.city)}</option>`).join('')}</select></label>${prop.b >= 0 ? retenue('Elle retient', 'data-prop="bp"', P(prop.leurs[0]), enPct(P(prop.leurs[0]), prop.bpm) || 25) : ''}</details>` : '';
     
     const noms9 = (ids, idc) => { const l = [...ids.map(i => esc(P(i).l)), ...idc.map(id => { const c = Repechage.parId(S, id); return c.droit !== undefined ? esc(P(c.droit).l) : `${c.ronde === 1 ? '1re' : `${c.ronde}e`} ${2026 + c.an}`; })]; return l.length > 3 ? `${l.slice(0, 2).join(', ')} et ${l.length - 2} autres` : l.length ? l.join(', ') : '<span class="mut">rien</span>'; };

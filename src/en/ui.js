@@ -2039,7 +2039,7 @@ ${details()}`;
     return `<div class="cmps"><div class="cmp tete-cmp"><b>${esc(a.l)}<small>you give up</small></b><b>${esc(b.l)}<small>you get</small></b><em>Gap</em></div>
     ${num('Overall', E.ovr(a), E.ovr(b), E.ovr(b) - E.ovr(a), 15)}${ligne('Potential', pot9(a), pot9(b), rangPot(b) - rangPot(a), 3, rangPot(b) === rangPot(a) ? '=' : sg(rangPot(b) - rangPot(a)))}${ligne('Age', a.age, b.age, a.age - b.age, 10, b.age === a.age ? '=' : sg(b.age - a.age))}${ligne('Salary ($M)', dec(Contrats.coup(a) / 1000), dec(Contrats.coup(b) / 1000), sal, 5000, sal ? (sal > 0 ? '−' : '+') + dec(Math.abs(sal) / 1000) : '=')}${mixte ? '' : num(a.p === 'G' ? 'Wins' : 'Points', a.p === 'G' ? a.s[1] : E.pts(a.s), b.p === 'G' ? b.s[1] : E.pts(b.s), a.p === 'G' ? b.s[1] - a.s[1] : E.pts(b.s) - E.pts(a.s), 20)}
     ${mixte ? '<p class="mut" role="note">A goalie and a skater don’t have the same skills, so they can’t be compared.</p>' : `<h2>Abilities (out of 99)</h2>${paires.map(([n, x, y]) => num(n, x, y, y - x, 25)).join('')}
-    <p class="mut">${plus} categories favor the player you get, ${moins} favor the player you give up.</p>`}</div>`;
+    <p class="mut">Categories favoring the player you get: ${plus}. The player you give up: ${moins}.</p>`}</div>`;
   }
   // Ce que le DG adjoint ferait, en deux phrases
   const avisAdjoint = o => { const a = Conseiller.avis(S, o); return a ? `<div class="avis9"><b>Your assistant GM</b><p>${esc(a.texte[0])}</p><p class="dit9">${esc(a.texte[1])}</p></div>` : ''; };
@@ -2126,7 +2126,7 @@ ${details()}`;
   // Changer de club garde ce que je donne ; seul leur côté se vide
   const memeCote = t => ({ ...tableVide(t), miens: prop.miens, cm: prop.cm, cond: (prop.cond || []).filter(id => prop.cm.includes(id)), ret: Object.fromEntries(Object.entries(prop.ret).filter(([i]) => prop.miens.includes(+i))), vues: { moi: prop.vues?.moi }, cote: prop.miens.length + prop.cm.length ? 'eux' : prop.cote === 'offre' ? 'moi' : prop.cote });
   // Le comparatif reste comme le DG les a laissés, même quand la table se redessine
-  let voirComp = false;
+  let voirComp = true;
   document.addEventListener('toggle', e => {
     const d = e.target;
     if (d.classList?.contains('comp9')) voirComp = d.open;
@@ -2201,9 +2201,9 @@ ${details()}`;
     const avis = entre() ? `<p class="${x?.raison ? 'neg' : 'mut'}">${x?.raison ? esc(x.raison) : 'Between GMs: no salary retention. It’s his decision.'}</p>`
       : !x ? (E.humain(S, prop.t) ? '' : `<p class="mut"><b>${fiche9[0]}.</b> ${fiche9[1]}</p>`) : x.raison ? `<p class="neg">${esc(x.raison)}</p>`
         : `<div class="interet"><div><span>${esc(T(prop.t).city)}’s interest</span><b class="${x.accepte ? 'v' : ''}">${x.interet}%</b></div><i><u style="width:${x.interet}%"></u></i></div>${!x.accepte && x.motifs?.length ? `<ul class="motifs9">${x.motifs.map(t => `<li>“${esc(t)}”</li>`).join('')}</ul>` : ''}<p class="mut">${x.accepte ? '“Works for me.”' : x.ratio < .7 ? '“We’re far apart.”' : '“It’s not enough. Send it and I’ll come back with my version.”'}</p><p class="mut">Your cap after: <b class="${x.apres < 0 ? 'neg' : ''}">${M$(x.apres)}</b> left</p>`;
-    const rangPot = p => 'EDCBA'.indexOf(Potentiel.vu(S, p).lettre);
     const a = prop.miens.length ? prop.miens.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null, c = prop.leurs.length ? prop.leurs.map(P).sort((p, q) => E.ovr(q) - E.ovr(p))[0] : null;
-    const compare = a && c && (a.p === 'G') === (c.p === 'G') ? `<details class="comp9" ${voirComp ? 'open' : ''}><summary>${esc(a.l)} vs. ${esc(c.l)}</summary>${[['Overall', E.ovr(a), E.ovr(c)], ['Potential', pot9(a), pot9(c), rangPot(c) - rangPot(a)], ['Age', a.age, c.age, a.age - c.age], ...familles(a).map(([n, l]) => [n, moyenne(a, l), moyenne(c, l)])].map(([n, va, vb, e = vb - va]) => `<div class="ligne9"><b class="${e < 0 ? 'mieux' : ''}">${va}</b><span>${n}</span><b class="${e > 0 ? 'mieux' : ''}">${vb}</b></div>`).join('')}</details>` : '';
+    // Le même tableau que dans une offre reçue, ouvert d'avance : mon meilleur joueur contre leur meilleur
+    const compare = a && c ? `<details class="comp9" ${voirComp ? 'open' : ''}><summary>Compare abilities</summary>${faceAface(a.i, c.i)}</details>` : '';
     const tiers = !entre() && prop.leurs.length === 1 ? `<details class="ret9" ${prop.b >= 0 ? 'open' : ''}><summary>Have a third team retain salary (paid with a pick)</summary><label>Team<select data-prop="b"><option value="-1">None</option>${S.teams.filter(t => t.id !== S.me && t.id !== prop.t).map(t => `<option value="${t.id}" ${t.id === prop.b ? 'selected' : ''}>${esc(t.city)}</option>`).join('')}</select></label>${prop.b >= 0 ? retenue('They retain', 'data-prop="bp"', P(prop.leurs[0]), enPct(P(prop.leurs[0]), prop.bpm) || 25) : ''}</details>` : '';
     // Sur téléphone, la barre du bas résume l'offre pendant qu'on choisit ; l'onglet « L'offre » montre tout
     const noms9 = (ids, idc) => { const l = [...ids.map(i => esc(P(i).l)), ...idc.map(id => { const c = Repechage.parId(S, id); return c.droit !== undefined ? esc(P(c.droit).l) : `${c.ronde === 1 ? '1st' : `${(v=>{const n=parseInt(v);return n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th')})(c.ronde)}`} ${2026 + c.an}`; })]; return l.length > 3 ? `${l.slice(0, 2).join(', ')} and ${l.length - 2} others` : l.length ? l.join(', ') : '<span class="mut">nothing</span>'; };

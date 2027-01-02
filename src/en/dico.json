@@ -9274,7 +9274,7 @@
 ["Victoires","Wins"],
 ["Un gardien et un patineur n’ont pas les mêmes habiletés : elles ne se comparent pas.","A goalie and a skater don’t have the same skills, so they can’t be compared."],
 ["Habiletés (sur 99)","Abilities (out of 99)"],
-["{0} familles à l’avantage du joueur reçu, {1} à l’avantage du joueur cédé.","{0} categories favor the player you get, {1} favor the player you give up."],
+["Familles à l’avantage du joueur reçu : {0}. Du joueur cédé : {1}.","Categories favoring the player you get: {0}. The player you give up: {1}."],
 ["Ton DG adjoint","Your assistant GM"],
 ["L'offre expire dans {0} jour{1}.","The offer expires in {0} day{1?s}."],
 ["Accepter","Accept"],
