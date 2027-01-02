@@ -1,19 +1,61 @@
 {
  "version": "3.60.0",
  "points": [
-  "Three management levels: Simple, Normal or Full. In Simple, your assistants handle the daily work and you make the big decisions. Change anytime in Settings.",
-  "Pick your game style: In Prepare the game, shut it down, crash the net or play physical. It counts for that game only.",
-  "Real rivalries: Games against your rival are announced ahead of time. The crowd is louder and the play is rougher.",
-  "Lights and goal horn: When your team scores, the arena lights up. A button on the rink mutes the sound."
+  [
+   "Three management levels",
+   "Simple, Normal or Full, in Settings. In Simple, your assistants handle the daily work."
+  ],
+  [
+   "Your game style",
+   "In Prepare the game: shut it down, crash the net or play physical, for that game only."
+  ],
+  [
+   "Real rivalries",
+   "Games against your rival are announced ahead of time. The crowd is louder and the play is rougher."
+  ],
+  [
+   "Lights and goal horn",
+   "When your team scores, the arena lights up. A button on the rink mutes the sound."
+  ],
+  [
+   "A clearer game",
+   "The button names the period to play. A tactics change counts right away, even mid-game."
+  ],
+  [
+   "More realistic stars",
+   "The top scorer finishes around 120 points. 150-point seasons become very rare."
+  ],
+  [
+   "Trade history",
+   "See every trade in the league, or only yours."
+  ],
+  [
+   "More names, fewer repeats",
+   "Many more last names for players, even in a game you already started."
+  ],
+  [
+   "Sturdier saves",
+   "A big save goes online in one shot, and a damaged copy repairs itself."
+  ],
+  [
+   "Your account",
+   "You can delete your account and your online save. With no connection, the game tells you clearly."
+  ]
  ],
  "historique": [
   [
    "3.60.0",
    [
-    "Three management levels: Simple, Normal or Full. In Simple, your assistants handle the daily work and you make the big decisions. Change anytime in Settings.",
-    "Pick your game style: In Prepare the game, shut it down, crash the net or play physical. It counts for that game only.",
+    "Three management levels: Simple, Normal or Full, in Settings. In Simple, your assistants handle the daily work.",
+    "Your game style: In Prepare the game: shut it down, crash the net or play physical, for that game only.",
     "Real rivalries: Games against your rival are announced ahead of time. The crowd is louder and the play is rougher.",
-    "Lights and goal horn: When your team scores, the arena lights up. A button on the rink mutes the sound."
+    "Lights and goal horn: When your team scores, the arena lights up. A button on the rink mutes the sound.",
+    "A clearer game: The button names the period to play. A tactics change counts right away, even mid-game.",
+    "More realistic stars: The top scorer finishes around 120 points. 150-point seasons become very rare.",
+    "Trade history: See every trade in the league, or only yours.",
+    "More names, fewer repeats: Many more last names for players, even in a game you already started.",
+    "Sturdier saves: A big save goes online in one shot, and a damaged copy repairs itself.",
+    "Your account: You can delete your account and your online save. With no connection, the game tells you clearly."
    ]
   ],
   [

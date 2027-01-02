@@ -47,8 +47,8 @@ test('aucune action de l’interface n’est définie deux fois', () => {
 test('l’écran de mise à jour décrit la version publiée, en peu de mots', () => {
   const n = JSON.parse(fs.readFileSync(__dirname + '/../src/nouveautes.json', 'utf8'));
   assert.equal(n.version, require('../package.json').version);
-  assert.ok(n.points.length <= 4);
-  for (const [t, d] of n.points) { assert.ok(t.length <= 32, t); assert.ok(d.length <= 120, d); }
+  assert.ok(n.points.length <= 10);
+  for (const x of n.points) { assert.ok(Array.isArray(x), 'un titre et un détail'); const [t, d] = x; assert.ok(t.length <= 32, t); assert.ok(d.length <= 120, d); }
 });
 
 test('chaque fenêtre de la file d’après-match s’ouvre par son bouton « Article suivant »', () => {

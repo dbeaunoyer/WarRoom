@@ -650,7 +650,7 @@ const E = (() => {
      GLACE : la bataille pour la rondelle, zone par zone. POINTAGE : celui qui mène se replie, celui qui tire de l'arrière pousse, un peu plus à chaque période. */
   const GLACE = .25, POINTAGE = [0, .035, .07, .112];
   const SPECIALES = .15, AVANTAGE = 1.66;
-  const VEDETTE = { tir: .6, art: .03, passe: 7, passe2: 6.5, an: .7, seuil: 14, ligne: .18 };
+  const VEDETTE = { tir: .6, art: .03, passe: 4.6, passe2: 4.3, an: .7, seuil: 14, ligne: .18 };
   // Le rythme d’une ligue neuve, avant que la première saison donne sa vraie moyenne de buts
   const CAL = .92;
   // Un peu moins de tirs, un peu plus dangereux. RYTHME vaut aussi pour une partie déjà commencée, qui garde sa propre moyenne

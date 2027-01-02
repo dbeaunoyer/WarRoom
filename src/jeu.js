@@ -650,7 +650,7 @@ var E = (() => {
 
   const GLACE = .25, POINTAGE = [0, .035, .07, .112];
   const SPECIALES = .15, AVANTAGE = 1.66;
-  const VEDETTE = { tir: .6, art: .03, passe: 7, passe2: 6.5, an: .7, seuil: 14, ligne: .18 };
+  const VEDETTE = { tir: .6, art: .03, passe: 4.6, passe2: 4.3, an: .7, seuil: 14, ligne: .18 };
   
   const CAL = .92;
   
@@ -17228,7 +17228,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   const VERSION = '3.60.0'; 
   
   const NOUVEAUTES = [
-    ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet. En Simple, tes adjoints s’occupent du quotidien et toi des grandes décisions. Change quand tu veux dans les Réglages.', 'Choisis ton style de match : Dans Préparer le match, ferme le jeu, fonce au filet ou joue robuste. Le choix vaut pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.']],
+    ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien.', 'Ton style de match : Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.', 'Un match plus clair : Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match.', 'Des vedettes plus réalistes : Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares.', 'Historique des transactions : Regarde tous les échanges de la ligue, ou seulement les tiens.', 'Plus de noms, moins de doublons : Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée.', 'Une sauvegarde plus solide : Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare.', 'Ton compte : Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement.']],
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
     ['3.59.0', ['Un DG rival : Un DG de la ligue t’a dans sa mire : il vise tes joueurs, parle contre toi, te lance des paris. À toi de répondre.', 'Une histoire qui te suit : Ses coups et vos séries restent au dossier d’une saison à l’autre. Tu peux aussi faire la paix.', 'Un été plus tendu : Ton rival peut doubler ton offre à un agent libre. Tu as une heure pour monter la tienne.', 'Un autre club te veut : Après une bonne saison, un club peut t’offrir son poste. Pars, négocie avec ton propriétaire, ou refuse.']],
     ['3.58.0', ['Trois niveaux de difficulté : Facile, normal ou difficile, pour les matchs et pour les échanges. Change quand tu veux dans les Réglages.', 'La vision du propriétaire : Rebâtir, faire les séries ou viser la Coupe : il fixe un plan de trois ans et te juge dessus.', 'Les impôts comptent : Un joueur demande un peu moins au Texas ou en Floride, un peu plus à Montréal ou à Toronto.', 'Des jeunes signés plus tôt : Les clubs gardent leurs meilleurs jeunes. Une offre hostile devient rare et vise surtout les clubs serrés.']],
@@ -22018,7 +22018,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   
   async function ecranMaj(v, pret, avant = '') {
     let n = null; try { n = await (await fetch(`nouveautes.json?v=${v}`, { cache: 'no-store' })).json(); } catch { }
-    const points = n?.version === v && Array.isArray(n.points) ? n.points.slice(0, 4) : pret && NOUVEAUTES[0][0] === v ? NOUVEAUTES[0][1].slice(0, 3).map(x => [x, '']) : [], d = $('maj9');
+    const points = n?.version === v && Array.isArray(n.points) ? n.points.slice(0, 10) : pret && NOUVEAUTES[0][0] === v ? NOUVEAUTES[0][1].slice(0, 10).map(x => [x, '']) : [], d = $('maj9');
     
     const sautees = pret && avant ? NOUVEAUTES.filter(([x]) => rang(x) > rang(avant) && rang(x) < rang(v)) : [], ns = sautees.length;
     if (pret && !points.length && !ns) return; 
