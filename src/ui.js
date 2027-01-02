@@ -824,7 +824,7 @@
   }
   // Le téléphone sonne : un DG veut parler d'un gros dossier
   function telephoner() {
-    if ($('maj9').open) return;
+    if ($('maj9').open || live.open) return; // Pas pendant un match : il rappellera au retour
     const o = !dlg.open && Appels.sonnerie(S);
     if (!o) return;
     o.sonne = true; save();

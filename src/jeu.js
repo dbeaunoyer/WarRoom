@@ -1666,7 +1666,7 @@ var E = (() => {
     ['rondelle par-dessus la baie vitrée', 4], ['obstruction sur le gardien', 3], ['mise en échec contre la bande', 3], ['coup de coude', 2], ['retard de jeu', 2], ['conduite antisportive', 2], ['avoir retenu le bâton', 2],
     ['assaut', 1.5], ['plongeon', 1], ['coup de genou', 1], ['mise en échec par-derrière', 1], ['coup à la tête', 1], ['avoir fermé la main sur la rondelle', 1], ['coup bas à la hauteur des genoux', .7],
     ['avoir joué avec un bâton brisé', .5], ['équipement non conforme', .3], ['avoir lancé son bâton', .3], ['abus envers les officiels', .3]];
-  const BANCS = [['trop de joueurs sur la glace', 80], ['substitution illégale', 8], ['avoir quitté le banc', 4], ['abus du banc envers les officiels', 8]];
+  const BANCS = [['trop de joueurs sur la glace', 80], ['trop de joueurs sur la glace', 8], ['avoir quitté le banc', 4], ['abus du banc envers les officiels', 8]];
   const DU_GARDIEN = ['retard de jeu', 'avoir fait trébucher', 'rudesse', 'bâton élevé', 'rondelle par-dessus la baie vitrée', 'cinglage'];
   const GESTES = [['un coup de patin', 4, 10, 1], ['un fauchage par-derrière', 2, 5, 2], ['un coup de tête', 3, 8, 1], ['un dardage', 2, 6, 2], ['un coup avec le bout du bâton', 2, 5, 1], ['une charge violente', 2, 5, 4], ['un coup à la tête', 2, 4, 25], ['une mise en échec par-derrière', 2, 8, 18], ['un coup de bâton', 2, 6, 15], ['un double échec au visage', 2, 6, 12], ['un coup de coude', 2, 8, 10], ['un coup de genou', 2, 5, 10], ['un croc-en-jambe dangereux', 2, 5, 6], ['un coup de six-pouces', 2, 5, 3], ['avoir dardé un adversaire', 3, 6, 2], ['rudesse excessive', 1, 2, 4]];
   
@@ -9526,10 +9526,10 @@ var Anime = (() => {
     z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128, HT = 100, glace = Gl.creer({ t: f.t, per: f.per, dehors: o.dehors }); const tour = Gr.creer({ styles, dehors: o.dehors, bancs: o.bancs, part: o.part, num: o.num });
     
     const zoom = () => { const pc = large() > 150; if (o.direct && !rep) return (pc ? 1.18 : 1) * (z.but && z.T > z.but.t + .35 ? 1.12 : z.siffle?.pens ? 1.05 : z.impact?.gros && z.T - z.impact.t < 1 ? 1.42 : z.chaud() ? 1.22 : 1); if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? z.T < 1 ? pc ? 1.05 : 1.08 : pc ? 1.55 : 1.45 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.55 : 1.12 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
-    const visee = () => { const L = large() / 2 / zo, x = rep ? (97 - L) * sens : z.siffle?.pens ? lerp(z.puck.x, (z.siffle.pens[0].k ? -1 : 1) * 15, .75) : z.impact?.gros && z.T - z.impact.t < 1 ? lerp(z.puck.x, z.impact.x, .7) : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); 
+    const visee = () => { const L = large() / 2 / zo, x = rep ? (97 - L) * sens : z.siffle?.pens ? lerp(z.puck.x, (z.siffle.pens[0].k ? -1 : 1) * 15, .75) : z.impact?.gros && z.T - z.impact.t < 1 ? lerp(z.puck.x, z.impact.x, .7) : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, (z.P[sc.S] || z.puck).x, .75) : z.stop != null ? 72 : z.puck.x; return cl(x * D, -borne(L), borne(L)); }, borne = L => L >= 103 ? 0 : 103 - L + Math.min(8, (103 - L) * .6); 
     const vers = y => cl(y, Gr.HAUT + HT / 2 / zo, Gr.BAS - HT / 2 / zo);
     
-    const viseeY = () => { const haut = -4 * cl((1.3 - zo) / .2, 0, 1); return vers(z.siffle?.pens ? 20 : !rep && z.impact?.gros && z.T - z.impact.t < 1 ? z.impact.y * .7 : rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 * D : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) * D + haut * 2.4 : sc.combat ? sc.centre.y * D : z.but ? z.P[sc.S].y * .5 * D - (o.bandeau ? 9 : 4) : z.puck.y * cl(.3 + (zo - 1) * 1.5, .3, .6) * D + haut); };
+    const viseeY = () => { const haut = -4 * cl((1.3 - zo) / .2, 0, 1); return vers(z.siffle?.pens ? 20 : !rep && z.impact?.gros && z.T - z.impact.t < 1 ? z.impact.y * .9 : rep ? lerp(z.puck.y, (z.P[sc.S] || z.puck).y, .4) * .75 * D : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) * D + haut * 2.4 : sc.combat ? sc.centre.y * D : z.but ? (z.P[sc.S] || z.puck).y * .5 * D - (o.bandeau ? 9 : 4) : z.puck.y * cl(.3 + (zo - 1) * 1.5, .3, .6) * D + haut); };
     const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = z.impact?.gros && z.T - z.impact.t < .6 ? 7 : 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = borne(large() / 2 / zo); cam = cl(cam, -b, b); camy = vers(camy); };
     const bord = g => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (g, x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (g, x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
     const air = o.dehors;
@@ -9587,7 +9587,7 @@ var Anime = (() => {
       if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
     
-    const noter = () => { if (!o.direct || !o.reprise || rep) return; if (z.but ? z.T < z.but.t + .46 && vu !== z.but : sc.ts < 50 && z.T > sc.ts - 1.6) { const Q = {}; for (const i in z.P) { const p = z.P[i]; Q[i] = { ...p, chute: p.chute && { ...p.chute }, o: { ...p.o, tr: p.o.tr?.slice(-6) || [] } }; } bande.push({ T: z.T, reel: z.reel, sc: z.sc, P: Q, puck: { ...z.puck }, vp: { ...z.puck }, but: z.but, butK: z.butK, arret: z.arret, porteur: z.porteur, trace: z.trace.slice(), eclat: z.eclat, impact: z.impact, dit: z.dit }); if (!z.but && bande.length > 260) bande.shift(); } else if (!z.but) bande.length = 0; };
+    let sansRep = false; const noter = () => { if (!o.direct || !o.reprise || rep) return; if (z.but ? z.T < z.but.t + .46 && vu !== z.but : sc.ts < 50 && z.T > sc.ts - 1.6 || Math.abs(z.puck.x) > 32) { const Q = {}; for (const i in z.P) { const p = z.P[i]; Q[i] = { ...p, chute: p.chute && { ...p.chute }, o: { ...p.o, tr: p.o.tr?.slice(-6) || [] } }; } bande.push({ T: z.T, reel: z.reel, sc: z.sc, P: Q, puck: { ...z.puck }, vp: { ...z.puck }, but: z.but, butK: z.butK, arret: z.arret, porteur: z.porteur, trace: z.trace.slice(), eclat: z.eclat, impact: z.impact, dit: z.dit }); if (!z.but && bande.length > 260) bande.shift(); } else if (!z.but) bande.length = 0; };
     const repasser = r => { const v = bande[Math.min(bande.length - 1, iB | 0)]; iB += r * LENT / Ph.PAS; for (const i in v.P) { const q = v.P[i].o; q.gx = q.x; q.gy = q.y; q.ga = q.a; } z = v; return iB >= bande.length; };
     
 
@@ -9598,7 +9598,7 @@ var Anime = (() => {
         const Z = o.direct, im = Z.impact; cam ??= visee(); const r2 = im?.gros && Z.T - im.t < .5 ? r * .5 : r; 
         if (volet) { if ((volet -= r) <= 0) { volet = 0; if (rep) { rep = 0; z = Z; z.T = Math.max(z.T, z.but.t + 3.56); bande.length = 0; o.reprise(3); } else { rep = 1; iB = 0; sens = Z.butK ? -1 : 1; repasser(0); o.reprise(2); } zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; } }
         else if (rep) { if (repasser(r)) { volet = .24; o.reprise(1); } else for (let n = 0; n < 4; n++) camera(r / 4); }
-        else { h.avancer(r2, d => { noter(); camera(d); }); if (fond) glace.suivre(fond.getContext('2d'), z, D, r2); if (o.reprise && z.but && z.but !== vu && z.T > z.but.t + 2.9) { vu = z.but; if (bande.length > 60) { volet = .24; o.reprise(1); } } }
+        else { h.avancer(r2, d => { noter(); camera(d); }); if (fond) glace.suivre(fond.getContext('2d'), z, D, r2); if (o.reprise && z.but && z.but !== vu && z.T > z.but.t + 2.9) { vu = z.but; if (bande.length > 60) { volet = .24; o.reprise(1); } else sansRep = true; } if (sansRep && !z.but) { sansRep = false; o.reprise(3); } }
         tour.avancer(z, f, rep ? r * LENT : r2, rep); o.image?.(Z);
       } else if (!pause) {
         cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
@@ -9656,7 +9656,7 @@ var Direct = (() => {
     }
     function suite() { chrono = 0; const q = o.suivant(); if (q) { tr = q; z.jeu = tr.t; return true; } tr = null; if (o.finPeriode?.() === false) { z.fin = true; z.coupe = 1; } else { mode = 'sirene'; t0 = z.T; z.porteur = null; vol = null; z.dit = 'Fin de la période.'; } return false; }
     
-    function siffler(pens, mot) { z.siffle = { t: z.T, pens: pens?.length ? pens : null }; mode = 'sifflet'; t0 = z.T; mec = null; plan = null; for (const e of pens || []) { const p = P[e.i]; if (p) { p.puni = e.k; delete sortie[e.i]; if (z.porteur === e.i) z.porteur = null; } } const e = pens?.[0]; z.dit = e ? `Punition à ${nom(e.i)} : ${e.motif}, ${e.min} minutes.` : mot; parle = z.T; if (o.siffle?.(pens) && pens?.length) z.siffle.plan = pens[0]; }
+    function siffler(pens, mot) { z.siffle = { t: z.T, pens: pens?.length ? pens : null }; mode = 'sifflet'; t0 = z.T; mec = null; plan = null; for (const e of pens || []) { const p = P[e.i]; if (p) { p.puni = e.k; delete sortie[e.i]; if (z.porteur === e.i) z.porteur = null; } } const e = pens?.[0]; z.dit = e ? `${nom(e.i)}, ${e.min} min : ${e.motif}.` : mot; parle = z.T; if (o.siffle?.(pens) && pens?.length) z.siffle.plan = pens[0]; }
     
     function temps(dt) {
       if (z.but || mode !== 'jeu' || !tr) return; const v = but ? 1.6 : 20 / (eq[0].length !== eq[1].length || gOut[0] || gOut[1] ? SPECIALE : TRANCHE); z.jeu = Math.min(tr.t + 20, z.jeu + v * dt); chrono += v * dt; if (chrono < 20 || but || mec || vol?.tir || z.arret) return;
@@ -18835,7 +18835,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
   }
   
   function telephoner() {
-    if ($('maj9').open) return;
+    if ($('maj9').open || live.open) return; 
     const o = !dlg.open && Appels.sonnerie(S);
     if (!o) return;
     o.sonne = true; save();

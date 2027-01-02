@@ -1666,7 +1666,7 @@ const E = (() => {
     ['puck over the glass', 4], ['goaltender interference', 3], ['boarding', 3], ['elbowing', 2], ['delay of game', 2], ['unsportsmanlike conduct', 2], ['holding the stick', 2],
     ['charging', 1.5], ['diving', 1], ['kneeing', 1], ['checking from behind', 1], ['illegal check to the head', 1], ['closing his hand on the puck', 1], ['clipping', .7],
     ['playing with a broken stick', .5], ['illegal equipment', .3], ['throwing his stick', .3], ['abuse of officials', .3]];
-  const BANCS = [['too many men on the ice', 80], ['illegal substitution', 8], ['leaving the bench', 4], ['bench abuse of officials', 8]];
+  const BANCS = [['too many men on the ice', 80], ['too many men on the ice', 8], ['leaving the bench', 4], ['bench abuse of officials', 8]];
   const DU_GARDIEN = ['delay of game', 'tripping', 'roughing', 'high-sticking', 'puck over the glass', 'slashing'];
   const GESTES = [['a kicking motion', 4, 10, 1], ['slew-footing', 2, 5, 2], ['head-butting', 3, 8, 1], ['spearing', 2, 6, 2], ['butt-ending', 2, 5, 1], ['a violent charge', 2, 5, 4], ['a hit to the head', 2, 4, 25], ['a check from behind', 2, 8, 18], ['a slash', 2, 6, 15], ['a cross-check to the face', 2, 6, 12], ['an elbow', 2, 8, 10], ['a knee', 2, 5, 10], ['a dangerous trip', 2, 5, 6], ['butt-ending an opponent', 2, 5, 3], ['spearing an opponent', 3, 6, 2], ['excessive roughness', 1, 2, 4]];
   // Très rares, hors de la glace : [motif, matchs]

@@ -656,7 +656,7 @@ ${details()}`;
   }
   // Le téléphone sonne : un DG veut parler d'un gros dossier
   function telephoner() {
-    if ($('maj9').open) return;
+    if ($('maj9').open || live.open) return; // Pas pendant un match : il rappellera au retour
     const o = !dlg.open && Appels.sonnerie(S);
     if (!o) return;
     o.sonne = true; save();
@@ -3586,7 +3586,7 @@ ${details()}`;
     ${groupe('Display', [
       choix('Langue · Language', 'The game reloads, your game stays the same.', `<div class="sg9">${LANGUES.map(([k, n]) => `<button lang="${k}" data-a="langue:${k}" aria-pressed="${(k === 'en') === ANGLAIS}">${n}</button>`).join('')}</div>`),
       rang('Articles after a game', S.nopop ? 'They wait for you in News' : 'They open on their own', '', `<button class="it9" role="switch" aria-checked="${!S.nopop}" aria-label="Open articles after a game" data-a="popups"></button>`),
-      choix('Animated plays during a game', ['The game runs without animation.', 'Every goal plays out on the ice.', 'En vitesse Normal, tout le match se joue sur la glace.'][animations()], seg('animations', ANIMS, animations())),
+      choix('Animated plays during a game', ['The game runs without animation.', 'Every goal plays out on the ice.', 'At Normal speed, the whole game plays out on the ice.'][animations()], seg('animations', ANIMS, animations())),
       choix('Goal horn', 'It sounds when the home team scores.', seg('klaxon60', ['Off', 'On'], klaxonOn() ? 1 : 0)),
       choix('Office on phone', nouveauTel() ? 'The essentials on one screen.' : 'The old layout.', `<div class="sg9">${[['nouveau', 'New'], ['classique', 'Classic']].map(([k, n]) => `<button data-a="tel8:${k}" aria-pressed="${nouveauTel() === (k === 'nouveau')}">${n}</button>`).join('')}</div>`),
       lg ? '' : rang('First steps', S.pas ? 'The guide is open in your Office' : 'Six steps to discover the game', 'pas:revoir', S.pas ? 'Restart' : 'Review')])}
@@ -4242,14 +4242,14 @@ ${details()}`;
       } });
     z.tour = t => { tour = t; };
     e.classList.add('film34', 'direct64'); e.querySelector('.vue34')?.remove();
-    e.insertAdjacentHTML('beforeend', '<div class="vue34"><div class="ecran62"><canvas role="img" aria-label="Le match vu de haut"></canvas></div><p class="dit34" aria-live="polite"></p></div>');
+    e.insertAdjacentHTML('beforeend', '<div class="vue34"><div class="ecran62"><canvas role="img" aria-label="The game seen from above"></canvas></div><p class="dit34" aria-live="polite"></p></div>');
     const ecran = e.querySelector('.ecran62'), dit = e.querySelector('.dit34'), oter = q => ecran.querySelectorAll(q).forEach(x => x.remove()); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const fermer = () => { j?.arreter(); if (film === moi) film = null; arretR = null; e.classList.remove('film34', 'direct64'); e.querySelector('.vue34')?.remove(); };
     moi.fermer = () => { fermer(); paint(); if (M.attente) { demanderDefi(); return true; } vuesR = (M.revues || []).length; filmsVus = (M.films || []).length; return false; };
     j = Anime.jouer(f, physique61, { direct: z, toile: ecran.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', bancs: banc63(premiere), punis: premiere.box, part: salle63(), logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, bandeau: true, dit: t => { dit.textContent = t; },
       image: () => { reste40 = Math.max(0, long - z.jeu); const t = tableau40(reste40); if ($('ck').textContent !== t) $('ck').textContent = t; },
       but: x => { f.k = x.k; if (!x.doute) { bandeau62(x, ecran); montrer(); } if (x.k === 0) { ecran.insertAdjacentHTML('beforeend', '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>'); klaxonSonne = M.goals.length; klaxon(); } },
-      reprise: n => { const club = T(M.sd[z.butK ?? 0].t); oter('.volet62'); if (n === 1) ecran.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${club.c1}">${crest(club, 46)}</div>`); else if (n === 2) { ecran.classList.add('rep62'); ecran.insertAdjacentHTML('beforeend', '<button class="etiq62" data-a="passerfilm">Reprise · Passer</button>'); } else { ecran.classList.remove('rep62'); oter('.etiq62,.band62,.lum60'); } },
+      reprise: n => { const club = T(M.sd[z.butK ?? 0].t); oter('.volet62'); if (n === 1) ecran.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${club.c1}">${crest(club, 46)}</div>`); else if (n === 2) { ecran.classList.add('rep62'); ecran.insertAdjacentHTML('beforeend', '<button class="etiq62" data-a="passerfilm">Replay · Skip</button>'); } else { ecran.classList.remove('rep62'); oter('.etiq62,.band62,.lum60'); } },
       fin: () => {
         moi.secret = false; if (M.attente) { fermer(); return demanderDefi(); }
         filmsVus = (M.films || []).length; const q = L.stop; fermer();
