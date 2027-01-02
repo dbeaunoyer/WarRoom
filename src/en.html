@@ -12,7 +12,7 @@
 <meta property="og:image" content="https://dbeaunoyer.github.io/WarRoom/src/partage.jpg?v=3.50.0"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="War Room Hockey Game, a hockey general manager simulation"><meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="en/manifest.webmanifest"><meta name="theme-color" content="#0e1116">
 
-<meta name="maj-importante" content="3.61.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
+<meta name="maj-importante" content="3.62.0"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <meta name="claude:search" content="Hockey management game: run a team in a fictional league of 32 clubs from Canada and the United States. Build your lines and special teams, choose your tactics, then simulate or watch games live on the ice, with standings, stats and playoffs. General manager simulator, hockey manager.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Condensed:wght@500;600;700&display=swap">
 <style>
@@ -1102,8 +1102,13 @@ body .micro .row>.btn{flex:none;padding-block:10px}.micro .row .ind9{justify-con
 .cp34>.x{position:absolute;z-index:3;top:calc(6px + env(safe-area-inset-top,0px));right:6px;width:44px;height:44px;border:0;background:none;color:#fff;font-size:28px;cursor:pointer}
 .fond34{position:absolute;left:50%;top:-10px;transform:translateX(-50%);opacity:.13;pointer-events:none}.conf34{position:absolute;inset:0;pointer-events:none}.conf34 i{position:absolute;border-radius:1px;transform:rotate(var(--r));animation:conf34 1.6s cubic-bezier(.2,.7,.3,1) backwards}@keyframes conf34{from{transform:translateY(-70vh) rotate(calc(var(--r) + 420deg));opacity:0}}
 .dedans34{position:relative;flex:1;min-height:0;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,calc(50% - 250px)) 12px}.bas34{position:relative;padding:12px max(16px,calc(50% - 250px)) calc(16px + env(safe-area-inset-bottom,0px))}.bas34 .btn{width:100%;min-height:52px;margin:0;text-align:center}
-.glace9.film34>.rink{display:none}.vue34{max-width:calc(36vh*2.26);margin:auto}.vue34 canvas{display:block;width:100%;border-radius:14px}
-.vue34 p{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}.vue34 .qui34{min-height:30px;font:700 16px/1.2 'IBM Plex Sans Condensed',sans-serif}.vue34 .dit34{min-height:42px;font-size:16px;line-height:1.3}
+.glace9.film34>.rink{display:none}.vue34{max-width:calc(36vh*2.26);margin:auto}.vue34 canvas{display:block;width:100%}.ecran62{position:relative;overflow:hidden;border-radius:14px}.ecran62.rep62:after{content:'';position:absolute;inset:0;border:2px solid var(--or);border-radius:14px;pointer-events:none}
+.rep62 .lum60{display:none}.rep62 .band62{opacity:0;transition:opacity .15s}
+.etiq62{position:absolute;left:10px;top:10px;padding:4px 10px;border-radius:4px;background:var(--or);color:#14100a;font:700 14px/1.2 'IBM Plex Sans Condensed',sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.volet62{position:absolute;inset:-2px -30%;display:grid;place-items:center;background:linear-gradient(100deg,transparent 8%,var(--or) 8% 10%,var(--a) 10% 90%,var(--or) 90% 92%,transparent 92%);animation:volet62 .55s linear forwards;pointer-events:none}@keyframes volet62{from{transform:translateX(-104%)}45%,55%{transform:none}to{transform:translateX(104%)}}
+.band62{position:absolute;left:8px;right:8px;bottom:14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 12px 6px 8px;border-left:5px solid var(--b);border-radius:5px;background:linear-gradient(100deg,var(--a),#0b0f15 62%);color:#fff;text-align:left;animation:band62 .35s .45s ease-out both;max-width:520px;margin:auto}@keyframes band62{from{transform:translateY(130%)}}
+.band62 strong{display:block;font:700 19px/1.15 'IBM Plex Sans Condensed',sans-serif;overflow-wrap:anywhere}.band62 strong i{margin-right:8px;color:var(--or);font-style:normal}.band62 span{display:block;font-size:13px;line-height:1.25}.vue34 .band62 p{display:block;font-size:12px;line-height:1.1;text-align:center}.band62 p b{display:block;font:700 25px/1 'IBM Plex Sans Condensed',sans-serif;color:var(--or)}
+.vue34 p{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}.vue34 .qui34{min-height:30px;font:700 16px/1.2 'IBM Plex Sans Condensed',sans-serif}.vue34 .dit34{min-height:42px;padding:0 58px;font-size:16px;line-height:1.3}
 @media(max-width:1099px){.vue34{max-width:640px}}@media(min-width:1100px) and (max-height:860px){.vue34{max-width:calc(28vh*2.26)}}
 #dlg .choix35{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}#dlg .choix35 button{margin:0;width:auto;text-align:center;justify-content:center}
 .mic35{display:flex;align-items:center;gap:8px;min-width:0}.mic35 .logo9,.mic35 .mono{flex:none}
@@ -1351,6 +1356,6 @@ nav:before{padding-top:10px}nav button{min-height:36px}nav div{gap:1px}body.pc47
   document.getElementById('filet-non').onclick = () => { boite.hidden = true; };
 })();
 </script>
-<script src="en/jeu.js?v=3.61.0"></script>
+<script src="en/jeu.js?v=3.62.0"></script>
 </body>
 </html>

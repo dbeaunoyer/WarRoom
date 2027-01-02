@@ -12,7 +12,7 @@ const Anime = (() => {
      qui(i) = { l: nom, d: défenseur, h: habiletés physiques, c: condition } */
   function scenario(f, qui) {
     const R = hasard(f.per * 7919 + f.t * 131 + f.sh * 17 + 7), un = l => l[Math.floor(R() * l.length)], j = n => (R() - .5) * 2 * n;
-    if (f.type === 'bagarre') return bagarre(f, qui, R, un);
+    if (f.type === 'bagarre') return bagarre(f, qui, R, un); if (f.type === 'mise') return mise(f, qui, R, un);
     const dir = f.k ? -1 : 1, pt = [f.x * dir, f.y * dir], dv = f.type === 'deviation' && pt[0] < 68,
       // Une déviation : le match note d'où part le tir ; celui qui y touche est devant le filet
       x0 = dv ? 76 : pt[0], y0_ = dv ? cl(pt[1] * .3, -7, 7) : pt[1], loinF = Math.hypot(89 - x0, y0_), recule = Math.max(1, (f.type === 'deviation' || f.type === 'retour' ? 15 : 19) / (loinF || 1)),
@@ -117,6 +117,25 @@ const Anime = (() => {
   const fin = l => l.reduce((m, p) => p[0] <= 5 ? p[1] : m, l[0][1]);
 
   // Une bagarre ou une mêlée : les couples se battent, les autres regardent, les juges de lignes séparent tout le monde
+  // La mise au jeu : deux centres face à face, les ailiers au bord du cercle, les défenseurs derrière. Le match a déjà dit qui la gagne (f.k) et qui la prend (f.c)
+  const TOMBE = 1.9;
+  function mise(f, qui, R, un) {
+    const dir = f.k ? -1 : 1, X = (f.x || 0) * dir, c = f.y ? Math.sign(f.y * dir) : R() < .5 ? 1 : -1, Y = f.y ? 22 * c : 0, w = {}, A = f.u[f.k], B = f.u[1 - f.k], ca = f.c[f.k], cb = f.c[1 - f.k], L = i => qui(i).l;
+    let recoit = null;
+    for (const [l, s, cc] of [[A, 1, ca], [B, -1, cb]]) { // s : le sens de l'attaque
+      // Dans sa zone, un défenseur derrière son centre et l'autre devant le filet ; à court d'un homme, celui-là prend la place de l'ailier qui manque
+      const sien = X * s < -30, fond = 18, peu = sien && l.filter(i => i !== cc && !qui(i).d).length < 2, pl = { A: [[7, X ? 16 : 20], [7, X ? -16 : -20]], D: sien ? [[15, -4], peu ? [7, -16 * -1] : [2, 26]] : [[fond, 11], [fond, -11]] }, met = (i, p, q, v) => { w[i] = [[0, p[0] - s * (7 + R() * 5), cl(p[1] + (R() - .5) * 9, -37, 37)], [1.05, p[0], p[1]], [TOMBE + .12, p[0], p[1]], [3.2, q[0], q[1]], [9, v[0], v[1]]]; };
+      met(cc, [X - s * 6.4, Y], s > 0 ? [X + 9, Y - 7 * c] : [X + 2, Y + 9 * c], s > 0 ? [X + 40, Y * .4] : [X - 20, Y]);
+      for (const i of l.filter(i => i !== cc).sort((a, b) => qui(a).d - qui(b).d)) {
+        const g = qui(i).d ? 'D' : 'A', o = pl[g].shift() || pl[g === 'D' ? 'A' : 'D'].shift() || [fond + 16, 0], x = cl(X - s * o[0], -84, 84), y = cl(Y + o[1] * (g === 'D' ? -c : c), -38, 38), der = o[0] > 8;
+        if (s > 0 && der && recoit === null) { recoit = i; met(i, [x, y], [x - 5, cl(y - 9 * c, -34, 34)], [x + 50, cl(y - 14 * c, -34, 34)]); }
+        else met(i, [x, y], der ? [x - s * 2, y] : s > 0 ? [cl(x + 17, -84, 84), y] : [x - 14, y * .8], der ? [x + 20, y] : s > 0 ? [cl(x + 60, -84, 84), y] : [x - 30, y * .6]);
+      }
+    }
+    recoit ??= A.find(i => i !== ca) ?? ca;
+    const d = [[0, `${L(ca)} contre ${L(cb)}.`], [TOMBE + .25, un([`${L(ca)} la gagne !`, `${L(ca)} l’emporte sur ${L(cb)}.`, `${L(ca)} la ramène à ${L(recoit)}.`])]];
+    return { qui, per: f.per, dir, w, e: [[0, 'mise', ca], [TOMBE + .24, 'passe', ca, recoit, .42]], d, ts: 99, garde: {}, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], mise: { x: X, y: Y, c }, tirs: [], haut: -c, duree: 4.1 };
+  }
   function bagarre(f, qui, R, un) {
     const dir = 1, w = {}, garde = {}, A = f.u[0], B = f.u[1], x = f.zone ? 72 * (f.zone === 1 ? -1 : 1) : -20 + R() * 40, y = -12 + R() * 24, d = [], duels = f.duels.map((q, n) => ({ a: q[0], b: q[1], x: x + (n ? 24 * (x > 0 ? -1 : 1) : 0), y: n ? -y - 10 : y }));
     const mele = (f.mele || []).filter(i => !duels.some(q => q.a === i || q.b === i)), tous = [...A, ...B], voit = tous.filter(i => !mele.includes(i) && !duels.some(q => q.a === i || q.b === i));
@@ -151,7 +170,8 @@ const Anime = (() => {
      le long de la bande quand la rondelle est de son côté, près du poteau quand elle est de l'autre, jamais derrière le filet.
      Le juge de lignes avant (j0) s'arrête sur la ligne bleue, puis se colle à la bande une fois la rondelle entrée ; l'arrière (j1) suit, puis couvre la bleue opposée. */
   function officiel(z, p) {
-    const { sc, puck, T, but } = z, n = +p.id[1], h = sc.haut; if (z.stop == null && (but || z.arret && sc.libre === null)) z.stop = T;
+    const { sc, puck, T, but } = z, n = +p.id[1], h = sc.haut;
+    if (sc.mise) { const { x, y, c } = sc.mise, b = x > 30 ? 26 : x < -30 ? -26 : 25; return n === 0 ? T < TOMBE + .1 ? { x, y: y - c * 9.8, v: 20 } : { x: x - 2, y: y - c * 13, v: 12 } : n === 1 ? { x: b, y: -c * 38, v: 16 } : { x: x ? Math.sign(x) * 84 : -17, y: x ? -c * 23 : c * 37, v: 16 }; } if (z.stop == null && (but || z.arret && sc.libre === null)) z.stop = T;
     if (z.stop != null && T > z.stop + .3) {
       if (n === 2) return { x: p.x, y: p.y, v: 5 };
       if (but) return n ? { x: 14, y: h * 14, v: 24 } : { x: 79, y: (but.y < 0 ? 1 : -1) * 11, v: 28 };
@@ -217,7 +237,7 @@ const Anime = (() => {
   // Le chemin de la rondelle, un peu d'avance : la passe ou le tir en cours, ou le prochain. Les autres s'en écartent avant qu'elle parte
   const AVANCE = .8;
   function voie(z) {
-    const { sc, P, T, puck } = z; if (sc.combat || z.but) return null;
+    const { sc, P, T, puck } = z; if (sc.combat || z.but || sc.mise && T < TOMBE + .24) return null;
     const e = sc.e.find(x => x[1] !== 'porte' && x[0] + (x[4] || 0) + (x[5] || 0) > T && x[0] - T < AVANCE); if (!e) return null;
     const vers = (i, t) => { const p = P[i], d = Math.max(0, t - T), c = Array.isArray(p.r) ? chemin(p.r, t) : { x: p.x + p.vx * d, y: p.y + p.vy * d }, a = Math.atan2(puck.y - c.y, puck.x - c.x); return { x: c.x + (d > .05 ? Math.cos(a) * 3 : Math.cos(p.a) * 5), y: c.y + (d > .05 ? Math.sin(a) * 3 : Math.sin(p.a) * 5) }; };
     const la = T >= e[0], G = P[sc.gB], a = la ? { ...puck } : vers(e[2], e[0]), fin = e[0] + e[4];
@@ -230,7 +250,7 @@ const Anime = (() => {
   const surSegment = (p, a, b) => { const x = b.x - a.x, y = b.y - a.y, u = cl(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1); return { u, x: a.x + x * u, y: a.y + y * u }; };
   // Le jeu attend ceux qui le font : si le porteur ou le tireur a pris du retard, la suite arrive un peu plus tard au lieu de le tirer vers sa place
   function rythme(z, dt) {
-    const { sc, P, T } = z; if (sc.combat || z.but || T >= sc.ts) return 1; const vol = sc.e.some(e => e[1] !== 'porte' && T >= e[0] && T < e[0] + (e[4] || 0) + (e[5] || 0)); let lag = 0;
+    const { sc, P, T } = z; if (sc.combat || sc.mise || z.but || T >= sc.ts) return 1; const vol = sc.e.some(e => e[1] !== 'porte' && T >= e[0] && T < e[0] + (e[4] || 0) + (e[5] || 0)); let lag = 0;
     if (!vol) for (const i of new Set([sc.S, z.porteur, sc.e.find(e => e[0] > T)?.[3]])) { const p = P[i]; if (!p || !Array.isArray(p.r)) continue; const c = chemin(p.r, T), q = chemin(p.r, T + .1), x = q.x - c.x, y = q.y - c.y, L = Math.hypot(x, y) || 1; lag = Math.max(lag, ((c.x - p.x) * x + (c.y - p.y) * y) / L, i === sc.S && sc.ts - T < .5 ? dst(c, p) - 2 : 0); }
     return z.ry = (z.ry ?? 1) + ((vol ? 1 : z.reel > 8.5 ? 1 : cl(1 - (lag - 2.5) / 9, sc.tirs?.some(q => q.t > T && q.t - T < .36) ? .8 : .25, 1)) - (z.ry ?? 1)) * Math.min(1, dt * 12);
   }
@@ -257,7 +277,7 @@ const Anime = (() => {
       const mise = m === 7.8 ? a.id === sc.echec.de ? a : b : false; Ph.contact(a, b, x, y, mise, Math.cos(a.a) * x + Math.sin(a.a) * y < .3 && Math.cos(b.a) * x + Math.sin(b.a) * y > -.3); if (mise) { z.frappe = true; z.frappeT = T; }
     }
     // Ni la rondelle portée, ni le filet
-    for (const p of l) { if (sc.combat || p.r === 'g') continue; for (const [q, m] of [[z.porteur === p.id || z.but || V && V.dans <= 0 ? null : puck, 6], [{ x: 92, y: 0 }, 10], [{ x: -92, y: 0 }, 10]]) { if (!q) continue; const d = dst(p, q) || .1; if (d >= m) continue; const k = Math.min(m - d, 28 * dt) * (p.id === sc.S && q !== puck ? .3 : 1); p.x += (p.x - q.x) / d * k; p.y += (p.y - q.y) / d * k; } }
+    for (const p of l) { if (sc.combat || p.r === 'g') continue; for (const [q, m] of [[z.porteur === p.id || z.but || V && V.dans <= 0 || sc.mise && T < TOMBE + .5 ? null : puck, 6], [{ x: 92, y: 0 }, 10], [{ x: -92, y: 0 }, 10]]) { if (!q) continue; const d = dst(p, q) || .1; if (d >= m) continue; const k = Math.min(m - d, 28 * dt) * (p.id === sc.S && q !== puck ? .3 : 1); p.x += (p.x - q.x) / d * k; p.y += (p.y - q.y) / d * k; } }
     if (!z.entre && !sc.combat) for (const p of l) if (!p.q && p.id !== z.porteur && p.x > 22) { p.vx = Math.min(p.vx, (25 - p.x) * 4); p.x = Math.min(p.x, 25.5); }
     for (const p of l) {
       const vm = Math.hypot(p.vx, p.vy); if (vm > 35) { p.vx *= 35 / vm; p.vy *= 35 / vm; }
@@ -271,6 +291,8 @@ const Anime = (() => {
     if (sc.combat) return;
     let n = 0; sc.e.forEach((x, i) => { if (x[0] <= T) n = i; }); const e = sc.e[n];
     const baton = p => { const q = Corps.geste(sc, p, T + .05); if (q && q.u < .1) { const c = Math.cos(p.a), v = Math.sin(p.a); return { x: p.x + c * q.rx - v * q.ry, y: p.y + v * q.rx + c * q.ry }; } return manie(p); }, manie = p => ({ x: p.x + Math.cos(p.a) * 5 + Math.cos(p.a + 1.57) * Math.sin(T * 7) * 1.1, y: p.y + Math.sin(p.a) * 5 + Math.sin(p.a + 1.57) * Math.sin(T * 7) * 1.1 });
+    // Le juge de lignes tient la rondelle, la laisse tomber, puis les deux bâtons se la disputent
+    if (e[1] === 'mise') { const m = sc.mise, u = cl((T - TOMBE + .2) / .2, 0, 1), k = T > TOMBE ? Math.sin((T - TOMBE) * 42) * 1.1 : 0, j = P.j0; z.main = u < 1; puck.x = lerp(j.x, m.x, u) + k; puck.y = lerp(j.y + m.c * 4.6, m.y, u * u) + k * .6; puck.vx = puck.vy = 0; z.trace.length = 0; return; }
     const avant = { x: puck.x, y: puck.y }, porter = (q, p) => { const g = z.prise = Math.min(27, (z.prise ?? 27) + dt * 26); puck.vx += (g * g * (q.x - puck.x) - 1.7 * g * (puck.vx - p.vx)) * dt; puck.vy += (g * g * (q.y - puck.y) - 1.7 * g * (puck.vy - p.vy)) * dt; puck.x += puck.vx * dt; puck.y += puck.vy * dt; };
     // Elle arrive sur la palette : une passe dure, ou des mains ordinaires, et elle rebondit un peu avant d'être calmée
     const recevoir = p => { if (z.recu === n) return; z.recu = n; const v = Math.hypot(puck.vx - p.vx, puck.vy - p.vy), c = Ph.reception(v, p.ph.mains); z.prise = c.prise; puck.vx = p.vx + (puck.vx - p.vx) * c.garde; puck.vy = p.vy + (puck.vy - p.vy) * c.garde; };
@@ -312,15 +334,16 @@ const Anime = (() => {
   }
 
   /* ---------- Le dessin ----------
-     o = { toile, clubs: [local, visiteur], couleurs: [,], num(i), dit(texte), but(): la rondelle entre, fin(), logo } */
+     o = { toile, clubs: [local, visiteur], couleurs: [,], num(i), dit(texte), but(): la rondelle entre, fin(), logo, bandeau: le bas de l'image est couvert après un but, reprise(1 le volet passe, 2 elle joue) : sans elle, pas de reprise } */
   function jouer(f, qui, o) {
-    const sc = scenario(f, qui), z = scene(sc), cv = o.toile, g = cv.getContext('2d'); const h = horloge(z); let cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
+    const sc = scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
     z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128;
     // La caméra suit la rondelle comme à la télévision : elle se rapproche en zone, sur un but et sur une bagarre
-    const zoom = () => { const pc = large() > 150; return sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.75 : 1.35 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
-    const visee = () => { const L = large() / 2 / zo, x = sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return L >= 103 ? 0 : cl(x * D, -103 + L, 103 - L); };
-    const viseeY = () => { const m = 45.5 * (1 - 1 / zo), y = sc.combat ? sc.centre.y : z.but ? z.P[sc.S].y * .8 : z.puck.y * .6; return cl(y * D, -m, m); };
+    const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? pc ? 1.55 : 1.5 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.75 : 1.35 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
+    const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return L >= 103 ? 0 : cl(x * D, -103 + L, 103 - L); };
+    const bas = () => (o.bandeau ? 7 : 0) * D; // Le bandeau couvre le bas de l'image : on remonte le jeu
+    const viseeY = () => { const m = 45.5 * (1 - 1 / zo), y = rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) : sc.combat ? sc.centre.y : z.but ? z.P[sc.S].y * .8 + bas() : z.puck.y * .6; return cl(y * D, -m, m); };
     const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = Math.max(0, 103 - large() / 2 / zo), m = 45.5 * (1 - 1 / zo); cam = cl(cam, -b, b); camy = cl(camy, -m, m); };
     const bord = g => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (g, x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (g, x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
     const air = o.dehors;
@@ -374,16 +397,23 @@ const Anime = (() => {
       // Les coins de l'image un peu plus sombres, comme dans un objectif
       if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
+    /* La reprise : la même scène rejouée au ralenti, de près. Tout est à pas fixe et sans hasard, donc c'est exactement le même but.
+       On la prépare en douce pendant la fête, quelques pas par image. */
+    const LENT = .42, DEBUT = Math.max(0, sc.ts - .75), preparer = n => { z2 ||= scene(sc); while (n-- > 0 && z2.T < DEBUT) pas(z2, Ph.PAS); };
     function boucle(t) {
-      if (arr) return; let r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
-      if (!pause) { cam ??= visee(); h.avancer(r, camera); }
-      cam ??= visee(); dessine(); if (z.dit !== dernierDit) o.dit(dernierDit = z.dit);
-      if (z.fin) { arr = true; return o.fin(); } req = requestAnimationFrame(boucle);
+      if (arr) return; const r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
+      if (!pause) {
+        cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
+        if (volet) { if ((volet -= r) <= 0) { volet = 0; preparer(1e4); z = z2; h = horloge(z); rep = 1; h.avancer(Ph.PAS); zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; o.reprise(2); } }
+        else h.avancer(rep ? r * LENT : r, camera);
+      }
+      cam ??= visee(); dessine(); if (!rep && z.dit !== dernierDit) o.dit(dernierDit = z.dit);
+      if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
     }
     // Le premier dessin tout de suite : la hauteur ne saute pas
     pas(z, Ph.PAS); h.voir(); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
     req = requestAnimationFrame(boucle);
-    return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, z };
+    return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, get z() { return z; } };
   }
   return { scenario, scene, pas, horloge, jouer };
 })();

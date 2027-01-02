@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1959],["coachs",2042],["visages",2241],["personnel",2306],["contracts",2795],["depistage",3599],["draft",3829],["entrevues",4344],["semaine",4488],["parcours",4833],["potentiel",5110],["espoirs",5229],["farm",5357],["gestion",5706],["news",6032],["repliques",6388],["room",6526],["chambre",7100],["relations",7461],["backstage",7714],["ambiance",7849],["recits",7960],["pause",8171],["reprise",8455],["physique",8699],["bonshommes",8774],["anime",8944],["vie",9335],["micro",9631],["finances",10048],["vision",10327],["rival",10408],["poste",10615],["rentree",10681],["coupe",10960],["retraite",11070],["incertains",11454],["camp",11556],["reaction",11734],["jugement",12011],["contreoffre",12095],["trade",12343],["conseiller",13277],["diagnostic",13443],["negotiation",13548],["draftroom",13949],["threeway",14240],["courrier",14420],["discipline",14943],["bilan",15059],["bruit",15214],["suites",15381],["travail",15469],["appels",15531],["carriere",15788],["chronique",16247],["ligue",16519],["nuage",16729],["secours",16855],["place",16888],["logos",16920],["langue",16989],["dehors",17074],["plans",17135],["niveaux",17196],["pages",17366],["ui",17486]];
+var PLAN = [["engine",2],["trophees",1961],["coachs",2044],["visages",2243],["personnel",2308],["contracts",2797],["depistage",3601],["draft",3831],["entrevues",4346],["semaine",4490],["parcours",4835],["potentiel",5112],["espoirs",5231],["farm",5359],["gestion",5708],["news",6034],["repliques",6390],["room",6528],["chambre",7102],["relations",7463],["backstage",7716],["ambiance",7851],["recits",7962],["pause",8173],["reprise",8457],["physique",8701],["bonshommes",8776],["anime",8946],["vie",9367],["micro",9663],["finances",10080],["vision",10359],["rival",10440],["poste",10647],["rentree",10713],["coupe",10992],["retraite",11102],["incertains",11486],["camp",11588],["reaction",11766],["jugement",12043],["contreoffre",12127],["trade",12375],["conseiller",13309],["diagnostic",13475],["negotiation",13580],["draftroom",13981],["threeway",14272],["courrier",14452],["discipline",14975],["bilan",15091],["bruit",15246],["suites",15413],["travail",15501],["appels",15563],["carriere",15820],["chronique",16279],["ligue",16551],["nuage",16761],["secours",16887],["place",16920],["logos",16952],["langue",17021],["dehors",17106],["plans",17167],["niveaux",17228],["pages",17398],["ui",17518]];
 
 
 var E = (() => {
@@ -895,6 +895,8 @@ var E = (() => {
       const rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
       this.sd.forEach((s, k) => { u[k].forEach(i => s.b[i][14] += STEP); if (!s.pulled) s.b[s.g][7] += STEP; });
       const stop = this.t % 60 === 0; if (stop) this.faceoff(u);
+      
+      if (this.dg != null && (this.t === 0 || this.puni != null)) { const q = this.t === 0 ? null : this.puni, k = stop ? this.fw : this.ron?.k; if (k != null) (this.films ||= []).push({ type: 'mise', k, x: q === null ? 0 : q ? 69 : -69, y: q === null ? 0 : this.t / STEP % 2 ? 22 : -22, c: this.sd.map((s, n) => u[n].reduce((a, b) => this.p(b).a[10] > this.p(a).a[10] ? b : a)), u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), per: this.per, t: this.t, sh: -1 }); } this.puni = null;
       this.baton(u, n);
       const but = this.sequence(u, n, rt, stop);
       if (this.attente) return;
@@ -908,7 +910,7 @@ var E = (() => {
       this.extras(u, n);
       if (this.over) return;
       
-      if (this.pens.length > p0) this.engager(u, this.pens[p0][0]);
+      if (this.pens.length > p0) { this.engager(u, this.pens[p0][0]); this.puni = this.pens[p0][0]; }
       if (Math.abs(n[0] - n[1]) >= 2) { if (!this.dit53) { const k = n[0] > n[1] ? 0 : 1; this.pushLog('info', k, `Avantage de deux hommes pour les ${this.S.teams[this.sd[k].t].nick}!`); } this.dit53 = true; } else this.dit53 = false;
       if (this.per === 3 && this.len() - this.t === 60) this.pushLog('info', null, 'Dernière minute de jeu en troisième période.');
       this.brise = null; this.coince = null;
@@ -8955,7 +8957,7 @@ var Anime = (() => {
 
   function scenario(f, qui) {
     const R = hasard(f.per * 7919 + f.t * 131 + f.sh * 17 + 7), un = l => l[Math.floor(R() * l.length)], j = n => (R() - .5) * 2 * n;
-    if (f.type === 'bagarre') return bagarre(f, qui, R, un);
+    if (f.type === 'bagarre') return bagarre(f, qui, R, un); if (f.type === 'mise') return mise(f, qui, R, un);
     const dir = f.k ? -1 : 1, pt = [f.x * dir, f.y * dir], dv = f.type === 'deviation' && pt[0] < 68,
       
       x0 = dv ? 76 : pt[0], y0_ = dv ? cl(pt[1] * .3, -7, 7) : pt[1], loinF = Math.hypot(89 - x0, y0_), recule = Math.max(1, (f.type === 'deviation' || f.type === 'retour' ? 15 : 19) / (loinF || 1)),
@@ -9060,6 +9062,25 @@ var Anime = (() => {
   const fin = l => l.reduce((m, p) => p[0] <= 5 ? p[1] : m, l[0][1]);
 
   
+  
+  const TOMBE = 1.9;
+  function mise(f, qui, R, un) {
+    const dir = f.k ? -1 : 1, X = (f.x || 0) * dir, c = f.y ? Math.sign(f.y * dir) : R() < .5 ? 1 : -1, Y = f.y ? 22 * c : 0, w = {}, A = f.u[f.k], B = f.u[1 - f.k], ca = f.c[f.k], cb = f.c[1 - f.k], L = i => qui(i).l;
+    let recoit = null;
+    for (const [l, s, cc] of [[A, 1, ca], [B, -1, cb]]) { 
+      
+      const sien = X * s < -30, fond = 18, peu = sien && l.filter(i => i !== cc && !qui(i).d).length < 2, pl = { A: [[7, X ? 16 : 20], [7, X ? -16 : -20]], D: sien ? [[15, -4], peu ? [7, -16 * -1] : [2, 26]] : [[fond, 11], [fond, -11]] }, met = (i, p, q, v) => { w[i] = [[0, p[0] - s * (7 + R() * 5), cl(p[1] + (R() - .5) * 9, -37, 37)], [1.05, p[0], p[1]], [TOMBE + .12, p[0], p[1]], [3.2, q[0], q[1]], [9, v[0], v[1]]]; };
+      met(cc, [X - s * 6.4, Y], s > 0 ? [X + 9, Y - 7 * c] : [X + 2, Y + 9 * c], s > 0 ? [X + 40, Y * .4] : [X - 20, Y]);
+      for (const i of l.filter(i => i !== cc).sort((a, b) => qui(a).d - qui(b).d)) {
+        const g = qui(i).d ? 'D' : 'A', o = pl[g].shift() || pl[g === 'D' ? 'A' : 'D'].shift() || [fond + 16, 0], x = cl(X - s * o[0], -84, 84), y = cl(Y + o[1] * (g === 'D' ? -c : c), -38, 38), der = o[0] > 8;
+        if (s > 0 && der && recoit === null) { recoit = i; met(i, [x, y], [x - 5, cl(y - 9 * c, -34, 34)], [x + 50, cl(y - 14 * c, -34, 34)]); }
+        else met(i, [x, y], der ? [x - s * 2, y] : s > 0 ? [cl(x + 17, -84, 84), y] : [x - 14, y * .8], der ? [x + 20, y] : s > 0 ? [cl(x + 60, -84, 84), y] : [x - 30, y * .6]);
+      }
+    }
+    recoit ??= A.find(i => i !== ca) ?? ca;
+    const d = [[0, `${L(ca)} contre ${L(cb)}.`], [TOMBE + .25, un([`${L(ca)} la gagne !`, `${L(ca)} l’emporte sur ${L(cb)}.`, `${L(ca)} la ramène à ${L(recoit)}.`])]];
+    return { qui, per: f.per, dir, w, e: [[0, 'mise', ca], [TOMBE + .24, 'passe', ca, recoit, .42]], d, ts: 99, garde: {}, A, B, gA: f.g[f.k], gB: f.g[1 - f.k], mise: { x: X, y: Y, c }, tirs: [], haut: -c, duree: 4.1 };
+  }
   function bagarre(f, qui, R, un) {
     const dir = 1, w = {}, garde = {}, A = f.u[0], B = f.u[1], x = f.zone ? 72 * (f.zone === 1 ? -1 : 1) : -20 + R() * 40, y = -12 + R() * 24, d = [], duels = f.duels.map((q, n) => ({ a: q[0], b: q[1], x: x + (n ? 24 * (x > 0 ? -1 : 1) : 0), y: n ? -y - 10 : y }));
     const mele = (f.mele || []).filter(i => !duels.some(q => q.a === i || q.b === i)), tous = [...A, ...B], voit = tous.filter(i => !mele.includes(i) && !duels.some(q => q.a === i || q.b === i));
@@ -9094,7 +9115,8 @@ var Anime = (() => {
 
 
   function officiel(z, p) {
-    const { sc, puck, T, but } = z, n = +p.id[1], h = sc.haut; if (z.stop == null && (but || z.arret && sc.libre === null)) z.stop = T;
+    const { sc, puck, T, but } = z, n = +p.id[1], h = sc.haut;
+    if (sc.mise) { const { x, y, c } = sc.mise, b = x > 30 ? 26 : x < -30 ? -26 : 25; return n === 0 ? T < TOMBE + .1 ? { x, y: y - c * 9.8, v: 20 } : { x: x - 2, y: y - c * 13, v: 12 } : n === 1 ? { x: b, y: -c * 38, v: 16 } : { x: x ? Math.sign(x) * 84 : -17, y: x ? -c * 23 : c * 37, v: 16 }; } if (z.stop == null && (but || z.arret && sc.libre === null)) z.stop = T;
     if (z.stop != null && T > z.stop + .3) {
       if (n === 2) return { x: p.x, y: p.y, v: 5 };
       if (but) return n ? { x: 14, y: h * 14, v: 24 } : { x: 79, y: (but.y < 0 ? 1 : -1) * 11, v: 28 };
@@ -9160,7 +9182,7 @@ var Anime = (() => {
   
   const AVANCE = .8;
   function voie(z) {
-    const { sc, P, T, puck } = z; if (sc.combat || z.but) return null;
+    const { sc, P, T, puck } = z; if (sc.combat || z.but || sc.mise && T < TOMBE + .24) return null;
     const e = sc.e.find(x => x[1] !== 'porte' && x[0] + (x[4] || 0) + (x[5] || 0) > T && x[0] - T < AVANCE); if (!e) return null;
     const vers = (i, t) => { const p = P[i], d = Math.max(0, t - T), c = Array.isArray(p.r) ? chemin(p.r, t) : { x: p.x + p.vx * d, y: p.y + p.vy * d }, a = Math.atan2(puck.y - c.y, puck.x - c.x); return { x: c.x + (d > .05 ? Math.cos(a) * 3 : Math.cos(p.a) * 5), y: c.y + (d > .05 ? Math.sin(a) * 3 : Math.sin(p.a) * 5) }; };
     const la = T >= e[0], G = P[sc.gB], a = la ? { ...puck } : vers(e[2], e[0]), fin = e[0] + e[4];
@@ -9173,7 +9195,7 @@ var Anime = (() => {
   const surSegment = (p, a, b) => { const x = b.x - a.x, y = b.y - a.y, u = cl(((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1), 0, 1); return { u, x: a.x + x * u, y: a.y + y * u }; };
   
   function rythme(z, dt) {
-    const { sc, P, T } = z; if (sc.combat || z.but || T >= sc.ts) return 1; const vol = sc.e.some(e => e[1] !== 'porte' && T >= e[0] && T < e[0] + (e[4] || 0) + (e[5] || 0)); let lag = 0;
+    const { sc, P, T } = z; if (sc.combat || sc.mise || z.but || T >= sc.ts) return 1; const vol = sc.e.some(e => e[1] !== 'porte' && T >= e[0] && T < e[0] + (e[4] || 0) + (e[5] || 0)); let lag = 0;
     if (!vol) for (const i of new Set([sc.S, z.porteur, sc.e.find(e => e[0] > T)?.[3]])) { const p = P[i]; if (!p || !Array.isArray(p.r)) continue; const c = chemin(p.r, T), q = chemin(p.r, T + .1), x = q.x - c.x, y = q.y - c.y, L = Math.hypot(x, y) || 1; lag = Math.max(lag, ((c.x - p.x) * x + (c.y - p.y) * y) / L, i === sc.S && sc.ts - T < .5 ? dst(c, p) - 2 : 0); }
     return z.ry = (z.ry ?? 1) + ((vol ? 1 : z.reel > 8.5 ? 1 : cl(1 - (lag - 2.5) / 9, sc.tirs?.some(q => q.t > T && q.t - T < .36) ? .8 : .25, 1)) - (z.ry ?? 1)) * Math.min(1, dt * 12);
   }
@@ -9200,7 +9222,7 @@ var Anime = (() => {
       const mise = m === 7.8 ? a.id === sc.echec.de ? a : b : false; Ph.contact(a, b, x, y, mise, Math.cos(a.a) * x + Math.sin(a.a) * y < .3 && Math.cos(b.a) * x + Math.sin(b.a) * y > -.3); if (mise) { z.frappe = true; z.frappeT = T; }
     }
     
-    for (const p of l) { if (sc.combat || p.r === 'g') continue; for (const [q, m] of [[z.porteur === p.id || z.but || V && V.dans <= 0 ? null : puck, 6], [{ x: 92, y: 0 }, 10], [{ x: -92, y: 0 }, 10]]) { if (!q) continue; const d = dst(p, q) || .1; if (d >= m) continue; const k = Math.min(m - d, 28 * dt) * (p.id === sc.S && q !== puck ? .3 : 1); p.x += (p.x - q.x) / d * k; p.y += (p.y - q.y) / d * k; } }
+    for (const p of l) { if (sc.combat || p.r === 'g') continue; for (const [q, m] of [[z.porteur === p.id || z.but || V && V.dans <= 0 || sc.mise && T < TOMBE + .5 ? null : puck, 6], [{ x: 92, y: 0 }, 10], [{ x: -92, y: 0 }, 10]]) { if (!q) continue; const d = dst(p, q) || .1; if (d >= m) continue; const k = Math.min(m - d, 28 * dt) * (p.id === sc.S && q !== puck ? .3 : 1); p.x += (p.x - q.x) / d * k; p.y += (p.y - q.y) / d * k; } }
     if (!z.entre && !sc.combat) for (const p of l) if (!p.q && p.id !== z.porteur && p.x > 22) { p.vx = Math.min(p.vx, (25 - p.x) * 4); p.x = Math.min(p.x, 25.5); }
     for (const p of l) {
       const vm = Math.hypot(p.vx, p.vy); if (vm > 35) { p.vx *= 35 / vm; p.vy *= 35 / vm; }
@@ -9214,6 +9236,8 @@ var Anime = (() => {
     if (sc.combat) return;
     let n = 0; sc.e.forEach((x, i) => { if (x[0] <= T) n = i; }); const e = sc.e[n];
     const baton = p => { const q = Corps.geste(sc, p, T + .05); if (q && q.u < .1) { const c = Math.cos(p.a), v = Math.sin(p.a); return { x: p.x + c * q.rx - v * q.ry, y: p.y + v * q.rx + c * q.ry }; } return manie(p); }, manie = p => ({ x: p.x + Math.cos(p.a) * 5 + Math.cos(p.a + 1.57) * Math.sin(T * 7) * 1.1, y: p.y + Math.sin(p.a) * 5 + Math.sin(p.a + 1.57) * Math.sin(T * 7) * 1.1 });
+    
+    if (e[1] === 'mise') { const m = sc.mise, u = cl((T - TOMBE + .2) / .2, 0, 1), k = T > TOMBE ? Math.sin((T - TOMBE) * 42) * 1.1 : 0, j = P.j0; z.main = u < 1; puck.x = lerp(j.x, m.x, u) + k; puck.y = lerp(j.y + m.c * 4.6, m.y, u * u) + k * .6; puck.vx = puck.vy = 0; z.trace.length = 0; return; }
     const avant = { x: puck.x, y: puck.y }, porter = (q, p) => { const g = z.prise = Math.min(27, (z.prise ?? 27) + dt * 26); puck.vx += (g * g * (q.x - puck.x) - 1.7 * g * (puck.vx - p.vx)) * dt; puck.vy += (g * g * (q.y - puck.y) - 1.7 * g * (puck.vy - p.vy)) * dt; puck.x += puck.vx * dt; puck.y += puck.vy * dt; };
     
     const recevoir = p => { if (z.recu === n) return; z.recu = n; const v = Math.hypot(puck.vx - p.vx, puck.vy - p.vy), c = Ph.reception(v, p.ph.mains); z.prise = c.prise; puck.vx = p.vx + (puck.vx - p.vx) * c.garde; puck.vy = p.vy + (puck.vy - p.vy) * c.garde; };
@@ -9257,13 +9281,14 @@ var Anime = (() => {
   
 
   function jouer(f, qui, o) {
-    const sc = scenario(f, qui), z = scene(sc), cv = o.toile, g = cv.getContext('2d'); const h = horloge(z); let cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
+    const sc = scenario(f, qui), cv = o.toile, g = cv.getContext('2d'); let z = scene(sc), h = horloge(z), z2 = null, rep = 0, volet = 0, cam = null, camV = 0, camy = 0, camyV = 0, zo = 1, zoV = 0, fond = null, cle = '', der = 0, arr = false, pause = false, req = 0, dernierDit = '';
     const club = q => sc.combat ? q : q ? 1 - f.k : f.k, D = sc.dir;
     z.auBut = o.but; const styles = [0, 1].map(q => Corps.style(o.clubs[q], o.couleurs[q], q === 0)), large = () => cv.clientWidth > 520 ? 206 : 128;
     
-    const zoom = () => { const pc = large() > 150; return sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.75 : 1.35 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
-    const visee = () => { const L = large() / 2 / zo, x = sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return L >= 103 ? 0 : cl(x * D, -103 + L, 103 - L); };
-    const viseeY = () => { const m = 45.5 * (1 - 1 / zo), y = sc.combat ? sc.centre.y : z.but ? z.P[sc.S].y * .8 : z.puck.y * .6; return cl(y * D, -m, m); };
+    const zoom = () => { const pc = large() > 150; if (rep) { const l = 97 - Math.min(sc.place.x, 78) + 16; return pc ? cl(206 / l, 2, 3.2) : cl(128 / l, 1.45, 2.3); } return sc.mise ? pc ? 1.55 : 1.5 : sc.combat ? pc ? 1.7 : 1.3 : z.but && z.T > z.but.t + .35 ? pc ? 1.75 : 1.35 : z.puck.x > 34 ? z.T > sc.ts - .9 ? pc ? 1.5 : 1.16 : pc ? 1.3 : 1.06 : 1; };
+    const visee = () => { const L = large() / 2 / zo, x = rep ? 97 - L : sc.mise ? lerp(sc.mise.x, z.puck.x, .5) : sc.combat ? sc.centre.x : z.but ? lerp(z.puck.x, z.P[sc.S].x, .75) : z.stop != null ? 72 : z.puck.x; return L >= 103 ? 0 : cl(x * D, -103 + L, 103 - L); };
+    const bas = () => (o.bandeau ? 7 : 0) * D; 
+    const viseeY = () => { const m = 45.5 * (1 - 1 / zo), y = rep ? lerp(z.puck.y, z.P[sc.S].y, .4) * .75 : sc.mise ? lerp(sc.mise.y, z.puck.y, .4) : sc.combat ? sc.centre.y : z.but ? z.P[sc.S].y * .8 + bas() : z.puck.y * .6; return cl(y * D, -m, m); };
     const camera = d => { const k = z.but ? 2.6 : 4.2; camV += (k * k * (visee() - cam) - 2 * k * camV) * d; cam += camV * d; camyV += (9 * (viseeY() - camy) - 6 * camyV) * d; camy += camyV * d; const q = 2.4; zoV += (q * q * (zoom() - zo) - 2 * q * zoV) * d; zo += zoV * d; const b = Math.max(0, 103 - large() / 2 / zo), m = 45.5 * (1 - 1 / zo); cam = cl(cam, -b, b); camy = cl(camy, -m, m); };
     const bord = g => { g.beginPath(); g.roundRect(-101, -43.5, 202, 87, 27); }, ce = (g, x, y, R, c, p) => { g.beginPath(); g.arc(x, y, R, 0, 7); if (p) { g.fillStyle = c; g.fill(); } else { g.strokeStyle = c; g.lineWidth = .5; g.stroke(); } }, li = (g, x, c, l) => { g.fillStyle = c; g.fillRect(x - l / 2, -44, l, 88); };
     const air = o.dehors;
@@ -9317,16 +9342,23 @@ var Anime = (() => {
       
       if (!air) { g.setTransform(1, 0, 0, 1, 0, 0); const W = cv.width, H = cv.height, q = g.createRadialGradient(W / 2, H / 2, H * .45, W / 2, H / 2, Math.hypot(W, H) * .56); q.addColorStop(0, 'rgba(6,16,30,0)'); q.addColorStop(1, 'rgba(6,16,30,.34)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
     }
+    
+
+    const LENT = .42, DEBUT = Math.max(0, sc.ts - .75), preparer = n => { z2 ||= scene(sc); while (n-- > 0 && z2.T < DEBUT) pas(z2, Ph.PAS); };
     function boucle(t) {
-      if (arr) return; let r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
-      if (!pause) { cam ??= visee(); h.avancer(r, camera); }
-      cam ??= visee(); dessine(); if (z.dit !== dernierDit) o.dit(dernierDit = z.dit);
-      if (z.fin) { arr = true; return o.fin(); } req = requestAnimationFrame(boucle);
+      if (arr) return; const r = der ? Math.min(.05, (t - der) / 1000) : 0; der = t;
+      if (!pause) {
+        cam ??= visee(); if (o.reprise && z.but && !rep) preparer(5);
+        if (volet) { if ((volet -= r) <= 0) { volet = 0; preparer(1e4); z = z2; h = horloge(z); rep = 1; h.avancer(Ph.PAS); zo = zoom(); cam = visee(); camy = viseeY(); camV = camyV = zoV = 0; o.reprise(2); } }
+        else h.avancer(rep ? r * LENT : r, camera);
+      }
+      cam ??= visee(); dessine(); if (!rep && z.dit !== dernierDit) o.dit(dernierDit = z.dit);
+      if (rep ? z.but && z.T > z.but.t + .42 || z.fin : z.fin && !volet) { if (!rep && z.but && o.reprise) { volet = .24; o.reprise(1); } else { arr = true; return o.fin(); } } req = requestAnimationFrame(boucle);
     }
     
     pas(z, Ph.PAS); h.voir(); zo = zoom(); cam = visee(); camy = viseeY(); dessine(); o.dit(dernierDit = z.dit);
     req = requestAnimationFrame(boucle);
-    return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, z };
+    return { arreter() { arr = true; cancelAnimationFrame(req); }, pauser(x) { pause = x; }, get z() { return z; } };
   }
   return { scenario, scene, pas, horloge, jouer };
 })();
@@ -17620,9 +17652,10 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.61.0'; 
+  const VERSION = '3.62.0'; 
   
   const NOUVEAUTES = [
+    ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
     ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.', 'Chacun à sa position : Boîte, losange, 1-3-1 : chaque joueur tient son poste selon le système, comme au vrai hockey.', 'Des tirs variés : Frappe de la pointe, tir du poignet, tir sur réception, feinte : chaque tir a son élan et son geste.', 'Trois officiels : L’arbitre en chef, au brassard orange, suit le jeu. Les juges de lignes séparent les bagarres.', 'Comme à la télé : La caméra suit le jeu et se rapproche au tir, sous les lumières de l’aréna.']],
     ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien.', 'Ton style de match : Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.', 'Un match plus clair : Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match.', 'Des vedettes plus réalistes : Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares.', 'Historique des transactions : Regarde tous les échanges de la ligue, ou seulement les tiens.', 'Plus de noms, moins de doublons : Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée.', 'Une sauvegarde plus solide : Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare.', 'Ton compte : Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement.']],
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
@@ -21660,7 +21693,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const doute = Incertains.attente(S)[0]; if (doute) { versMatch = true; return incertain(doute.i); }
     versMatch = false; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(s[my].T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
-    voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; arretR?.(); arretR = null; film = null; filmsVus = 0; chanceVue = -9e9;
+    voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; butBandeau = 0; arretR?.(); arretR = null; film = null; filmsVus = 0; chanceVue = -9e9;
     const air47 = Dehors.soir(S, g); M.dehors = !!air47; M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
     
     const centre = !sr && Logos.de(T(s[0].t)) ? `<image aria-hidden="true" x="-15" y="-15" width="30" height="30" href="${Logos.lien(T(s[0].t))}"/>` : `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'SÉRIES' : esc(T(s[0].t).ab)}</text></g>`;
@@ -21683,10 +21716,12 @@ if (typeof module !== 'undefined') module.exports = Pages;
   function annoncerBut() {
     const n = M.goals.length, neufs = n - butsVus; butsVus = n;
     if (neufs !== 1) return false;
+    if (butBandeau === n) { klaxonSonne = -1; butBandeau = 0; return true; } 
     const [k, per, t, sh, a1, a2] = M.goals[n - 1], club = T(M.sd[k].t), aides = [a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)), e = $('but');
     e.style.setProperty('--a', club.c1);
-    const pourMoi = k === my; if (pourMoi && klaxonSonne !== n) klaxon(); klaxonSonne = -1;
-    e.innerHTML = `${pourMoi ? '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>' : ''}<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : (per === 1 ? '1re' : per + 'e') + ' période'}, ${heureButs()[n - 1]}</span>`;
+    const chezLui = k === 0; if (chezLui && klaxonSonne !== n) klaxon(); 
+    klaxonSonne = -1;
+    e.innerHTML = `${chezLui ? '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>' : ''}<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : (per === 1 ? '1re' : per + 'e') + ' période'}, ${heureButs()[n - 1]}</span>`;
     e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500); e.className = 'but9';
     return true;
   }
@@ -21843,21 +21878,29 @@ if (typeof module !== 'undefined') module.exports = Pages;
     const l = (M.films || []).slice(filmsVus), mode = animations(); filmsVus = (M.films || []).length;
     return l.filter(f => {
       if (!mode) return false; if (f.but) return true; if (mode < 2 || speed < 200) return false; if (f.type === 'bagarre') return true;
-      const t = f.per * 1200 + f.t; if (t - chanceVue < (f.type === 'echappee' ? 120 : 420)) return false; chanceVue = t; return true;
+      const t = f.per * 1200 + f.t; if (f.type === 'mise') return !f.t || t - chanceVue > 300; 
+      if (t - chanceVue < (f.type === 'echappee' ? 120 : 420)) return false; chanceVue = t; return true;
     }).slice(0, 2);
   }
   
   const encre34 = t => clarte(vif(t)) < .3 ? vif(t) : clarte(t.c1) < .3 ? t.c1 : clarte(t.c2) < .3 ? t.c2 : '#2b3440';
   
   const physique61 = i => { const p = P(i), h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', p: p.p, h, c: p.c }; };
+  
+  let butBandeau = 0;
+  function bandeau62(f, e) {
+    const g = M.goals.filter(q => q[0] === f.k && q[3] === f.sh).at(-1); if (!g || !e) return; butBandeau = M.goals.length;
+    const club = T(M.sd[f.k].t), p = P(f.sh), aides = [[g[4], g[8]], [g[5], g[9]]].filter(q => q[0] >= 0).map(([i, n]) => `${esc(P(i).l)}${n ? ` (${n})` : ''}`);
+    e.insertAdjacentHTML('beforeend', `<div class="band62" role="status" style="--a:${club.c1};--b:${vif(club)}">${crest(club, 38)}<div><strong><i>${p.n ?? ''}</i>${esc(p.l)}</strong><span>${aides.length > 1 ? `Passes : ${aides.join(', ')}` : aides.length ? `Passe : ${aides[0]}` : 'Sans aide'}</span></div><p><b>${g[7]}</b>${g[7] > 1 ? 'Buts' : 'But'}</p></div>`);
+  }
   function animer(l, fin) {
     const f = l.shift(); if (!f) { film = null; arretR = null; const z = live.querySelector('.glace9'); z.classList.remove('film34'); z.querySelector('.vue34')?.remove(); return fin(); }
     const z = live.querySelector('.glace9'), att = T(M.sd[f.k ?? 0].t); clearTimeout(finBut); $('but').hidden = true;
     z.classList.add('film34'); z.querySelector('.vue34')?.remove();
-    z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><canvas role="img" aria-label="L’action vue de haut"></canvas><p class="dit34" aria-live="polite"></p></div>`);
+    z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'mise' ? f.t ? 'Mise au jeu après la punition' : 'Mise au jeu' : f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><div class="ecran62"><canvas role="img" aria-label="L’action vue de haut"></canvas></div><p class="dit34" aria-live="polite"></p></div>`);
     const hote = T(M.sd[0].t); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const suite = () => { film?.arreter(); animer(l, fin); };
-    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, but: () => { if (f.but && f.k === my) { klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
+    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, bandeau: !!f.but, reprise: f.but ? n => { const e = z.querySelector('.ecran62'); if (n === 1) e.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${att.c1}">${crest(att, 46)}</div>`); else e.classList.add('rep62'), e.insertAdjacentHTML('beforeend', '<b class="etiq62">Reprise</b>'); } : null, but: () => { bandeau62(f, z.querySelector('.ecran62')); if (f.but && f.k === 0) { z.querySelector('.ecran62')?.insertAdjacentHTML('beforeend', '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>'); klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
     film = { arreter: j.arreter, pause: false, passer: suite, basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
     arretR = () => { j.arreter(); film = null; const g = live.querySelector('.glace9'); g?.classList.remove('film34'); g?.querySelector('.vue34')?.remove(); }; ctl();
   }

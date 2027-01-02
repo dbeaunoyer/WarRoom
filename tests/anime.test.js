@@ -6,7 +6,7 @@ const matchs = jouer(0, 70), films = matchs.flatMap(M => M.films || []);
 
 test('chaque but filmé finit dans le filet, du bon endroit, sans hors-jeu ni saut', () => {
   const vus = {}, ecarts = [];
-  for (const f of films.filter(f => f.type !== 'bagarre')) {
+  for (const f of films.filter(f => !['bagarre', 'mise'].includes(f.type))) {
     const sc = A.scenario(f, qui), z = A.scene(sc), dir = f.k ? -1 : 1; let tir = null, av = null;
     vus[f.type] = (vus[f.type] || 0) + 1;
     assert.ok(sc.ts > 2 && sc.duree < 8, `${f.type} dure ${sc.duree}`); assert.ok(!/undefined|null/.test(JSON.stringify(sc.d)), 'texte incomplet'); assert.ok(sc.d.length >= 1);

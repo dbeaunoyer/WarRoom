@@ -12779,4 +12779,12 @@
 "Couper le klaxon":"Mute the horn",
 "Remettre le klaxon":"Unmute the horn",
 "La chimie des trios et des paires monte.":"Line and pair chemistry goes up.",
-"Saison {0}":"Season {0}"}
+"Saison {0}":"Season {0}",
+"{0} la gagne !":"{0} wins it!",
+"{0} l’emporte sur {1}.":"{0} beats {1} on the draw.",
+"{0} la ramène à {1}.":"{0} wins it back to {1}.",
+"Mise au jeu après la punition":"Faceoff after the penalty",
+"Reprise":"Replay",
+"Passes : {0}":"Assists: {0}",
+"Passe : {0}":"Assist: {0}",
+"But":"Goal"}

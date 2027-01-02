@@ -10,7 +10,7 @@ test('l’arrêt dit si la rondelle reste libre, sans changer le match', () => {
   const f = { ...M.films.find(f => f.type !== 'bagarre' && !f.g.includes(null)), but: false, libre: 1 }, sc = A.scenario(f, i => ({ l: S.P[i].l, d: S.P[i].p === 'D' })), z = A.scene(sc); while (!z.fin) A.pas(z, 1 / 120); assert.ok(z.libre && Math.abs(z.puck.x) < 100 && Math.abs(z.puck.y) < 43);
 });
 test('le klaxon se prépare au toucher, sonne quand la rondelle entre, et une seule fois', () => {
-  const u = fs.readFileSync(`${__dirname}/../src/ui.js`, 'utf8'); assert.match(u, /pointerup[^\n]*preparerSon/); assert.match(u, /but: \(\) => \{ if \(f\.but && f\.k === my\)/); assert.match(u, /pourMoi && klaxonSonne !== n/);
+  const u = fs.readFileSync(`${__dirname}/../src/ui.js`, 'utf8'); assert.match(u, /pointerup[^\n]*preparerSon/); assert.match(u, /but: \(\) => \{ if \(f\.but && f\.k === 0\)/); assert.match(u, /chezLui = k === 0; if \(chezLui && klaxonSonne !== n/);
 });
 test('une séquence se raconte pareil sur tous les appareils : aucun tri ne tire au hasard, et la mise en échec attend la passe', () => {
   const src = fs.readFileSync(`${__dirname}/../src/anime.js`, 'utf8'); for (const m of src.matchAll(/\.sort\(([^;]{0,160})/g)) assert.doesNotMatch(m[1].split('))')[0], /\bj\(|\bR\(|random/, m[0]);

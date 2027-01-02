@@ -894,6 +894,8 @@ const E = (() => {
       const rt = this.sd.map((s, k) => this.rate(s, u[k])); this.on = u; this.n = n;
       this.sd.forEach((s, k) => { u[k].forEach(i => s.b[i][14] += STEP); if (!s.pulled) s.b[s.g][7] += STEP; });
       const stop = this.t % 60 === 0; if (stop) this.faceoff(u);
+      // Une mise au jeu à montrer : au début d'une période, ou dans la zone du club puni
+      if (this.dg != null && (this.t === 0 || this.puni != null)) { const q = this.t === 0 ? null : this.puni, k = stop ? this.fw : this.ron?.k; if (k != null) (this.films ||= []).push({ type: 'mise', k, x: q === null ? 0 : q ? 69 : -69, y: q === null ? 0 : this.t / STEP % 2 ? 22 : -22, c: this.sd.map((s, n) => u[n].reduce((a, b) => this.p(b).a[10] > this.p(a).a[10] ? b : a)), u: u.map(l => [...l]), g: this.sd.map(s => s.pulled ? null : s.g), per: this.per, t: this.t, sh: -1 }); } this.puni = null;
       this.baton(u, n);
       const but = this.sequence(u, n, rt, stop);
       if (this.attente) return;
@@ -907,7 +909,7 @@ const E = (() => {
       this.extras(u, n);
       if (this.over) return;
       // Après une punition, la mise au jeu se fait dans la zone du club puni
-      if (this.pens.length > p0) this.engager(u, this.pens[p0][0]);
+      if (this.pens.length > p0) { this.engager(u, this.pens[p0][0]); this.puni = this.pens[p0][0]; }
       if (Math.abs(n[0] - n[1]) >= 2) { if (!this.dit53) { const k = n[0] > n[1] ? 0 : 1; this.pushLog('info', k, `Avantage de deux hommes pour les ${this.S.teams[this.sd[k].t].nick}!`); } this.dit53 = true; } else this.dit53 = false;
       if (this.per === 3 && this.len() - this.t === 60) this.pushLog('info', null, 'Dernière minute de jeu en troisième période.');
       this.brise = null; this.coince = null;

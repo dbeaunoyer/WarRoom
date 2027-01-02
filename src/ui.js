@@ -135,9 +135,10 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.61.0'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.62.0'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
+    ['3.62.0', ['Mises au jeu animées : Les deux centres se font face au début des périodes et après certaines punitions.', 'Reprise des buts : Chaque but est rejoué de près, au ralenti.', 'Bandeau du but : Le marqueur, ses buts de la saison et les passeurs s’affichent comme à la télé.', 'Le klaxon du club local : Le klaxon et les lumières, c’est seulement quand le club à domicile marque.']],
     ['3.61.0', ['De vrais joueurs sur la glace : Les pastilles ont disparu : chaque joueur patine, passe, tire et fête ses buts.', 'Un chandail par club : Chaque club a son motif, à ses couleurs : en couleur à domicile, en blanc à l’étranger.', 'Du poids et de l’élan : Vitesse, agilité, force et équilibre se voient : virages larges, mises en échec, chutes et retours de lancer.', 'Chacun à sa position : Boîte, losange, 1-3-1 : chaque joueur tient son poste selon le système, comme au vrai hockey.', 'Des tirs variés : Frappe de la pointe, tir du poignet, tir sur réception, feinte : chaque tir a son élan et son geste.', 'Trois officiels : L’arbitre en chef, au brassard orange, suit le jeu. Les juges de lignes séparent les bagarres.', 'Comme à la télé : La caméra suit le jeu et se rapproche au tir, sous les lumières de l’aréna.']],
     ['3.60.0', ['Trois niveaux de gestion : Simple, Normal ou Complet, dans les Réglages. En Simple, tes adjoints s’occupent du quotidien.', 'Ton style de match : Dans Préparer le match : ferme le jeu, fonce au filet ou joue robuste, pour ce match seulement.', 'De vraies rivalités : Les matchs contre ton rival s’annoncent d’avance. La foule pousse plus fort et le jeu est plus dur.', 'Lumières et klaxon : Quand ton club marque, l’aréna s’allume. Un bouton sur la patinoire coupe le son.', 'Un match plus clair : Le bouton nomme la période à jouer. Un changement de tactique compte tout de suite, même en plein match.', 'Des vedettes plus réalistes : Le meilleur pointeur finit autour de 120 points. Les saisons de 150 points deviennent très rares.', 'Historique des transactions : Regarde tous les échanges de la ligue, ou seulement les tiens.', 'Plus de noms, moins de doublons : Beaucoup plus de noms de famille chez les joueurs, même dans une partie déjà commencée.', 'Une sauvegarde plus solide : Une grosse partie s’envoie en ligne d’un seul coup, et une copie abîmée se répare.', 'Ton compte : Tu peux supprimer ton compte et ta partie en ligne. Sans réseau, le jeu te le dit clairement.']],
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
@@ -4175,7 +4176,7 @@
     const doute = Incertains.attente(S)[0]; if (doute) { versMatch = true; return incertain(doute.i); }
     versMatch = false; M = E.mk(S, g); my = g.h === S.me ? 0 : 1; const s = M.sd, sel = (k, n, o) => `<label for="c-${k}">${n}<select id="c-${k}" data-c="${k}">${o.map(([v, x]) => `<option value="${v}" ${String(s[my].T[k]) === String(v) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`, tac = k => Object.entries(E.TAC[k].o).map(([v, x]) => [v, x[0]]);
     const sr = g.ser; live.classList.toggle('po9', !!sr);
-    voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; arretR?.(); arretR = null; film = null; filmsVus = 0; chanceVue = -9e9;
+    voletM = 'fil'; butsVus = 0; combatsVus = 0; avantageVu = ''; vuesR = 0; butBandeau = 0; arretR?.(); arretR = null; film = null; filmsVus = 0; chanceVue = -9e9;
     const air47 = Dehors.soir(S, g); M.dehors = !!air47; M.dg = my; M.decisif = !!sr && Math.max(...sr.w) === 3;
     // Au centre de la glace : le logo du club local, ou le mot Séries au printemps
     const centre = !sr && Logos.de(T(s[0].t)) ? `<image aria-hidden="true" x="-15" y="-15" width="30" height="30" href="${Logos.lien(T(s[0].t))}"/>` : `<g aria-hidden="true"><circle r="14" fill="${sr ? '#d4a24a' : T(s[0].t).c1}"/><text text-anchor="middle" dominant-baseline="central" font-size="${sr ? 6.5 : 8.5}" font-weight="700" fill="${sr ? '#111' : '#fff'}">${sr ? 'SÉRIES' : esc(T(s[0].t).ab)}</text></g>`;
@@ -4198,10 +4199,12 @@
   function annoncerBut() {
     const n = M.goals.length, neufs = n - butsVus; butsVus = n;
     if (neufs !== 1) return false;
+    if (butBandeau === n) { klaxonSonne = -1; butBandeau = 0; return true; } // Le bandeau vient de tout dire
     const [k, per, t, sh, a1, a2] = M.goals[n - 1], club = T(M.sd[k].t), aides = [a1, a2].filter(i => i >= 0).map(i => esc(P(i).l)), e = $('but');
     e.style.setProperty('--a', club.c1);
-    const pourMoi = k === my; if (pourMoi && klaxonSonne !== n) klaxon(); klaxonSonne = -1;
-    e.innerHTML = `${pourMoi ? '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>' : ''}<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : (per === 1 ? '1re' : per + 'e') + ' période'}, ${heureButs()[n - 1]}</span>`;
+    const chezLui = k === 0; if (chezLui && klaxonSonne !== n) klaxon(); // Le klaxon et les lumières : seulement quand le club local marque, comme dans un vrai aréna
+    klaxonSonne = -1;
+    e.innerHTML = `${chezLui ? '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>' : ''}<b>BUT !</b><strong>${nm(P(sh))}</strong><span>${esc(club.nick)} · ${aides.length ? `de ${aides.join(' et ')}` : 'sans aide'} · ${per > 3 ? 'prol.' : (per === 1 ? '1re' : per + 'e') + ' période'}, ${heureButs()[n - 1]}</span>`;
     e.hidden = false; clearTimeout(finBut); finBut = setTimeout(() => { e.hidden = true; }, 3500); e.className = 'but9';
     return true;
   }
@@ -4358,21 +4361,29 @@
     const l = (M.films || []).slice(filmsVus), mode = animations(); filmsVus = (M.films || []).length;
     return l.filter(f => {
       if (!mode) return false; if (f.but) return true; if (mode < 2 || speed < 200) return false; if (f.type === 'bagarre') return true;
-      const t = f.per * 1200 + f.t; if (t - chanceVue < (f.type === 'echappee' ? 120 : 420)) return false; chanceVue = t; return true;
+      const t = f.per * 1200 + f.t; if (f.type === 'mise') return !f.t || t - chanceVue > 300; // La première de la période toujours, celle d'après une punition de temps en temps
+      if (t - chanceVue < (f.type === 'echappee' ? 120 : 420)) return false; chanceVue = t; return true;
     }).slice(0, 2);
   }
   // Une couleur assez foncée pour porter un numéro blanc
   const encre34 = t => clarte(vif(t)) < .3 ? vif(t) : clarte(t.c1) < .3 ? t.c1 : clarte(t.c2) < .3 ? t.c2 : '#2b3440';
   // Ce que la fiche dit du corps : la physique des séquences s'en sert
   const physique61 = i => { const p = P(i), h = {}; for (const k of p.p === 'G' ? ['lat', 'end'] : ['vit', 'acc', 'agi', 'equ', 'end', 'for', 'ech', 'con']) h[k] = E.hab(p, k); return { l: p.l, d: p.p === 'D', p: p.p, h, c: p.c }; };
+  // Le bandeau du but, comme à la télé : qui, combien cette saison, et les passes
+  let butBandeau = 0;
+  function bandeau62(f, e) {
+    const g = M.goals.filter(q => q[0] === f.k && q[3] === f.sh).at(-1); if (!g || !e) return; butBandeau = M.goals.length;
+    const club = T(M.sd[f.k].t), p = P(f.sh), aides = [[g[4], g[8]], [g[5], g[9]]].filter(q => q[0] >= 0).map(([i, n]) => `${esc(P(i).l)}${n ? ` (${n})` : ''}`);
+    e.insertAdjacentHTML('beforeend', `<div class="band62" role="status" style="--a:${club.c1};--b:${vif(club)}">${crest(club, 38)}<div><strong><i>${p.n ?? ''}</i>${esc(p.l)}</strong><span>${aides.length > 1 ? `Passes : ${aides.join(', ')}` : aides.length ? `Passe : ${aides[0]}` : 'Sans aide'}</span></div><p><b>${g[7]}</b>${g[7] > 1 ? 'Buts' : 'But'}</p></div>`);
+  }
   function animer(l, fin) {
     const f = l.shift(); if (!f) { film = null; arretR = null; const z = live.querySelector('.glace9'); z.classList.remove('film34'); z.querySelector('.vue34')?.remove(); return fin(); }
     const z = live.querySelector('.glace9'), att = T(M.sd[f.k ?? 0].t); clearTimeout(finBut); $('but').hidden = true;
     z.classList.add('film34'); z.querySelector('.vue34')?.remove();
-    z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><canvas role="img" aria-label="L’action vue de haut"></canvas><p class="dit34" aria-live="polite"></p></div>`);
+    z.insertAdjacentHTML('beforeend', `<div class="vue34"><p class="qui34">${f.type === 'mise' ? f.t ? 'Mise au jeu après la punition' : 'Mise au jeu' : f.type === 'bagarre' ? f.mele ? 'Mêlée devant le filet' : 'Bagarre' : `${crest(att, 22)}<span>${esc(att.nick)} à l’attaque</span>`}</p><div class="ecran62"><canvas role="img" aria-label="L’action vue de haut"></canvas></div><p class="dit34" aria-live="polite"></p></div>`);
     const hote = T(M.sd[0].t); let logo = null; if (Logos.de(hote)) { logo = new Image(); logo.src = Logos.lien(hote); }
     const suite = () => { film?.arreter(); animer(l, fin); };
-    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, but: () => { if (f.but && f.k === my) { klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
+    const j = Anime.jouer(f, physique61, { toile: z.querySelector('canvas'), clubs: M.sd.map(s => T(s.t)), couleurs: M.sd.map(s => encre34(T(s.t))), num: i => P(i).n ?? '', logo, dehors: M.dehors ? Dehors.soir(S, { h: M.sd[0].t }) : null, dit: t => { z.querySelector('.dit34').textContent = t; }, bandeau: !!f.but, reprise: f.but ? n => { const e = z.querySelector('.ecran62'); if (n === 1) e.insertAdjacentHTML('beforeend', `<div class="volet62" style="--a:${att.c1}">${crest(att, 46)}</div>`); else e.classList.add('rep62'), e.insertAdjacentHTML('beforeend', '<b class="etiq62">Reprise</b>'); } : null, but: () => { bandeau62(f, z.querySelector('.ecran62')); if (f.but && f.k === 0) { z.querySelector('.ecran62')?.insertAdjacentHTML('beforeend', '<div class="lum60" aria-hidden="true"><i></i><i></i><u></u><u></u></div>'); klaxonSonne = M.goals.length; klaxon(); } }, fin: suite });
     film = { arreter: j.arreter, pause: false, passer: suite, basculer(x = !this.pause) { this.pause = x; j.pauser(x); ctl(); } };
     arretR = () => { j.arreter(); film = null; const g = live.querySelector('.glace9'); g?.classList.remove('film34'); g?.querySelector('.vue34')?.remove(); }; ctl();
   }
