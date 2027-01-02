@@ -15,6 +15,7 @@ const Direct = (() => {
     const R = hasard(o.graine || 7), P = {}, sc = { dir: 1, direct: true, qui: o.qui, per: o.per, e: [], d: [], tirs: [], arrets: [], garde: {}, A: [], B: [], ts: 99, place: { x: 60, y: 0 }, S: null, libre: 0 };
     const z = { T: 0, P, sc, but: null, fin: false, trace: [], dit: '', reel: 0, jeu: 0, coupe: 0, puck: { x: 0, y: 0, vx: 0, vy: 0 }, porteur: null, K: 0 }, eq = [[], []], roles = {}, sortie = {}, attente = [];
     let tr = o.suivant(), chrono = 0, file = [], but = null, vol = null, prochain = 1.6, mode = 'mise', t0 = 0, dernierChg = 0, derK = 0, tK = 0, plan = null, garde = null, cote = 1, tours = 0, tirFait = -9, mec = null, dernierCoup = 0, saute = false; const coups = [], box = [[], []], gOut = [null, null], n9 = k => tr?.n?.[k] ?? eq[k].length, plus = k => cl(eq[k].length - eq[1 - k].length, -2, 2) - (gOut[k] ? 1 : 0) + (gOut[1 - k] ? 1 : 0), debout = i => P[i] && !P[i].chute && !sortie[i];
+    z.jeu = tr?.t ?? 0; // on peut embarquer en pleine période : l'horloge part de là
     let parle = 0; const dire = t => { if (z.T - parle < 2.2) return; parle = z.T; z.dit = t; }, s = q => q ? -1 : 1, pk = z.puck, att = (k, p) => ({ x: p.x * s(k), y: p.y * s(k) }), nom = i => o.qui(i).l;
     const poser = (i, q, r, x, y) => P[i] = { id: i, q, r, x, y, vx: 0, vy: 0, a: q ? Math.PI : 0, eq: 1, ph: q === 2 ? Ph.profil() : Ph.profil({ ...o.qui(i), g: r === 'g', per: o.per, id: i }) };
     // Chacun sa place : deux défenseurs, le meilleur aux mises au jeu au centre, les ailiers de chaque côté
