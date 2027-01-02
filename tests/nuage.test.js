@@ -39,3 +39,15 @@ test('effacer son compte : il faut une connexion récente, sinon rien n’est to
   assert.ok(!N.connexionRecente(null, 1e12));
   assert.ok(!N.connexionRecente({}, 1e12));
 });
+test('un gros envoi part d’un seul coup, et une copie coupée se reconnaît', async () => {
+  const N = require('../src/nuage.js'), m = new Map(), gz = 'x'.repeat(N.MORCEAU * 2 + 5), lots = [];
+  const b = N.base(async c => m.get(c), async (c, x) => m.set(c, x), async l => { lots.push(l.length); l.forEach(([c, x]) => m.set(c, x)); });
+  await b.doc('saves/main').set({ ts: 1, v: 1, gz }); assert.deepEqual(lots, [4]);
+  assert.equal((await b.doc('saves/main').get()).data().gz, gz);
+  m.set('saves/main_1', { ts: 2, gz: 'autre' });
+  await assert.rejects(b.doc('saves/main').get(), e => e.code === 'incomplete');
+  // Un autre appareil finit d'écrire pendant la lecture : la reprise suffit
+  await b.doc('saves/main').set({ ts: 3, v: 1, gz }); let n = 0;
+  const c = N.base(async k => k === 'saves/main' && !n++ ? { ts: 1, v: 1, n: 3 } : m.get(k), async () => { });
+  assert.equal((await c.doc('saves/main').get()).data().ts, 3);
+});

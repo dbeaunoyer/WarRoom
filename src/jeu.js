@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1931],["coachs",2014],["visages",2213],["personnel",2278],["contracts",2767],["depistage",3570],["draft",3800],["entrevues",4315],["semaine",4459],["parcours",4804],["potentiel",5081],["espoirs",5200],["farm",5328],["gestion",5677],["news",6003],["repliques",6359],["room",6497],["chambre",7065],["relations",7426],["backstage",7679],["ambiance",7814],["recits",7925],["pause",8136],["reprise",8420],["anime",8664],["vie",8903],["micro",9199],["finances",9616],["vision",9895],["rival",9976],["poste",10183],["rentree",10249],["coupe",10528],["retraite",10638],["incertains",11022],["camp",11124],["reaction",11302],["jugement",11579],["contreoffre",11663],["trade",11911],["conseiller",12844],["diagnostic",13010],["negotiation",13115],["draftroom",13516],["threeway",13807],["courrier",13987],["discipline",14509],["bilan",14625],["bruit",14780],["suites",14947],["travail",15035],["appels",15097],["carriere",15354],["chronique",15813],["ligue",16083],["nuage",16293],["secours",16407],["place",16440],["logos",16472],["langue",16541],["dehors",16626],["plans",16687],["pages",16748],["ui",16868]];
+var PLAN = [["engine",2],["trophees",1931],["coachs",2014],["visages",2213],["personnel",2278],["contracts",2767],["depistage",3570],["draft",3800],["entrevues",4315],["semaine",4459],["parcours",4804],["potentiel",5081],["espoirs",5200],["farm",5328],["gestion",5677],["news",6003],["repliques",6359],["room",6497],["chambre",7065],["relations",7426],["backstage",7679],["ambiance",7814],["recits",7925],["pause",8136],["reprise",8420],["anime",8664],["vie",8903],["micro",9199],["finances",9616],["vision",9895],["rival",9976],["poste",10183],["rentree",10249],["coupe",10528],["retraite",10638],["incertains",11022],["camp",11124],["reaction",11302],["jugement",11579],["contreoffre",11663],["trade",11911],["conseiller",12844],["diagnostic",13010],["negotiation",13115],["draftroom",13516],["threeway",13807],["courrier",13987],["discipline",14509],["bilan",14625],["bruit",14780],["suites",14947],["travail",15035],["appels",15097],["carriere",15354],["chronique",15813],["ligue",16083],["nuage",16293],["secours",16417],["place",16450],["logos",16482],["langue",16551],["dehors",16636],["plans",16697],["pages",16758],["ui",16878]];
 
 
 var E = (() => {
@@ -16306,19 +16306,29 @@ var Nuage = (() => {
   const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude && /^https?:/.test(location.protocol);
 
   
-  function base(lire, ecrire) {
+
+  function base(lire, ecrire, lot = async l => { for (const [c, x] of l) await ecrire(c, x); }) {
+    
+    async function rassembler(chemin, d) {
+      for (let essai = 0; d?.n && essai < 3; essai++) {
+        const l = await Promise.all(Array.from({ length: d.n }, (_, i) => lire(`${chemin}_${i}`)));
+        if (l.every(m => m && m.ts === d.ts)) return { ts: d.ts, v: d.v, gz: l.map(m => m.gz).join('') };
+        d = await lire(chemin);
+      }
+      if (d && !d.n) return d;
+      throw Object.assign(new Error('sauvegarde incomplète'), { code: 'incomplete' });
+    }
     return { doc: chemin => ({
       async get() {
         const d = await lire(chemin);
-        if (d?.n) { let gz = ''; for (let i = 0; i < d.n; i++) { const m = await lire(`${chemin}_${i}`); if (!m || m.ts !== d.ts) throw new Error('sauvegarde incomplète'); gz += m.gz; } return { exists: true, data: () => ({ ts: d.ts, v: d.v, gz }) }; }
+        if (d?.n) { const x = await rassembler(chemin, d); return { exists: true, data: () => x }; }
         return { exists: !!d, data: () => d };
       },
       async set(x) {
         if (!x.gz || x.gz.length <= MORCEAU) return ecrire(chemin, x);
         const n = Math.ceil(x.gz.length / MORCEAU);
         
-        for (let i = 0; i < n; i++) await ecrire(`${chemin}_${i}`, { ts: x.ts, gz: x.gz.slice(i * MORCEAU, (i + 1) * MORCEAU) });
-        await ecrire(chemin, { ts: x.ts, v: x.v, n });
+        await lot([...Array.from({ length: n }, (_, i) => [`${chemin}_${i}`, { ts: x.ts, gz: x.gz.slice(i * MORCEAU, (i + 1) * MORCEAU) }]), [chemin, { ts: x.ts, v: x.v, n }]]);
       }
     }) };
   }
@@ -16366,7 +16376,7 @@ var Nuage = (() => {
       ligues = u ? salon(F, fs, u.uid) : null;
       if (!u) return quand(null, null);
       const ref = chemin => F.doc(fs, `parties/${u.uid}/${chemin}`);
-      quand({ nom: u.displayName || 'DG', courriel: u.email, mdp: parCourriel(u), verifie: u.emailVerified }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
+      quand({ nom: u.displayName || 'DG', courriel: u.email, mdp: parCourriel(u), verifie: u.emailVerified }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x), l => { const b = F.writeBatch(fs); for (const [c, x] of l) b.set(ref(c), x); return b.commit(); }));
     });
   }
   
@@ -17002,7 +17012,7 @@ if (typeof module !== 'undefined') module.exports = Pages;
     } catch { cloudOK = false; }
   }
   
-  const VERSION = '3.59.6'; 
+  const VERSION = '3.59.7'; 
   
   const NOUVEAUTES = [
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
@@ -17193,7 +17203,11 @@ if (typeof module !== 'undefined') module.exports = Pages;
         else if (quoi === 'envoyer') setTimeout(cloud);
         else marquer(g);
       }
-    } catch { echecs = Math.max(echecs, 2); if (c) compte = c; rater(); }
+    } catch (e) {
+      if (c) compte = c;
+      
+      if (e.code === 'incomplete' && S) { cloudOK = true; setTimeout(cloud); } else { echecs = Math.max(echecs, 2); rater(); }
+    }
     compte = c; if (c) retenirSans(false); draw(true); suiteCompte();
     if (!c) { if (lg) { finEcoute?.(); lg = null; } return; }
     let code = null; try { code = localStorage.getItem(CLE_LIGUE); } catch { }

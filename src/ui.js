@@ -135,7 +135,7 @@
     } catch { cloudOK = false; }
   }
   /* Compte Google : la même partie sur tous les appareils */
-  const VERSION = '3.59.6'; // majeure.mineure.correctif, comme dans package.json
+  const VERSION = '3.59.7'; // majeure.mineure.correctif, comme dans package.json
   // Le journal des nouveautés, la plus récente en premier : une entrée par version publiée
   const NOUVEAUTES = [
     ['3.59.3', ['Des statistiques plus réelles : Buts, passes, points et moyennes des gardiens ressemblent à ceux d’une vraie saison.', 'Des meneurs crédibles : Le meilleur buteur finit autour de 55 buts, le meilleur défenseur autour de 90 points.', 'Unités spéciales mieux dosées : L’écart se resserre entre les meilleurs et les pires clubs, à cinq contre quatre comme à court d’un joueur.', 'Dès ton prochain match : Ta partie continue. Les statistiques déjà accumulées ne changent pas.']],
@@ -326,7 +326,11 @@
         else if (quoi === 'envoyer') setTimeout(cloud);
         else marquer(g);
       }
-    } catch { echecs = Math.max(echecs, 2); if (c) compte = c; rater(); }
+    } catch (e) {
+      if (c) compte = c;
+      // Une copie en ligne coupée en plein envoi ne se lira plus jamais : la partie de cet appareil la remplace
+      if (e.code === 'incomplete' && S) { cloudOK = true; setTimeout(cloud); } else { echecs = Math.max(echecs, 2); rater(); }
+    }
     compte = c; if (c) retenirSans(false); draw(true); suiteCompte();
     if (!c) { if (lg) { finEcoute?.(); lg = null; } return; }
     let code = null; try { code = localStorage.getItem(CLE_LIGUE); } catch { }

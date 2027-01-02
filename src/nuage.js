@@ -13,20 +13,30 @@ const Nuage = (() => {
   let auth = null, outils = null, ligues = null, fichiers = null;
   const actif = () => !!CONFIG && typeof window !== 'undefined' && !window.claude && /^https?:/.test(location.protocol);
 
-  /* Même forme que la base de l'artefact : doc(chemin).get() et .set(). Une grosse partie est découpée. */
-  function base(lire, ecrire) {
+  /* Même forme que la base de l'artefact : doc(chemin).get() et .set(). Une grosse partie est découpée.
+     `lot` écrit tous les morceaux d'un coup, ou aucun : l'application fermée en plein envoi ne doit pas abîmer la copie en ligne. */
+  function base(lire, ecrire, lot = async l => { for (const [c, x] of l) await ecrire(c, x); }) {
+    // Un autre appareil peut écrire pendant la lecture : on reprend du début avant de conclure que la copie est abîmée
+    async function rassembler(chemin, d) {
+      for (let essai = 0; d?.n && essai < 3; essai++) {
+        const l = await Promise.all(Array.from({ length: d.n }, (_, i) => lire(`${chemin}_${i}`)));
+        if (l.every(m => m && m.ts === d.ts)) return { ts: d.ts, v: d.v, gz: l.map(m => m.gz).join('') };
+        d = await lire(chemin);
+      }
+      if (d && !d.n) return d;
+      throw Object.assign(new Error('sauvegarde incomplète'), { code: 'incomplete' });
+    }
     return { doc: chemin => ({
       async get() {
         const d = await lire(chemin);
-        if (d?.n) { let gz = ''; for (let i = 0; i < d.n; i++) { const m = await lire(`${chemin}_${i}`); if (!m || m.ts !== d.ts) throw new Error('sauvegarde incomplète'); gz += m.gz; } return { exists: true, data: () => ({ ts: d.ts, v: d.v, gz }) }; }
+        if (d?.n) { const x = await rassembler(chemin, d); return { exists: true, data: () => x }; }
         return { exists: !!d, data: () => d };
       },
       async set(x) {
         if (!x.gz || x.gz.length <= MORCEAU) return ecrire(chemin, x);
         const n = Math.ceil(x.gz.length / MORCEAU);
         // Les morceaux d'abord, la fiche qui les annonce ensuite
-        for (let i = 0; i < n; i++) await ecrire(`${chemin}_${i}`, { ts: x.ts, gz: x.gz.slice(i * MORCEAU, (i + 1) * MORCEAU) });
-        await ecrire(chemin, { ts: x.ts, v: x.v, n });
+        await lot([...Array.from({ length: n }, (_, i) => [`${chemin}_${i}`, { ts: x.ts, gz: x.gz.slice(i * MORCEAU, (i + 1) * MORCEAU) }]), [chemin, { ts: x.ts, v: x.v, n }]]);
       }
     }) };
   }
@@ -74,7 +84,7 @@ const Nuage = (() => {
       ligues = u ? salon(F, fs, u.uid) : null;
       if (!u) return quand(null, null);
       const ref = chemin => F.doc(fs, `parties/${u.uid}/${chemin}`);
-      quand({ nom: u.displayName || 'DG', courriel: u.email, mdp: parCourriel(u), verifie: u.emailVerified }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x)));
+      quand({ nom: u.displayName || 'DG', courriel: u.email, mdp: parCourriel(u), verifie: u.emailVerified }, base(async c => { const s = await F.getDoc(ref(c)); return s.exists() ? s.data() : null; }, (c, x) => F.setDoc(ref(c), x), l => { const b = F.writeBatch(fs); for (const [c, x] of l) b.set(ref(c), x); return b.commit(); }));
     });
   }
   // Firebase refuse d'effacer un compte si la connexion date de plus de cinq minutes : on le sait avant de toucher à quoi que ce soit
