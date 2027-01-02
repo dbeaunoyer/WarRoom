@@ -161,8 +161,9 @@ const Bonshommes = (() => {
     if (document.fonts?.check?.(q.font) !== false) CHIFFRES.set(cle, fin); return fin; // Pas gardé tant que la police n’est pas chargée
   }
   function numero(g, p, i) {
-    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G + .1;
-    g.save(); g.translate(x, y); g.rotate(-Math.sin(2 * a) * .2); g.scale(.95 * G / RES, .95 * G / RES); g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
+    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G;
+    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (p.o.tor || 0)); g.scale(1.02 * G / RES, .92 * G / RES); // Cousu au chandail : toujours en travers du dos, le haut vers la tête
+    g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
   }
   return { style, geste, suivre, dessiner, numero, loin, croise, MOTIFS };
 })();

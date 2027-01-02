@@ -1,4 +1,4 @@
-var PLAN = [["engine",2],["trophees",1960],["coachs",2044],["visages",2244],["personnel",2310],["contracts",2800],["depistage",3605],["draft",3836],["entrevues",4352],["semaine",4497],["parcours",4843],["potentiel",5121],["espoirs",5241],["farm",5370],["gestion",5720],["news",6047],["repliques",6404],["room",6543],["chambre",7118],["relations",7480],["backstage",7734],["ambiance",7870],["recits",7982],["pause",8194],["reprise",8479],["physique",8724],["bonshommes",8800],["anime",8970],["vie",9362],["micro",9659],["finances",10077],["vision",10357],["rival",10439],["poste",10647],["rentree",10714],["coupe",10994],["retraite",11105],["incertains",11490],["camp",11593],["reaction",11772],["jugement",12050],["contreoffre",12135],["trade",12384],["conseiller",13319],["diagnostic",13486],["negotiation",13592],["draftroom",13994],["threeway",14286],["courrier",14467],["discipline",14991],["bilan",15108],["bruit",15264],["suites",15432],["travail",15521],["appels",15584],["carriere",15842],["chronique",16302],["ligue",16575],["nuage",16786],["secours",16913],["place",16947],["logos",16980],["langue",17050],["dehors",17135],["plans",17197],["niveaux",17259],["pages",17430],["ui",17551]];
+var PLAN = [["engine",2],["trophees",1960],["coachs",2044],["visages",2244],["personnel",2310],["contracts",2800],["depistage",3605],["draft",3836],["entrevues",4352],["semaine",4497],["parcours",4843],["potentiel",5121],["espoirs",5241],["farm",5370],["gestion",5720],["news",6047],["repliques",6404],["room",6543],["chambre",7118],["relations",7480],["backstage",7734],["ambiance",7870],["recits",7982],["pause",8194],["reprise",8479],["physique",8724],["bonshommes",8800],["anime",8971],["vie",9363],["micro",9660],["finances",10078],["vision",10358],["rival",10440],["poste",10648],["rentree",10715],["coupe",10995],["retraite",11106],["incertains",11491],["camp",11594],["reaction",11773],["jugement",12051],["contreoffre",12136],["trade",12385],["conseiller",13320],["diagnostic",13487],["negotiation",13593],["draftroom",13995],["threeway",14287],["courrier",14468],["discipline",14992],["bilan",15109],["bruit",15265],["suites",15433],["travail",15522],["appels",15585],["carriere",15843],["chronique",16303],["ligue",16576],["nuage",16787],["secours",16914],["place",16948],["logos",16981],["langue",17051],["dehors",17136],["plans",17198],["niveaux",17260],["pages",17431],["ui",17552]];
 
 
 
@@ -8960,8 +8960,9 @@ var Bonshommes = (() => {
     if (document.fonts?.check?.(q.font) !== false) CHIFFRES.set(cle, fin); return fin; 
   }
   function numero(g, p, i) {
-    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G + .1;
-    g.save(); g.translate(x, y); g.rotate(-Math.sin(2 * a) * .2); g.scale(.95 * G / RES, .95 * G / RES); g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
+    if (p.r === 'juge' || i.num === '') return; const { D, s } = i, a = p.o.ga + (D < 0 ? Math.PI : 0), G = p.o.gab, x = p.o.gx * D + Math.cos(a) * (.7 * p.o.av - 1.8) * G, y = p.o.gy * D + Math.sin(a) * (.7 * p.o.av - 1.8) * G;
+    g.save(); g.translate(x, y); g.rotate(a + Math.PI / 2 + (p.o.tor || 0)); g.scale(1.02 * G / RES, .92 * G / RES); 
+    g.drawImage(bombe(String(i.num), s), -LB / 2, -HB / 2); g.restore();
   }
   return { style, geste, suivre, dessiner, numero, loin, croise, MOTIFS };
 })();
